@@ -1,5 +1,18 @@
 # `collections/base/`: what could be formalised, and what could not
 
+## 27 December 2026 · Evening check
+
+All six selected helpers prove. Each of `int`, `uint` and `uintptr` has an alignment proof and a
+power-of-two proof. Joining selected declarations dropped the attribute identifying the runtime
+`assert` as a builtin. Preserving attributes lets the kernel check the assertion at the call site.
+An ordinary procedure named `assert` still has its own semantics.
+
+The contracts require power-of-two alignment and room for rounding. The signed case bounds the
+nonnegative input and restates the alignment in unsigned arithmetic to keep the solver in one
+word representation. These are integer proofs only. Raw pointer arithmetic remains open.
+
+## Original porting notes
+
 Status on 2026-12-27 02:05, with `/tmp/odin-prover-now collections/base -no-cache`:
 **1 file, 2 procedures: 2 proved, 0 not proved, 0 trusted** (45 ms).
 
@@ -97,24 +110,15 @@ any signature using only concrete scalar types (`int`, `uint`, `bool`, `byte`, `
 
 ## Additional blockers confirmed this session
 
-- **`uintptr` is not a supported type**: `is_power_of_two_uintptr` (a one-line wrapper around the proved
-  `is_power_of_two_uint`) fails with `the type 'uintptr' isn't supported`.
-- **`align_forward_uint` still blocked by `assert`**: even with a freshly rebuilt binary, the `assert` call
-  inside `align_forward_uint` is executed rather than assumed. The `built_in_called` fix in `calls.odin`
-  checks `declaration_of(name)` which only searches `verifier.file.decls` — the declarations of the file
-  currently being verified. When verifying `internal.odin`, the `assert` declaration in `core_builtin.odin`
-  (same package, different file) is not found, so `is_marked_builtin` is never consulted and the name
-  falls through to being treated as a regular procedure. The fix needs `declaration_of` to search the
-  entire package, not just the current file.
+- The earlier `uintptr` and alignment failures are resolved. The original theory that
+  `declaration_of` could not see a sibling file was incorrect. The loader saw the declaration
+  and dropped its leading attribute while joining selected source ranges.
 - **Complex/quaternion math** (`quo_complex32/64/128`, `mul_quaternion64/128/256`, `quo_quaternion64/128/256`):
   these use `real()`/`imag()`/`jmag()`/`kmag()` compiler builtins and floating-point arithmetic, which the
   prover models as exact reals — the clauses would need float-specific handling.
 
-## Conclusion
+## Remaining work
 
-The two `is_power_of_two` variants remain the only proved statements about `base:`. The package is
-fundamentally the Odin compiler's runtime support code — memory management, allocator internals, OS
-interfaces, and compiler intrinsics — and none of that is within the prover's current model. The
-highest-leverage fixes would be: (1) making `declaration_of` search the whole package so `@builtin`
-declarations in sibling files are recognised, unblocking `align_forward_*`; (2) `u128` support for the
-128-bit helpers; (3) `rawptr` modeling for the memory operations.
+The six integer proofs leave allocator behavior, raw pointers and compiler intrinsics open.
+The kernel now supports wide integers, so arithmetic helpers can be evaluated individually.
+The estimate in the original table predates that support.

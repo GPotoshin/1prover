@@ -1,5 +1,0 @@
-// Auto-sweep for core:compress/filters
-package compress_filters
-
-@(Verify=core:compress/filters/bcj2.odin:bcj2_decode_to_slice#59e14db205e9706a)
-ensures true

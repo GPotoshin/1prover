@@ -1,5 +1,0 @@
-// Auto-sweep for core:crypto/_edwards25519
-package _edwards25519
-
-@(Verify=core:crypto/_edwards25519/edwards25519.odin:ge_clear#ff1698ab50fb4d4c)
-ensures true

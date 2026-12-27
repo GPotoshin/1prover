@@ -1,5 +1,0 @@
-// Auto-sweep for core:rexcode/isa/arm32/tools
-package main
-
-@(Verify=core:rexcode/isa/arm32/tools/dump_verify_input.odin:main#9d82ef667bfbbd25)
-ensures true

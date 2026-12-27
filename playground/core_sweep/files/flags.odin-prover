@@ -1,5 +1,0 @@
-// Auto-sweep for core:flags
-package flags
-
-@(Verify=core:flags/color.odin:should_colorize#b0d463fc3c23d534)
-ensures true

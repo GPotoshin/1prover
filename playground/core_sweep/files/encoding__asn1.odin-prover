@@ -1,5 +1,0 @@
-// Auto-sweep for core:encoding/asn1
-package asn1
-
-@(Verify=core:encoding/asn1/asn1.odin:universal#f55bfa13dadf8849)
-ensures true

@@ -1,5 +1,0 @@
-// Auto-sweep for core:text/regex/compiler
-package regex_compiler
-
-@(Verify=core:text/regex/compiler/compiler.odin:classes_are_exact#3f28f86b6aa78275)
-ensures true

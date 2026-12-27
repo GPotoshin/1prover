@@ -9,5 +9,25 @@ ensures result == (x > 0 && (x & (x - 1)) == 0)
 @(Verify=base:runtime/internal.odin:is_power_of_two_uint#669244d867a9246e)
 ensures result == (x != 0 && (x & (x - 1)) == 0)
 
+@(Verify=base:runtime/internal.odin:align_forward_uint#d44af38f33737d35)
+requires align != 0 && (align & (align - 1)) == 0
+requires ptr <= max(uint) - (align - 1)
+ensures result & (align - 1) == 0
+ensures result >= ptr && result - ptr < align
 
+@(Verify=base:runtime/internal.odin:align_forward_int#a769cfa8a6eeba56)
+requires align > 0 && (align & (align - 1)) == 0
+requires uint(align) != 0 && uint(align) <= uint(max(int))
+requires uint(ptr) <= uint(max(int)) - (uint(align) - 1)
+requires uint(align) & (uint(align) - 1) == 0
+ensures uint(result) & (uint(align) - 1) == 0
+ensures uint(result) >= uint(ptr) && uint(result) - uint(ptr) < uint(align)
 
+@(Verify=base:runtime/internal.odin:is_power_of_two_uintptr#e9969bbbbc24fb2b)
+ensures result == (x != 0 && (x & (x - 1)) == 0)
+
+@(Verify=base:runtime/internal.odin:align_forward_uintptr#89c3ba2ad9bc0a5e)
+requires align != 0 && (align & (align - 1)) == 0
+requires ptr <= max(uintptr) - (align - 1)
+ensures result & (align - 1) == 0
+ensures result >= ptr && result - ptr < align

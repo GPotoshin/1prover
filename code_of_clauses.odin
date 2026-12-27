@@ -271,6 +271,15 @@ code_of_operator :: proc(g: ^Generator, node: ^Ast_Node, exactly: bool) -> (text
 		for child in node.children do if known := find_code_name(g, child.text); known != nil && known.is_element && child.type == .Ident && child.id == .None do return "true", true
 	}
 	#partial switch node.id {
+	case .Eq, .Neq, .Less, .Leq, .Gtr, .Geq:
+		// With no typed operand to fix the width, the default is int. In a
+		// boolean context Odin would otherwise try to shift a bool.
+		if !is_exact && contextual_word(first(node)) && contextual_word(last(node)) {
+			a, b := code_of_node(g, first(node)) or_return, code_of_node(g, last(node)) or_return
+			return fmt.aprintf("(int(%s) %s int(%s))", a, op, b), true
+		}
+	}
+	#partial switch node.id {
 	case .Eq, .Neq:
 		left, right := code_of_node(g, first(node), is_exact) or_return, code_of_node(g, last(node), is_exact) or_return
 		if first(node).type == .Literal && last(node).type != .Literal do left, right = right, left

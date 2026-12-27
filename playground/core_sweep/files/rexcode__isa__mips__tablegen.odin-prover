@@ -1,5 +1,0 @@
-// Auto-sweep for core:rexcode/isa/mips/tablegen
-package rexcode_mips_tablegen
-
-@(Verify=core:rexcode/isa/mips/tablegen/gen.odin:main#6a905a8c9eb2c8ff)
-ensures true

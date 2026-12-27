@@ -1,5 +1,0 @@
-// Auto-sweep for core:crypto/_chacha20/simd256
-package chacha20_simd256
-
-@(Verify=core:crypto/_chacha20/simd256/chacha20_simd256.odin:is_performant#d79bda68c3db84cd)
-ensures true

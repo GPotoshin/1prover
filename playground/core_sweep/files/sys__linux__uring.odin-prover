@@ -1,5 +1,0 @@
-// Auto-sweep for core:sys/linux/uring
-package uring
-
-@(Verify=core:sys/linux/uring/ops.odin:nop#639d84c3ed9f7690)
-ensures true

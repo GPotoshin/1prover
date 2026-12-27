@@ -260,6 +260,14 @@ execute_statement :: proc(statement: ^ast.Stmt, states: [dynamic]State) -> (out:
 		}
 		call, is_call := strip_parens(s.expr).derived_expr.(^ast.Call_Expr)
 		if !is_call do break
+		if directive, ok := call.expr.derived_expr.(^ast.Basic_Directive); ok && directive.name == "assert" && len(call.args) == 1 {
+			// A compile-time assertion must be known, independent of the path.
+			for &state in states {
+				condition := evaluate_kind(call.args[0], &state, .Bool) or_return
+				if simplified(condition.ast) != true_formula do return {}, not_verified(call.pos.line, "the compile-time assertion %s isn't known to hold", quoted(call))
+			}
+			return states, true
+		}
 		if name := plain_name(call.expr); (name == "unreachable" || name == "panic") && find_procedure(name) == nil {
 			for &state in states do must_be_true(&state, false_formula, call.pos.line, fmt.tprintf("%s() is reached", name))
 			return nil, true
@@ -298,7 +306,7 @@ execute_statement :: proc(statement: ^ast.Stmt, states: [dynamic]State) -> (out:
 				if (type != nil && type.kind == .Slice || value.type != nil && value.kind == .Slice) && !is_new do return {}, unsupported(s.pos, "a local slice that isn't made by make")
 				if without_type(value) do return {}, unsupported(s.pos, "nil or an enum value without a type")
 				if len(s.values) != 0 do must_be_only_one(s.values[i], value) or_return
-				if len(s.values) != 0 do value = with_default_type(value, s.values[i]) or_return
+				if len(s.values) != 0 && s.is_mutable do value = with_default_type(value, s.values[i]) or_return
 			}
 			for name, i in s.names do append(&state.env, Binding{name = name_of_identifier(name) or_return, value = values[i]})
 		}

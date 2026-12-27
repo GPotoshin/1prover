@@ -426,10 +426,16 @@ collect_sources :: proc() {
 	base := strings.builder_make()
 	fmt.sbprintf(&base, "%d %d\n", ODIN_COMPILE_TIMESTAMP, CACHE_FORMAT)
 	for declaration in verifier.file.decls {
-		text := text_of(tokens, declaration.pos.offset, declaration.end.offset)
+		start := declaration.pos.offset
+		if d, ok := declaration.derived_stmt.(^ast.Value_Decl); ok do for attr in d.attributes do start = min(start, attr.pos.offset)
+		text := text_of(tokens, start, declaration.end.offset)
 		#partial switch d in declaration.derived_stmt {
 		case ^ast.Import_Decl:
-		case ^ast.Value_Decl: for name in d.names do add_source(cache, plain_name(name), text, d.pos.line)
+		case ^ast.Value_Decl: for name in d.names {
+			key := plain_name(name)
+			if file := source_of(d.pos.line); file != nil do if literal, resolved := file.literal_aliases[key]; resolved do text = fmt.aprintf("%s\n%s", text, literal)
+			add_source(cache, key, text, d.pos.line)
+		}
 		case: strings.write_string(&base, text)
 		}
 	}

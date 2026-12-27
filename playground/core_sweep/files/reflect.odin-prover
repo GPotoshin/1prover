@@ -1,5 +1,0 @@
-// Auto-sweep for core:reflect
-package reflect
-
-@(Verify=core:reflect/iterator.odin:iterate_array#3f5b2acdcb46c855)
-ensures true

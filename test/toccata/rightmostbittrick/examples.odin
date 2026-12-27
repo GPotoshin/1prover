@@ -4,6 +4,13 @@ import "core:fmt"
 
 // odin run test/toccata/rightmostbittrick
 main :: proc() {
+	for i in 0..<64 {
+		bit := u64(1) << uint(i)
+		for word in ([2]u64{bit, max(u64) << uint(i)}) {
+			isolated, at := rightmost_bit_trick(word)
+			assert(isolated == bit && at == i)
+		}
+	}
 	// 0b101100 = 44, lowest set bit at position 2, x & -x = 4
 	x: u64 = 0b101100
 	pos := rightmost_position_set(x)

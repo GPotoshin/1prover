@@ -1,5 +1,0 @@
-// Auto-sweep for core:rexcode/ir/wasm
-package rexcode_wasm
-
-@(Verify=core:rexcode/ir/wasm/builder.odin:op_flags_for#739b85f369b87cf4)
-ensures true

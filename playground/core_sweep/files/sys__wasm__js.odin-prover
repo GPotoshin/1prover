@@ -1,5 +1,0 @@
-// Auto-sweep for core:sys/wasm/js
-package wasm_js_interface
-
-@(Verify=core:sys/wasm/js/dom.odin:get_element_value_string#f2ef97869df2ee59)
-ensures true

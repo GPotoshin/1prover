@@ -5,18 +5,18 @@ package rightmostbittrick
 // 'x & -x' keeps only the lowest set bit of x. Why3 proves it with the bitvector library: eq_sub a zeros 0 n says the bits
 // below n are zero, eq_sub result zeros (p+1) (63-p) says the bits above p are zero, and nth a p says bit p is set.
 //
-// The clauses here say the same with 'bit', a bit at a position. They are expensive for odin-prover (the bitvector solver
-// encoding of a shift by a symbolic index), so the trick itself also says its result in a cheaper way: it is not zero, it
-// has a single bit, and it is at most x. See FRICTIONS.md.
+// A mask selects all bits below n. At n == 64 the shift yields zero,
+// and subtracting one produces all ones. Shifting by n+1 drops the
+// selected bit and all lower bits, leaving exactly those above it.
 
 /* @Verif
 bit :: pred(x: u64, i: Zahl) -> bool { x >> i & 1 == 1 }
 
 // eq_sub x zeros 0 n: no bit below n is set
-zeros_below :: pred(x: u64, n: Zahl) -> bool { forall i in 0..<n :: !bit(x, i) }
+zeros_below :: pred(x: u64, n: Zahl) -> bool { x & (u64(1) << n - 1) == 0 }
 
 // eq_sub x zeros (n+1) (63-n): no bit above n is set
-zeros_above :: pred(x: u64, n: Zahl) -> bool { forall i in n + 1..<64 :: !bit(x, i) }
+zeros_above :: pred(x: u64, n: Zahl) -> bool { x >> (n + 1) == 0 }
 */
 
 // rightmost_position_set: the first set bit of a, from the bottom

@@ -81,6 +81,38 @@ find_meanings :: proc(node: ^Ast_Node) {
 
 Local_Names :: map[string]bool
 
+// Resolve a file-level alias such as MAX_RUNE :: unicode.MAX_RUNE.
+// Accept only a unique, public, untyped literal from a platform-matched
+// Odin library. Never evaluate arbitrary declarations from another package.
+imported_literal :: proc(source: ^Source_File, expr: ^ast.Expr) -> ^ast.Basic_Lit {
+	selector, is_selector := strip_parens(expr).derived_expr.(^ast.Selector_Expr)
+	if !is_selector do return nil
+	prefix := plain_name(selector.expr)
+	if prefix == "" || source == nil || source.file == nil do return nil
+	// Only actual imports can supply a value used by executable code.
+	for other in source.file.tree.imports {
+		lib := strings.trim(other.relpath.text, "\"`")
+		name := other.name.text if other.name.text != "" else name_of_import(lib)
+		if name != prefix || !strings.has_prefix(lib, "core:") do continue
+		path := fmt.aprintf("%s/core/%s", strings.trim_right(ODIN_ROOT, "/"), lib[len("core:"):])
+		dir := read_directory(path)
+		variant: ^ast.Basic_Lit
+		for file in dir.odin_files {
+			if file.tree == nil do return nil
+			for stmt in file.tree.decls {
+				d := stmt.derived_stmt.(^ast.Value_Decl) or_continue
+				for name in d.names do if plain_name(name) == selector.field.name {
+					if variant != nil || d.is_mutable || d.type != nil || len(d.values) != 1 || len(d.names) != 1 || visibility(file.tree, d) != .Public do return nil
+					variant = strip_parens(d.values[0]).derived_expr.(^ast.Basic_Lit) or_else nil
+					if variant == nil do return nil
+				}
+			}
+		}
+		return variant
+	}
+	return nil
+}
+
 rename_code :: proc() -> (ok: bool) {
 	Renaming :: struct {
 		source: ^Source_File,
@@ -126,6 +158,15 @@ rename_code :: proc() -> (ok: bool) {
 	verifier.declared = {}
 	for value_decl in value_decls() {
 		source := source_of(value_decl.pos.line)
+		if !value_decl.is_mutable && len(value_decl.values) == 1 && len(value_decl.names) == 1 && !strings.contains(plain_name(value_decl.names[0]), "@") {
+			expr := value_decl.values[0]
+			if literal := imported_literal(source, expr); literal != nil {
+				copy := new_clone(literal^)
+				copy.pos, copy.end = expr.pos, expr.end
+				expr.derived, expr.derived_expr = copy, copy
+				source.literal_aliases[plain_name(value_decl.names[0])] = literal.tok.text
+			}
+		}
 		if len(source.names) == 0 do continue
 		for value in value_decl.values {
 			renaming := Renaming{source, local_names(value)}

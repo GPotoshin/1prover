@@ -1,5 +1,0 @@
-// Auto-sweep for core:unicode/utf8
-package utf8
-
-@(Verify=core:unicode/utf8/grapheme.odin:grapheme_count#f528267541dab77c)
-ensures true

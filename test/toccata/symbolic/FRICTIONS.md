@@ -1,5 +1,13 @@
 # What was in the way
 
+## 27 December 2026 · Evening check
+
+27 proved and 1 trusted. `run` is conditional on termination. The exploration proofs depend
+on the trusted `is_possible` contract and assume that the `ensure` in `assigned` does not stop
+execution. See the [uncached timings](../../../HISTORY/KERNEL-2026-12-27.md).
+
+## Porting history
+
 Notes from porting the symbolic interpreter, and what became of them. The first version was written with odin-prover as it
 was (apart from points 1, 2 and 3, without which it couldn't go on), the second one after the improvements.
 

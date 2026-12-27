@@ -1,5 +1,0 @@
-// Auto-sweep for core:crypto/_chacha20
-package _chacha20
-
-@(Verify=core:crypto/_chacha20/chacha20.odin:init#f0ffb27289016d5e)
-ensures true

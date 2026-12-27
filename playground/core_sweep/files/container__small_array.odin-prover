@@ -1,5 +1,0 @@
-// Auto-sweep for core:container/small_array
-package container_small_array
-
-@(Verify=core:container/small_array/small_array.odin:len#f68fc8a2f189ca02)
-ensures true

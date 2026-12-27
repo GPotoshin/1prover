@@ -523,7 +523,11 @@ write_procedure :: proc(g: ^Generator, theorem: ^Theorem, lit: ^ast.Proc_Lit, va
 	params: [dynamic]string
 	i := 0
 	if lit.type.params != nil do for field in lit.type.params.list {
-		if field.type == nil do return
+		if field.type == nil {
+			if enumeration, _ := enum_default(field.default_value); enumeration == nil do return
+			for name in field.names do append(&params, plain_name(name))
+			continue
+		}
 		_, is_variadic := field.type.derived_expr.(^ast.Ellipsis)
 		pointer, is_pointer := field.type.derived_expr.(^ast.Pointer_Type)
 		for name in field.names {
@@ -663,6 +667,15 @@ write_test :: proc(g: ^Generator, theorem: ^Theorem, written: ^ast.Proc_Lit, val
 		}
 		if written.type.params != nil do for field in written.type.params.list do for param in field.names {
 			name := plain_name(param)
+			if field.type == nil && name != "" {
+				if enumeration, _ := enum_default(field.default_value); enumeration != nil {
+					selector := strip_parens(field.default_value).derived_expr.(^ast.Selector_Expr)
+					ok &&= make_param(g, name, text_of_code(selector.expr), false, 0)
+					append(&names, name)
+					append(&quoted_names, fmt.aprintf("%q", name))
+					continue
+				}
+			}
 			if _, is_poly := param.derived_expr.(^ast.Poly_Type); is_poly || name == "" || field.type == nil {
 				ok = cant_run(g, "a polymorphic parameter")
 				continue

@@ -63,8 +63,28 @@ execute_call :: proc(call: ^ast.Call_Expr, state: ^State, may_write: bool) -> (r
 		return make_struct(type_of_pointer(type.record), fields_of(zero(type))), true
 	}
 	values := make([]Value, len(call.args))
-	for arg, i in call.args do if name := variable_behind(arg, state); name != "" do values[i] = lookup(state.env[:], name).value
-	else do values[i] = evaluate_outer(arg, state, false) or_return
+	has_array_view := false
+	for arg, i in call.args {
+		// A full array slice is safe as a temporary argument to a read-only
+		// call. Keep it out of the environment, where it could become stale.
+		if part, slicing := strip_parens(arg).derived_expr.(^ast.Slice_Expr); slicing && part.low == nil && part.high == nil && original != nil {
+			if binding := lookup(state.env[:], plain_name(part.expr)); binding != nil && binding.value.kind == .Array {
+				a := binding.value
+				if a.length > MOST_ROUNDS do return {}, unsupported(arg.pos, "a slice of a large fixed array")
+				view := zero(unique_type({kind = .Slice, element = a.element}))
+				view.len = int_const(i64(a.length))
+				for j in 0..<a.length {
+					k := int_const(i64(j))
+					item := as_int({type = a.element, ast = element_at(a.ast, k)})
+					view.ast = with_element(view.ast, k, item.ast)
+				}
+				values[i], has_array_view = view, true
+				continue
+			}
+		}
+		if name := variable_behind(arg, state); name != "" do values[i] = lookup(state.env[:], name).value
+		else do values[i] = evaluate_outer(arg, state, false) or_return
+	}
 	if original == nil && variable == nil {
 		original = find_in_group(name, values)
 		// A procedure that Odin marks '@builtin' is not one to execute, whatever its body looks like.
@@ -86,6 +106,11 @@ execute_call :: proc(call: ^ast.Call_Expr, state: ^State, may_write: bool) -> (r
 	callee, is_supported := instance_of(original, values)
 	if !is_supported || !callee.supported do return {}, unsupported(call.pos, "calling '%s'", name)
 	if len(call.args) != len(callee.params) || call.ellipsis.kind == .Ellipsis do return {}, unsupported(call.pos, "a call with a different number of arguments")
+	if has_array_view {
+		escapes := len(callee.changed) > 0
+		for result in callee.results do escapes ||= has_inside(result.type, {.Slice, .Pointer, .Union})
+		if escapes do return {}, unsupported(call.pos, "a call that can change or retain an array slice")
+	}
 	if len(callee.changed) > 0 && !may_write do return {}, needs_a_name(call)
 	pass_variables(callee, call, values, state) or_return
 	args := make([]Binding, len(call.args))

@@ -1,5 +1,0 @@
-// Auto-sweep for core:rexcode/isa/mos6502/tablegen/generated
-package rexcode_mos6502_generated
-
-@(Verify=core:rexcode/isa/mos6502/tablegen/generated/writer.odin:w#9ae933c90bfda11f)
-ensures true

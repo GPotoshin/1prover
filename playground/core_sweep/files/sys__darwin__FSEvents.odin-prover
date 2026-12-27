@@ -1,5 +1,0 @@
-// Auto-sweep for core:sys/darwin/FSEvents
-package darwin_FSEvents
-
-@(Verify=core:sys/darwin/FSEvents/FSEvents.odin:IOCompletionProcPtr)
-ensures true

@@ -1,5 +1,0 @@
-// Auto-sweep for core:crypto/hkdf
-package hkdf
-
-@(Verify=core:crypto/hkdf/hkdf.odin:extract_and_expand#0e3605bb9ac8634f)
-ensures true

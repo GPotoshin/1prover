@@ -1,5 +1,0 @@
-// Auto-sweep for core:sys/darwin/DiskArbitration
-package darwin_DiskArbitration
-
-@(Verify=core:sys/darwin/DiskArbitration/DiskArbitration.odin:DiskAppearedCallback)
-ensures true

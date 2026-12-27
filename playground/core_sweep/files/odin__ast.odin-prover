@@ -1,5 +1,0 @@
-// Auto-sweep for core:odin/ast
-package odin_ast
-
-@(Verify=core:odin/ast/ast.odin:unparen_expr#f5cb5d81d9fcad76)
-ensures true

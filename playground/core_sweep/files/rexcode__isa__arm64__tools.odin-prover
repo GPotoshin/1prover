@@ -1,5 +1,0 @@
-// Auto-sweep for core:rexcode/isa/arm64/tools
-package main
-
-@(Verify=core:rexcode/isa/arm64/tools/dump_verify_input.odin:main#c6756ae791be1b20)
-ensures true

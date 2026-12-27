@@ -1,5 +1,0 @@
-// Auto-sweep for core:compress/gzip
-package compress_gzip
-
-@(Verify=core:compress/gzip/gzip.odin:load_from_file#9e97ec5306dc53e5)
-ensures true

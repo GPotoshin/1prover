@@ -1,5 +1,0 @@
-// Auto-sweep for core:nbio
-package nbio
-
-@(Verify=core:nbio/errors.odin:error_string#c3d966462d4b1304)
-ensures true

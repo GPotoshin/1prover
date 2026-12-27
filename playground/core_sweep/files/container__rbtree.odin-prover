@@ -1,5 +1,0 @@
-// Auto-sweep for core:container/rbtree
-package container_rbtree
-
-@(Verify=core:container/rbtree/rbtree.odin:init_cmp#8f97b27f483e4d4e)
-ensures true

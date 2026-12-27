@@ -1,5 +1,0 @@
-// Auto-sweep for core:container/bit_array
-package container_dynamic_bit_array
-
-@(Verify=core:container/bit_array/bit_array.odin:make_iterator#7eb4f35f19b94652)
-ensures true

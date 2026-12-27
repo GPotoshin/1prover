@@ -96,6 +96,7 @@ basic_name :: proc(name: string) -> Basic {
 	case "u16":          return .U16
 	case "u32":          return .U32
 	case "u64", "uint":  return .U64
+	case "uintptr":     return .U64 if size_of(uintptr) == 8 else .U32
 	case "u128":         return .U128
 	case "i8":           return .I8
 	case "i16":          return .I16
@@ -144,6 +145,7 @@ Range :: enum {
 Enumeration :: struct {
 	name: string,
 	members: []string,
+	aliases: map[string]int, // alternate spellings of existing members
 	numbers: []i64, // 0, 1, 2, ... if the code doesn't say something else
 	sort: ^z3.Sort,
 	values: []^z3.Func_Decl,
@@ -388,6 +390,7 @@ read_enum :: proc(name: string) -> ^Enumeration {
 }
 
 counts_from_zero :: proc(enumeration: ^Enumeration) -> bool {
+	if len(enumeration.aliases) > 0 do return false // iteration counts declarations
 	for number, i in enumeration.numbers do if number != i64(i) do return false
 	return true
 }
@@ -396,17 +399,31 @@ declare_members :: proc(name: string, type: ^ast.Enum_Type) -> ^Enumeration {
 	if len(type.fields) == 0 do return nil
 	members: [dynamic]string
 	numbers: [dynamic]i64
+	aliases: map[string]int
+	next := i64(0)
 	for field in type.fields {
-		name, number := field, numbers[len(numbers)-1] + 1 if len(numbers) > 0 else 0
+		name, number := field, next
 		if given, is_given := field.derived_expr.(^ast.Field_Value); is_given {
 			name = given.field
-			number = known_number(constant(given.value).ast) or_else min(i64)
+			// A member name in an initializer refers to the earlier member
+			// before any file-level constant with the same spelling.
+			ref := plain_name(given.value)
+			if i, ok := slice.linear_search(members[:], ref); ok do number = numbers[i]
+			else if i, ok := aliases[ref]; ok do number = numbers[i]
+			else do number = known_number(constant(given.value).ast) or_else min(i64)
 		}
-		if plain_name(name) == "" || number == min(i64) || slice.contains(numbers[:], number) do return nil
-		append(&members, plain_name(name))
+		label := plain_name(name)
+		if label == "" || number == min(i64) || label in aliases || slice.contains(members[:], label) do return nil
+		next = number + 1
+		if i, duplicate := slice.linear_search(numbers[:], number); duplicate {
+			// Z3 constructors must be distinct even when Odin names are aliases.
+			aliases[label] = i
+			continue
+		}
+		append(&members, label)
 		append(&numbers, number)
 	}
-	enumeration := new_clone(Enumeration{name = strings.clone(name), members = members[:], numbers = numbers[:]})
+	enumeration := new_clone(Enumeration{name = strings.clone(name), members = members[:], numbers = numbers[:], aliases = aliases})
 	verifier.enumerations[enumeration.name] = enumeration
 	return enumeration
 }

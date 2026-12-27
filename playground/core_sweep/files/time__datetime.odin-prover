@@ -1,5 +1,0 @@
-// Auto-sweep for core:time/datetime
-package datetime
-
-@(Verify=core:time/datetime/datetime.odin:date_to_ordinal#2e654ff932f71cd5)
-ensures true

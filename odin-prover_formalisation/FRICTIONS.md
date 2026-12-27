@@ -1,46 +1,40 @@
-# odin-prover formalisation: frictions, and what was done about them
+# Self-verification of odin-prover
 
-odin-prover proving things about its own source. The proof files are next to this one:
+## 27 December 2026 · Evening check
 
-| file | what it is | state on 2026-12-27 |
-|---|---|---|
-| `core.odin-prover` | 7 small, stable targets (interval helpers, name tests, `is_source`, `output_for`) | 7/7 proved |
-| `more.odin-prover` | interval subtraction, parser bounds, directory hashing, name tests, scalar-field reads | 8/8 proved |
-| `samples.odin-prover` | Sample constructors (`number`, `truth`) | 2/2 proved |
-| `witnesses.odin-prover` | monomial atom extraction (`atoms_in`) | 1/1 proved |
-| `limits.odin-prover` | three targets that cannot be proved *yet*, one per unsupported feature | 0/3, on purpose |
+All **23 selected procedures in the actual kernel and 3 imported dependencies** proved.
+Only `time_of` carries a qualification. Its floating-point operations assume finite values.
+Run `sh odin-prover_formalisation/check.sh ./odin-prover` after building. It checks every file separately,
+then the directory and an overlapping list of inputs. It checks names, rejects cached or trusted results
+and fails on conditional termination. [Timings and scope](../HISTORY/KERNEL-2026-12-27.md).
 
-Run them with the built binary, not with `./odin-prover` (that one does not exist in a fresh tree):
+| Sidecar | Direct targets | Imported dependencies |
+|---|---:|---|
+| `core.odin-prover` | 7 | `has_suffix` |
+| `more.odin-prover` | 8 | |
+| `samples.odin-prover` | 2 | |
+| `witnesses.odin-prover` | 3 | `contains`, `linear_search` |
+| `limits.odin-prover` | 3 | |
 
-```sh
-make && ./odin-prover odin-prover_formalisation -no-cache -all
-```
+`is_atom_in` now passes a full fixed-array view to a read-only call. `without_atom` iterates the
+array returned by `atoms_in` once. The contract checks first-match removal, including duplicates
+and the case where no atom matches. Mutable or escaping views remain unsupported.
 
-`sh odin-prover_formalisation/check.sh /tmp/odin-prover-now` repeats the counts and the reasons below, so a
-changed feature shows up as a changed line here rather than as a surprise somewhere else.
+`power_modulo` proves termination, the range of its result and exact values for exponents zero and one.
+The general exponentiation identity remains open. `size_of_type` and `time_for` read scalar fields
+of records whose slice fields remain opaque. This leaves writes and access to those slices out of scope.
 
-The numbers on 2026-12-27, with `./odin-prover -no-cache -all`:
+## Earlier experiments on 27 December
 
-| what | result | time |
-|---|---|---|
-| `./odin-prover odin-prover_formalisation` (the whole folder) | 22 procedures: 19 proved, 3 not verified (all on purpose) | 1.6 s for 4500 lines, **0.4 s per 1000** |
-| `core.odin-prover` alone | 7 of 7 proved | — |
-
-This is the fastest number in the project because the whole package is read once and the targets are small. A file in this
-folder is read together with the others next to it, so `./odin-prover odin-prover_formalisation/more.odin-prover` also proves the seven
-targets of `core.odin-prover`.
-
-## What changed on 2026-12-27 (later session)
-
-Four targets moved from blocked to proved, and two new targets were added:
+These were the first targets to move forward.
 
 - **`is_built_in_call`** (bits.odin) — was blocked because its clause called `basic_type`, which takes `^Type` (F12).
   The clause now calls `basic_name` (string in, enum out) instead, which has no such parameter. Moved from `limits.odin-prover`
   to `more.odin-prover`.
 - **`basic_name`** (types.odin) — was in `limits.odin-prover` as an example of a blocked target; it is a plain string switch
   with no `^Type` parameter and proves directly. Moved to `more.odin-prover`.
-- **`part_of_place`** (choices.odin) — was blocked by "a loop over the runes of a string is not supported"; the source
-  now iterates bytes and it proves. Already in `more.odin-prover`.
+- **`part_of_place`** (choices.odin) — was blocked by "a loop over the runes of a string is not supported"; the actual
+  rune loop now proves with a fresh rune and a byte width between one and four per step.
 - **`end_of_float`** (clause_parser.odin) — was blocked by calling `digits`, which had a loop and no clauses; now proves.
   Already in `more.odin-prover`.
 - **`time_of`** (choices.odin) — new target. `Recorded_Try` has only scalar fields (`u8`, `bool`, `u16`), so F12 does
@@ -50,19 +44,16 @@ Four targets moved from blocked to proved, and two new targets were added:
   an anonymous `enum u8` field; the enum works fine.
 - **`atoms_in`** (witnesses.odin) — new target in `witnesses.odin-prover`. Extracts four 16-bit atoms from a u64 by shifting.
 
-### Tried and blocked (2026-12-27, later session)
+### First attempts at additional targets
 
-- **`is_atom_in`** (witnesses.odin) — slices an array in its body: `'atoms[:]' isn't supported`.
-- **`without_atom`** (witnesses.odin) — loops over a call result: `a loop over something without a name isn't supported`.
+- `is_atom_in` and `without_atom` originally failed on an array view and a loop over a call result.
+  The evening run proves both.
 - **`gcd`** (witnesses.odin) — recursive; its own clauses can only use it with its parameters, as what it returns.
 - **`breaks_ensures`** (explain.odin) — calls `strings.has_prefix`, which has no clauses accessible from the
   self-formalisation package.
 - **`without_dollars`** (code_of_clauses.odin) — calls `strings.replace_all`, which has no clauses.
 - **`without_file`** (names.odin) — calls `strings.index_byte`, which is blocked by `simd.u8x16`.
 - **`odin_name`** (code_of_clauses.odin) — depends on `without_file`.
-
-The three remaining blocked targets are unchanged: `power_modulo` (u128), `size_of_type` (F12: `Type` has a slice
-field), `time_for` (F12: `Attempt` has a slice field).
 
 ## Found by doing this, and fixed on 2026-12-27
 
@@ -123,41 +114,16 @@ The users of these helpers are interval bounds, where a wider interval is safe, 
 matters, the fix is a struct with `is_infinite` and a direction, or an `Interval` whose endpoints are `i128` plus two
 flags — not a change of `plus`.
 
-## Still blocked, with the message that odin-prover prints
+## Historical diagnostics
 
-Each of these is in `limits.odin-prover`, so `./odin-prover odin-prover_formalisation/limits.odin-prover -all` reproduces them all.
+### F12 and wide arithmetic
 
-### F12: a struct with a slice in it cannot be used at all
+Earlier builds rejected `Type.params` and `Attempt.checks` just for appearing in a record.
+The read-only cases now pass in `limits.odin-prover`. The next step is supporting length queries
+on opaque slices while preserving alias and mutation checks.
 
-```
-types.odin:267: NOT VERIFIED in size_of_type: 'Type', because it has the field 'params' of a type that can't be in a
-struct (like a slice), isn't supported
-```
-
-`Type` has `params: []^Type`, and that one field makes **every** procedure that takes a `^Type` unverifiable:
-`size_of_type`, `basic_type`, `type_of_sized`, `unique_type`, and through `basic_type` every clause that wants to call
-it. The same applies to `Attempt` (attempts.odin), which has a `checks` slice field and blocks `time_for`:
-
-```
-attempts.odin:295: NOT VERIFIED in time_for: 'Attempt', because it has the field 'checks' of a type that can't be in a
-struct (like a slice), isn't supported
-```
-
-This is the single biggest thing between odin-prover and a proof about its own type handling.
-
-What would unblock the most, in order: (1) a struct with an unsupported field can still be a parameter as long as
-clauses never read that field — the field is opaque, and reading it is the error; (2) `[]^Type` as an uninterpreted
-sequence with `len` only; (3) real support for slices in structs, which is a much bigger job.
-
-### F: `u128` is not a type the prover knows
-
-```
-equations.odin:105: NOT VERIFIED in power_modulo: the type 'u128' isn't supported
-```
-
-`power_modulo` is modular exponentiation modulo `PRIME = 2^61 - 1`, so `u64` would hold every value and the proof would
-go through. The source uses `u128` for the widening multiply, so this is a real gap: either `u128` in the prover, or a
-note that `u64` arithmetic is enough here.
+Earlier builds also rejected `u128` in `power_modulo`. The product of two reduced residues can
+exceed 64 bits, so the widening multiplication in the actual Odin source matters.
 
 ### F13: an untyped constant in instrumented arithmetic
 

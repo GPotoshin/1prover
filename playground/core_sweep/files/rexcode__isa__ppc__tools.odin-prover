@@ -1,5 +1,0 @@
-// Auto-sweep for core:rexcode/isa/ppc/tools
-package main
-
-@(Verify=core:rexcode/isa/ppc/tools/dump_verify_input.odin:main#bf35612df3d7df16)
-ensures true

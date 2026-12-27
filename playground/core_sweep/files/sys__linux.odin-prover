@@ -1,5 +1,0 @@
-// Auto-sweep for core:sys/linux
-package linux
-
-@(Verify=core:sys/linux/sys.odin:read#b8ed877657c46242)
-ensures true

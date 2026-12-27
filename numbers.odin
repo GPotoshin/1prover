@@ -224,6 +224,15 @@ convert_number :: proc(value: Value, type: ^Type) -> (converted: Value, ok: bool
 		verifier.converted[converted.ast] = value
 		return converted, true
 	case:
+		// A conversion to machine int takes the low 64 bits and interprets
+		// those bits as signed. Keep that representation for a subsequent
+		// cast back to a word, including when the high bit was set.
+		if type == type_int && value.length >= 64 {
+			word := bits_value(type_of_sized(64, true), resize_bits(value.ast, value.length, 64))
+			number := bits_to_int(word.ast, true)
+			verifier.converted[number] = word
+			return int_value(number), true
+		}
 		number := bits_to_int(value.ast, value.is_signed)
 		converted = fitted(type, number, limits_of(type if is_small(number) else value.type))
 		if converted.ast == number do verifier.converted[number] = value

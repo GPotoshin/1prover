@@ -18,6 +18,9 @@ Hard_Parts :: struct {
 	hard_results, hard_facts, product_facts: [dynamic]Term,
 	converted: map[Term]Value,
 	unsigned_numbers: map[Term]Term,
+	left_shifts: map[Term][2]Term, // value and distance before abstraction
+	remainder_divisors: map[Term]Term,
+	word_maxima: map[Term]u64, // unconditional bounds on unsigned bit patterns
 	intervals: map[Term]Interval,
 	part_lengths: [dynamic]Part_Length,
 	learned: map[Term]^Bounds,
@@ -149,8 +152,18 @@ bits_to_int :: proc(a: Term, is_signed: bool) -> Term {
 }
 
 resize_bits :: proc(a: Term, from, to: int, is_signed := false) -> Term {
-	if to > from do return z3.mk_sign_ext(z3_context, u32(to - from), a) if is_signed else z3.mk_zero_ext(z3_context, u32(to - from), a)
-	if to < from do return z3.mk_extract(z3_context, u32(to - 1), 0, a)
+	if to > from {
+		if is_signed do return z3.mk_sign_ext(z3_context, u32(to - from), a)
+		wide := z3.mk_zero_ext(z3_context, u32(to - from), a)
+		if from < 64 do verifier.word_maxima[wide] = (u64(1) << uint(from)) - 1
+		return wide
+	}
+	if to < from {
+		narrow := z3.mk_extract(z3_context, u32(to - 1), 0, a)
+		// Taking the low bits can only decrease the unsigned value.
+		if upper, ok := verifier.word_maxima[a]; ok do verifier.word_maxima[narrow] = upper
+		return narrow
+	}
 	return a
 }
 
@@ -225,17 +238,36 @@ binary_bits :: proc(op: tokenizer.Token_Kind, left, right: Value) -> (value: Val
 		// Expanding a wide division into gates can dominate a proof that
 		// only needs the remainder bound. The full attempt uses bvurem.
 		if left.length > 64 && !left.is_signed && !verifier.is_revealing && !verifier.is_small {
-			return bits_value(left.type, hidden(op, left, right)), true
+			r := hidden(op, left, right)
+			verifier.remainder_divisors[r] = b
+			return bits_value(left.type, r), true
 		}
 		operation = (z3.mk_bvsrem if op == .Mod else z3.mk_bvsmod) if left.is_signed else z3.mk_bvurem
 	case .Shl: operation = z3.mk_bvshl
 	case .Shr: operation = z3.mk_bvashr if left.is_signed else z3.mk_bvlshr
 	case .Lt, .Lt_Eq, .Gt, .Gt_Eq:
+		// An unsigned remainder is strictly below its divisor exactly
+		// when the divisor is nonzero. Division checks remain separate.
+		if !left.is_signed && op == .Lt && verifier.remainder_divisors[a] == b do return bool_value(not(equal(b, known_bits(left.type, 0)))), true
+		if !left.is_signed && (op == .Lt || op == .Lt_Eq) && is_number(b) {
+			limit: u64
+			if upper, bounded := verifier.word_maxima[a]; bounded && z3.get_numeral_uint64(z3_context, b, &limit) {
+				if upper < limit || op == .Lt_Eq && upper == limit do return bool_value(true_formula), true
+			}
+		}
 		less_than: Operation = z3.mk_bvslt if left.is_signed else z3.mk_bvult
 		return bool_value(less_than(z3_context, a, b) if op == .Lt else less_than(z3_context, b, a) if op == .Gt else not(less_than(z3_context, b, a)) if op == .Lt_Eq else not(less_than(z3_context, a, b))), true
 	}
 	if operation == nil do return
-	return bits_value(left.type, operation(z3_context, a, b)), true
+	term := operation(z3_context, a, b)
+	// A widening multiply often only needs a bound on the high half.
+	// Use a checked product here, leaving the full term for other goals.
+	if op == .Mul && !left.is_signed {
+		x, has_x := verifier.word_maxima[a]
+		y, has_y := verifier.word_maxima[b]
+		if has_x && has_y && (y == 0 || x <= max(u64) / y) do verifier.word_maxima[term] = x * y
+	}
+	return bits_value(left.type, term), true
 }
 
 PRODUCT :: "Mul!Zahl!Zahl"
@@ -458,11 +490,30 @@ shifted :: proc(op: tokenizer.Token_Kind, left, right: Value) -> (value: Value, 
 		distance = resize_bits(right.ast, right.length, left.length)
 	case: return
 	}
-	if !verifier.is_revealing && ast_kind(right.ast) != .NUMERAL_AST do return bits_value(left.type, hidden(op, left, right)), true
+	if !verifier.is_revealing && ast_kind(right.ast) != .NUMERAL_AST {
+		// (x & (mask << k)) >> k == (x >> k) & mask for logical
+		// shifts of equal width and distance, even when k >= width.
+		if op == .Shr && !left.is_signed && is_operation(left.ast, z3.OP_BAND) && argument_count(left.ast) == 2 {
+			for i in 0..<2 {
+				m, found := verifier.left_shifts[argument(left.ast, i)]
+				if !found || m[1] != right.ast do continue
+				x := bits_value(left.type, argument(left.ast, 1-i))
+				return binary_bits(.And, shifted(.Shr, x, right) or_return, bits_value(left.type, m[0]))
+			}
+		}
+		term := hidden(op, left, right)
+		if op == .Shl && !left.is_signed do verifier.left_shifts[term] = {left.ast, right.ast}
+		return bits_value(left.type, term), true
+	}
 	result := binary_bits(op, left, bits_value(left.type, distance)) or_return
 	beyond := known_bits(left.type, 0)
 	if left.is_signed && op == .Shr do beyond = z3.mk_bvashr(z3_context, left.ast, known_bits(left.type, u64(left.length - 1)))
 	result.ast = if_then_else(too_far, beyond, result.ast)
+	if op == .Shr && !left.is_signed && right.kind == .Int {
+		if upper, bounded := verifier.word_maxima[left.ast]; bounded do if k, known := known_number(right.ast); known && k >= 0 {
+			verifier.word_maxima[result.ast] = upper >> uint(min(k, 64))
+		}
+	}
 	return result, true
 }
 

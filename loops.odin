@@ -129,7 +129,9 @@ execute_range_loop :: proc(statement: ^ast.Range_Stmt, states: [dynamic]State) -
 			if length == nil do return {}, unsupported(statement.expr.pos, "a loop over this")
 			high.ast = add(low.ast, length) if loop.is_over_set else length
 			if loop.elements == "" && !loop.is_over_runes {
-				if !is_enum && !is_transmuted(statement.expr) do return {}, unsupported(statement.expr.pos, "a loop over something without a name")
+				// Arrays are values. Keep the evaluated array, including a call
+				// result, for the entire loop. A slice could still be aliased.
+				if elements.kind != .Array && !is_enum && !is_transmuted(statement.expr) do return {}, unsupported(statement.expr.pos, "a loop over something without a name")
 				append(&state.env, Binding{name = "#elements", value = elements})
 			}
 		}

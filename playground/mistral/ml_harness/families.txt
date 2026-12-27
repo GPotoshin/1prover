@@ -1,0 +1,17 @@
+# Held-out families for the ML evaluation harness.
+# Frozen 2026-12-27. Do not change without recording why in mistral.md.
+# These folders are NEVER used for training data (-record). They exist only to evaluate.
+#
+# Astra's C-035: "Hold out whole families including the first-match scans,
+# insertion sort and rightmostbittrick."
+
+# First-match scans (Astra's scan prototype target)
+test/self_formalisation/leave_out_int
+
+# Insertion sort family
+test/toccata/insertion_sort
+test/toccata/insertion_sort_list
+test/toccata/verifythis_2017_pair_insertion_sort
+
+# Rightmost bit trick
+test/toccata/rightmostbittrick

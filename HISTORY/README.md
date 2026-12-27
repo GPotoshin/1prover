@@ -19,6 +19,8 @@ The strongest ideas that survived repeated use:
 
 ## Reading order
 
+The [27 December kernel report](KERNEL-2026-12-27.md) covers current collection proofs, self-verification and focused timings.
+
 1. [WHAT_WORKED.md](WHAT_WORKED.md) — techniques, architecture, workflow, and measurements that repeatedly paid off.
 2. [WHAT_DID_NOT_WORK.md](WHAT_DID_NOT_WORK.md) — dead ends, false starts, unsound shortcuts, and performance ideas that failed.
 3. [FRICTIONS_AND_FIXES.md](FRICTIONS_AND_FIXES.md) — chronological bug and usability history, with exact symptoms.
@@ -26,6 +28,7 @@ The strongest ideas that survived repeated use:
 5. [PORTING_PLAYBOOK.md](PORTING_PLAYBOOK.md) — how to port a Why3/Toccata/LeetCode/core-library example without losing correctness.
 6. [PERFORMANCE.md](PERFORMANCE.md) — measurements, the 1 s/1000-line goal, and why most numbers are noisy.
 7. [EVIDENCE.md](EVIDENCE.md) — canonical documents, logs, provenance, and the cleanup policy.
+8. [CLEANUP-2026-12-27.md](CLEANUP-2026-12-27.md) — what was deleted on 27 December, why it was safe, and the measured facts that existed only in the deleted notes.
 
 ## Timeline
 

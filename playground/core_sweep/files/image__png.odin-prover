@@ -1,5 +1,0 @@
-// Auto-sweep for core:image/png
-package png_example
-
-@(Verify=core:image/png/example.odin:demo#3a82cd07061bd6a5)
-ensures true

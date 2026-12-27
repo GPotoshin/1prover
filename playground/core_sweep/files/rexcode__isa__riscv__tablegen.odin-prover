@@ -1,5 +1,0 @@
-// Auto-sweep for core:rexcode/isa/riscv/tablegen
-package rexcode_riscv_tablegen
-
-@(Verify=core:rexcode/isa/riscv/tablegen/gen.odin:main#e218c0d6e494d737)
-ensures true

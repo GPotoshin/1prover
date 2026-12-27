@@ -1,5 +1,0 @@
-// Auto-sweep for core:crypto/_weierstrass
-package _weierstrass
-
-@(Verify=core:crypto/_weierstrass/fe.odin:fe_a_p256r1#b1493639b1476485)
-ensures true

@@ -1,5 +1,0 @@
-// Auto-sweep for core:rexcode/isa/x86/tablegen
-package rexcode_x86_tablegen
-
-@(Verify=core:rexcode/isa/x86/tablegen/gen.odin:main#2bfd30de706a71ec)
-ensures true

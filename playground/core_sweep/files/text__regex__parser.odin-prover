@@ -1,5 +1,0 @@
-// Auto-sweep for core:text/regex/parser
-package regex_parser
-
-@(Verify=core:text/regex/parser/debugging.odin:write_node#8c96b922f3cbc551)
-ensures true

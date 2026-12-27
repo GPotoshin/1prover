@@ -1,5 +1,0 @@
-// Auto-sweep for core:crypto/x509
-package x509
-
-@(Verify=core:crypto/x509/ext.odin:marshal_ext_basic_constraints#04ab21dfe740a421)
-ensures true

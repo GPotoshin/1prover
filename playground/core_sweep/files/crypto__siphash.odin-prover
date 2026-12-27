@@ -1,5 +1,0 @@
-// Auto-sweep for core:crypto/siphash
-package siphash
-
-@(Verify=core:crypto/siphash/siphash.odin:sum_string_1_3#ee47e4e79fd54970)
-ensures true

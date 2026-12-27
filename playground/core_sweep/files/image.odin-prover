@@ -1,5 +1,0 @@
-// Auto-sweep for core:image
-package image
-
-@(Verify=core:image/general.odin:register#aed54a3272260ad0)
-ensures true

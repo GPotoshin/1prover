@@ -1,5 +1,0 @@
-// Auto-sweep for core:image/jpeg
-package jpeg
-
-@(Verify=core:image/jpeg/jpeg.odin:load_from_bytes#ca2b19d324ae99bc)
-ensures true

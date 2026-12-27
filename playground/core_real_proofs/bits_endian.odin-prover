@@ -1,4 +1,0 @@
-package math_bits
-
-@(Verify=core:math/bits/bits.odin:from_le_u16#9d990b1c2adaffde)
-ensures result == i

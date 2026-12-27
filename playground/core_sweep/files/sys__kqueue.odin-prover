@@ -1,5 +1,0 @@
-// Auto-sweep for core:sys/kqueue
-package kqueue
-
-@(Verify=core:sys/kqueue/kqueue.odin:kqueue#7088ceefb2544c55)
-ensures true

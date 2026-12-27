@@ -1,5 +1,0 @@
-// Auto-sweep for core:strconv
-package strconv
-
-@(Verify=core:strconv/deprecated.odin:itoa#eae32210ef9b47c1)
-ensures true

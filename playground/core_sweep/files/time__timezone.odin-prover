@@ -1,5 +1,0 @@
-// Auto-sweep for core:time/timezone
-package timezone
-
-@(Verify=core:time/timezone/tz_os.odin:load_tzif_file#5ba931143e3f48b5)
-ensures true

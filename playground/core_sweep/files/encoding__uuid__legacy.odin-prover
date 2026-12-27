@@ -1,5 +1,0 @@
-// Auto-sweep for core:encoding/uuid/legacy
-package uuid_legacy
-
-@(Verify=core:encoding/uuid/legacy/legacy.odin:generate_v3_bytes#b6582196df389efc)
-ensures true

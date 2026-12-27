@@ -1,5 +1,0 @@
-// Auto-sweep for core:slice
-package slice
-
-@(Verify=core:slice/hodgepodge_sort.odin:hodgepodge_sort#37efc184e2cad445)
-ensures true

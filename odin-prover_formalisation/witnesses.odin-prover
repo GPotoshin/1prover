@@ -8,6 +8,12 @@ ensures atoms[1] == (monomial >> 16) & 0xffff
 ensures atoms[2] == (monomial >> 32) & 0xffff
 ensures atoms[3] == (monomial >> 48) & 0xffff
 
-// Blocked: is_atom_in slices an array in its body ('atoms[:]' isn't supported).
-// Blocked: without_atom loops over a call result ('a loop over something without a name isn't supported').
-// Blocked: gcd is recursive; its own clauses can only use it with its parameters, as what it returns.
+@(Verify=../witnesses.odin:is_atom_in#8d7bef9c5ca9736a)
+ensures result == (atom == monomial & 0xffff || atom == (monomial >> 16) & 0xffff || atom == (monomial >> 32) & 0xffff || atom == (monomial >> 48) & 0xffff)
+
+// Remove exactly the first matching chunk, packing the higher chunks down.
+@(Verify=../witnesses.odin:without_atom#84596ca1466495f7)
+ensures atom == monomial & 0xffff ==> rest == monomial >> 16
+ensures atom != monomial & 0xffff && atom == (monomial >> 16) & 0xffff ==> rest == (monomial & 0xffff) | ((monomial >> 32) << 16)
+ensures atom != monomial & 0xffff && atom != (monomial >> 16) & 0xffff && atom == (monomial >> 32) & 0xffff ==> rest == (monomial & 0xffffffff) | ((monomial >> 48) << 32)
+ensures atom != monomial & 0xffff && atom != (monomial >> 16) & 0xffff && atom != (monomial >> 32) & 0xffff ==> rest == (monomial & 0xffffffffffff if atom == (monomial >> 48) & 0xffff else monomial)

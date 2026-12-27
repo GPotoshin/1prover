@@ -1,5 +1,0 @@
-// Auto-sweep for core:sys/windows
-package sys_windows
-
-@(Verify=core:sys/windows/kernel32.odin:HandlerRoutine)
-ensures true

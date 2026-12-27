@@ -1,5 +1,0 @@
-// Auto-sweep for core:rexcode/isa/ppc_vle
-package rexcode_ppc_vle
-
-@(Verify=core:rexcode/isa/ppc_vle/decoder.odin:decode#5ed5c7cfd655de0e)
-ensures true

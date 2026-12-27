@@ -1,8 +1,0 @@
-package main
-
-@(Verify=../../../numbers.odin:is_inside#0b3e9a7984fe2ce0)
-ensures result == (b.low <= a.low && a.high <= b.high)
-
-@(Verify=../../../proof_files.odin:line_in_file#9a714c1e4d638ed3)
-requires source != nil && line >= source.first_line
-ensures result >= 1

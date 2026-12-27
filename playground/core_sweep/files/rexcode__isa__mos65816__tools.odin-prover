@@ -1,5 +1,0 @@
-// Auto-sweep for core:rexcode/isa/mos65816/tools
-package main
-
-@(Verify=core:rexcode/isa/mos65816/tools/dump_verify_input.odin:mnemonic_str#d880b7066c7ef0d4)
-ensures true

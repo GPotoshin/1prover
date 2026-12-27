@@ -1,5 +1,0 @@
-// Auto-sweep for core:rexcode/isa/mips/tools
-package main
-
-@(Verify=core:rexcode/isa/mips/tools/dump_verify_input.odin:main#d4d561bf41729b0e)
-ensures true

@@ -1,5 +1,0 @@
-// Auto-sweep for core:container/priority_queue
-package container_priority_queue
-
-@(Verify=core:container/priority_queue/priority_queue.odin:default_swap_proc#9db22598cef0be49)
-ensures true

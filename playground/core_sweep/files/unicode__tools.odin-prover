@@ -1,5 +1,0 @@
-// Auto-sweep for core:unicode/tools
-package xml_tools
-
-@(Verify=core:unicode/tools/generate_entity_table.odin:Error_Handler#508e864610dade00)
-ensures true

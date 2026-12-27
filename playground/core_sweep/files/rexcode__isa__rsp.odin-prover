@@ -1,5 +1,0 @@
-// Auto-sweep for core:rexcode/isa/rsp
-package rexcode_rsp
-
-@(Verify=core:rexcode/isa/rsp/decoder.odin:decode#7165481a5a8e4c63)
-ensures true

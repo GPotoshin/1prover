@@ -4,7 +4,7 @@
 
 odin-prover is an experimental verifier for [Odin](https://odin-lang.org/). It reads ordinary `@Verif` comments next to ordinary Odin code, executes each procedure symbolically, and asks Z3 whether every contract, loop invariant, index bound, overflow, division, nil access, and termination obligation holds. When a proof fails it tries to show a concrete counterexample, and it can run that example in real Odin.
 
-The design bet: a verifier is useful only if the feedback loop is short. The goal is **as few handwritten clauses as possible**, with a long-term budget near **1 second per 1000 lines of Odin**. The current full-suite figure is about **30 seconds per 1000 lines**; the median proved procedure takes about **37 ms**. See [HISTORY/PERFORMANCE.md](HISTORY/PERFORMANCE.md) for the honest breakdown.
+The goal is to verify Odin with **as few handwritten clauses as possible** in about **1 second per 1000 lines**. The [focused kernel measurements](HISTORY/KERNEL-2026-12-27.md) show which packages meet that budget. The older full-suite run is recorded below. A single invocation can combine files and directories, for example `./odin-prover collections odin-prover_formalisation -all -no-cache`.
 
 This repository is also a research log. The history of what worked, what failed, and why is in [HISTORY/](HISTORY/README.md).
 

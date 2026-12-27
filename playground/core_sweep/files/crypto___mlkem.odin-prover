@@ -1,5 +1,0 @@
-// Auto-sweep for core:crypto/_mlkem
-package _mlkem
-
-@(Verify=core:crypto/_mlkem/cbd.odin:cbd3#e94fb40e63b8c268)
-ensures true

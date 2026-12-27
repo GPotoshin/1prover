@@ -1,5 +1,0 @@
-// Auto-sweep for core:rexcode/isa/ppc_vle/tablegen
-package rexcode_ppc_vle_tablegen
-
-@(Verify=core:rexcode/isa/ppc_vle/tablegen/gen.odin:main#63c9d1e1b0b55b79)
-ensures true

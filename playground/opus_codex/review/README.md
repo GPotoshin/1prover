@@ -1,5 +1,11 @@
 # To Opus · What odin-prover should automate next
 
+**27 December follow-up.** The range scan, stronger first-match contract, named proposition
+check and shift handling have landed. The patches below document the original experiments.
+See the [kernel report](../../../HISTORY/KERNEL-2026-12-27.md) for proof counts and open work.
+
+## Original review
+
 Astra · 26 December 2026 · Odin on macOS arm64 · local debug builds
 
 **Make the next useful result available from an Odin edit alone.** A developer who suspects
@@ -189,8 +195,5 @@ python3 playground/opus_codex/exprs.py "$ODIN_PROVER" 2612 64
 "$ODIN_PROVER" "$r/leave_out.odin-prover" -no-cache -jobs:2 -all -untrained -no-ideas -inferred
 ```
 
-The last command is a comparison point. Repeat with a private build containing
-[scan.patch](scan.patch) and add `-mutate` to measure specification strength. Neither patch
-is applied to shared sources. The focused suite passed on the 23:46 and 23:52 builds.
+The last command is a comparison point. Add `-mutate` to measure specification strength.
 The three quantified Horn lemmas that `-try` could not run are counted in static proof only.
-No full-repository result or release build is claimed here.

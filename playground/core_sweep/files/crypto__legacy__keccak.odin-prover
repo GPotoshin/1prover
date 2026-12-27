@@ -1,5 +1,0 @@
-// Auto-sweep for core:crypto/legacy/keccak
-package keccak
-
-@(Verify=core:crypto/legacy/keccak/keccak.odin:init_224#49e0cfe64505fbee)
-ensures true

@@ -171,6 +171,8 @@ constant :: proc(expression: ^ast.Expr, depth := 0) -> (value: Value) {
 		if len(e.args) != 1 do return
 		name := plain_name(e.expr)
 		if value, ok = limit_of_type(name, plain_name(e.args[0])); ok do break
+		// Local constants can be moved to file scope before verification.
+		if built_in_called(e) == "size_of" do if t := basic_type(plain_name(e.args[0])); t != nil do if size := size_of_type(t); size > 0 do return untyped(int_const(size))
 		type := basic_type(name) if find_declaration(name) == nil else nil
 		if type != nil do value = constant(e.args[0], depth + 1)
 		if value.type != nil do value, ok = with_type(value, type)
@@ -426,6 +428,7 @@ zero :: proc(type: ^Type) -> (value: Value) {
 
 enum_value :: proc(enumeration: ^Enumeration, member: string) -> (value: Value, ok: bool) {
 	declare_enum(enumeration)
+	if i, ok := enumeration.aliases[member]; ok do return {type = type_of_enum(enumeration), ast = apply(enumeration.values[i])}, true
 	for name, i in enumeration.members do if name == member {
 		return {type = type_of_enum(enumeration), ast = apply(enumeration.values[i])}, true
 	}
@@ -627,7 +630,11 @@ binary_with_types :: proc(op: tokenizer.Token_Kind, left, right: Value) -> (valu
 	case .String:
 		if op == .Add do return concat(left, right), true
 		return same_or_not(op, equal_strings(left, right))
-	case .Record, .Pointer, .Union, .Enum, .Map, .Unknown:
+	case .Enum:
+		if left.type != right.type do return
+		if op == .Cmp_Eq || op == .Not_Eq do return same_or_not(op, equal(l, r))
+		if op == .Lt || op == .Lt_Eq || op == .Gt || op == .Gt_Eq do return calculate(op, number_of_member(left), number_of_member(right))
+	case .Record, .Pointer, .Union, .Map, .Unknown:
 		if left.type != right.type || has_array(left.type) do return
 		if has_inside(left.type, {.Real}) do note_floats()
 		return same_or_not(op, equal(l, r))

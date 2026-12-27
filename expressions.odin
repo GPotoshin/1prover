@@ -1,6 +1,7 @@
 package main
 
 import "core:fmt"
+import "core:slice"
 import "core:odin/ast"
 import "core:odin/tokenizer"
 import "z3"
@@ -226,7 +227,7 @@ evaluate :: proc(expression: ^ast.Expr, state: ^State) -> (value: Value, ok: boo
 	case ^ast.Call_Expr:
 		if len(e.args) == 1 {
 			if limit, is_limit := limit_of_type(plain_name(e.expr), plain_name(e.args[0])); is_limit do return limit, true
-			if built_in_called(e) == "size_of" do if type := basic_type(plain_name(e.args[0])); type != nil do if size := size_of_type(type); size > 0 do return int_value(int_const(size)), true
+			if built_in_called(e) == "size_of" do if type := basic_type(plain_name(e.args[0])); type != nil do if size := size_of_type(type); size > 0 do return untyped(int_const(size)), true
 			if enumeration := read_enum(plain_name(e.expr)); enumeration != nil {
 				argument := evaluate(e.args[0], state) or_return
 				if argument.kind != .Int && argument.kind != .Sized do return or_unsupported(coerce(argument, type_of_enum(enumeration)), e.pos, "this conversion")
@@ -344,10 +345,27 @@ default_value :: proc(expression: ^ast.Expr, gives_type: bool) -> (value: Value,
 	return fresh(&state, "default", unknown_type("default")), true
 }
 
-type_of_default :: proc(expression: ^ast.Expr) -> ^Type { type := inferred_default(expression).type; return type if type != nil else unknown_type("default") }
+// Discover the type without allocating Z3 constructors in the loader's
+// context. Each verifier worker creates its own terms when it needs them.
+enum_default :: proc(expression: ^ast.Expr) -> (^Enumeration, string) {
+	if selector, ok := strip_parens(expression).derived_expr.(^ast.Selector_Expr); ok {
+		if enumeration := read_enum(plain_name(selector.expr)); enumeration != nil {
+			name := selector.field.name
+			if name in enumeration.aliases || slice.contains(enumeration.members, name) do return enumeration, name
+		}
+	}
+	return nil, ""
+}
+
+type_of_default :: proc(expression: ^ast.Expr) -> ^Type {
+	if enumeration, _ := enum_default(expression); enumeration != nil do return type_of_enum(enumeration)
+	type := inferred_default(expression).type
+	return type if type != nil else unknown_type("default")
+}
 
 // A parameter declared with r := 'a' has the same width as a local declared that way.
 inferred_default :: proc(expression: ^ast.Expr) -> Value {
+	if enumeration, member := enum_default(expression); enumeration != nil do return enum_value(enumeration, member) or_else {}
 	value := constant(expression)
 	if value.type == nil do return {}
 	return with_default_type(value, expression) or_else {}

@@ -41,9 +41,53 @@ kind_wrong :: proc(t: Thing) -> int { return t.kind }
 same_wrong :: proc(a: Thing, b: Thing) -> bool { return a.kind == b.kind }
 
 main :: proc() {
+	assert(!low() && low(.Fast) && !distinct_wrong() && next_number() == 2)
+	assert(pair_sum(8, 3) == 11 && loop_sum({8, 3}) == 11 && loop_wrong({8, 3}) != 8)
 	assert(runes("") == 0 && runes("Aπ🦀") == 3 && runes("\xffa") == 2)
 	assert(bytes_wrong("€") == 1)
 	a := Thing{[]int{1}, 2}
 	b := Thing{[]int{3}, 2}
 	assert(kind(&a) == 2 && kind_wrong(a) != 0 && same_wrong(a, b))
+}
+
+// Aliases compare by their underlying value. Allocation order is irrelevant.
+Level :: enum i32 { High = 9, Low = 1, Fast = Low, Next, Best = High }
+
+// @Verif ensures result == (level == .Low || level == .Next)
+low :: proc(level := Level.Best) -> bool { return level < .High }
+
+// @Verif ensures result
+distinct_wrong :: proc() -> bool { return Level.Low != Level.Fast }
+
+// @Verif ensures result == 2
+next_number :: proc() -> int { return int(Level.Next) }
+
+// @Verif requires len(a) == 2
+// @Verif ensures result == a[0] + a[1]
+sum :: proc(a: []int) -> int {
+	assert(len(a) == 2)
+	return a[0] + a[1]
+}
+
+// @Verif ensures result == x + y
+pair_sum :: proc(x, y: int) -> int {
+	a := [2]int{x, y}
+	return sum(a[:])
+}
+
+// @Verif ensures result == item
+pair :: proc(item: [2]int) -> [2]int { return item }
+
+// @Verif ensures result == a[0] + a[1]
+loop_sum :: proc(a: [2]int) -> int {
+	s := 0
+	for x in pair(a) do s += x
+	return s
+}
+
+// @Verif ensures result == a[0]
+loop_wrong :: proc(a: [2]int) -> int {
+	s := 0
+	for x in pair(a) do s += x
+	return s
 }

@@ -1,5 +1,0 @@
-// Auto-sweep for core:crypto/_sha3
-package _sha3
-
-@(Verify=core:crypto/_sha3/sha3.odin:keccak_permute#d314e939ebddc8c3)
-ensures true

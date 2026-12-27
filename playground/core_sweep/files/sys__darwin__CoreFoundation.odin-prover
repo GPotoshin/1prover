@@ -1,5 +1,0 @@
-// Auto-sweep for core:sys/darwin/CoreFoundation
-package darwin_CoreFoundation
-
-@(Verify=core:sys/darwin/CoreFoundation/CoreFoundation.odin:StringCopyToOdinString#c5362d6516f001f5)
-ensures true

@@ -1,5 +1,0 @@
-// Auto-sweep for core:sync/chan
-package sync_chan
-
-@(Verify=core:sync/chan/chan.odin:create_unbuffered#64a804097a63311e)
-ensures true

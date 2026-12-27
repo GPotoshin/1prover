@@ -45,7 +45,7 @@ Raw logs live in `playground/logs/archive/2026-12-26/`:
 - `binaries/` — old `odin-prover_head`, `odin-prover_dbg`, and dSYM files;
 - `raw-indexes/` — downloaded HTML and path lists used to choose Toccata ports.
 
-The active binary is `playground/mistral/odin-prover-f2` until the new `./odin-prover` is accepted. Its dSYM stays next to it. `./odin-prover` at the repository root is the user's build target and is not replaced by agents.
+The active binary is `./odin-prover` at the repository root, rebuilt by `make`. The pinned 26-December binary `playground/mistral/odin-prover-f2`, its dSYM, the archived 26-December builds under `playground/logs/archive/2026-12-26/binaries/`, and the pre-rename `fafnir.dSYM` were deleted on 27 December by George's approval: see [CLEANUP-2026-12-27.md](CLEANUP-2026-12-27.md). Commands in `test/toccata/*/FRICTIONS.md` that name `odin-prover-f2` are evidence of past runs, not reproducible instructions. Build output is now in `.gitignore`.
 
 Retention rule: keep a raw log only if it is the sole evidence of an unresolved failure, a regression comparison, or a published number. Otherwise keep the summary line, the command, and the conclusion in `HISTORY/`.
 

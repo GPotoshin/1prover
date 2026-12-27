@@ -1,5 +1,0 @@
-// Auto-sweep for core:crypto/legacy/sha1
-package sha1
-
-@(Verify=core:crypto/legacy/sha1/sha1.odin:init#bb520500e79864b8)
-ensures true

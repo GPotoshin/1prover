@@ -1,5 +1,0 @@
-// Auto-sweep for core:sort
-package sort
-
-@(Verify=core:sort/sort.odin:sort#b88e2020b669d48a)
-ensures true

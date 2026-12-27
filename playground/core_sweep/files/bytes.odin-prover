@@ -1,5 +1,0 @@
-// Auto-sweep for core:bytes
-package bytes
-
-@(Verify=core:bytes/buffer.odin:buffer_init#54a0311c53088d59)
-ensures true

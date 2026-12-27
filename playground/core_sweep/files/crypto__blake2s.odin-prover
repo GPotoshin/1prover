@@ -1,5 +1,0 @@
-// Auto-sweep for core:crypto/blake2s
-package blake2s
-
-@(Verify=core:crypto/blake2s/blake2s.odin:init#b0b868b26188c80f)
-ensures true

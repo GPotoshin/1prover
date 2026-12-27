@@ -1,5 +1,0 @@
-// Auto-sweep for core:crypto/mldsa
-package mldsa
-
-@(Verify=core:crypto/mldsa/api.odin:private_key_generate#4a73d30cedab3e8e)
-ensures true

@@ -1,6 +1,6 @@
 # Cleanup, history, and test-migration plan
 
-Status: **Opus reviewed; George approved archive-first cleanup.** New history/README/log folders are allowed. Deletion is still not approved. The first dated archive batch has moved stale logs, old experiment binaries, raw indexes, and OS artefacts under `playground/logs/archive/2026-12-26/`; their manifest records every original path. No accepted current source, proof, active coordination file, or current worker binary was moved; the replaced concrete counting-sort harness is preserved in `retired-tests/`.
+Status: **Executed on 27 December 2026.** George approved the deletion list in his chat that day; what actually went, what was kept, and the facts that lived only in the deleted notes are in [CLEANUP-2026-12-27.md](CLEANUP-2026-12-27.md). Everything below is the plan as it was written before that approval, kept for the reasoning. New history/README/log folders are allowed. The first dated archive batch has moved stale logs, old experiment binaries, raw indexes, and OS artefacts under `playground/logs/archive/2026-12-26/`; their manifest records every original path. No accepted current source, proof, active coordination file, or current worker binary was moved; the replaced concrete counting-sort harness is preserved in `retired-tests/`.
 
 ## Goal
 

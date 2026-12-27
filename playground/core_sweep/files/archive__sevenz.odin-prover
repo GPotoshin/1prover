@@ -1,5 +1,0 @@
-// Auto-sweep for core:archive/sevenz
-package archive_sevenz
-
-@(Verify=core:archive/sevenz/common.odin:_read_at_full#8ef84e2c4b3bd88e)
-ensures true

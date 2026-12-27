@@ -1,5 +1,0 @@
-// Auto-sweep for core:crypto/deoxysii
-package deoxysii
-
-@(Verify=core:crypto/deoxysii/deoxysii.odin:_validate_common_slice_sizes#17844d5daa5c11f2)
-ensures true

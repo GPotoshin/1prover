@@ -1,5 +1,0 @@
-// Auto-sweep for core:crypto/_aes/hw
-package aes_hw
-
-@(Verify=core:crypto/_aes/hw/api.odin:is_supported#3e3074c8bef2812f)
-ensures true

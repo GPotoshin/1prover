@@ -1,5 +1,0 @@
-// Auto-sweep for core:text/regex
-package regex
-
-@(Verify=core:text/regex/regex.odin:create#989f08a692d6f7c9)
-ensures true

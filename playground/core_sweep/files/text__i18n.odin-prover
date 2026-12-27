@@ -1,5 +1,0 @@
-// Auto-sweep for core:text/i18n
-package i18n
-
-@(Verify=core:text/i18n/gettext.odin:parse_mo_from_bytes#2040ce6d5c410a2c)
-ensures true

@@ -1,5 +1,0 @@
-// Auto-sweep for core:math/bits
-package math_bits
-
-@(Verify=core:math/bits/bits.odin:log2#f8ba995aa3038311)
-ensures true

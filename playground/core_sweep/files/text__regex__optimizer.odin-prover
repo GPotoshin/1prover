@@ -1,5 +1,0 @@
-// Auto-sweep for core:text/regex/optimizer
-package regex_optimizer
-
-@(Verify=core:text/regex/optimizer/optimizer.odin:class_range_sorter#950a68f763f068b2)
-ensures true

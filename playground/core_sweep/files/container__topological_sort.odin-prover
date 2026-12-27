@@ -1,5 +1,0 @@
-// Auto-sweep for core:container/topological_sort
-package container_topological_sort
-
-@(Verify=core:container/topological_sort/topological_sort.odin:make_relations#a4f74402bbd0ba25)
-ensures true

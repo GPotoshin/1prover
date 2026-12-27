@@ -1,5 +1,0 @@
-// Auto-sweep for core:rexcode/ir
-package rexcode_ir
-
-@(Verify=core:rexcode/ir/print.odin:token_kind_to_string#1a403e9535c34890)
-ensures true

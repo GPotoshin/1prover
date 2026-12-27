@@ -1,5 +1,0 @@
-// Auto-sweep for core:container/avl
-package container_avl
-
-@(Verify=core:container/avl/avl.odin:init_cmp#60695e84102c7f73)
-ensures true

@@ -1,5 +1,0 @@
-// Auto-sweep for core:rexcode/isa/arm32
-package rexcode_arm32
-
-@(Verify=core:rexcode/isa/arm32/decoder.odin:decode#47c281f550645dfd)
-ensures true

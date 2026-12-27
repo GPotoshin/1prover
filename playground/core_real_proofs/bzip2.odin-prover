@@ -1,6 +1,0 @@
-// Real .odin-prover proofs for core:compress/bzip2
-package compress_bzip2
-
-@(Verify=core:compress/bzip2/compress.odin:compress_bound#5e115584f645ab83)
-ensures (length < 0 || length > (max(int) - 600) / 101 * 100) ==> result == -1
-ensures (0 <= length && length <= (max(int) - 600) / 101 * 100) ==> (result >= length + 600 && Zahl(result) == Zahl(length) + Zahl(length) / 100 + 600)

@@ -51,6 +51,7 @@ Source_File :: struct {
 	proofs: ^Proof_File,
 	imports: []Import,
 	names: map[string]string,
+	literal_aliases: map[string]string,
 	is_asked: bool,
 	title, results: ^Log_Entry,
 }
@@ -75,7 +76,30 @@ Directory :: struct {
 	proof_files: [dynamic]^Proof_File,
 }
 
-COLLECTIONS :: #directory + "collections/"
+// Prefer the checkout being verified. A binary built in another checkout
+// must not load a second copy of the contracts from the build directory.
+collections_root := #directory + "collections/"
+
+locate_collections :: proc(inputs: []string) -> bool {
+	found := ""
+	for input in inputs {
+		path := absolute_path(input)
+		if !os.is_directory(path) do path = directory_of(path)
+		for {
+			if os.exists(fmt.tprintf("%s/built_in.odin-prover", path)) && os.is_directory(fmt.tprintf("%s/collections", path)) {
+				root := fmt.aprintf("%s/collections/", path)
+				if found != "" && found != root do return false
+				found = root
+				break
+			}
+			parent := directory_of(path)
+			if parent == path do break
+			path = parent
+		}
+	}
+	if found != "" do collections_root = found
+	return true
+}
 
 path_in_collection :: proc(path: string) -> string {
 	inside := strings.trim_prefix(path, ODIN_ROOT)
@@ -239,7 +263,7 @@ load_package :: proc(directory: ^Directory, is_imported := false, name := "") ->
 		if file.tree == nil && name == usual || file.tree != nil && file.tree.pkg_name == name do append(&pkg.odin_files, file)
 		else do append(&pkg.left_out, file.path)
 	}
-	pkg.is_collection = strings.has_prefix(absolute, COLLECTIONS)
+	pkg.is_collection = strings.has_prefix(absolute, collections_root)
 	if pkg.is_collection do for proofs in directory.proof_files do for block in proofs.blocks {
 		is_there := false
 		for file in pkg.odin_files do is_there ||= file.path == block.file_name
@@ -327,7 +351,7 @@ load_import :: proc(pkg: ^Package, file: string, wanted: ^Import) -> bool {
 	here := fmt.tprintf("%s:%d", file, wanted.line)
 	path: string
 	colon := strings.index_byte(wanted.path, ':')
-	if colon >= 0 do path = fmt.aprintf("%s%s/%s", COLLECTIONS, wanted.path[:colon], wanted.path[colon+1:])
+	if colon >= 0 do path = fmt.aprintf("%s%s/%s", collections_root, wanted.path[:colon], wanted.path[colon+1:])
 	else {
 		error: runtime.Allocator_Error
 		path, error = filepath.clean(fmt.tprintf("%s/%s", directory_of(file), wanted.path), context.allocator)
@@ -385,7 +409,11 @@ join_sources :: proc(pkg: ^Package, own: []Source_File) -> []Source_File {
 		if source.owner.is_collection && !options.try {
 			from := 0
 			for declaration in tree.decls do if is_wanted(source.owner, declaration) {
-				blank(text.buf[start:][from:declaration.pos.offset])
+				// The parser starts a declaration at its name. Its attributes
+				// (notably @builtin on runtime.assert) precede that position.
+				first := declaration.pos.offset
+				if d, ok := declaration.derived_stmt.(^ast.Value_Decl); ok do for attr in d.attributes do first = min(first, attr.pos.offset)
+				blank(text.buf[start:][from:first])
 				from = declaration.end.offset
 			}
 			blank(text.buf[start:][from:len(tree.src)])
@@ -400,7 +428,7 @@ join_sources :: proc(pkg: ^Package, own: []Source_File) -> []Source_File {
 find_wanted :: proc(pkg: ^Package) {
 	Declaration :: struct {
 		value: ^ast.Expr,
-		is_trusted, is_wanted: bool,
+		is_trusted, is_wanted, is_assertion: bool,
 	}
 	// A block names a file, but its parameters, constants and helpers can be
 	// declared anywhere in the same Odin package. Index siblings before taking
@@ -419,7 +447,10 @@ find_wanted :: proc(pkg: ^Package) {
 	for file, index in files do if file.tree != nil do for declaration in file.tree.decls {
 		value_decl := declaration.derived_stmt.(^ast.Value_Decl) or_continue
 		if index >= len(pkg.odin_files) && visibility(file.tree, value_decl) == .File do continue
-		for value, i in value_decl.values do declared[plain_name(value_decl.names[i])] = {value = value}
+		for value, i in value_decl.values {
+			name := plain_name(value_decl.names[i])
+			declared[name] = {value = value, is_assertion = (name == "assert" || name == "ensure") && is_marked_builtin(value_decl)}
+		}
 	}
 	for block in pkg.blocks do if block.target in declared {
 		wanted := &declared[block.target]
@@ -432,7 +463,7 @@ find_wanted :: proc(pkg: ^Package) {
 			pkg.wanted[name] = true
 			lit, is_proc := declaration.value.derived_expr.(^ast.Proc_Lit)
 			seen: ^ast.Node = declaration.value
-			if is_proc && declaration.is_trusted do seen = lit.type
+			if is_proc && (declaration.is_trusted || declaration.is_assertion) do seen = lit.type
 			fields: map[^ast.Ident]bool // builtin.min isn't the min of this package
 			for selector in find_all(seen, ^ast.Selector_Expr) do fields[selector.field] = true
 			for ident in find_all(seen, ^ast.Ident) do if used, known := &declared[ident.name]; known && !used.is_wanted && !fields[ident] do used.is_wanted, found = true, true

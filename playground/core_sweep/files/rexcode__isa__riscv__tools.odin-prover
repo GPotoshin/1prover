@@ -1,5 +1,0 @@
-// Auto-sweep for core:rexcode/isa/riscv/tools
-package main
-
-@(Verify=core:rexcode/isa/riscv/tools/dump_verify_input.odin:main#6cdeb85756004f9c)
-ensures true

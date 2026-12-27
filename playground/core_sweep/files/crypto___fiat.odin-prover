@@ -1,5 +1,0 @@
-// Auto-sweep for core:crypto/_fiat
-package fiat
-
-@(Verify=core:crypto/_fiat/fiat.odin:cmovznz_u64#c7fc75efd2f1e24f)
-ensures true

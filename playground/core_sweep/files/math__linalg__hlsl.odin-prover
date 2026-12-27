@@ -1,5 +1,0 @@
-// Auto-sweep for core:math/linalg/hlsl
-package math_linalg_hlsl
-
-@(Verify=core:math/linalg/hlsl/linalg_hlsl.odin:refract_half#cf9a47c75ebd345c)
-ensures true

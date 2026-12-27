@@ -1,5 +1,0 @@
-// Auto-sweep for core:encoding/endian
-package encoding_endian
-
-@(Verify=core:encoding/endian/endian.odin:get_u16#e1ce5a9015763b15)
-ensures true

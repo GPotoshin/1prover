@@ -1,5 +1,0 @@
-// Auto-sweep for core:text/regex/tokenizer
-package regex_tokenizer
-
-@(Verify=core:text/regex/tokenizer/tokenizer.odin:init#391b9cb0c920785c)
-ensures true

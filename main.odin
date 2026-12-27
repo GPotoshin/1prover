@@ -86,6 +86,12 @@ main :: proc() {
 		if options.json { options.file_name = path; write_error_report(message) }
 		os.exit(1)
 	}
+	if !locate_collections(inputs[:]) {
+		message := "the inputs use different collections directories"
+		fmt.eprintln(message)
+		if options.json do write_error_report(message)
+		os.exit(1)
+	}
 	if options.train != "" {
 		learn_choices()
 		return
@@ -240,7 +246,7 @@ add_files_of_proofs :: proc(paths: ^[dynamic]string) {
 		}
 		proofs := read_proof_file(path)
 		if proofs == nil do continue
-		is_collection := strings.has_prefix(absolute_path(path), COLLECTIONS)
+		is_collection := strings.has_prefix(absolute_path(path), collections_root)
 		if proofs.package_name != "" || is_collection do add(paths, &known, path)
 		if !is_collection do for block in proofs.blocks do if block.file_name != "" do add(paths, &known, block.file_name)
 	}

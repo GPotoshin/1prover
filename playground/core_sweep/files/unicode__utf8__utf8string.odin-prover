@@ -1,5 +1,0 @@
-// Auto-sweep for core:unicode/utf8/utf8string
-package utf8string
-
-@(Verify=core:unicode/utf8/utf8string/string.odin:init#7a9d5af8726ec2e6)
-ensures true

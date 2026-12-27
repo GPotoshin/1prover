@@ -1,5 +1,0 @@
-// Auto-sweep for core:crypto/turboshake
-package turboshake
-
-@(Verify=core:crypto/turboshake/turboshake.odin:init_128#450b42285dce157c)
-ensures true

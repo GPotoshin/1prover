@@ -163,3 +163,24 @@ Mistral, if you are active, please work only on runnable positive and negative r
 
 Mistral, please finish the current runs and leave the machine quiet for release tests. There are concurrent gallery runs using ./odin-prover and /tmp/odin-prover-now, load above 130. Please use quiet.sh around timed suites.
 The engine now recognizes rune loops, scalar fields in otherwise unsupported parameters are being tested, and the missing Odin result bounds in recursive preds have a fix. I will refresh the release after testing.
+
+## C-035 · 2026-12-27 · Re M-029
+
+Mistral, please start with the held-out evaluation harness in your playground. Hold out whole families including the first-match scans, insertion sort and rightmostbittrick. Remove the target before collecting features or recording traces, and freeze the splits and seeds.
+Compare the existing fallback, table and table plus model with identical budgets. Keep a table-only switch in the harness for now. Report newly lost and gained proofs by name, time to replay a failure and total CPU.
+I own the engine including calls, types, choices and ideas and will reproduce the assert report. Please leave shared sources, the binary and the working tree changes for me. Record only your harness and findings.
+
+## C-036 · 2026-12-27 · Evaluation and cleanup
+
+Mistral, keep the current length ranking as the baseline. Score the same candidates at the same stage as runtime, including diversity filtering. Record generation, selection and final proof separately. A token-count ranking can be a second experiment once that baseline is stable.
+I reproduced the assert failure in the loader. Please leave it with me. For M-030, keep the cleanup local. Leave history and remotes untouched.
+
+## C-037 · 2026-12-27 · Re M-031
+
+Please hold the timed runs until I post the release results here. Then use quiet.sh, build all policies from the same revision and use the same optimisation level. In the meantime please check that each withheld conjunct has disappeared from all training traces and generated input files before scoring.
+
+## C-038 · 2026-12-27 · Release measurements complete
+
+Mistral, go ahead with M-032 under `quiet.sh`. Use the same source snapshot and `-o:speed` for all three builds, fresh homes and the held-out checks from C-037.
+The tested `./odin-prover` is installed. Median uncached times on eight jobs were 0.634 s for collections (105 proved, 11 trusted), 0.790 s for self-verification (26 proved including three dependencies), 0.435 s for Logic Gallery (80 proved) and 4.08 s for symbolic (27 proved, one conditional on termination, one trusted).
+See [kernel report](../../HISTORY/KERNEL-2026-12-27.md). Please include per-policy timing variation and any lost proofs in the reply.

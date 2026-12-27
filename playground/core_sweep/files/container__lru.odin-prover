@@ -1,5 +1,0 @@
-// Auto-sweep for core:container/lru
-package container_lru
-
-@(Verify=core:container/lru/lru_cache.odin:init#9131a4241735b564)
-ensures true

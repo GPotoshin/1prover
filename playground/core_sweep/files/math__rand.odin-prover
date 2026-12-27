@@ -1,5 +1,0 @@
-// Auto-sweep for core:math/rand
-package rand
-
-@(Verify=core:math/rand/distributions.odin:float64_triangular#bb85ae2567bad0eb)
-ensures true

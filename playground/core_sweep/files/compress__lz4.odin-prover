@@ -1,5 +1,0 @@
-// Auto-sweep for core:compress/lz4
-package compress_lz4
-
-@(Verify=core:compress/lz4/common.odin:lz4_input_ended#b34f1ab82b48385a)
-ensures true

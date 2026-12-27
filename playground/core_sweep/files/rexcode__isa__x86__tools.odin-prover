@@ -1,5 +1,0 @@
-// Auto-sweep for core:rexcode/isa/x86/tools
-package main
-
-@(Verify=core:rexcode/isa/x86/tools/dump_verify_input.odin:build_operand#5bdf6bd7078f2014)
-ensures true

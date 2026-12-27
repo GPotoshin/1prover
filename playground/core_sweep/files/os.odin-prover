@@ -1,5 +1,0 @@
-// Auto-sweep for core:os
-package os
-
-@(Verify=core:os/allocators.odin:file_allocator#61594d38ba2a34e3)
-ensures true

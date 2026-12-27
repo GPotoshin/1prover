@@ -1,5 +1,0 @@
-// Auto-sweep for core:sys/wasm/wasi
-package sys_wasi
-
-@(Verify=core:sys/wasm/wasi/wasi_api.odin:fd_prestat_dir_name#796a79a51fe5e65b)
-ensures true

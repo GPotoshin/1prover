@@ -1,5 +1,0 @@
-// Auto-sweep for core:text/match
-package text_match
-
-@(Verify=core:text/match/strlib.odin:match_class#009411d065d5cfb5)
-ensures true

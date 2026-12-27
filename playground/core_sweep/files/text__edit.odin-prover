@@ -1,5 +1,0 @@
-// Auto-sweep for core:text/edit
-package text_edit
-
-@(Verify=core:text/edit/text_edit.odin:init#8dba49e8532a787a)
-ensures true

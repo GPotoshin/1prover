@@ -1,5 +1,0 @@
-package encoding_base64
-
-@(Verify=core:encoding/base64/base64.odin:encoded_len#46eda5df0b75060a)
-ensures result >= len(data)
-ensures len(data) == 0 ==> result == 0

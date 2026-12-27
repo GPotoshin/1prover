@@ -1,5 +1,0 @@
-// Auto-sweep for core:hash
-package hash
-
-@(Verify=core:hash/adler32_amd64.odin:adler32_detect#6efbd9fcac810721)
-ensures true

@@ -1,5 +1,0 @@
-// Auto-sweep for core:terminal
-package terminal
-
-@(Verify=core:terminal/internal_os.odin:get_no_color#004ae94ac483d4c0)
-ensures true

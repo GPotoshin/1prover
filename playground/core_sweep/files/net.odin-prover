@@ -1,5 +1,0 @@
-// Auto-sweep for core:net
-package net
-
-@(Verify=core:net/addr.odin:parse_ip4_address#fe0215063cf8fb55)
-ensures true

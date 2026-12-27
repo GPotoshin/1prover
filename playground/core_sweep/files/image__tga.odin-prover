@@ -1,5 +1,0 @@
-// Auto-sweep for core:image/tga
-package tga
-
-@(Verify=core:image/tga/tga.odin:save_to_buffer#2863ffe9e3b48ea4)
-ensures true

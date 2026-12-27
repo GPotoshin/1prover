@@ -1,5 +1,0 @@
-// Auto-sweep for core:crypto/ecdh
-package ecdh
-
-@(Verify=core:crypto/ecdh/ecdh.odin:private_key_generate#5e6b852c4fa976d2)
-ensures true

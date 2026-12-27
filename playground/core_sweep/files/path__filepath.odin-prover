@@ -1,5 +1,0 @@
-// Auto-sweep for core:path/filepath
-package filepath
-
-@(Verify=core:path/filepath/path.odin:join#e414d41891aba3cb)
-ensures true

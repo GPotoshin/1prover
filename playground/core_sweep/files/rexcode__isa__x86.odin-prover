@@ -1,5 +1,0 @@
-// Auto-sweep for core:rexcode/isa/x86
-package rexcode_x86
-
-@(Verify=core:rexcode/isa/x86/aliases.odin:canonical_mnemonic#5a7655d489986339)
-ensures true

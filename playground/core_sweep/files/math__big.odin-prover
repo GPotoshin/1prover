@@ -1,5 +1,0 @@
-// Auto-sweep for core:math/big
-package math_big
-
-@(Verify=core:math/big/combinatorics.odin:permutations_with_repetition#53c5291acbd0f46f)
-ensures true

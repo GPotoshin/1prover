@@ -1,5 +1,0 @@
-// Auto-sweep for core:rexcode/isa/arm64
-package rexcode_arm64
-
-@(Verify=core:rexcode/isa/arm64/bitmask.odin:is_valid_bitmask_imm#9676bbbaabe5b2e9)
-ensures true

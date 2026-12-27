@@ -1,5 +1,0 @@
-// Auto-sweep for core:crypto/_bigint
-package _bigint
-
-@(Verify=core:crypto/_bigint/i31.odin:_u32_bit_length#43aa010bcf2b46bf)
-ensures true

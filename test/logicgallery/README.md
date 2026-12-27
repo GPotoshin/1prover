@@ -6,6 +6,9 @@ The formulas, transformations and solver share one set of Odin types. Start with
 
 ## What odin-prover checks
 
+The proofs assume enum values are declared members. A cast from an arbitrary integer or a
+malformed representation needs a separate validity check before entering this model.
+
 | Gallery page | Odin | Property | Proved |
 |---|---|---|---:|
 | [booltheory](https://release.di.ubi.pt/diadem/logicgallery/why/booltheory.html) | [booltheory.odin](booltheory.odin) | Four operations and five laws over Odin booleans | 9 |

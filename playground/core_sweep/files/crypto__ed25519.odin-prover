@@ -1,5 +1,0 @@
-// Auto-sweep for core:crypto/ed25519
-package ed25519
-
-@(Verify=core:crypto/ed25519/ed25519.odin:private_key_generate#56db53e1c53c0964)
-ensures true

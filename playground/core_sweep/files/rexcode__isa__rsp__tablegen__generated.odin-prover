@@ -1,5 +1,0 @@
-// Auto-sweep for core:rexcode/isa/rsp/tablegen/generated
-package rexcode_rsp_generated
-
-@(Verify=core:rexcode/isa/rsp/tablegen/generated/writer.odin:w#9ae933c90bfda11f)
-ensures true

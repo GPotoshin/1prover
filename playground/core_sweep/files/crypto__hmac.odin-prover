@@ -1,5 +1,0 @@
-// Auto-sweep for core:crypto/hmac
-package hmac
-
-@(Verify=core:crypto/hmac/hmac.odin:sum#ebc1cc9bea375568)
-ensures true

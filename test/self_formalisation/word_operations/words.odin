@@ -57,7 +57,28 @@ wide_shift :: proc(distance: uint) -> u128 { return 1 << distance }
 // @Verif ensures result == (u128(1) << distance - 1)
 wide_mask :: proc(distance: uint) -> u128 { return u128(1 << distance - 1) }
 
+// @Verif ensures result == (x >> k) & mask
+extract :: proc(x, mask: u8, k: uint) -> u8 { return (x & (mask << k)) >> k }
+
+// @Verif requires y != 0
+// @Verif ensures result < y
+reduced :: proc(x, y: u128) -> u128 { return x % y }
+
+// @Verif ensures result < max(u8)
+product_high :: proc(x, y: u8) -> u8 { return u8((u16(x) * u16(y)) >> 8) }
+
+// @Verif ensures result == u64(x)
+word_roundtrip :: proc(x: u128) -> u64 { return u64(int(x)) }
+
 main :: proc() {
+	assert(word_roundtrip(max(u128)) == max(u64))
+	for x in 0..<256 do for y in 0..<256 {
+		assert(int(product_high(u8(x), u8(y))) == (x * y) / 256)
+	}
+	for x in 0..<256 do for mask in 0..<256 do for k in uint(0)..=9 {
+		assert(extract(u8(x), u8(mask), k) == (u8(x) >> k) & u8(mask))
+	}
+	assert(reduced(max(u128), 7) == 3)
 	for k in uint(0)..=130 {
 		assert(wide_shift(k) == u128(1) << k)
 		assert(wide_mask(k) == u128(1) << k - 1)

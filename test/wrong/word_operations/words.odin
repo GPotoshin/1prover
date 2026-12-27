@@ -53,7 +53,29 @@ returned_shift_wrong :: proc(n: uint) -> u128 { return 1 << n }
 // @Verif requires n == 64
 // @Verif ensures result == 0
 cast_mask_wrong :: proc(n: uint) -> u128 { return u128(1 << n - 1) + 1 }
+// @Verif ensures result == (x >> k) & mask
+unequal_shifts_wrong :: proc(x, mask: u8, k: uint) -> u8 { return (x & (mask << (k+1))) >> k }
+
+// @Verif ensures result == (x >> k) & mask
+signed_shift_wrong :: proc(x, mask: i8, k: uint) -> i8 { return (x & (mask << k)) >> k }
+
+// @Verif requires y != 0 && z != 0
+// @Verif ensures result < z
+other_divisor_wrong :: proc(x, y, z: u128) -> u128 { return x % y }
+
+// @Verif ensures result < 254
+product_high_wrong :: proc(x, y: u8) -> u8 { return u8((u16(x) * u16(y)) >> 8) }
+
+// @Verif requires x == max(u128)
+// @Verif ensures result == u128(x)
+signed_middle_wrong :: proc(x: u128) -> u128 { return u128(u64(int(x))) }
+
 main :: proc() {
+	assert(product_high_wrong(255, 255) == 254)
+	assert(signed_middle_wrong(max(u128)) == u128(max(u64)))
+	assert(unequal_shifts_wrong(1, 1, 0) != 1)
+	assert(signed_shift_wrong(-128, 64, 1) != 64)
+	assert(other_divisor_wrong(6, 7, 5) >= 5)
 	assert(cast_shift_wrong(64) == 1 << 64 && returned_shift_wrong(64) == 1 << 64 && cast_mask_wrong(64) == 1 << 64)
 	assert(unsigned_wrap_wrong(max(u128)) == 0 && mask_wrong(64) == max(u64))
 	assert(shadow_wrong(nil) == 0 && global_wrong() == 3)

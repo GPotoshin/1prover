@@ -1,5 +1,0 @@
-// Auto-sweep for core:debug/trace
-package debug_trace
-
-@(Verify=core:debug/trace/allocator.odin:tracking_allocator_init#d6e25ac861b63adb)
-ensures true

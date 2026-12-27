@@ -1,5 +1,0 @@
-// Auto-sweep for core:sys/android
-package android
-
-@(Verify=core:sys/android/assets.odin:asset_set_manager#b7842330d277cb79)
-ensures true

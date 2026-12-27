@@ -1,5 +1,0 @@
-// Auto-sweep for core:container/pool
-package container_pool
-
-@(Verify=core:container/pool/pool.odin:init#613bdf833871ff45)
-ensures true

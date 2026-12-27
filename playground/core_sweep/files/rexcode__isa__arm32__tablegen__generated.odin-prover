@@ -1,5 +1,0 @@
-// Auto-sweep for core:rexcode/isa/arm32/tablegen/generated
-package rexcode_arm32_generated
-
-@(Verify=core:rexcode/isa/arm32/tablegen/generated/writer.odin:w#9ae933c90bfda11f)
-ensures true

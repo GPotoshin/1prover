@@ -1,5 +1,0 @@
-// Auto-sweep for core:crypto/tuplehash
-package tuplehash
-
-@(Verify=core:crypto/tuplehash/tuplehash.odin:init_128#08f1ffef18130cae)
-ensures true

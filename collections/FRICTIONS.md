@@ -1,5 +1,21 @@
 # `collections/` Frictions & Recent Formalisation Failures
 
+## 27 December 2026 · Evening check
+
+`./odin-prover collections -all -no-cache` gives **105 proved and 11 trusted** in 25 files.
+The earlier build had 93 proved and 13 trusted. All 116 selected targets have a verdict.
+
+- Four new runtime proofs cover three alignment routines and the `uintptr` power-of-two test.
+- Three BZIP2 proofs cover level aliases, block size and buffer size. The block bound assumes
+  `0 <= nblock_max <= 900000` to avoid machine arithmetic overflow.
+- `valid_rune` and `rune_size` use the imported literal behind `unicode.MAX_RUNE`.
+- `rotate_left` proves on this 64-bit target. The `mul_uint` and `div_uint` dispatchers now
+  prove using the trusted `mul_u64` and `div_u64` contracts. That leaves 36 proved and 2 trusted in bits.
+
+[Release measurements and limitations](../HISTORY/KERNEL-2026-12-27.md)
+
+## Original porting notes
+
 Historical status (older `./odin-prover`, before the current-tree build): `./odin-prover -no-cache collections`: **55 files, 84 procedures and lemmas: 58 proved, 18 trusted, 1 not proved, 7 not verified** (2.03 s for 36,013 lines).
 
 Every newly ported `.odin-prover` file in `collections/core/` (`archive`, `bytes`, `compress/bzip2`, `compress/deflate`, `compress/shoco`, `diff`, `encoding/asn1`, `math/bits`, `odin/tokenizer`, `slice_more`, `strconv/decimal`, `text/scanner`, `text/table`, `unicode/utf16`) **passes 100%** on its target procedures.

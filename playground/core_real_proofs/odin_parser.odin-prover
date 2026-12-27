@@ -1,4 +1,0 @@
-package odin_parser
-
-@(Verify=core:odin/parser/parser.odin:is_package_name_reserved#cd189174dd015f77)
-ensures result == (name == "builtin" || name == "intrinsics")

@@ -1,5 +1,0 @@
-// Auto-sweep for core:rexcode/isa/riscv
-package rexcode_riscv
-
-@(Verify=core:rexcode/isa/riscv/decoder.odin:decode#8e5d95e440779b70)
-ensures true

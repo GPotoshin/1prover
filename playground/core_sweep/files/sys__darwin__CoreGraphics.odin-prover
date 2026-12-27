@@ -1,5 +1,0 @@
-// Auto-sweep for core:sys/darwin/CoreGraphics
-package darwin_CoreGraphics
-
-@(Verify=core:sys/darwin/CoreGraphics/CoreGraphics.odin:DataProviderGetBytesCallback)
-ensures true

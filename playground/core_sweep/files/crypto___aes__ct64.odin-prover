@@ -1,5 +1,0 @@
-// Auto-sweep for core:crypto/_aes/ct64
-package aes_ct64
-
-@(Verify=core:crypto/_aes/ct64/api.odin:init#be188bcf6a07f490)
-ensures true

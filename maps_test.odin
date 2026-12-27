@@ -16,6 +16,11 @@ test_assigning_a_map_shares_its_buckets :: proc(t: ^testing.T) {
 	for i in 0 ..< 4 do original[fmt.aprintf("k%d", i)] = i
 	borrowed := original // this is what 'verifier.type_names = scope.theorem.type_names' used to be
 	for i in 4 ..< 4000 do borrowed[fmt.aprintf("k%d", i)] = i
+	// Only the new header owns the current buckets.
+	defer {
+		for key in borrowed do delete(key)
+		delete(borrowed)
+	}
 	testing.expect_value(t, len(borrowed), 4000)
 	testing.expect_value(t, len(original), 4)
 	// If the second line ever fails, Odin has started copying maps on assignment, and the copy in
@@ -25,9 +30,11 @@ test_assigning_a_map_shares_its_buckets :: proc(t: ^testing.T) {
 @(test)
 test_borrowed_type_names_is_an_independent_map :: proc(t: ^testing.T) {
 	theorem_names := make(map[string]^Type, 2)
+	defer delete(theorem_names)
 	theorem_names["Nat"] = type_int
 	theorem_names["Pair"] = type_zahl
 	borrowed := borrowed_type_names(theorem_names)
+	defer delete(borrowed)
 	testing.expect_value(t, len(borrowed), 2)
 	borrowed["Third"] = type_bool
 	testing.expect_value(t, len(borrowed), 3)

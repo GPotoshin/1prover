@@ -1,5 +1,0 @@
-// Auto-sweep for core:unicode/utf16
-package utf16
-
-@(Verify=core:unicode/utf16/utf16.odin:is_surrogate#53c827f0b8ed63e5)
-ensures true

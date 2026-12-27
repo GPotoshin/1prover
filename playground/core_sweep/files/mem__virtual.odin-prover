@@ -1,5 +1,0 @@
-// Auto-sweep for core:mem/virtual
-package mem_virtual
-
-@(Verify=core:mem/virtual/arena.odin:arena_memory_block_alloc#a9c8f8db46874215)
-ensures true

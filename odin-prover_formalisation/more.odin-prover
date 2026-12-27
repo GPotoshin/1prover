@@ -32,8 +32,8 @@ invariant 0 <= sum && sum < 1_000_003
 ensures result == (name == "min" || name == "max" || name == "clamp" || name == "abs" || name == "card" || name == "count_trailing_zeros" || name == "count_leading_zeros" || name == "count_ones" || basic_name(name) != .None)
 
 // Moved up from limits.odin-prover: a plain string switch, no ^Type parameter.
-@(Verify=../types.odin:basic_name#41b91e4fc310a23c)
-ensures (result != .None) == (name == "int" || name == "bool" || name == "string" || name == "u8" || name == "byte" || name == "u16" || name == "u32" || name == "u64" || name == "uint" || name == "u128" || name == "i8" || name == "i16" || name == "i32" || name == "rune" || name == "i64" || name == "i128" || name == "f32" || name == "f64")
+@(Verify=../types.odin:basic_name#dc95fa0ac6818f73)
+ensures (result != .None) == (name == "int" || name == "bool" || name == "string" || name == "u8" || name == "byte" || name == "u16" || name == "u32" || name == "u64" || name == "uint" || name == "uintptr" || name == "u128" || name == "i8" || name == "i16" || name == "i32" || name == "rune" || name == "i64" || name == "i128" || name == "f32" || name == "f64")
 
 // Recorded_Try has only scalar fields (u8, bool, u16), so F12 does not apply.
 // RECORDED_MILLISECONDS = 1000. needed = max(before + milliseconds, 1).

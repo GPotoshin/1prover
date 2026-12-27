@@ -33,13 +33,13 @@ GOOD = {
     """,
     "operators": "max_wrapped max_widened guarded",
     "scan": "first",
-    "ranges": "runes kind",
+    "ranges": "runes kind low next_number sum pair_sum pair loop_sum",
 }
 BAD = {
     "operators": """max_literal_wrong max_typed_wrong min_literal_wrong floor_wrong
                     remainder_wrong literal_wrong typed_wrong""",
     "scan": "skip_wrong",
-    "ranges": "bytes_wrong kind_wrong same_wrong",
+    "ranges": "bytes_wrong kind_wrong same_wrong distinct_wrong loop_wrong",
     "coverage": "exclusive_wrong",
     "changed": "distribute_cnf flatten_clause horn_satisfiable",
 }
@@ -86,9 +86,51 @@ def check(binary, folder, mode, home):
     print(name, *mode, report["summary"], flush=True)
 
 
+def check_guards(binary, tmp):
+    # The false compile-time assertion is deliberately invalid Odin. It belongs
+    # only in a temporary verifier input, outside the executable fixtures.
+    folder = tmp / "guards"
+    folder.mkdir()
+    (folder / "guards.odin").write_text("""package guards
+
+// @Verif ensures result == x
+known :: proc(x: int) -> int {
+    #assert(size_of(u64) == 8)
+    return x
+}
+
+// @Verif ensures result == x
+invalid :: proc(x: int) -> int {
+    #assert(size_of(u64) == 4)
+    return x
+}
+
+change :: proc(a: []int) { a[0] = 9 }
+
+// @Verif ensures result == x
+stale :: proc(x: int) -> int {
+    a := [1]int{x}
+    change(a[:])
+    return a[0]
+}
+""")
+    run = subprocess.run(
+        [binary, folder, "-no-cache", "-all", "-jobs:2", "-without:examples,lemmas", "-json"],
+        env=dict(os.environ, HOME=str(tmp)), capture_output=True, text=True, timeout=30,
+    )
+    report = json.loads(run.stdout)
+    rows = sorted((t["name"], t["result"]) for t in report["theorems"])
+    if (run.returncode != 1 or rows != [("invalid", "not verified"), ("known", "proved"),
+                                       ("stale", "not verified")]
+            or "compile-time assertion" not in run.stderr or "crashed" in run.stderr):
+        raise SystemExit(f"Unexpected assertion or array guard verdict\n{run.stderr}\n{run.stdout}")
+    print("guards", report["summary"], flush=True)
+
+
 def main(binary):
     with tempfile.TemporaryDirectory() as work:
         tmp = Path(work)
+        check_guards(binary, tmp)
         folders = [GALLERY, HERE / "operators", HERE / "scan", HERE / "coverage", HERE / "ranges"]
         for folder in folders + [HERE / "cnf"]:
             subprocess.run(["odin", "run", folder, "-thread-count:2", f"-out:{tmp}/run"],

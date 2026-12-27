@@ -1,5 +1,0 @@
-// Auto-sweep for core:sys/info
-package sysinfo
-
-@(Verify=core:sys/info/cpu_arm.odin:_cpu_name#0dc47631456edff4)
-ensures true

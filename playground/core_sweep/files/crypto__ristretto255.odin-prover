@@ -1,5 +1,0 @@
-// Auto-sweep for core:crypto/ristretto255
-package ristretto255
-
-@(Verify=core:crypto/ristretto255/ristretto255.odin:ge_clear#a20a82b055d1f719)
-ensures true

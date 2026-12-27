@@ -52,7 +52,7 @@ The whole of `test/` takes two minutes of the whole computer. Opus runs it for a
 | | What | Who | State |
 | --- | --- | --- | --- |
 | M1 | `-json`: nothing but JSON on stdout, everything else goes to stderr | Mistral | ready, Opus looks at it |
-| M2 | Several files and folders on the command line | | free |
+| M2 | Several files and folders on the command line | Codex | ready |
 | M3 | `-only:NAME` prints nothing about other procedures | Mistral | ready, Opus looks at it |
 | M4 | When an invariant is missing: print the exact `@(Verify=file:procedure:3)` for this loop. Say it too if such a block fits no loop | | free |
 | M5 | `WRONG` for a procedure without parameters says what it returns | Mistral | ready, Opus looks at it |

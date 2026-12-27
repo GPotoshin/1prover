@@ -1,5 +1,0 @@
-// Auto-sweep for core:container/handle_map
-package container_handle_map
-
-@(Verify=core:container/handle_map/dynamic_handle_map.odin:dynamic_init#1f46c8c279197319)
-ensures true
