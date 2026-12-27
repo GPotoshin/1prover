@@ -1,0 +1,241 @@
+folder	verdict (./odin-prover <folder> -no-cache -jobs:4, 27 December 2026)
+test/advent	26 files (1 without clauses), 54 procedures and lemmas: 54 proved
+test/boldo/average_c	2 files (1 without clauses), 2 procedures and lemmas: 2 proved
+test/boldo/average_s	2 files (1 without clauses), 2 procedures and lemmas: 2 proved
+test/boldo/dekker	2 files (1 without clauses), 1 procedures and lemmas: 1 not proved
+test/boldo/dirichlet	2 files (2 without clauses), 0 procedures and lemmas: nothing to prove
+test/boldo/discri	2 files (1 without clauses), 1 procedures and lemmas: 1 proved
+test/boldo/eps_line1	2 files (1 without clauses), 2 procedures and lemmas: 2 proved
+test/boldo/eps_line2	2 files (1 without clauses), 2 procedures and lemmas: 2 proved
+test/boldo/malcolm	2 files (1 without clauses), 1 procedures and lemmas: 1 not proved
+test/boldo/rec_lin2	2 files (1 without clauses), 1 procedures and lemmas: 1 proved
+test/boldo/sterbenz	2 files (1 without clauses), 1 procedures and lemmas: 1 proved
+test/boldo/triangle	2 files (2 without clauses), 0 procedures and lemmas: nothing to prove
+test/collections/bytes	1 file, 5 procedures and lemmas: 5 proved
+test/collections/slices	1 file, 5 procedures and lemmas: 5 proved
+test/constants	1 file, 24 procedures and lemmas: 24 proved
+test/control_flow	3 files, 34 procedures and lemmas: 34 proved
+test/lists	1 file, 14 procedures and lemmas: 14 proved
+test/logicgallery	7 files (1 without clauses), 80 procedures and lemmas: 80 proved
+test/numbers	2 files, 15 procedures and lemmas: 15 proved
+test/old_in_requires	1 file, 1 procedures and lemmas: 1 proved
+test/outside	2 files, 2 procedures and lemmas: 2 proved
+test/primitive_recursion	1 file, 22 procedures and lemmas: 22 proved
+test/prover	2 files (1 without clauses), 38 procedures and lemmas: 38 proved (17 if they terminate, 3 with axioms), 1 supposed
+test/recursion	1 file, 9 procedures and lemmas: 9 proved
+test/resolution	5 files, 39 procedures and lemmas: 39 proved
+test/self_formalisation/leave_out_int	1 file, 1 procedures and lemmas: 1 proved
+test/self_formalisation/word_operations	1 file, 16 procedures and lemmas: 16 proved
+test/toccata/WP_revisited	2 files (1 without clauses), 6 procedures and lemmas: 5 proved, 1 trusted
+test/toccata/add_list	2 files (1 without clauses), 2 procedures and lemmas: 2 proved
+test/toccata/algo63	2 files and 1 that they use (1 without clauses), 3 procedures and lemmas: 2 proved, 1 trusted
+test/toccata/algo64	2 files and 1 that they use (1 without clauses), 5 procedures and lemmas: 4 proved, 1 trusted
+test/toccata/algo65	2 files and 1 that they use (1 without clauses), 4 procedures and lemmas: 3 proved, 1 trusted
+test/toccata/all_distinct	2 files (1 without clauses), 1 procedures and lemmas: 1 proved
+test/toccata/alpha_beta	2 files (1 without clauses), 5 procedures and lemmas: 5 proved
+test/toccata/amortization	3 files (1 without clauses), 12 procedures and lemmas: 12 proved, 2 found
+test/toccata/anagrammi	2 files (1 without clauses), 1 procedures and lemmas: 1 proved
+test/toccata/aqueue	2 files (1 without clauses), 5 procedures and lemmas: 5 proved, 7 found
+test/toccata/arm	2 files (1 without clauses), 6 procedures and lemmas: 6 proved
+test/toccata/array_max	2 files (1 without clauses), 1 procedures and lemmas: 1 proved
+test/toccata/array_most_frequent	2 files (1 without clauses), 1 procedures and lemmas: 1 not proved
+test/toccata/array_of_list	2 files (1 without clauses), 2 procedures and lemmas: 2 proved
+test/toccata/assigning_meanings_to_programs	2 files (1 without clauses), 2 procedures and lemmas: 2 proved
+test/toccata/avl	2 files (1 without clauses), 21 procedures and lemmas: 21 proved
+test/toccata/balance	3 files (1 without clauses), 7 procedures and lemmas: 4 proved, 3 not proved
+test/toccata/base64	2 files (1 without clauses), 8 procedures and lemmas: 8 proved
+test/toccata/bellman_ford	2 files (1 without clauses), 14 procedures and lemmas: 14 proved
+test/toccata/bfs	2 files (1 without clauses), 2 procedures and lemmas: 2 proved
+test/toccata/bignum	2 files (1 without clauses), 6 procedures and lemmas: 6 proved
+test/toccata/binary_heaps	3 files (1 without clauses), 5 procedures and lemmas: 5 proved
+test/toccata/binary_multiplication	2 files (1 without clauses), 1 procedures and lemmas: 1 proved
+test/toccata/binary_search	2 files (1 without clauses), 9 procedures and lemmas: 9 proved
+test/toccata/binary_sort	2 files (1 without clauses), 1 procedures and lemmas: 1 proved
+test/toccata/binary_sqrt	2 files (1 without clauses), 2 procedures and lemmas: 2 proved
+test/toccata/binomial	2 files (1 without clauses), 8 procedures and lemmas: 8 proved
+test/toccata/binomial_heap	2 files (1 without clauses), 14 procedures and lemmas: 14 proved
+test/toccata/bit_fields	2 files (1 without clauses), 2 procedures and lemmas: 2 proved
+test/toccata/bitcount	2 files (1 without clauses), 8 procedures and lemmas: 8 proved
+test/toccata/bitwalker	2 files (1 without clauses), 10 procedures and lemmas: 6 proved, 4 not proved
+test/toccata/braun_trees	2 files (1 without clauses), 10 procedures and lemmas: 10 proved
+test/toccata/bresenham	2 files (1 without clauses), 2 procedures and lemmas: 2 proved
+test/toccata/bubble_sort	2 files (1 without clauses), 1 procedures and lemmas: 1 proved
+test/toccata/checking_a_large_routine	2 files (1 without clauses), 2 procedures and lemmas: 2 proved
+test/toccata/coincidence_count	2 files (1 without clauses), 2 procedures and lemmas: 2 proved
+test/toccata/coincidence_count_list	2 files (1 without clauses), 2 procedures and lemmas: 2 proved
+test/toccata/colis	3 files (2 without clauses), 54 procedures and lemmas: 52 proved, 2 trusted
+test/toccata/combinators	2 files (1 without clauses), 11 procedures and lemmas: 11 proved (1 if it terminates)
+test/toccata/conjugate	2 files (1 without clauses), 1 procedures and lemmas: 1 proved
+test/toccata/counting_sort	2 files (1 without clauses), 11 procedures and lemmas: 11 proved
+test/toccata/cubic_root	2 files (1 without clauses), 1 procedures and lemmas: 1 proved
+test/toccata/cursor_examples	3 files (1 without clauses), 9 procedures and lemmas: 9 proved
+test/toccata/decrease1	2 files (1 without clauses), 3 procedures and lemmas: 3 proved (1 if it terminates)
+test/toccata/defunctionalization	2 files (1 without clauses), 9 procedures and lemmas: 9 proved
+test/toccata/dfa_example	2 files (1 without clauses), 7 procedures and lemmas: 7 proved
+test/toccata/dfs	2 files (1 without clauses), 4 procedures and lemmas: 4 proved
+test/toccata/dijkstra	2 files (1 without clauses), 4 procedures and lemmas: 4 proved
+test/toccata/disamb	1 file, 3 procedures and lemmas: 3 proved
+test/toccata/division	2 files (1 without clauses), 2 procedures and lemmas: 2 proved
+test/toccata/double_wp	2 files (1 without clauses), 8 procedures and lemmas: 8 proved
+test/toccata/duplets	2 files (1 without clauses), 1 procedures and lemmas: 1 proved
+test/toccata/dyck	2 files (1 without clauses), 4 procedures and lemmas: 4 proved
+test/toccata/edit_distance	2 files (1 without clauses), 5 procedures and lemmas: 5 proved
+test/toccata/equality_up_to_spaces	2 files (1 without clauses), 1 procedures and lemmas: 1 proved
+test/toccata/esterel	2 files (1 without clauses), 3 procedures and lemmas: 3 proved
+test/toccata/euler001	2 files (1 without clauses), 3 procedures and lemmas: 1 proved, 2 not proved
+test/toccata/euler002	2 files (1 without clauses), 2 procedures and lemmas: 2 not proved
+test/toccata/euler011	2 files (1 without clauses), 7 procedures and lemmas: 7 proved
+test/toccata/euler_sieve	2 files (1 without clauses), 25 procedures and lemmas: 25 proved
+test/toccata/ewd673	2 files and 1 that they use (1 without clauses), 2 procedures and lemmas: 1 proved, 1 trusted
+test/toccata/f_puzzle	1 file, 3 procedures and lemmas: 3 proved (3 with axioms), 1 supposed
+test/toccata/fact	2 files (1 without clauses), 2 procedures and lemmas: 2 proved
+test/toccata/fenwick	2 files (1 without clauses), 6 procedures and lemmas: 6 proved
+test/toccata/fib_memo	2 files (1 without clauses), 1 procedures and lemmas: 1 proved
+test/toccata/fibonacci	4 files (1 without clauses), 15 procedures and lemmas: 15 proved
+test/toccata/fill	2 files (1 without clauses), 1 procedures and lemmas: 1 proved
+test/toccata/find	2 files (1 without clauses), 1 procedures and lemmas: 1 proved
+test/toccata/finite_tarski	2 files (1 without clauses), 2 procedures and lemmas: 2 proved
+test/toccata/flag	2 files (1 without clauses), 1 procedures and lemmas: 1 proved
+test/toccata/flag2	2 files (1 without clauses), 2 procedures and lemmas: 2 proved
+test/toccata/flexible_arrays	2 files (1 without clauses), 7 procedures and lemmas: 7 proved
+test/toccata/foveoos11_challenge1	2 files (1 without clauses), 1 procedures and lemmas: 1 proved
+test/toccata/foveoos11_challenge2	2 files (1 without clauses), 2 procedures and lemmas: 2 proved
+test/toccata/foveoos11_challenge3	2 files (1 without clauses), 1 procedures and lemmas: 1 not proved
+test/toccata/gcd	2 files (1 without clauses), 4 procedures and lemmas: 4 proved
+test/toccata/gcd_bezout	2 files (1 without clauses), 1 procedures and lemmas: 1 proved
+test/toccata/generate_all_trees	2 files (1 without clauses), 3 procedures and lemmas: 3 proved
+test/toccata/gnome_sort	2 files (1 without clauses), 3 procedures and lemmas: 3 proved
+test/toccata/hash_table	2 files (1 without clauses), 8 procedures and lemmas: 8 proved
+test/toccata/hoare	2 files and 1 that they use (1 without clauses), 4 procedures and lemmas: 3 proved, 1 trusted
+test/toccata/huffman_with_two_queues	2 files (1 without clauses), 1 procedures and lemmas: 1 not proved
+test/toccata/i_cant_believe_it_can_sort	2 files (1 without clauses), 1 procedures and lemmas: 1 proved
+test/toccata/induction	2 files (1 without clauses), 11 procedures and lemmas: 11 proved
+test/toccata/infinity_of_primes	2 files (1 without clauses), 2 procedures and lemmas: 1 proved, 1 not proved
+test/toccata/insertion_sort	2 files (1 without clauses), 1 procedures and lemmas: 1 proved
+test/toccata/insertion_sort_list	2 files (1 without clauses), 2 procedures and lemmas: 2 not proved
+test/toccata/inverse_in_place	2 files (1 without clauses), 1 procedures and lemmas: 1 not proved
+test/toccata/isqrt	2 files (1 without clauses), 5 procedures and lemmas: 5 proved
+test/toccata/isqrt_von_neumann	2 files (1 without clauses), 1 procedures and lemmas: 1 not proved
+test/toccata/just_join	2 files (1 without clauses), 12 procedures and lemmas: 2 proved, 10 not proved
+test/toccata/kleene_algebra	2 files (1 without clauses), 25 procedures and lemmas: 23 proved, 2 not proved
+test/toccata/kmp	2 files (1 without clauses), 6 procedures and lemmas: 4 proved, 2 not proved
+test/toccata/knuth_prime_numbers	2 files (1 without clauses), 4 procedures and lemmas: 1 proved, 3 not proved
+test/toccata/koda_ruskey	2 files (1 without clauses), 4 procedures and lemmas: 2 proved, 1 trusted, 1 not verified
+test/toccata/largest_prime_factor	no verdict (the run did not finish)
+test/toccata/leftist_heap	2 files (1 without clauses), 7 procedures and lemmas: 3 proved, 4 not proved
+test/toccata/linked_list_rev	2 files (1 without clauses), 2 procedures and lemmas: 2 not proved
+test/toccata/list_removal	2 files (1 without clauses), 3 procedures and lemmas: 1 proved, 2 not verified
+test/toccata/log_sum_exp	2 files and 2 that they use (1 without clauses), 10 procedures and lemmas: 7 proved, 3 trusted
+test/toccata/longest_increasing_subsequence	2 files (1 without clauses), 2 procedures and lemmas: 2 proved
+test/toccata/max_matrix	2 files (1 without clauses), 12 procedures and lemmas: 12 proved
+test/toccata/maximum_subarray	no verdict (the run did not finish)
+test/toccata/mccarthy	2 files (1 without clauses), 4 procedures and lemmas: 4 proved
+test/toccata/mergesort_array	2 files (1 without clauses), 8 procedures and lemmas: 2 proved, 6 not proved
+test/toccata/mergesort_list	no verdict (the run did not finish)
+test/toccata/mergesort_queue	2 files (1 without clauses), 11 procedures and lemmas: 11 proved
+test/toccata/mex	2 files (1 without clauses), 2 procedures and lemmas: 2 not proved
+test/toccata/min_max	2 files (1 without clauses), 5 procedures and lemmas: 5 proved
+test/toccata/mjrty	2 files (1 without clauses), 1 procedures and lemmas: 1 proved
+test/toccata/muller	2 files (1 without clauses), 1 procedures and lemmas: 1 proved
+test/toccata/multiprecision	9 files and 1 that they use (1 without clauses), 25 procedures and lemmas: 23 proved, 2 trusted
+test/toccata/mutual_recursion	2 files (1 without clauses), 4 procedures and lemmas: 4 proved
+test/toccata/my_cosine	2 files (1 without clauses), 1 procedures and lemmas: 1 proved
+test/toccata/nistonacci	2 files (1 without clauses), 1 procedures and lemmas: 1 proved
+test/toccata/optimal_replay	2 files (1 without clauses), 2 procedures and lemmas: 2 not proved
+test/toccata/pairing_heap	2 files (1 without clauses), 12 procedures and lemmas: 12 proved
+test/toccata/pairing_heap_bin	2 files (1 without clauses), 14 procedures and lemmas: 14 proved
+test/toccata/pancake_sorting	2 files (1 without clauses), 2 procedures and lemmas: 2 not proved
+test/toccata/path_resolution	2 files (1 without clauses), 17 procedures and lemmas: 17 proved
+test/toccata/patience	2 files (1 without clauses), 5 procedures and lemmas: 4 proved, 1 not proved
+test/toccata/pigeonhole	2 files (1 without clauses), 1 procedures and lemmas: 1 not proved
+test/toccata/power	2 files (1 without clauses), 5 procedures and lemmas: 5 proved
+test/toccata/proper_cuts	2 files (1 without clauses), 2 procedures and lemmas: 1 proved, 1 not proved
+test/toccata/queens	2 files (1 without clauses), 5 procedures and lemmas: 5 proved
+test/toccata/queens_bv	2 files (1 without clauses), 2 procedures and lemmas: 2 not proved
+test/toccata/queue_two_lists	2 files (1 without clauses), 11 procedures and lemmas: 6 proved, 5 not proved
+test/toccata/quicksort	2 files (1 without clauses), 8 procedures and lemmas: 8 proved
+test/toccata/random_access_list	2 files (1 without clauses), 17 procedures and lemmas: 5 proved, 12 not proved
+test/toccata/registers	2 files (1 without clauses), 5 procedures and lemmas: 5 proved
+test/toccata/relabel	2 files (1 without clauses), 3 procedures and lemmas: 3 proved
+test/toccata/remove_duplicate	2 files (1 without clauses), 2 procedures and lemmas: 2 proved
+test/toccata/remove_duplicate_hash	2 files (1 without clauses), 1 procedures and lemmas: 1 not proved
+test/toccata/residual	2 files (1 without clauses), 9 procedures and lemmas: 6 proved, 3 not proved
+test/toccata/resizable_array	2 files (1 without clauses), 5 procedures and lemmas: 5 not verified
+test/toccata/rightmostbittrick	2 files (1 without clauses), 2 procedures and lemmas: 2 proved
+test/toccata/ring_buffer	2 files (1 without clauses), 3 procedures and lemmas: 3 proved
+test/toccata/ropes	2 files (1 without clauses), 9 procedures and lemmas: 3 proved, 4 wrong, 1 not proved, 1 not verified
+test/toccata/same_fringe	2 files (1 without clauses), 4 procedures and lemmas: 2 proved, 2 not proved
+test/toccata/schorr_waite	2 files (1 without clauses), 2 procedures and lemmas: 1 proved, 1 not verified
+test/toccata/schorr_waite_via_recursion	2 files (1 without clauses), 3 procedures and lemmas: 3 not verified
+test/toccata/schorr_waite_with_ghost_monitor	2 files (1 without clauses), 3 procedures and lemmas: 2 not proved, 1 not verified
+test/toccata/selection_sort	2 files (1 without clauses), 4 procedures and lemmas: 4 proved
+test/toccata/sf	2 files (1 without clauses), 11 procedures and lemmas: 11 proved
+test/toccata/sieve	2 files (1 without clauses), 2 procedures and lemmas: 1 proved, 1 not proved
+test/toccata/skew_heaps	2 files (1 without clauses), 7 procedures and lemmas: 7 proved
+test/toccata/snapshotable_trees	no verdict (the run did not finish)
+test/toccata/sorted_list	2 files (1 without clauses), 2 procedures and lemmas: 2 proved
+test/toccata/space_saving	2 files (1 without clauses), 4 procedures and lemmas: 3 proved, 1 not proved
+test/toccata/split_string	2 files (1 without clauses), 2 procedures and lemmas: 2 proved
+test/toccata/sterbenz	2 files (1 without clauses), 1 procedures and lemmas: 1 proved
+test/toccata/string_hex_encoding	2 files (1 without clauses), 6 procedures and lemmas: 6 proved
+test/toccata/string_search	2 files (1 without clauses), 5 procedures and lemmas: 3 proved, 2 not proved
+test/toccata/subsequence	2 files (1 without clauses), 2 procedures and lemmas: 2 not proved
+test/toccata/sudoku	2 files (1 without clauses), 12 procedures and lemmas: 12 proved
+test/toccata/sudoku2	2 files (1 without clauses), 7 procedures and lemmas: 7 proved
+test/toccata/sumrange	2 files (1 without clauses), 5 procedures and lemmas: 1 proved, 4 not proved
+test/toccata/symbolic	3 files (2 without clauses), 28 procedures and lemmas: 27 proved (1 if it terminates), 1 trusted
+test/toccata/there_and_back_again	no verdict (the run did not finish)
+test/toccata/three_idem_ring	2 files (1 without clauses), 4 procedures and lemmas: 4 proved
+test/toccata/topological_sorting	2 files (1 without clauses), 2 procedures and lemmas: 2 not proved
+test/toccata/tortoise_and_hare	2 files (1 without clauses), 3 procedures and lemmas: 1 proved, 2 not proved
+test/toccata/tower_of_hanoi	2 files (1 without clauses), 3 procedures and lemmas: 1 proved, 2 not proved
+test/toccata/toy_compiler	2 files (1 without clauses), 6 procedures and lemmas: 3 proved, 3 not proved
+test/toccata/tree_height	3 files (1 without clauses), 7 procedures and lemmas: 7 proved
+test/toccata/tree_max	2 files (1 without clauses), 1 procedures and lemmas: 1 proved
+test/toccata/tree_of_array	2 files (1 without clauses), 2 procedures and lemmas: 2 proved
+test/toccata/tree_of_list	2 files (1 without clauses), 2 procedures and lemmas: 2 proved
+test/toccata/unraveling_a_card_trick	2 files (1 without clauses), 4 procedures and lemmas: 2 proved, 2 not proved
+test/toccata/vacid_0_binary_heaps	2 files (1 without clauses), 5 procedures and lemmas: 5 proved
+test/toccata/vacid_0_build_maze	2 files and 1 that they use (1 without clauses), 6 procedures and lemmas: 5 proved (1 if it terminates), 1 trusted
+test/toccata/vacid_0_red_black_trees	2 files (1 without clauses), 20 procedures and lemmas: 10 proved, 10 not proved
+test/toccata/vacid_0_sparse_array	2 files (1 without clauses), 4 procedures and lemmas: 4 proved
+test/toccata/verifythis_2015_dancing_links	2 files (1 without clauses), 2 procedures and lemmas: 1 proved, 1 not proved
+test/toccata/verifythis_2015_parallel_gcd	2 files (1 without clauses), 3 procedures and lemmas: 3 not proved
+test/toccata/verifythis_2015_relaxed_prefix	2 files (1 without clauses), 1 procedures and lemmas: 1 proved
+test/toccata/verifythis_2016_matrix_multiplication	2 files (1 without clauses), 1 procedures and lemmas: 1 not proved
+test/toccata/verifythis_2016_tree_traversal	2 files (1 without clauses), 5 procedures and lemmas: 3 proved, 2 not proved
+test/toccata/verifythis_2017_maximum_sum_submatrix	2 files (1 without clauses), 2 procedures and lemmas: 1 proved, 1 not proved
+test/toccata/verifythis_2017_odd_even_sort_rearranging	2 files (1 without clauses), 4 procedures and lemmas: 3 proved, 1 not proved
+test/toccata/verifythis_2017_odd_even_transposition_sort	2 files (1 without clauses), 2 procedures and lemmas: 1 proved, 1 not proved
+test/toccata/verifythis_2017_pair_insertion_sort	2 files (1 without clauses), 1 procedures and lemmas: 1 not proved
+test/toccata/verifythis_2017_tree_buffer	2 files (1 without clauses), 13 procedures and lemmas: 8 proved, 5 not proved
+test/toccata/verifythis_2018_array_based_queuing_lock_1	2 files (1 without clauses), 3 procedures and lemmas: 3 proved
+test/toccata/verifythis_2018_array_based_queuing_lock_2	2 files (1 without clauses), 6 procedures and lemmas: 4 proved, 2 not proved
+test/toccata/verifythis_2018_le_rouge_et_le_noir_1	2 files (1 without clauses), 2 procedures and lemmas: 1 proved, 1 not proved
+test/toccata/verifythis_2018_le_rouge_et_le_noir_2	2 files (1 without clauses), 5 procedures and lemmas: 4 proved, 1 not proved
+test/toccata/verifythis_2018_mind_the_gap_1	2 files (1 without clauses), 7 procedures and lemmas: 4 proved, 3 not proved
+test/toccata/verifythis_2018_mind_the_gap_2	2 files (1 without clauses), 5 procedures and lemmas: 5 proved
+test/toccata/verifythis_2018_register_allocation	2 files (1 without clauses), 6 procedures and lemmas: 4 proved, 2 not proved
+test/toccata/verifythis_2019_cartesian_trees	2 files (1 without clauses), 5 procedures and lemmas: 2 proved, 3 not proved
+test/toccata/verifythis_2019_ghc_sort	2 files (1 without clauses), 6 procedures and lemmas: 4 proved, 1 wrong, 1 not proved
+test/toccata/verifythis_2021_dll_to_bst	2 files (1 without clauses), 2 procedures and lemmas: 2 not proved
+test/toccata/verifythis_2021_lexicographic_permutations_1	2 files (1 without clauses), 3 procedures and lemmas: 1 proved, 2 not proved
+test/toccata/verifythis_2021_lexicographic_permutations_2	2 files (1 without clauses), 2 procedures and lemmas: 2 proved
+test/toccata/verifythis_2021_shearsort	no verdict (the run did not finish)
+test/toccata/verifythis_2021_shearsort_modified	no verdict (the run did not finish)
+test/toccata/verifythis_2024_challenge0	2 files (1 without clauses), 8 procedures and lemmas: 3 proved, 5 not proved
+test/toccata/verifythis_2024_challenge1	2 files (1 without clauses), 6 procedures and lemmas: 3 proved, 3 not proved
+test/toccata/verifythis_PrefixSumRec	2 files (1 without clauses), 3 procedures and lemmas: 3 wrong
+test/toccata/verifythis_fm2012_LRS	2 files (1 without clauses), 9 procedures and lemmas: 6 proved, 3 not proved
+test/toccata/verifythis_fm2012_treedel	2 files (1 without clauses), 1 procedures and lemmas: 1 not verified
+test/toccata/vstte10_inverting	2 files (1 without clauses), 2 procedures and lemmas: 2 not proved
+test/toccata/vstte10_max_sum	2 files (1 without clauses), 1 procedures and lemmas: 1 not proved
+test/toccata/vstte10_queens	2 files (1 without clauses), 6 procedures and lemmas: 4 proved, 2 not proved
+test/toccata/vstte10_search_list	2 files (1 without clauses), 3 procedures and lemmas: 3 proved
+test/toccata/vstte12_two_way_sort	2 files (1 without clauses), 1 procedures and lemmas: 1 proved
+test/toccata/warshall_algorithm	2 files (1 without clauses), 1 procedures and lemmas: 1 proved
+test/toccata/white_and_black_balls	2 files (1 without clauses), 1 procedures and lemmas: 1 proved
+test/toccata/word_common_factor	2 files (1 without clauses), 2 procedures and lemmas: 2 proved
+test/toccata/wrap_lines	2 files (1 without clauses), 3 procedures and lemmas: 3 proved
+test/together	1 file, 9 procedures and lemmas: 9 proved
+test/why3	15 files, 27 procedures and lemmas: 27 proved (1 if it terminates)

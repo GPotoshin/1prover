@@ -23,6 +23,8 @@ limits_of :: proc(type: ^Type) -> Interval {
 	case .Nat, .Stored_Nat: return {0, max(i128)}
 	case .Zahl: return ANYTHING
 	}
+	if type.kind == .Bool do return {0, 1}
+	if type.kind != .Sized || type.length <= 0 || type.length > 128 do return ANYTHING
 	// The high endpoint denotes infinity for a u128. Its actual maximum is a bit vector.
 	if type.length == 128 do return {min(i128) if type.is_signed else 0, max(i128)}
 	if type.is_signed do return {-1 << uint(type.length - 1), 1 << uint(type.length - 1) - 1}
@@ -38,7 +40,28 @@ plus :: proc(x, y: i128) -> i128 {
 
 minus :: proc(x, y: i128) -> i128 { return plus(x, max(i128) if y == min(i128) else min(i128) if y == max(i128) else -y) }
 
+// Only a lower min or an upper max means infinity. The opposite
+// endpoint may equal that same machine integer and still be finite.
+// On overflow widen the affected side, preserving the other bound.
+interval_sum :: proc(x, y: Interval) -> Interval {
+	lo, lo_wrap := intrinsics.overflow_add(x.low, y.low)
+	hi, hi_wrap := intrinsics.overflow_add(x.high, y.high)
+	if lo_wrap || x.low == min(i128) || y.low == min(i128) do lo = min(i128)
+	if hi_wrap || x.high == max(i128) || y.high == max(i128) do hi = max(i128)
+	return {lo, hi}
+}
+
+interval_difference :: proc(x, y: Interval) -> Interval {
+	lo, lo_wrap := intrinsics.overflow_sub(x.low, y.high)
+	hi, hi_wrap := intrinsics.overflow_sub(x.high, y.low)
+	if lo_wrap || x.low == min(i128) || y.high == max(i128) do lo = min(i128)
+	if hi_wrap || x.high == max(i128) || y.low == min(i128) do hi = max(i128)
+	return {lo, hi}
+}
+
 product_of :: proc(x, y: Interval) -> Interval {
+	// Even an unknown integer multiplied by zero is exactly zero.
+	if x.low == 0 && x.high == 0 || y.low == 0 && y.high == 0 do return {0, 0}
 	product := Interval{max(i128), min(i128)}
 	for m in ([2]i128{x.low, x.high}) do for n in ([2]i128{y.low, y.high}) {
 		corner, too_big := intrinsics.overflow_mul(m, n)
@@ -171,8 +194,8 @@ calculate :: proc(op: tokenizer.Token_Kind, left, right: Value) -> (value: Value
 	exact: Term
 	interval := ANYTHING
 	#partial switch op {
-	case .Add: exact, interval = add(a, b), {plus(x.low, y.low), plus(x.high, y.high)}
-	case .Sub: exact, interval = sub(a, b), {minus(x.low, y.high), minus(x.high, y.low)}
+	case .Add: exact, interval = add(a, b), interval_sum(x, y)
+	case .Sub: exact, interval = sub(a, b), interval_difference(x, y)
 	case .Mul:
 		exact = multiply(a, b)
 		interval = product_of(x, y)

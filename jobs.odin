@@ -61,7 +61,7 @@ Theorem_Result :: struct {
 	time: time.Duration,
 	checks: int,
 	slowest_check: Spot,
-	was_stopped: bool,
+	was_stopped, budget_hit: bool,
 	log: string,
 }
 
@@ -213,6 +213,7 @@ prove_theorem :: proc(job: Theorem_Job, parent: int) {
 		if (options.keep || options.annotate != "") && theorem.state == .Proved do result.facts = facts_of(theorem, &work)
 	}
 	if verifier.asks_for_lemmas do theorem.state, result.guesses = .Postponed, verifier.guesses
+	result.budget_hit = theorem.budget_hit
 	result.was_stopped = is_interrupted
 	result.state = theorem.state
 	result.is_wrong = theorem.is_wrong
@@ -260,6 +261,7 @@ finish_theorem :: proc(job: ^Theorem_Job) -> (again: bool) {
 	}
 	if job.entry == nil || job.kind == .Exploring do return
 	theorem, result := job.theorem, job.result
+	theorem.budget_hit = result.budget_hit
 	was_proved := result.state == .Proved
 	if options.attempts && (theorem.is_discovered || job.kind != .Whole && !was_proved) do os.write_string(human_out, result.log)
 	if job.kind == .Together do result.time += theorem.time

@@ -29,7 +29,8 @@ The [27 December kernel report](KERNEL-2026-12-27.md) covers current collection 
 6. [PERFORMANCE.md](PERFORMANCE.md) — measurements, the 1 s/1000-line goal, and why most numbers are noisy.
 7. [EVIDENCE.md](EVIDENCE.md) — canonical documents, logs, provenance, and the cleanup policy.
 8. [FRICTIONS-THAT-ARE-GONE.md](FRICTIONS-THAT-ARE-GONE.md) — which of the recorded frictions are no longer true, checked by re-running every folder that reports one.
-9. [CLEANUP-2026-12-27.md](CLEANUP-2026-12-27.md) — what was deleted on 27 December, why it was safe, and the measured facts that existed only in the deleted notes.
+9. [NOT-GREEN-2026-12-27.md](NOT-GREEN-2026-12-27.md) — why `test/` is not green: the seven folders that never return, the nineteen `WRONG` obligations, the fifteen refused constructs, and where the 167 open proofs cluster.
+10. [CLEANUP-2026-12-27.md](CLEANUP-2026-12-27.md) — what was deleted on 27 December, why it was safe, and the measured facts that existed only in the deleted notes.
 
 ## Timeline
 

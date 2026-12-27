@@ -10,8 +10,9 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[3]
+# The two byte searches use SIMD. core:time.diff now verifies through Duration.
 TRUSTED = Counter("""mul_u64 div_u64 exp_f64 sqrt_f64 ln_f64 log2_f64 int_max int_range
-                     swap sort_by_runtime sort_by_constant""".split())
+                     swap sort_by_runtime sort_by_constant index_byte last_index_byte""".split())
 
 
 def verify(binary, home, *paths, mixed=False):
@@ -42,13 +43,13 @@ def main(binary):
         shutil.copy(ROOT / "built_in.odin-prover", copy.parent)
         original = verify(binary, home, source)
         trusted = Counter(name for name, result, _ in original if result == "trusted")
-        if trusted != TRUSTED or Counter(t[1] for t in original) != {"proved": 105, "trusted": 11}:
+        if trusted != TRUSTED or Counter(t[1] for t in original) != {"proved": 133, "trusted": 13}:
             raise SystemExit(f"Review the changed collection inventory and trust set\n{original}")
         for folder in (copy, copy / "core" / ".."):
             if verify(binary, home, folder) != original:
                 raise SystemExit(f"Changed verdicts after moving to {folder}")
         bits = verify(binary, home, copy / "core/math/bits/bits.odin-prover")
-        if len(bits) != 38 or Counter(bits) - Counter(original):
+        if len(bits) != 42 or Counter(bits) - Counter(original):
             raise SystemExit("The standalone bits inventory differs from the full run")
         verify(binary, home, source, copy, mixed=True)
 

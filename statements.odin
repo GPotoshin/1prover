@@ -741,3 +741,44 @@ fork :: proc(state: ^State, condition: Term) -> (other: State) {
 	append(&other.labels, ..state.labels[:])
 	return
 }
+
+// An element write cannot change another slice's length. Permit len(x)
+// and calls known to use only len(x). An alias, a content read anywhere
+// in the body or a content-dependent contract still needs separation.
+only_uses_length :: proc(theorem: ^Theorem, name: string, depth := 0) -> bool {
+	allowed: map[^ast.Ident]bool
+	for call in find_all(theorem.lit.body, ^ast.Call_Expr) {
+		for arg, i in call.args {
+			id, ok := strip_parens(arg).derived_expr.(^ast.Ident)
+			if !ok || id.name != name do continue
+			target := plain_name(call.expr)
+			if target == "" || is_declared_in(theorem, target) do continue
+			if len(call.args) == 1 && built_in_called(call) == "len" {
+				allowed[id] = true
+				continue
+			}
+			// A direct read-only wrapper around len preserves the same
+			// property. Unknown or recursive calls stay conservative.
+			callee := find_procedure(target)
+			if callee == nil do callee = find_helper(target)
+			if depth >= 3 || callee == nil || callee == theorem || !callee.supported || callee.trusted || callee.lit.body == nil || len(callee.params) != len(call.args) do continue
+			param := callee.params[i]
+			if param.type.kind == .Slice && !callee.changed[param.name] && only_uses_length(callee, param.name, depth+1) do allowed[id] = true
+		}
+	}
+	for id in find_all(theorem.lit.body, ^ast.Ident) do if id.name == name && !allowed[id] do return false
+	observes :: proc(node: ^Ast_Node, name: string) -> bool {
+		if node == nil do return false
+		if node.type == .Ident && node.text == name do return true
+		if node.type == .Func && node.text == "len" && len(node.children) == 1 && first(node).type == .Ident do return false
+		for child in node.children do if observes(child, name) do return true
+		return false
+	}
+	for clause in clauses_of(theorem) do if observes(clause.prop, name) do return false
+	return true
+}
+
+needs_separation :: proc(theorem: ^Theorem, a, b: string) -> bool {
+	if theorem.resized[a] || theorem.resized[b] do return true
+	return theorem.changed[a] && !theorem.length_only[b] || theorem.changed[b] && !theorem.length_only[a]
+}

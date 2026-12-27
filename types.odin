@@ -186,6 +186,7 @@ Record :: struct {
 	type_names: map[string]^Type,
 	arguments: []^Type,
 	fields: []Param,
+	promotions: map[string]int, // owning field for a using selector in a read-only view
 	complete: bool,
 	unsupported_field: string,
 	unsupported_why: string, // what is wrong with that field, so that a message can name the real cause
@@ -198,6 +199,7 @@ Record :: struct {
 	pointer_getters: []^z3.Func_Decl,
 	is_union, is_map: bool,
 	has_no_nil: bool, // union #no_nil {...}
+	borrows_slices: bool, // read-only parameter view with hidden slice lengths
 	has_results: bool, // the results of a procedure
 	makers, testers: []^z3.Func_Decl,
 	holder: ^Record,
@@ -299,6 +301,17 @@ type_named :: proc(name: string) -> ^Type {
 	if enumeration := read_enum(name); enumeration != nil do return type_of_enum(enumeration)
 	if other := find_declaration(name); other != nil && names_a_type(other) do return read_type(other, other.pos) or_else nil
 	return nil
+}
+
+// Retain the width and signedness of the underlying integer. Looking up
+// the declaration avoids treating a procedure with a similar name as a cast.
+distinct_integer :: proc(name: string) -> ^Type {
+	decl := find_declaration(name)
+	if decl == nil do return nil
+	distinct_type := decl.derived_expr.(^ast.Distinct_Type) or_else nil
+	if distinct_type == nil do return nil
+	t := basic_type(plain_name(distinct_type.type))
+	return t if t != nil && (t.kind == .Sized || t.kind == .Int) else nil
 }
 
 names_a_type :: proc(expression: ^ast.Expr) -> bool {

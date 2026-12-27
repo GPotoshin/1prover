@@ -220,6 +220,11 @@ prove_checks :: proc(is_quick: bool, work: ^time.Duration) -> (proved: bool) {
 	verifier.proof_started = time.tick_now()
 	defer stop_rival()
 	states := search_proofs(.Quick if is_quick else .Full, work)
+	if verifier.theorem.budget_hit {
+		log_line("%s: STOPPED in %s: proof search reached the %d ms work budget", place(line_of(verifier.theorem)), verifier.theorem.name, options.budget)
+		log_open_checks(states)
+		return false
+	}
 	if verifier.is_proved_with_ideas do return true
 	if options.record != "" && !is_quick && !is_interrupted && !is_disproved_by(verifier.runs) do record_choices(slice.clone(states), work)
 	if is_interrupted {

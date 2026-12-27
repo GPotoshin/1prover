@@ -1,0 +1,134 @@
+package main
+
+/*
+False conjectures about odin-prover's own source code.
+Each @(Verify=...) attaches a clause that is FALSE about the actual procedure.
+If odin-prover proves any of these, that is a soundness bug — report immediately.
+
+Target areas from HISTORY/FRICTIONS_AND_FIXES.md and HISTORY/NOT-GREEN-2026-12-27.md:
+- Interval sentinel arithmetic (min(i128)/max(i128) as infinities)
+- size_of_type returning bytes, not bits
+- limits_of boundary calculations
+- basic_name type name mapping
+- product_of corner-case multiplication
+*/
+
+import "core:strings"
+
+// ─── numbers.odin: plus ──────────────────────────────────────────────────
+// Real behavior: plus(min(i128), y) == min(i128) for ALL y (sentinel absorbs).
+// FALSE: claims the sentinel does NOT absorb when y is positive.
+@(Verify=../../../numbers.odin:plus#659ebc82004faadc)
+ensures x != min(i128) || y <= 0 || result != min(i128)
+
+// Real behavior: plus(max(i128), max(i128)) == max(i128).
+// FALSE: claims it wraps to a negative value.
+@(Verify=../../../numbers.odin:plus#659ebc82004faadc)
+ensures !(x == max(i128) && y == max(i128)) || result < 0
+
+// ─── numbers.odin: minus ─────────────────────────────────────────────────
+// Real behavior: minus(x, min(i128)) = plus(x, max(i128)) = max(i128).
+// FALSE: claims minus(x, min(i128)) == x.
+@(Verify=../../../numbers.odin:minus#562c3a4716b4e3db)
+ensures y != min(i128) || result == x
+
+// ─── numbers.odin: is_inside ─────────────────────────────────────────────
+// Real behavior: is_inside(a, b) = (b.low <= a.low && a.high <= b.high).
+// FALSE: claims the containment is reversed.
+@(Verify=../../../numbers.odin:is_inside#0b3e9a7984fe2ce0)
+ensures result == (a.low <= b.low && b.high <= a.high)
+
+// ─── numbers.odin: union_of ──────────────────────────────────────────────
+// Real behavior: result.low == min(a.low, b.low) && result.high == max(a.high, b.high).
+// FALSE: claims low takes the max and high takes the min (intersection, not union).
+@(Verify=../../../numbers.odin:union_of#701ad64fdef71814)
+ensures result.low == max(a.low, b.low) && result.high == min(a.high, b.high)
+
+// ─── numbers.odin: product_of ────────────────────────────────────────────
+// Real behavior: product_of({0,0}, {5,5}) == {0,0} (all corners are 0).
+// FALSE: claims it returns ANYTHING.
+// NOTE: product_of calls intrinsics.overflow_mul which has no clauses — NOT VERIFIED expected.
+@(Verify=../../../numbers.odin:product_of#c1455fbec1f9620f)
+ensures x.low != 0 || x.high != 0 || result == ANYTHING
+
+// ─── numbers.odin: limits_of ─────────────────────────────────────────────
+// Real behavior: limits_of(u8) = {0, 255} (high = 2^8 - 1 = 255).
+// FALSE: claims the high bound is 256 (off by one).
+// NOTE: limits_of references ANYTHING constant — NOT VERIFIED expected.
+@(Verify=../../../numbers.odin:limits_of#504a7836e1cd7697)
+ensures type.length != 8 || type.is_signed || result.high == 256
+
+// Real behavior: limits_of(i8) = {-128, 127}.
+// FALSE: claims the low bound is -127 (off by one).
+@(Verify=../../../numbers.odin:limits_of#504a7836e1cd7697)
+ensures type.length != 8 || !type.is_signed || result.low == -127
+
+// ─── types.odin: size_of_type ────────────────────────────────────────────
+// Real behavior: size_of_type returns BYTES (length/8 for .Sized).
+// FALSE: claims it returns BITS (length).
+@(Verify=../../../types.odin:size_of_type#2d5221c182e9c2fa)
+ensures type.kind != .Sized || result == i64(type.length)
+
+// Real behavior: size_of_type(type_bool) == 1.
+// FALSE: claims it's 8 (same as int).
+@(Verify=../../../types.odin:size_of_type#2d5221c182e9c2fa)
+ensures type.kind != .Bool || result == 8
+
+// ─── types.odin: basic_name ──────────────────────────────────────────────
+// Real behavior: basic_name("uint") == .U64.
+// FALSE: claims it's .U32.
+@(Verify=../../../types.odin:basic_name#dc95fa0ac6818f73)
+ensures name != "uint" || result == .U32
+
+// Real behavior: basic_name("rune") == .I32.
+// FALSE: claims it's .U32.
+@(Verify=../../../types.odin:basic_name#dc95fa0ac6818f73)
+ensures name != "rune" || result == .U32
+
+// Real behavior: basic_name("byte") == .U8.
+// FALSE: claims it's .None (unknown).
+@(Verify=../../../types.odin:basic_name#dc95fa0ac6818f73)
+ensures name != "byte" || result == .None
+
+// Real behavior: basic_name of unknown string returns .None.
+// FALSE: claims only "int" returns .None (empty string also does).
+@(Verify=../../../types.odin:basic_name#dc95fa0ac6818f73)
+ensures result != .None || name == "int"
+
+// ─── types.odin: is_bits ─────────────────────────────────────────────────
+// Real behavior: is_bits(.Sized) depends on verifier.has_bits or length==128.
+// FALSE: claims all .Sized types are bits.
+// NOTE: is_bits references verifier global — NOT VERIFIED expected.
+@(Verify=../../../types.odin:is_bits#d5e78fbf352b7690)
+ensures type.kind != .Sized || result
+
+// ─── types.odin: has_numbers ─────────────────────────────────────────────
+// Real behavior: has_numbers(.Bool) is false.
+// FALSE: claims bool has numbers.
+// NOTE: has_numbers can't handle Type struct field 'params' — NOT VERIFIED expected.
+@(Verify=../../../types.odin:has_numbers#93ba874b6f126168)
+ensures type.kind != .Bool || result
+
+// ─── choices.odin: output_for ────────────────────────────────────────────
+// Real behavior: output_for(kind, limit) == kind * 3 + limit (len(LIMITS)==3).
+// FALSE: claims it's kind * 2 + limit.
+@(Verify=../../../choices.odin:output_for#33c296b627351851)
+ensures result == kind * 2 + limit
+
+// ─── main.odin: is_source ────────────────────────────────────────────────
+// Real behavior: is_source checks for ".odin" or ".odin-prover" suffix.
+// FALSE: claims it also accepts ".txt" files.
+@(Verify=../../../main.odin:is_source#53693a062267700e)
+ensures result == (strings.has_suffix(name, ".odin") || strings.has_suffix(name, ".odin-prover") || strings.has_suffix(name, ".txt"))
+
+// ─── clause_parser.odin: is_part_of_name ─────────────────────────────────
+// Real behavior: is_part_of_name accepts letters, digits, '_', and >= 0x80.
+// FALSE: claims it also accepts '-' (hyphen, byte 45).
+@(Verify=../../../clause_parser.odin:is_part_of_name#1e1cc6cc9c843096)
+ensures result == (b == '_' || b >= 'a' && b <= 'z' || b >= 'A' && b <= 'Z' || b >= '0' && b <= '9' || b >= 0x80 || b == '-')
+
+// ─── discovery.odin: is_number_type ─────────────────────────────────────
+// Real behavior: is_number_type accepts "Nat", "Zahl", "int".
+// FALSE: claims it also accepts "float".
+@(Verify=../../../discovery.odin:is_number_type#2604b03e9ccd0d1f)
+ensures result == (type == "Nat" || type == "Zahl" || type == "int" || type == "float")

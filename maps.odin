@@ -14,7 +14,7 @@ Two variables could be the same map, and then a change of one would change the o
 IS_THERE, BELONGS :: 0, 1
 
 is_map :: proc(value: Value) -> bool { return value.type != nil && is_map_type(value.type) }
-is_map_type :: proc(type: ^Type) -> bool { return (type.kind == .Record || type.kind == .Pointer) && type.record.is_map }
+is_map_type :: proc(type: ^Type) -> bool { return type != nil && (type.kind == .Record || type.kind == .Pointer) && type.record != nil && type.record.is_map }
 
 map_of :: proc(element: ^Type) -> ^Type {
 	name := fmt.tprintf("map[int]%s", text_of_type(element))

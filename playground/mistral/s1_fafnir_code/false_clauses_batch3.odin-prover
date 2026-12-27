@@ -1,0 +1,91 @@
+package main
+
+/*
+Batch 3: false conjectures targeting self-contained procedures.
+These procedures don't depend on unverifiable features, so the prover
+can actually check them. If any false clause is proved, it's a soundness bug.
+*/
+
+// ─── syntax_tree.odin: first ─────────────────────────────────────────────
+// Real: first returns node.children[0] (the first child).
+// FALSE: claims it returns the LAST child.
+@(Verify=../../../syntax_tree.odin:first#247ec7300d28c958)
+ensures result == node.children[len(node.children)-1]
+
+// ─── syntax_tree.odin: last ──────────────────────────────────────────────
+// Real: last returns node.children[len(node.children)-1] (the last child).
+// FALSE: claims it returns the FIRST child.
+@(Verify=../../../syntax_tree.odin:last#7bc6c71acbb471d8)
+ensures result == node.children[0]
+
+// ─── syntax_tree.odin: variables_of ──────────────────────────────────────
+// Real: variables_of returns node.children[:len(node.children)-1] (all but last).
+// FALSE: claims it returns ALL children including the last.
+@(Verify=../../../syntax_tree.odin:variables_of#cc53218ad2e5391b)
+ensures len(result) == len(node.children)
+
+// ─── syntax_tree.odin: is_call ───────────────────────────────────────────
+// Real: is_call checks node.type == .Func && node.id == .None.
+// FALSE: claims it also returns true for .Rel nodes.
+@(Verify=../../../syntax_tree.odin:is_call#4ef596df2c1672ac)
+ensures node.type == .Rel ==> result
+
+// ─── syntax_tree.odin: is_recursive_call ─────────────────────────────────
+// Real: is_recursive_call checks is_call && len(meanings)==1 && meanings[0].recursive.
+// FALSE: claims any call with at least one meaning is recursive.
+@(Verify=../../../syntax_tree.odin:is_recursive_call#b6d5e25ca5b69095)
+ensures is_call(node) && len(node.meanings) > 0 ==> result
+
+// ─── syntax_tree.odin: opposite_of ───────────────────────────────────────
+// Real: opposite_of creates a .Not node wrapping the input.
+// FALSE: claims it creates a .Rel node with the same operator.
+@(Verify=../../../syntax_tree.odin:opposite_of#7b76a3b70b3a44ed)
+ensures result.id == node.id && result.type == node.type
+
+// ─── syntax_tree.odin: precedence ────────────────────────────────────────
+// Real: precedence returns operators[op].precedence.
+// FALSE: claims precedence is always 0.
+@(Verify=../../../syntax_tree.odin:precedence#58f74793753a01e0)
+ensures result == 0
+
+// ─── syntax_tree.odin: is_just_a_name ────────────────────────────────────
+// Real: is_just_a_name checks all the !is_X flags and length == nil.
+// FALSE: claims a pointer type is "just a name".
+@(Verify=../../../syntax_tree.odin:is_just_a_name#418adc0e9db73922)
+ensures type.is_pointer ==> result
+
+// ─── clause_parser.odin: end_of_digits ───────────────────────────────────
+// Real: end_of_digits advances past digits and underscores.
+// FALSE: claims it also advances past letters.
+@(Verify=../../../clause_parser.odin:end_of_digits#90cd4a61edacf59e)
+ensures result > start && (src[start] >= 'a' && src[start] <= 'z')
+
+// ─── clause_parser.odin: end_of_float ────────────────────────────────────
+// Real: end_of_float finds where a float literal ends, or -1.
+// FALSE: claims it always returns at (never -1).
+@(Verify=../../../clause_parser.odin:end_of_float#90909dfb4fb55b7f)
+ensures result >= at
+
+// ─── clause_parser.odin: rename_of_builtin ───────────────────────────────
+// Real: rename_of_builtin returns "element_at" for "at", else "value_before".
+// FALSE: claims it returns "element_at" for ALL names.
+@(Verify=../../../clause_parser.odin:rename_of_builtin#0b1652d05894141d)
+ensures result == "element_at"
+
+// ─── clause_parser.odin: is_range_ahead ──────────────────────────────────
+// Real: is_range_ahead scans tokens looking for a RANGE at depth 0.
+// FALSE: claims it returns true when the next token is '{'.
+@(Verify=../../../clause_parser.odin:is_range_ahead#21deac9bca308d96)
+ensures parser.tok == '{' ==> result
+
+// ─── strings.odin: rune_literal ──────────────────────────────────────────
+// Real: rune_literal parses a rune literal like 'a'.
+// FALSE: claims it always succeeds (ok is always true).
+@(Verify=../../../strings.odin:rune_literal#0f4e539cfdd4b2d0)
+ensures ok
+
+// ─── strings.odin: is_transmuted ─────────────────────────────────────────
+// Real: is_transmuted checks if an expression is a transmute call.
+// FALSE: claims all expressions are transmuted.
+@(Verify=../../../strings.odin:is_transmuted#615a42e430625a7f)
+ensures result

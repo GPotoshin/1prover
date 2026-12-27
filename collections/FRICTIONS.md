@@ -1,5 +1,173 @@
 # `collections/` Frictions & Recent Formalisation Failures
 
+## Status board (2026-12-27 23:10) — read this first
+
+**Suite:** `./odin-prover collections -no-cache -all` → **30 files, 146 procedures: 133 proved, 13 trusted, 0 failures**.
+**Review:** `python3 playground/opus_codex/review/check_collections.py ./odin-prover` passes (inventory 133/13, standalone bits 42).
+
+### Closed this evening (kernel builds fixed them)
+
+- Conversion **to** a distinct type (night-check item 2) — `time.diff`, `clock_from_duration`, `precise_clock_from_time`, `clock_from_time` prove
+- Constant `1<<63` untypable (item 3) — `math.sign_bit_i64`, `sign_bit_int` prove
+- Mixed-sign `uint` vs `int` comparison (item 4) — `slice.get` proves both directions
+- Octal literals & cross-file same-package constants — `archive._unix_mode_from_dos` proves
+- `is_disjoint` false positives — kernel gate reworked (Astra's W5.1 + per-pair `needs_separation`)
+
+### Open frictions (where they bite)
+
+1. `string16` unsupported — every string16 proc in `core:unicode/utf16`
+2. Cross-file type aliases unresolved — `Ordinal :: i64` etc.; most of `core:time/datetime/datetime.odin`
+3. Struct literals in bodies — `time.precise_clock_from_duration` (`{_nsec=i64(d)}`)
+4. `int` shifts modelled without wrap — `bits.bitfield_insert_int` (i64 twin proves)
+5. Signed bitfield extract sign-extension — `bits.bitfield_extract_i8/i16/i32/i64/int` (3 spec forms tried)
+6. u64 division identities — `bits.div_u32` (retried on 3 builds; `div_u64` trusted)
+7. Unnamed multi-return — `utf8.encode_rune` → blocks `utf16.decode_to_utf8`; `encoding/hex.hex_digit`
+8. `core:unicode` tables — blocks `text/match` class predicates (`is_alnum`, `is_graph`, `is_xdigit`, `match_class`)
+9. `rawptr`/`transmute` — `base:runtime` memory_*, `slice.equal`, `strings.prefix_length` → `common_prefix`
+10. Generic `$T` operators — `math.floor_div/gcd/lcm/step`, `slice` sort comparisons
+11. Imported constants (`ODIN_ENDIAN`) — `bits.from_be/to_le` 16/32/64/uint
+12. Package-level tables — `bits.len_u8_table` → `len_u16/u32/u64/uint`
+13. Enum with explicit backing — `Weekday :: enum i8` (`day_of_week`), `Token_Kind :: enum u32`
+14. Union `Error` types — `archive._check_password`, `check_member_path`
+15. simd bodies — `strings.index_byte`/`last_index_byte` (trusted instead)
+16. `u128` — all `bits.*_u128` variants
+
+The sections below are the historical record, newest first.
+
+## 27 December 2026 · 23:05 — reasoning build, utf16 loop family, archive mode bits
+
+Rebuilt from the working-tree source (interval-arithmetic reasoning in
+`numbers.odin`/`solver.odin`/`expressions.odin`, landed ~23:00) and installed it.
+Suite now: **30 files, 146 procedures: 133 proved, 13 trusted, 0 failures**;
+`check_collections.py` inventory updated to 133/13 and passes.
+
+- **New proofs:** `utf16.decode`, `utf16.encode_string`, `utf16.rune_count_in_slice`
+  (weak range ensures on loop bodies — the pattern `utf16.encode` already used:
+  `ensures 0 <= result && result <= len(d)`), and `archive._unix_mode_from_dos`
+  (cross-file same-package constants like `UNIX_DIRECTORY` in `common.odin`
+  resolve fine; the old "octal literal" friction is gone — spec written with
+  decimal literals 16877/33188/146).
+- **Retried on this build, still blocked:** `bits.div_u32` (6.0 s), 
+  `bits.bitfield_extract_i8` (47 ms), `bits.bitfield_insert_int` (12.8 s) — the
+  reasoning improvements did not close them.
+- **Newly blocked:** `utf16.decode_to_utf8` calls `utf8.encode_rune`, which
+  returns an unnamed multi-value `([4]u8, int)` and has no clauses —
+  `calling 'utf8.encode_rune', which has no clauses ... isn't supported`.
+  Formalising `encode_rune` itself hits the unnamed-multi-return wall.
+
+
+## 27 December 2026 · Late night — fresh rebuild, `get` closes, signed bitfield inserts
+
+Rebuilt `./odin-prover` again from the quiet working-tree source (the previous
+build had started while the kernel fixes were still landing) and installed it.
+Suite now: **30 files, 142 procedures: 129 proved, 13 trusted, 0 failures**;
+`python3 playground/opus_codex/review/check_collections.py ./odin-prover` passes
+with the inventory updated to 129/13 and the standalone bits count to 42.
+
+- **Friction 4 (mixed-sign `uint` vs `int`) is FIXED** — `slice.get` proves both
+  directions in 12 ms with the untouched contract. Night-check items 2–4 are all
+  closed now; only `string16` (item 1) and the widened division identity
+  (item 5, `div_u32` retried on this build: still not proved after 7.8 s) remain.
+- **New proofs:** `bits.bitfield_insert_i8/i16/i32/i64` (signed inserts mirror the
+  unsigned clauses exactly), on top of the late-evening batch (`time.diff`,
+  `clock_from_duration`, `precise_clock_from_time`, `clock_from_time`,
+  `math.sign_bit_i64/int`, `scanner.lower/is_decimal/is_hex` — private
+  `@(private)` procedures verify fine).
+
+### New frictions (numbering continues the night-check list)
+
+6. **Type aliases declared in another file of the same package are not resolved** —
+   `core:time/datetime/datetime.odin:109` (`day_of_week`): the parameter type
+   `Ordinal` is `Ordinal :: i64` in `constants.odin`, and the prover reports
+   `the type 'Ordinal' isn't supported`. This likely blocks most of
+   `core:time/datetime/datetime.odin`, whose procedures take `Date`, `Delta`,
+   `Error` and `Ordinal` — all declared in `constants.odin`. (`Weekday :: enum i8`
+   with explicit backing would block `day_of_week`'s return type anyway.)
+
+7. **Struct literal construction in a body is not supported** —
+   `core:time/time.odin:409` (`precise_clock_from_duration`): the body passes
+   `{_nsec=i64(d)}` and the prover reports `'_nsec=i64(d)' isn't supported`.
+
+8. **`int` shifts appear to be modelled without two's-complement wrap** —
+   `bits.bitfield_insert_int` has a body identical in shape to
+   `bitfield_insert_i64` (which proves in 7 ms) but did not close in 13 s.
+
+9. **Signed bitfield extract sign-extension specs do not close** —
+   `bits.bitfield_extract_i8` (and by extension i16/i32/i64/int) computes in `u8`
+   space and reinterprets with `i8(r)`. Three spec forms were tried — sign-bit
+   case split, `Zahl` mathematical-integer arithmetic, exact body restatement —
+   and none closed. The intended contract is preserved in the `// Blocked:`
+   comment in `bits.odin-prover`.
+
+## 27 December 2026 · Kernel follow-up
+
+The inventory at the time of this note was **119 proved and 13 trusted** (superseded
+by the late-night section above: 129 proved, 13 trusted). Run
+`python3 playground/opus_codex/review/check_collections.py ./odin-prover` to check the
+inventory and trust set both here and after moving the collection tree.
+
+- `time.diff` now proves under its existing bounds on the inputs. Converting to a
+  declared distinct integer uses its underlying width and signedness.
+- `math.sign_bit_int` and `math.sign_bit_i64` both prove. A fitting untyped mask
+  inherits the word width even when it exceeds the signed machine maximum.
+- `slice.get` proves both the success and failure cases. The unsigned comparison
+  preserves the cast of the index and widens the nonnegative length. A negative
+  index fails the bounds check. This does not model the pointer returned by `get_ptr`.
+
+The night report below records the earlier behavior. Its items 2–4 are closed for these
+four procedures. `string16` and the widened division identity remain open.
+
+## 27 December 2026 · Night check — `core:time`, `core:time/datetime`, `core:strconv` batch
+
+New proofs this round (all in sidecar files under `collections/core/time/` and friends):
+`datetime.sign`, `datetime.interval_mod`, `datetime.adjusted_remainder`, `datetime.is_leap_year`,
+`time.duration_nanoseconds`, `time.duration_truncate`, `time.clock_from_seconds`,
+`math.sign_bit_i16`, `math.sign_bit_i32`, `strconv.is_integer_negative`.
+One new trusted: `time.diff` (see friction 2 below). Everything that did **not** work is listed
+below and marked as a `// Blocked:` comment in the corresponding `.odin-prover` file.
+
+### New frictions
+
+1. **`string16` type isn't supported** — `core:unicode/utf16/utf16.odin:111`
+   (`decode_rune_in_string`): `the type 'string16' isn't supported`. Blocks every
+   `string16`-parameter procedure in `core:unicode/utf16` (`encode_string`,
+   `rune_count_in_string`, `string_to_runes`, `decode_rune_in_string`). Plain `[]u16`
+   parameters are fine type-wise; the loops in those procedures are the next obstacle.
+
+2. **Conversion TO a distinct type is treated as a procedure call** —
+   `core:time/time.odin:180` (`diff`): the body `return Duration(d)` fails with
+   `calling 'Duration', which isn't a procedure with clauses, isn't supported`.
+   Casts **from** a distinct type work (`i64(d)` in `duration_nanoseconds` proved), and
+   arithmetic on distinct values works (`duration_truncate` proved); only the
+   value→distinct conversion is modelled as a call. `diff` is kept as `trusted` with its
+   literal contract in `collections/core/time/time.odin-prover`.
+
+3. **Constants that don't fit the default signed int can't be typed** —
+   `core:math/math.odin:635` (`sign_bit_int`) and `:642` (`sign_bit_i64`): the mask
+   `1<<63` (resp. `1<<(size_of(int)*8 - 1)`) overflows `i64`, so the prover gives
+   `'&' on these types isn't supported`. The i16/i32 variants (`1<<15`, `1<<31`) prove
+   with `ensures result == (x < 0)`. Expect the same wall for any 64-bit mask literal.
+
+4. **Mixed-sign comparison `uint` vs `int`** — `core:slice/slice.odin:555` (`get`):
+   the bounds check `uint(index) < len(array)` compares `uint` with `int` (`len` returns
+   `int`) and fails with `'<' on these types isn't supported`. Blocks `get`; expect the
+   same for `get_ptr` and any other procedure written with this idiom.
+
+5. **u64 division identities are out of reach** — `core:math/bits/bits.odin:810`
+   (`div_u32`): the contract `Zahl(quo) * y + rem == (1 << 32) * hi + lo && rem < y`
+   (mirroring the trusted `div_u64`) was **not proved** after 10 s — the prover cannot
+   verify the `z/u64(y)` / `z%u64(y)` identity over the widened `u64(z)`. Same root reason
+   `div_u64` is trusted; `div_u32` could be marked `trusted` the same way if its contract
+   is ever needed by another proof.
+
+### Workflow note: `%%` safety side-conditions
+
+Bodies using `%%` (mod) generate proof obligations — division by zero, `min(i64)` divided
+by `-1`, and operand overflow — that must be discharged with `requires` bounds. Bounding
+every i64 operand to `[min(i64)/2, max(i64)/2]` made `interval_mod` and
+`adjusted_remainder` prove; `b != 0 && (x != min(i64) || b != -1)` sufficed for
+`adjusted_remainder`.
+
 ## 27 December 2026 · Evening check
 
 `./odin-prover collections -all -no-cache` gives **105 proved and 11 trusted** in 25 files.

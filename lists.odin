@@ -21,7 +21,7 @@ LIST :: "List_Of"
 LISTS := []string{"list_length", "list_element", "list_rest", "list_front", "list_joined"}
 FIRST, REST :: 0, 1
 
-is_list :: proc(type: ^Type) -> bool { return type != nil && type.kind == .Pointer && type.record.declared_name == LIST }
+is_list :: proc(type: ^Type) -> bool { return type != nil && type.kind == .Pointer && type.record != nil && type.record.declared_name == LIST }
 
 // What isn't in the code is a list everywhere. The parameters of a pred and a lemma are only one if nothing in the code can be in it.
 make_list :: proc(type: ^Type_Name, always := false) {

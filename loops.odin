@@ -130,8 +130,8 @@ execute_range_loop :: proc(statement: ^ast.Range_Stmt, states: [dynamic]State) -
 			high.ast = add(low.ast, length) if loop.is_over_set else length
 			if loop.elements == "" && !loop.is_over_runes {
 				// Arrays are values. Keep the evaluated array, including a call
-				// result, for the entire loop. A slice could still be aliased.
-				if elements.kind != .Array && !is_enum && !is_transmuted(statement.expr) do return {}, unsupported(statement.expr.pos, "a loop over something without a name")
+				// result, and immutable slice fields for the entire loop.
+				if elements.kind != .Array && !(elements.kind == .Slice && elements.is_loose) && !is_enum && !is_transmuted(statement.expr) do return {}, unsupported(statement.expr.pos, "a loop over something without a name")
 				append(&state.env, Binding{name = "#elements", value = elements})
 			}
 		}
@@ -334,7 +334,7 @@ add_element :: proc(loop: Loop, state: ^State) {
 	index := state.env[len(state.env)-1].value.ast
 	elements := lookup(state.env[:], loop.elements if loop.elements != "" else "#elements").value
 	element := Value{type = elements.element, ast = element_at(elements.ast, index)}
-	append(&state.env, Binding{name = loop.element, value = element if elements.kind == .Slice else as_int(element)})
+	append(&state.env, Binding{name = loop.element, value = element if elements.kind == .Slice && !elements.is_loose else as_int(element)})
 }
 
 MOST_ROUNDS :: 16

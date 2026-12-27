@@ -13,6 +13,7 @@ written out, see is_expanded(), so that no forall is left.
 */
 
 Hard_Parts :: struct {
+	using order: Word_Order,
 	hidden_preds: map[string]Hidden_Pred,
 	hard_functions: [dynamic]^z3.Func_Decl,
 	hard_results, hard_facts, product_facts: [dynamic]Term,
@@ -148,6 +149,7 @@ bits_to_int :: proc(a: Term, is_signed: bool) -> Term {
 	if is_operation(a, z3.OP_ITE) do return if_then_else(argument(a, 0), bits_to_int(argument(a, 1), is_signed), bits_to_int(argument(a, 2), is_signed))
 	number := z3.mk_bv2int(z3_context, a, is_signed)
 	if !is_signed do verifier.unsigned_numbers[number] = a
+	else if z3.get_bv_sort_size(z3_context, sort_in(a)) == 128 do verifier.signed_words[number] = a
 	return number
 }
 
@@ -211,6 +213,13 @@ binary_bits :: proc(op: tokenizer.Token_Kind, left, right: Value) -> (value: Val
 	a, b := left.ast, right.ast
 	operation: Operation
 	if value, ok = same_or_not(op, equal(a, b)); ok do return
+	// The high bit of a converted machine int is its sign. Avoid making
+	// the solver reconstruct the link between all 64 bits and the int.
+	if op == .And && left.kind == .Sized && left.length == 64 {
+		if original, found := verifier.converted[a]; found && original.type == type_int && !original.unbounded && b == known_bits(left.type, 1 << 63) {
+			return bits_value(left.type, if_then_else(less(original.ast, int_const(0)), b, known_bits(left.type, 0))), true
+		}
+	}
 	#partial switch op {
 	case .And:     operation = z3.mk_bvand
 	case .Or:      operation = z3.mk_bvor

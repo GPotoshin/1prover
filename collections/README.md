@@ -10,31 +10,31 @@ in the corresponding Odin source file, and the odin-prover prover checks them.
 ./odin-prover collections -no-cache -all
 ```
 
-**Current totals (2026-12-27):** 25 files, **106 procedures: 90 proved, 13 trusted, 3 not proved**.
+**Current totals (2026-12-27, 23:05 build):** 30 files, **146 procedures: 133 proved, 13 trusted, 0 not proved**.
 
 ---
 
 ## Coverage by Package
 
-### `base:` — Odin compiler runtime (2 proved / ~439 total procedures)
+### `base:` — Odin compiler runtime (6 proved / ~439 total procedures)
 
 | File | Proved | Trusted | Blocked | Targets |
 |---|---|---|---|---|
-| `base/runtime/internal.odin` | 2 | 0 | ~437 | `is_power_of_two_int`, `is_power_of_two_uint` |
+| `base/runtime/internal.odin` | 6 | 0 | ~433 | `align_forward_*`, `is_power_of_two_int/uint/uintptr` |
 
 **Coverage: ~0.5%.** The `base:` package is the Odin compiler's runtime support code — memory
 management, allocator internals, OS interfaces, compiler intrinsics. Almost every procedure uses
 `rawptr`, `transmute`, generic types, `foreign` declarations, or compiler builtins. See
 [`base/FRICTIONS.md`](base/FRICTIONS.md) for the full file-by-file analysis.
 
-### `core:` — Odin standard library (88 proved, 13 trusted, 3 not proved)
+### `core:` — Odin standard library (127 proved, 13 trusted)
 
 | Package | File | Proved | Trusted | Not proved | Key targets |
 |---|---|---|---|---|---|
-| `core:archive` | `internal.odin` | 3 | 0 | 0 | `_clean_member_path`, `_unix_type_bits`, `_dos_attributes_from_unix` |
+| `core:archive` | `internal.odin` | 4 | 0 | 0 | `_clean_member_path`, `_unix_type_bits`, `_dos_attributes_from_unix`, `_unix_mode_from_dos` |
 | `core:archive` | `common.odin` | 1 | 0 | 0 | `_is_separator` |
 | `core:bytes` | `bytes.odin` | 5 | 0 | 0 | `equal`, `has_prefix`, `has_suffix`, `is_null`, `is_space` |
-| `core:compress/bzip2` | `compress.odin` | 1 | 0 | 0 | `compress_bound` |
+| `core:compress/bzip2` | `compress.odin` | 4 | 0 | 0 | `compress_bound`, `writer_buffer_size`, `bzip2_level_block`, `bzip2_block_bound` |
 | `core:compress/deflate` | `common.odin` | 2 | 0 | 0 | `log2`, `deflate_round_up_divide` |
 | `core:compress/deflate` | `deflate.odin` | 3 | 0 | 0 | `compress_raw_bound`, `compress_zlib_bound`, `deflate_count_max` |
 | `core:compress/shoco` | `shoco.odin` | 1 | 0 | 0 | `compress_bound` |
@@ -42,23 +42,27 @@ management, allocator internals, OS interfaces, compiler intrinsics. Almost ever
 | `core:diff` | `diff.odin` | 1 | 0 | 0 | `changes_size` |
 | `core:diff` | `myers.odin` | 1 | 0 | 0 | `box_size` |
 | `core:encoding/asn1` | `asn1.odin` | 2 | 0 | 0 | `universal`, `context_specific` |
-| `core:math/bits` | `bits.odin` | 30 | 4 | 3 | `add`/`sub`/`mul`/`div` (u32/u64/uint), `rotate_left*`, `is_power_of_two*`, `bitfield_*` |
-| `core:math` | `math.odin` | 1 | 1 | 0 | `is_power_of_two` (proved), `log2_f64` (trusted) |
+| `core:math/bits` | `bits.odin` | 40 | 2 | 0 | `add`/`sub`/`mul`/`div` (u32/u64/uint), `rotate_left*`, `is_power_of_two*`, `bitfield_*` incl. signed inserts; `mul_u64`, `div_u64` (trusted) |
+| `core:math` | `math.odin` | 5 | 1 | 0 | `is_power_of_two`, `sign_bit_i16/i32/i64/int` (proved), `log2_f64` (trusted) |
 | `core:math` | `math_basic.odin` | 0 | 3 | 0 | `exp_f64`, `ln_f64`, `sqrt_f64` (all trusted) |
 | `core:math/rand` | `rand.odin` | 0 | 2 | 0 | `int_max`, `int_range` (trusted) |
 | `core:odin/parser` | `parser.odin` | 1 | 0 | 0 | `is_package_name_reserved` |
 | `core:odin/tokenizer` | `tokenizer.odin` | 2 | 0 | 0 | `digit_val`, `keyword_hash` |
 | `core:path/slashpath` | `path.odin` | 2 | 0 | 0 | `is_separator`, `is_abs` |
-| `core:slice` | `slice.odin` | 10 | 1 | 0 | `is_empty`, `linear_search`, `contains`, `prefix_length`, `fill`, `reverse`, `length`, `first`, `last`, `suffix_length`; `swap` (trusted) |
+| `core:slice` | `slice.odin` | 11 | 1 | 0 | `is_empty`, `linear_search`, `contains`, `prefix_length`, `fill`, `reverse`, `length`, `first`, `last`, `suffix_length`, `get`; `swap` (trusted) |
 | `core:slice` | `hodgepodge_sort.odin` | 1 | 0 | 0 | `hodgepodge_insertion_sort` |
 | `core:slice` | `sort.odin` | 0 | 2 | 0 | `sort_by_runtime`, `sort_by_constant` (trusted) |
 | `core:strconv/decimal` | `decimal.odin` | 3 | 0 | 0 | `trim`, `assign`, `set` |
-| `core:strings` | `strings.odin` | 7 | 0 | 0 | `has_prefix`, `has_suffix`, `is_null`, `is_space`, `_trim_cr`, `trim_prefix`, `trim_suffix` |
+| `core:strconv` | `integers.odin` | 1 | 0 | 0 | `is_integer_negative` |
+| `core:time` | `time.odin` | 7 | 0 | 0 | `diff`, `duration_nanoseconds`, `duration_truncate`, `clock_from_seconds`, `clock_from_duration`, `clock_from_time`, `precise_clock_from_time` |
+| `core:time/datetime` | `internal.odin` | 3 | 0 | 0 | `sign`, `interval_mod`, `adjusted_remainder` |
+| `core:time/datetime` | `validation.odin` | 1 | 0 | 0 | `is_leap_year` |
+| `core:strings` | `strings.odin` | 7 | 2 | 0 | `has_prefix`, `has_suffix`, `is_null`, `is_space`, `_trim_cr`, `trim_prefix`, `trim_suffix`; `index_byte`, `last_index_byte` (trusted, SIMD bodies) |
 | `core:text/match` | `strlib.odin` | 3 | 0 | 0 | `is_cont`, `utf8_prev`, `utf8_next` |
-| `core:text/scanner` | `scanner.odin` | 1 | 0 | 0 | `position_is_valid` |
+| `core:text/scanner` | `scanner.odin` | 4 | 0 | 0 | `position_is_valid`, `lower`, `is_decimal`, `is_hex` |
 | `core:text/table` | `table.odin` | 1 | 0 | 0 | `ascii_width_proc` |
-| `core:unicode/utf16` | `utf16.odin` | 4 | 0 | 0 | `is_surrogate`, `decode_surrogate_pair`, `encode_surrogate_pair`, `encode` |
-| `core:unicode/utf8` | `utf8.odin` | 1 | 0 | 2 blocked | `rune_start` (proved); `valid_rune`, `rune_size` (blocked by imported `MAX_RUNE`) |
+| `core:unicode/utf16` | `utf16.odin` | 7 | 0 | 0 | `is_surrogate`, `decode_surrogate_pair`, `encode_surrogate_pair`, `encode`, `encode_string`, `decode`, `rune_count_in_slice` |
+| `core:unicode/utf8` | `utf8.odin` | 3 | 0 | 0 | `rune_start`, `valid_rune`, `rune_size` |
 
 ---
 
@@ -99,8 +103,7 @@ Constants imported from another package cannot be resolved.
 'ODIN_ENDIAN', which isn't a parameter or a local variable, isn't supported
 ```
 
-**Affected:** `core:unicode/utf8` (`valid_rune`, `rune_size` — blocked by `MAX_RUNE` from
-`core:unicode`), `core:math/bits` (all `from_be_u16`/`to_le_u64` etc. — blocked by `ODIN_ENDIAN`),
+**Affected:** `core:math/bits` (all `from_be_u16`/`to_le_u64` etc. — blocked by `ODIN_ENDIAN`),
 `core:bytes` (`is_ascii_space` — blocked by `utf8.RUNE_SELF`).
 
 ### 4. Structs with slice fields (F12)
@@ -206,7 +209,31 @@ A recursive procedure's own clauses can only reference it with its original para
 ```
 
 **Affected:** `core:math/bits.rotate_left` (uint variant — `n :: 8*size_of(uint)`).
-Note: literal constants like `n :: 8` in `rotate_left8` work fine.
+Note: literal constants like `n :: 8` in `rotate_left8` work fine. (The uint variant now
+proves on 64-bit targets.)
+
+### 16. Type aliases declared in another file of the same package
+
+`Ordinal :: i64` in `core:time/datetime/constants.odin` is not resolved from
+`datetime.odin`: `the type 'Ordinal' isn't supported`. Likely blocks most of
+`core:time/datetime/datetime.odin` (`Date`, `Delta`, `Error`, `Ordinal` all live in
+`constants.odin`).
+
+### 17. Struct literal construction in a body
+
+`{_nsec=i64(d)}` in `core:time/time.odin:409` (`precise_clock_from_duration`):
+`'_nsec=i64(d)' isn't supported`.
+
+### 18. `int` shifts modelled without two's-complement wrap
+
+`bits.bitfield_insert_int` (body identical in shape to the proved `bitfield_insert_i64`)
+did not close in 13 s.
+
+### 19. Signed bitfield extract sign-extension
+
+`bits.bitfield_extract_i8/i16/i32/i64/int` compute in unsigned space and reinterpret;
+three spec forms (case split, `Zahl` arithmetic, body restatement) all failed to close.
+See `FRICTIONS.md` for the intended contract.
 
 ---
 

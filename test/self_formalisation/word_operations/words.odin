@@ -70,9 +70,25 @@ product_high :: proc(x, y: u8) -> u8 { return u8((u16(x) * u16(y)) >> 8) }
 // @Verif ensures result == u64(x)
 word_roundtrip :: proc(x: u128) -> u64 { return u64(int(x)) }
 
+// @Verif ensures overflow == (i16(x) * i16(y) < -128 || i16(x) * i16(y) > 127)
+// @Verif ensures product == i8(i16(x) * i16(y))
+signed_product :: proc(x, y: i8) -> (product: i8, overflow: bool) {
+	product, overflow = intrinsics.overflow_mul(x, y)
+	return
+}
+
+// @Verif ensures overflow == (u16(x) * u16(y) > 255)
+// @Verif ensures product == u8(u16(x) * u16(y))
+unsigned_product :: proc(x, y: u8) -> (product: u8, overflow: bool) {
+	product, overflow = intrinsics.overflow_mul(x, y)
+	return
+}
+
 main :: proc() {
 	assert(word_roundtrip(max(u128)) == max(u64))
 	for x in 0..<256 do for y in 0..<256 {
+		product, overflow := unsigned_product(u8(x), u8(y))
+		assert(product == u8(x*y) && overflow == (x*y > 255))
 		assert(int(product_high(u8(x), u8(y))) == (x * y) / 256)
 	}
 	for x in 0..<256 do for mask in 0..<256 do for k in uint(0)..=9 {
@@ -97,6 +113,8 @@ main :: proc() {
 	assert(low_byte(max(i128)) == 255 && preserve_sign(-1))
 	for x in -128..=127 {
 		for y in -128..=127 {
+			product, overflow := signed_product(i8(x), i8(y))
+			assert(product == i8(x*y) && overflow == (x*y < -128 || x*y > 127))
 			a, ca := intrinsics.overflow_add(i8(x), i8(y))
 			d, cd := intrinsics.overflow_sub(i8(x), i8(y))
 			assert(ca == (x+y < -128 || x+y > 127) && a == i8(x+y))

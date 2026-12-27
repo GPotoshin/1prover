@@ -1,5 +1,165 @@
 # Self-verification of odin-prover
 
+## 27 December 2026 · Late night follow-up
+
+Still **55 proved, 2 trusted** — no new targets this round, but `quotient_of`
+(witnesses.odin-prover) is strengthened from one clause to five plus a loop invariant:
+`rest <= a` (every `without_atom` step packs a nonzero chunk out and lowers the value,
+carried by `invariant rest <= a` on the loop), `b == 0 ==> rest == a`,
+`b == 0 && a == 0 ==> ok`, `b == 0 && a != 0 ==> !ok`, beside the original
+`ok ==> b != 0 || a == 0`. The strict form `ok && b != 0 ==> rest < a` was tried and
+stays open: it needs a ghost flag recording that a removal happened, which the
+invariant alone cannot say (noted in the sidecar).
+
+**Correction to the section below:** the clause-call poisoning hazard is **fixed** in
+the current engine (binary of 23:07). `is_map`'s clause calling `is_map_type` and
+`is_exact_type`'s clause calling `is_just_a_name` both prove green in the combined
+run now; Astra had already added both targets and dropped the requires from
+`is_map_type`/`is_list` after adding the nil checks to the kernel bodies themselves.
+The hazard paragraph below describes the engine as it was at 22:43.
+
+Walls observed at the 23:07 binary, each re-tested this round: `^Theorem` still does
+not load (`owner` reaches `Package.arena`), so `name_of_result`, `line_of`,
+`quick_job`, `is_proved_as_before`, `needs_separation` stay out; `Attempt` does not
+load past its slice fields, so `after_answers` stays out; `Type_Name` still fails on
+`is_polymorphic` (slice iteration plus `inside` dereference); `exact_function_named`
+still hits "enum where int is expected"; `answers_of` still cannot iterate the global
+`LIMITS` array. What does work now: `exists`/`forall` over slice fields of loadable
+records (`is_provable`), clause calls with record parameters, and loop invariants on
+those loops.
+
+## 27 December 2026 · Predicates follow-up
+
+**46 selected kernel procedures and 6 imported dependencies: 50 proved, 2 trusted.**
+`predicates.odin-prover` adds five targets that the rebuilt engine's read-only views
+make provable — scalar field reads through one pointer hop, nil tests and promoted
+fields: `is_inductive` (unions.odin), `is_map_type` (maps.odin), `is_list`
+(lists.odin), `is_known` (libraries.odin, reads a `Runs` by value) and `is_about_code`
+(queue.odin, reads a `Check` by value). All five proved uncached with no notes;
+`sh odin-prover_formalisation/check.sh ./odin-prover` is green in all eleven checks,
+`make wrong` exits 0, and the combined `collections odin-prover_formalisation` run
+shows nothing unproved.
+
+One real finding, kept visible rather than contracted away: **`is_list` dereferences
+`type.record` without a nil check** — without a precondition the prover answers WRONG
+with the input `kind == .Pointer` and `record == nil`. The contract therefore states
+`requires type == nil || type.kind != .Pointer || type.record != nil`. Whether that
+state is reachable in practice is a question for the kernel, not for the sidecar.
+`is_map_type` carries the same precondition for the same reason.
+
+A hazard found while choosing targets, worth knowing before writing the next clause:
+**a clause that calls a kernel procedure with a record parameter forces a full load
+of that parameter's type, and the failed load poisons the read-only views of every
+block in the same run.** `is_exact_type`'s clause calling `is_just_a_name` made
+`is_just_a_name` itself fail in the combined run (it proves alone), and `is_map`'s
+clause calling `is_map_type` broke `is_map_type` the same way. Clause calls are safe
+for parameters whose types load fully (strings, scalars — `basic_name`,
+`strings.has_suffix`); record parameters are not. Both targets were left out, with
+the reasons written in `predicates.odin-prover`. Also left out: `is_polymorphic`
+(iterates the `arguments` slice field and dereferences `inside`), `exact_function_named`
+(an enum where an int is expected, as an array index), and the `^Theorem` readers
+`name_of_result`, `line_of`, `quick_job`, `is_proved_as_before` (the view covers
+promoted scalar fields such as `state`, but not pointer fields such as `owner`,
+`lit`, `lemma` or record-valued ones such as `result`).
+
+## 27 December 2026 · Kernel follow-up
+
+**41 selected kernel procedures proved**. Four imported procedures also proved and two
+imported SIMD byte searches remain trusted. The combined result is **45 proved, 2 trusted**.
+`time_of` still assumes finite floats. The three name helpers retain the trust notes
+listed below. Run `sh odin-prover_formalisation/check.sh ./odin-prover` for the
+per-file, combined and overlapping inputs with the cache disabled.
+
+- `views.odin-prover` adds seven proofs. Read-only views support nil tests,
+  scalar fields through a nested pointer and promoted fields through `using`.
+  Code must establish that both the outer and inner pointers are non-nil before
+  a promoted read. Taking an address or writing through the view remains unsupported.
+- `intervals.odin-prover` proves the type bounds in `limits_of`. Booleans have
+  bounds [0, 1]. Unknown widths return `ANYTHING`. A full positional constant
+  record is readable. A mutable global cannot supply a constant value.
+- `core.odin-prover` proves that interval union has ordered endpoints when either
+  input does. This gives `product_of` ordered endpoints even for an initially
+  empty accumulator. It also proves exact zero when one factor is [0, 0].
+  General product containment remains open. `numbers_test.odin` checks all
+  2,025 small boxes plus overflow and unbounded endpoints.
+- `report.odin-prover` proves `note_time`, including which metadata survives ties.
+  The field named `time` no longer hides the import in `time.Duration`.
+- `witnesses.odin-prover` relates `gcd` to the Euclidean recurrence on nonnegative
+  inputs and proves when it is zero.
+
+Open targets include `without_dollars` (allocating string replacement), `is_provable`
+and `answers_of` (iteration over a slice field). The night check below predates these fixes.
+
+## 27 December 2026 · Night check
+
+All **31 selected procedures in the actual kernel and 6 imported dependencies** are verified, up from 23
+and 3 at the evening check: 35 proved and 2 trusted. Only `time_of` carries a qualification (finite
+floats), and only `index_byte` and `last_index_byte` are trusted, because their bodies are SIMD
+(`simd.u8x16`), which the verifier cannot execute; the name helpers that prove through them say so in
+their notes. Run `sh odin-prover_formalisation/check.sh ./odin-prover` after building. It checks every
+file separately, then the directory and an overlapping list of inputs. It checks names, rejects cached
+results and any trusted or qualified verdict other than the ones named above, and fails on conditional
+termination. [Timings and scope](../HISTORY/KERNEL-2026-12-27.md).
+
+| Sidecar | Direct targets | Imported dependencies |
+|---|---:|---|
+| `core.odin-prover` | 7 | `has_suffix` |
+| `more.odin-prover` | 11 | `has_prefix` |
+| `samples.odin-prover` | 2 | |
+| `witnesses.odin-prover` | 5 | `contains`, `linear_search` |
+| `limits.odin-prover` | 3 | |
+| `names.odin-prover` | 3 | `index_byte`, `last_index_byte` (trusted) |
+
+New since the late evening check:
+
+- **`without_file`**, **`name_in_file`** (names.odin) and **`odin_name`** (code_of_clauses.odin) — the
+  name helpers, previously blocked on `strings.index_byte` and `strings.last_index_byte`. Their clauses
+  are now in `collections/core/strings/strings.odin-prover`, marked `trusted` with the full spec (result
+  is -1 or an index of `c`, and no earlier, respectively later, occurrence exists). check.sh allows
+  exactly these two trusted results and the `trusting ...` notes they put on the three helpers; every
+  other verdict must still be proved and bare. `playground/opus_codex/review/check_collections.py` was
+  updated to the new collection inventory (115 proved, 14 trusted) — it was already stale before this
+  change because of other uncommitted collection sidecars in the tree.
+
+New since the evening check, all proved without notes or cache:
+
+- **`breaks_ensures`** (explain.odin) — was blocked because `strings.has_prefix` had no clauses reachable
+  from this package; the clauses in `collections/core/strings/strings.odin-prover` closed that, and
+  `has_prefix` is now verified as a dependency of this run. A call uses only the clauses of the callee,
+  never its body (calls.odin), so a callee whose body is unsupported can still be used once its own
+  clauses are proved somewhere.
+- **`is_given`** (automatic_lemmas.odin) and **`is_name_byte`** (log.odin) — plain scalar reads and byte
+  arithmetic; `b | 32` folds a capital into its lowercase.
+- **`gcd`** (witnesses.odin) — the first recursive target. With `requires 0 <= a && 0 <= b` the clause
+  `decreases b` proves termination (the recursive call is summarized by gcd's own clauses), together with
+  `ensures b == 0 ==> result == a` and `ensures 0 <= result`.
+- **`quotient_of`** (witnesses.odin) — a loop over the array returned by `atoms_in`, calling `is_atom_in`
+  and `without_atom` through their proved clauses; `ok` is set only at the return after the loop.
+
+### What makes a record parameter provable: the scalar view
+
+`scalar_view` (theorems.odin) replaces a record parameter that fails to load with a synthetic record of
+its scalar and enum fields only, but **only when every occurrence of the parameter in the body is a direct
+field read** — the whole parameter may not be compared, passed on or written through. This is why
+`size_of_type`, `time_for` and `is_given` prove, and why these do not:
+
+- `has_only_values` (definitions.odin) compares `type == nil`: a whole-parameter occurrence, so the full
+  `^Type` must load and fails on `params`.
+- `is_just_a_name` (syntax_tree.odin) reads `type.length`, a `^Ast_Node`: not a scalar field, so it is
+  not in the view.
+- `is_exact` (clauses.odin) reads `value.kind` through the `using type: ^Type` field of `Value`: `kind`
+  is not a declared field of the view.
+- `gives_int` (definitions.odin) reads `pred.result_type.kind`: a nested record field, not a scalar.
+- `is_proved` (theorems.odin) reads only `theorem.state`, but `Theorem` still fails to load (its field
+  `owner` reaches `Package.arena`), and the scalar view did not apply.
+
+### Still blocked targets, each with its cause
+
+- `without_dollars` (code_of_clauses.odin) — calls `strings.replace_all`, which allocates; no clauses.
+- `limits_of`, `product_of` (numbers.odin) — read the global `ANYTHING`, which is not a parameter or a local.
+- `note_time` (report.odin) — `Spot` has a field of type `time.Duration`, a distinct type.
+- `is_provable`, `answers_of` (choices.odin) — iterate `one.tries`, a slice field of a record, which stays opaque.
+
 ## 27 December 2026 · Evening check
 
 All **23 selected procedures in the actual kernel and 3 imported dependencies** proved.

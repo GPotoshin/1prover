@@ -1,5 +1,5 @@
 ---
 triple:          'arm64-apple-darwin'
-binary-path:     '/Users/giorno/projects/odin-prover/odin-prover'
+binary-path:     '/Users/giorno/projects/fafnir/./odin-prover'
 relocations:     []
 ...

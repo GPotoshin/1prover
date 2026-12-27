@@ -164,6 +164,20 @@ constant :: proc(expression: ^ast.Expr, depth := 0) -> (value: Value) {
 		if declaration.type == nil || value.type == nil do return value
 		type := read_type(declaration.type, declaration.pos) or_else nil
 		if type != nil do value, ok = with_type(value, type)
+	case ^ast.Comp_Lit:
+		// File-scope immutable records such as Interval{min(i128), max(i128)}.
+		// Keep mutable globals and partial or named initializers out of this path.
+		if depth == 0 || e.type == nil || e.tag != nil do return
+		record := read_record(plain_name(e.type))
+		if record == nil || !record.complete || record.is_union || len(e.elems) != len(record.fields) do return
+		fields := make([]Value, len(e.elems))
+		for element, i in e.elems {
+			item := constant(element, depth + 1)
+			if item.type == nil do return
+			fields[i], ok = coerce(item, record.fields[i].type)
+			if !ok do return {}
+		}
+		return make_struct(type_of_record(record), fields)
 	case ^ast.Unary_Expr:
 		value = constant(e.expr, depth + 1)
 		if value.type != nil do value, ok = unary(e.op.kind, value)
@@ -173,7 +187,7 @@ constant :: proc(expression: ^ast.Expr, depth := 0) -> (value: Value) {
 		if value, ok = limit_of_type(name, plain_name(e.args[0])); ok do break
 		// Local constants can be moved to file scope before verification.
 		if built_in_called(e) == "size_of" do if t := basic_type(plain_name(e.args[0])); t != nil do if size := size_of_type(t); size > 0 do return untyped(int_const(size))
-		type := basic_type(name) if find_declaration(name) == nil else nil
+		type := basic_type(name) if find_declaration(name) == nil else distinct_integer(name)
 		if type != nil do value = constant(e.args[0], depth + 1)
 		if value.type != nil do value, ok = with_type(value, type)
 	case ^ast.Binary_Expr:
@@ -252,7 +266,13 @@ get_field :: proc(value: Value, position: int) -> Value {
 	if value.kind == .Union && is_app_of(arg, make) do field.ast = argument(arg, 0)
 	else if value.kind != .Union && ast_kind(arg) == .APP_AST && function_of(arg) == make do field.ast = argument(arg, position)
 	else do field.ast = apply(getters[position], arg)
-	if field.kind == .Slice do for other, i in record.fields do if other.name == length_name(record.fields[position].name) do field.len = get_field(value, i).ast
+	if field.kind == .Slice {
+		if i := find_field(record, length_name(record.fields[position].name)); i >= 0 do field.len = get_field(value, i).ast
+		if record.borrows_slices {
+			field.is_loose = true
+			field.len = length_if(is_length(field.len), field.len)
+		}
+	}
 	return as_int(field)
 }
 
@@ -359,7 +379,7 @@ make_struct :: proc(type: ^Type, values: []Value) -> Value {
 	if type.kind == .Pointer do declare_pointer(record)
 	else do declare_record(record)
 	values := slice.clone_to_dynamic(values)
-	for value in values do if value.kind == .Slice do append(&values, int_value(value.len))
+	if record.has_results do for value in values do if value.kind == .Slice do append(&values, int_value(value.len))
 	fields := make([]Term, len(values))
 	for value, i in values {
 		type := record.fields[i].type if i < len(record.fields) else type_int
@@ -598,6 +618,17 @@ binary_with_types :: proc(op: tokenizer.Token_Kind, left, right: Value) -> (valu
 		value = is_member_of(left, right) or_return
 		if op == .Not_In do value.ast = not(value.ast)
 		return value, true
+	}
+	// In uint(i) < len(a), the length always fits in uint. Preserve
+	// the conversion of i, so negative indices compare as large words.
+	if op == .Lt && left.kind == .Sized && left.length == 64 && !left.is_signed && right.type == type_int && !right.unbounded && interval_of(right).low >= 0 {
+		right = convert_number(right, left.type) or_return
+	}
+	// An untyped mask can exceed max(int) and still fit the other word.
+	// Resolve its width before with_same_type promotes an exact operand.
+	if op == .And || op == .Or || op == .Xor || op == .And_Not {
+		if left.kind == .Sized && right.kind == .Int && right.is_untyped && right.unbounded do right = known_number_as(right, left.type) or_return
+		if right.kind == .Sized && left.kind == .Int && left.is_untyped && left.unbounded do left = known_number_as(left, right.type) or_return
 	}
 	left, right = with_same_type(left, right)
 	if left.kind == .Real || right.kind == .Real do return calculate_reals(op, left, right)

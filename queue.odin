@@ -63,6 +63,17 @@ run :: proc(q: ^Queue) {
 	helper := &verifier.helper
 	defer end_all(q) // only after an interrupt, or if the rest isn't needed anymore
 	main: for !is_interrupted {
+		// A paused attempt is individually bounded, but a theorem can have
+		// hundreds of checks, each with several strategies and restarts.
+		// Count running attempts too, excluding time waiting for a token.
+		if q.effort == .Full && options.budget != 0 && !verifier.is_small && is_any_open(q) && !is_disproved_by(verifier.runs) {
+			spent := q.work^
+			for attempt in q.attempts do if attempt.state == .Running do spent += time.tick_since(attempt.started)
+			if spent >= time.Duration(options.budget) * time.Millisecond {
+				verifier.theorem.budget_hit = true
+				return
+			}
+		}
 		settle_candidates(q)
 		if verifier.asks_for_ideas do start_runs(verifier.theorem)
 		if verifier.asks_for_ideas && is_known(verifier.runs) && start_rival(q.work^) {

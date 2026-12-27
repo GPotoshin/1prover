@@ -19,6 +19,7 @@ Options :: struct {
 	hints: bool `usage:"Find the invariants, asserts, uses and labels that the proofs don't need."`,
 	all: bool `usage:"List all procedures and lemmas of a directory, and not only what isn't proved."`,
 	jobs: int `usage:"How many proofs run at the same time, half of the processor's cores without it."`,
+	budget: u32 `usage:"Milliseconds of combined solver work per full proof search (60000 by default, 0 to disable this limit)."`,
 	seed: int `usage:"The proofs begin with other random numbers. One that only works with some of them could be lost by any change."`,
 	no_cache: bool `usage:"Prove everything again, also what ~/.cache/odin-prover says is proved already."`,
 	again: bool `usage:"Prove everything again like -no-cache, but begin with what has worked the last time."`,
@@ -48,7 +49,7 @@ Options :: struct {
 	log_runs: bool `usage:"Print what Odin says about the library that the procedures run in, and keep it."`,
 }
 
-options: Options
+options := Options{budget = 60_000}
 
 // Like in a compiler there is one part after the other, and only the proofs run at the same time.
 main :: proc() {

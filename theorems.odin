@@ -56,7 +56,8 @@ Written :: struct {
 	constants: map[string]^ast.Expr,
 	changed: map[string]bool,
 	resized: map[string]bool, // the ones of them that are a ^[dynamic]T and may get another length
-	disjoint, changed_ghosts: map[string]bool,
+	disjoint: map[[2]string]bool, // a separate requires for each group, never transitive
+	length_only, changed_ghosts: map[string]bool,
 	is_failure_in_cache, is_outdated, is_marked, trusted, may_be_stopped: bool,
 }
 
@@ -87,6 +88,7 @@ Progress :: struct {
 	time_before, time: time.Duration,
 	known_below: int,
 	is_right_together, was_together: bool,
+	budget_hit: bool,
 	is_wrong, is_reliable, may_not_end, has_floats, has_bits, is_second_try, has_failed, was_explored, was_run: bool,
 	unseen: int, // how many clauses no run says anything about, with -try
 }
@@ -304,14 +306,30 @@ execute_procedure :: proc() -> bool {
 	if theorem.is_outdated do return not_verified(line_of(theorem), "its code has changed since its clauses were written, see above")
 	if theorem.spec.broken do return not_verified(line_of(theorem), "some of its clauses are broken")
 	if !theorem.supported do return false
+	// A trusted contract still has to load. Its body is not verified.
+	if theorem.trusted {
+		theorem.state = .Not_Proved
+		return true
+	}
+	// A read-only view is a snapshot. A write through a different
+	// parameter could invalidate the backing array, even across a call.
+	if len(theorem.changed) != 0 do for param in theorem.params {
+		if param.type.record == nil || !param.type.record.borrows_slices do continue
+		for field in param.type.record.fields do if field.type.kind == .Slice {
+			return unsupported(theorem.lit.pos, "reading slice '%s.%s' while another parameter may write its backing array", param.name, field.name)
+		}
+	}
 	verifier.type_names = theorem.type_names
 	start := State{path = true_formula}
 	for param, i in theorem.params {
 		append(&start.env, Binding{name = param.name, value = fresh_real(&start, param.name, param.type)})
 		for other in theorem.params[:i] {
-			if param.type.kind != .Slice || other.type.kind != .Slice || !theorem.changed[param.name] && !theorem.changed[other.name] do continue
-			if theorem.disjoint[param.name] && theorem.disjoint[other.name] || !may_overlap(param.type.element, other.type.element) do continue
-			return unsupported(theorem.lit.pos, "changing a slice without 'requires is_disjoint(%s, %s)', because they may overlap,", other.name, param.name)
+			if param.type.kind != .Slice || other.type.kind != .Slice do continue
+			if theorem.disjoint[{param.name, other.name}] || !needs_separation(theorem, param.name, other.name) do continue
+			if !may_overlap(param.type.element, other.type.element) do continue
+			written, second := param.name, other.name
+			if !theorem.changed[written] do written, second = second, written
+			return unsupported(theorem.lit.pos, "writing '%s', which may overlap '%s', without 'requires is_disjoint(%s, %s)'", written, second, written, second)
 		}
 	}
 	for param, i in theorem.params do if known := known_constant(theorem, param); known != nil do start.env[i].value.ast = known
@@ -321,10 +339,6 @@ execute_procedure :: proc() -> bool {
 	append(&start.env, ..ghosts)
 	nensures := 0
 	scope := Scope{theorem = theorem, env = verifier.entry, old = verifier.entry}
-	if theorem.trusted {
-		theorem.state = .Not_Proved
-		return true
-	}
 	for clause in theorem.spec.clauses do if !clause.is_off {
 		switch clause.type {
 		case .Trusted:
@@ -371,23 +385,24 @@ quoted :: proc(node: ^ast.Node) -> string {
 	return fmt.tprintf("'%s'", line)
 }
 
-// A read-only parameter can expose scalar fields even when, for example,
-// a slice elsewhere in the struct has no representation. Use a distinct
+// A read-only parameter can expose fields without modelling the entire
+// record. A borrowed slice carries both elements and length. Use a distinct
 // datatype with an opaque remainder, so matching visible fields never
 // implies equality of the original structs. No constructor has this type.
 parameter_type :: proc(theorem: ^Theorem, expr: ^ast.Expr, field: ^ast.Field) -> (type: ^Type, ok: bool) {
-	if theorem.trusted || theorem.in_clauses || theorem.lit.body == nil || len(field.names) != 1 ||
+	if theorem.trusted || theorem.lit.body == nil || len(field.names) != 1 ||
 	   !theorem.is_marked && len(theorem.spec.clauses) == 0 { return read_type(expr, field.pos) }
 	quiet := verifier.is_quiet
 	verifier.is_quiet = true
 	type, ok = read_type(expr, field.pos)
 	verifier.is_quiet = quiet
 	if ok do return
-	if view := scalar_view(theorem.lit, expr, plain_name(field.names[0])); view != nil do return view, true
+	if view := read_only_view(theorem, expr, plain_name(field.names[0])); view != nil do return view, true
 	return read_type(expr, field.pos)
 }
 
-scalar_view :: proc(lit: ^ast.Proc_Lit, expr: ^ast.Expr, param: string) -> ^Type {
+read_only_view :: proc(theorem: ^Theorem, expr: ^ast.Expr, param: string) -> ^Type {
+	lit := theorem.lit
 	base := expr
 	pointer, is_pointer := expr.derived_expr.(^ast.Pointer_Type)
 	if is_pointer {
@@ -400,35 +415,153 @@ scalar_view :: proc(lit: ^ast.Proc_Lit, expr: ^ast.Expr, param: string) -> ^Type
 	decl := find_declaration(name)
 	if decl == nil do return nil
 	structure := decl.derived_expr.(^ast.Struct_Type) or_else nil
-	if structure == nil || structure.poly_params != nil || structure.is_raw_union do return nil
-	// Every occurrence in code must be a direct field read. In particular
-	// the address and the entire parameter may not escape to a callee.
-	reads: map[^ast.Ident]string
-	for selector in find_all(lit.body, ^ast.Selector_Expr) do if id, found := selector.expr.derived_expr.(^ast.Ident); found && id.name == param do reads[id] = selector.field.name
+	if structure == nil || structure.fields == nil do return nil
+	// An embedded record gets the same one-hop view as a direct
+	// parameter, so a read-only predicate can consume it.
+	depth := 1
+	for member in structure.fields.list do if .Using in member.flags do depth = 2
+	// A slice that never appears in code or a clause stays opaque. In
+	// particular a scalar metadata read needs no separation from a write.
+	with_slices := reads_slice_field(theorem, param, structure)
+	record := read_view(name, depth, with_slices)
+	if record == nil do return nil
+	// A view has no pointer identity or writable aliases. A pointer
+	// can only be tested against nil or used for another field read.
+	reads: map[^ast.Ident]bool
+	owners: map[^ast.Selector_Expr]bool
+	// Only direct indexing, length and iteration may borrow a field.
+	// In particular no slice can escape into a local or a mutating call.
+	borrowed: map[^ast.Selector_Expr]bool
+	for index in find_all(lit.body, ^ast.Index_Expr) {
+		if field, ok := strip_parens(index.expr).derived_expr.(^ast.Selector_Expr); ok do borrowed[field] = true
+	}
+	for loop in find_all(lit.body, ^ast.Range_Stmt) {
+		if field, ok := strip_parens(loop.expr).derived_expr.(^ast.Selector_Expr); ok do borrowed[field] = true
+	}
+	for call in find_all(lit.body, ^ast.Call_Expr) {
+		// Procedures used in clauses are checked for purity. The argument
+		// must still match the callee's view when the call is evaluated.
+		target := plain_name(call.expr)
+		if callee := find_procedure(target); !with_slices && callee != nil && callee.in_clauses && !callee.trusted && !is_declared_in(theorem, target) {
+			for arg in call.args {
+				if id, ok := strip_parens(arg).derived_expr.(^ast.Ident); ok && id.name == param do reads[id] = true
+				if field, ok := strip_parens(arg).derived_expr.(^ast.Selector_Expr); ok do owners[field] = true
+			}
+		}
+		if built_in_called(call) == "len" && len(call.args) == 1 && !is_declared_in(theorem, "len") {
+			if field, ok := strip_parens(call.args[0]).derived_expr.(^ast.Selector_Expr); ok do borrowed[field] = true
+		}
+	}
+	selectors := find_all(lit.body, ^ast.Selector_Expr)
+	for selector in selectors {
+		if owner, ok := strip_parens(selector.expr).derived_expr.(^ast.Selector_Expr); ok do owners[owner] = true
+	}
+	for comparison in find_all(lit.body, ^ast.Binary_Expr) {
+		if comparison.op.kind != .Cmp_Eq && comparison.op.kind != .Not_Eq do continue
+		one, other := strip_parens(comparison.left), strip_parens(comparison.right)
+		if plain_name(one) == "nil" do one, other = other, one
+		if plain_name(other) != "nil" do continue
+		if id, ok := one.derived_expr.(^ast.Ident); ok && is_pointer && id.name == param do reads[id] = true
+		if selector, ok := one.derived_expr.(^ast.Selector_Expr); ok do owners[selector] = true
+	}
+	for selector in selectors {
+		id, found := strip_parens(selector.expr).derived_expr.(^ast.Ident)
+		if !found || id.name != param do continue
+		i := find_field(record, selector.field.name)
+		if i < 0 {
+			if promoted_by(record, selector.field.name) < 0 do return nil
+		} else if record.fields[i].type.kind == .Pointer && !owners[selector] do return nil
+		if i >= 0 && record.fields[i].type.kind == .Slice && !borrowed[selector] do return nil
+		reads[id] = true
+	}
 	if len(reads) == 0 do return nil
+	// A field with the parameter's name, as in name.name, is not
+	// another reference to the parameter.
+	for selector in selectors do reads[selector.field] = true
 	for id in find_all(lit.body, ^ast.Ident) do if id.name == param && id not_in reads do return nil
 	if writes_through(lit, param) do return nil
 	for op in find_all(lit.body, ^ast.Unary_Expr) do if op.op.kind == .And do for id in find_all(op.expr, ^ast.Ident) do if id.name == param do return nil
-	key := fmt.aprintf("#fields.%s", name)
-	record := verifier.records[key]
-	if record == nil {
-		fields: [dynamic]Param
-		for member in structure.fields.list {
-			if member.type == nil do continue
-			t := plain_name(member.type)
-			if t == "" do continue
-			scalar := basic_type(t)
-			if scalar == nil do if enumeration := read_enum(t); enumeration != nil do scalar = type_of_enum(enumeration)
-			if scalar == nil do continue
-			for ident in member.names do append(&fields, Param{plain_name(ident), scalar})
-		}
-		append(&fields, Param{"#rest", unknown_type(fmt.aprintf("#rest.%s", name))})
-		record = new_clone(Record{name = key, declared_name = name, fields = fields[:], complete = true})
-		verifier.records[key] = record
-		append(&verifier.records_in_order, record)
-	}
-	for _, member in reads do if find_field(record, member) < 0 do return nil
 	return type_of_pointer(record) if is_pointer else type_of_record(record)
+}
+
+reads_slice_field :: proc(theorem: ^Theorem, param: string, structure: ^ast.Struct_Type) -> bool {
+	fields: map[string]bool
+	for member in structure.fields.list {
+		if member.type == nil do continue
+		array, ok := member.type.derived_expr.(^ast.Array_Type)
+		if ok && array.len == nil do for id in member.names do fields[plain_name(id)] = true
+	}
+	if len(fields) == 0 do return false
+	for selector in find_all(theorem.lit.body, ^ast.Selector_Expr) {
+		if plain_name(strip_parens(selector.expr)) == param && fields[selector.field.name] do return true
+	}
+	mentions :: proc(node: ^Ast_Node, param: string, fields: map[string]bool) -> bool {
+		if node == nil do return false
+		if node.type == .Field && fields[node.text] && first(node).type == .Ident && first(node).text == param do return true
+		for child in node.children do if mentions(child, param, fields) do return true
+		return false
+	}
+	for clause in clauses_of(theorem) do if mentions(clause.prop, param, fields) do return true
+	return false
+}
+
+// Keep the real owning field of a promoted selector. In particular,
+// reading v.kind through "using type: ^Type" must still check v.type.
+read_view :: proc(name: string, depth: int, with_slices := false) -> ^Record {
+	if name == "" do return nil
+	key := fmt.aprintf("#fields%d%s.%s", depth, "+slices" if with_slices else "", name)
+	if existing := verifier.records[key]; existing != nil do return existing
+	decl := find_declaration(name)
+	if decl == nil do return nil
+	structure := decl.derived_expr.(^ast.Struct_Type) or_else nil
+	if structure == nil || structure.poly_params != nil || structure.is_raw_union do return nil
+	fields: [dynamic]Param
+	promotions: map[string]int
+	for member in structure.fields.list {
+		if member.type == nil do continue
+		t := plain_name(member.type)
+		field_type := basic_type(t)
+		if field_type == nil do if enumeration := read_enum(t); enumeration != nil do field_type = type_of_enum(enumeration)
+		if with_slices do if array, ok := member.type.derived_expr.(^ast.Array_Type); ok && array.len == nil && array.tag == nil {
+			// A record element must load completely and cannot itself have
+			// pointers or views. This keeps the borrowed elements immutable.
+			if elem := type_named(plain_name(array.elem)); elem != nil && (elem.kind in (bit_set[Kind]{.Int, .Sized, .Bool, .Real, .Enum, .String}) ||
+			   elem.kind == .Record && elem.record.complete && !elem.record.is_map && !has_inside(elem, {.Pointer, .Slice, .Union, .Map})) {
+				field_type = unique_type({kind = .Slice, element = elem})
+			}
+		}
+		if field_type == nil && depth > 0 {
+			// A pointer ends at a scalar-only view, so recursive records
+			// cannot expand without bound. Keep embedded records by value.
+			if ptr, ok := member.type.derived_expr.(^ast.Pointer_Type); ok && ptr.tag == nil {
+				if child := read_view(plain_name(ptr.elem), depth-1 if .Using in member.flags else 0); child != nil do field_type = type_of_pointer(child)
+			} else if .Using in member.flags {
+				if child := read_view(t, depth-1); child != nil do field_type = type_of_record(child)
+			}
+		}
+		if field_type == nil do continue
+		for ident in member.names {
+			if .Using in member.flags && (field_type.kind == .Pointer || field_type.kind == .Record) {
+				for child in field_type.record.fields {
+					promotions[child.name] = -1 if child.name in promotions else len(fields)
+				}
+			}
+			append(&fields, Param{plain_name(ident), field_type})
+		}
+	}
+	// A direct declaration shadows a promoted name even if it is opaque.
+	for member in structure.fields.list do for ident in member.names do delete_key(&promotions, plain_name(ident))
+	append(&fields, Param{"#rest", unknown_type(fmt.aprintf("#rest.%s", name))})
+	if with_slices do for field in fields[:] do if field.type.kind == .Slice do append(&fields, Param{length_name(field.name), type_int})
+	view := new_clone(Record{name = key, declared_name = name, borrows_slices = with_slices, fields = fields[:], promotions = promotions, complete = true})
+	verifier.records[key] = view
+	append(&verifier.records_in_order, view)
+	return view
+}
+
+promoted_by :: proc(record: ^Record, name: string) -> int {
+	owner, found := record.promotions[name]
+	return owner if found else -1
 }
 
 read_signature :: proc(theorem: ^Theorem) -> (ok: bool) {
@@ -467,11 +600,15 @@ read_signature :: proc(theorem: ^Theorem) -> (ok: bool) {
 	}
 	theorem.params = params[:]
 	for clause in theorem.spec.clauses do if says_disjoint(clause) {
-		for name in clause.prop.children {
+		for name, i in clause.prop.children {
 			known := false
 			for param in theorem.params do known ||= param.name == name.text && param.type.kind == .Slice
 			if !known do return clause_error(name, "'disjoint' is only for the slices in the parameters")
-			theorem.disjoint[name.text] = true
+			for other in clause.prop.children[:i] {
+				if other.text == name.text do return clause_error(name, "the same slice appears twice in 'is_disjoint'")
+				theorem.disjoint[{name.text, other.text}] = true
+				theorem.disjoint[{other.text, name.text}] = true
+			}
 		}
 	}
 	if type.results == nil do return true

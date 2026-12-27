@@ -123,7 +123,7 @@ execute_call :: proc(call: ^ast.Call_Expr, state: ^State, may_write: bool) -> (r
 		if args[i].value.kind != .Slice do continue
 		slice := name_of_slice(arg) or_return
 		for other, j in args[:i] {
-			needed := callee.changed[other.name] || callee.changed[args[i].name] || (callee.disjoint[other.name] && callee.disjoint[args[i].name])
+			needed := callee.disjoint[{other.name, args[i].name}] || needs_separation(callee, other.name, args[i].name)
 			if other.value.kind != .Slice || !needed do continue
 			if !known_disjoint(state, name_behind(call.args[j]), slice) do return {}, unsupported(call.pos, "calling '%s' with slices that may overlap", name)
 		}
@@ -249,7 +249,12 @@ may_come_back :: proc(callee: ^Theorem) -> bool {
 	append(&reached, callee)
 	for i := 0; i < len(reached); i += 1 {
 		if reached[i] == verifier.theorem do return true
+		// In r.is_map the selector is a field, not a reference to a
+		// procedure called is_map. Imported names were resolved earlier.
+		fields: map[^ast.Ident]bool
+		for selector in find_all(reached[i].lit.body, ^ast.Selector_Expr) do fields[selector.field] = true
 		for ident in find_all(reached[i].lit.body, ^ast.Ident) {
+			if fields[ident] do continue
 			if theorem := find_procedure(ident.name); theorem != nil && !slice.contains(reached[:], theorem) do append(&reached, theorem)
 		}
 	}
@@ -273,7 +278,7 @@ known_disjoint :: proc(state: ^State, x, y: string) -> bool {
 	nparams := len(verifier.theorem.params)
 	if lookup_position(state.env[:], x) >= nparams || lookup_position(state.env[:], y) >= nparams do return true
 	if a, b := lookup(state.env[:], x).value, lookup(state.env[:], y).value; a.kind == .Slice && b.kind == .Slice && !may_overlap(a.type.element, b.type.element) do return true
-	return verifier.theorem.disjoint[x] && verifier.theorem.disjoint[y]
+	return verifier.theorem.disjoint[{x, y}]
 }
 
 find_helper :: proc(name: string) -> ^Theorem { return verifier.helpers_named[name] }
@@ -296,7 +301,7 @@ execute_helper :: proc(original: ^Theorem, call: ^ast.Call_Expr, values: []Value
 		value, matches := coerce(values[i], helper.params[i].type)
 		if !matches do return {}, unsupported(argument.pos, "a value of another type")
 		if value.kind == .Slice do for other, j in call.args[:i] {
-			if len(helper.changed) == 0 || inside.env[j].value.kind != .Slice do continue
+			if inside.env[j].value.kind != .Slice || !needs_separation(helper, helper.params[j].name, helper.params[i].name) do continue
 			if name_behind(argument) == "" || !known_disjoint(state, name_behind(other), name_behind(argument)) do return {}, unsupported(call.pos, "calling '%s' with slices that may overlap", helper.name)
 		}
 		append(&inside.env, Binding{name = helper.params[i].name, value = value})

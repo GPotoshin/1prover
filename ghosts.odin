@@ -133,6 +133,7 @@ evaluate_results :: proc(expression: ^ast.Expr, state: ^State, count: int, may_w
 		switch intrinsic_name(call, state) {
 		case "overflow_add": return evaluate_overflow(call, state, .Add)
 		case "overflow_sub": return evaluate_overflow(call, state, .Sub)
+		case "overflow_mul": return evaluate_overflow(call, state, .Mul)
 		}
 	}
 	if is_exit(expression) {

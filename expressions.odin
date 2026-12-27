@@ -41,7 +41,7 @@ evaluate_outer :: proc(expression: ^ast.Expr, state: ^State, may_write: bool) ->
 	case "len", "new_clone", "": return evaluate(expression, state)
 	case "make": return evaluate_make(call, state)
 	}
-	if len(call.args) == 1 && (plain_name(call.args[0]) == "int" || read_enum(plain_name(call.expr)) != nil) || built_in_name(call) != "" do return evaluate(expression, state)
+	if len(call.args) == 1 && (plain_name(call.args[0]) == "int" || read_enum(plain_name(call.expr)) != nil || distinct_integer(plain_name(call.expr)) != nil) || built_in_name(call) != "" do return evaluate(expression, state)
 	value = execute_call(call, state, may_write) or_return
 	if value.ast == nil do return {}, unsupported(expression.pos, "using a call without a result")
 	return value, true
@@ -165,7 +165,7 @@ evaluate :: proc(expression: ^ast.Expr, state: ^State) -> (value: Value, ok: boo
 		slice, index := evaluate_index(e, state) or_return
 		if slice.kind == .String do return known_byte_at(slice, index) or_else {type = type_of_sized(8), ast = element_at(bytes_of(slice).ast, index)}, true
 		value = {type = slice.type.element, ast = element_at(slice.ast, index)}
-		return as_int(value) if slice.kind != .Slice else value, true
+		return as_int(value) if slice.kind != .Slice || slice.is_loose else value, true
 	case ^ast.Slice_Expr:
 		value = evaluate(e.expr, state) or_return
 		is_text := value.kind == .String
@@ -187,7 +187,13 @@ evaluate :: proc(expression: ^ast.Expr, state: ^State) -> (value: Value, ok: boo
 		}
 		value = evaluate(e.expr, state) or_return
 		position := -1
-		if value.kind == .Record || value.kind == .Pointer do position = find_field(value.record, e.field.name)
+		if value.kind == .Record || value.kind == .Pointer {
+			if owner := promoted_by(value.record, e.field.name); owner >= 0 {
+				if value.kind == .Pointer do has_to_hold(state, not(is_nil(value)), e.pos.line, fmt.tprintf("a pointer is nil at its field '%s'", value.record.fields[owner].name))
+				value = get_field(value, owner)
+			}
+			position = find_field(value.record, e.field.name)
+		}
 		if position < 0 do return {}, unsupported(e.pos, "the field '%s' here", e.field.name)
 		if value.kind == .Pointer do has_to_hold(state, not(is_nil(value)), e.pos.line, fmt.tprintf("a pointer is nil at its field '%s'", e.field.name))
 		value = get_field(value, position)
@@ -228,6 +234,12 @@ evaluate :: proc(expression: ^ast.Expr, state: ^State) -> (value: Value, ok: boo
 		if len(e.args) == 1 {
 			if limit, is_limit := limit_of_type(plain_name(e.expr), plain_name(e.args[0])); is_limit do return limit, true
 			if built_in_called(e) == "size_of" do if type := basic_type(plain_name(e.args[0])); type != nil do if size := size_of_type(type); size > 0 do return untyped(int_const(size)), true
+			if name := plain_name(e.expr); name != "" && lookup(state.env[:], name) == nil {
+				if target := distinct_integer(name); target != nil {
+					number := evaluate(e.args[0], state) or_return
+					return or_unsupported(convert_number(number, target), e.pos, "this distinct integer conversion")
+				}
+			}
 			if enumeration := read_enum(plain_name(e.expr)); enumeration != nil {
 				argument := evaluate(e.args[0], state) or_return
 				if argument.kind != .Int && argument.kind != .Sized do return or_unsupported(coerce(argument, type_of_enum(enumeration)), e.pos, "this conversion")
@@ -431,7 +443,7 @@ intrinsic_name :: proc(call: ^ast.Call_Expr, state: ^State) -> string {
 	return ""
 }
 
-// overflow_add and overflow_sub return both the wrapped value and a flag.
+// The overflow intrinsics return both the wrapped value and a flag.
 // Without wrap, x+y < x and x-y > x are each equivalent to y < 0.
 // A wrap reverses that comparison, including for the smallest signed y.
 evaluate_overflow :: proc(call: ^ast.Call_Expr, state: ^State, op: tokenizer.Token_Kind) -> (values: []Value, ok: bool) {
@@ -441,6 +453,25 @@ evaluate_overflow :: proc(call: ^ast.Call_Expr, state: ^State, op: tokenizer.Tok
 	if x.type != y.type || x.kind != .Sized && x.kind != .Int || x.unbounded || y.unbounded {
 		return {}, unsupported(call.pos, "%s on these types", intrinsic_name(call, state))
 	}
+	if op == .Mul {
+		// A double-width product is exact. Overflow means that extending
+		// the truncated result cannot recover the original product.
+		if !with_bits_only() do return
+		t := x.type if x.kind == .Sized else type_of_sized(64, true)
+		a := convert_number(x, t) or_return
+		b := convert_number(y, t) or_return
+		width := t.length
+		left := resize_bits(a.ast, width, 2*width, t.is_signed)
+		right := resize_bits(b.ast, width, 2*width, t.is_signed)
+		product := z3.mk_bvmul(z3_context, left, right)
+		low := resize_bits(product, 2*width, width)
+		wrapped := convert_number(bits_value(t, low), x.type) or_return
+		overflow := not(equal(product, resize_bits(low, width, 2*width, t.is_signed)))
+		if width == 128 && t.is_signed do verifier.checked_words[overflow] = {op, a.ast, b.ast, low}
+		values = make([]Value, 2)
+		values[0], values[1] = wrapped, bool_value(overflow)
+		return values, true
+	}
 	result := binary(op, x, y) or_return
 	flag := binary(.Lt if op == .Add else .Gt, result, x) or_return
 	if x.kind == .Int || x.is_signed {
@@ -448,6 +479,7 @@ evaluate_overflow :: proc(call: ^ast.Call_Expr, state: ^State, op: tokenizer.Tok
 		flag = bool_value(not(equal(flag.ast, negative.ast)))
 	}
 	values = make([]Value, 2)
+	if x.kind == .Sized && x.length == 128 && x.is_signed do verifier.checked_words[flag.ast] = {op, x.ast, y.ast, result.ast}
 	values[0], values[1] = result, flag
 	return values, true
 }

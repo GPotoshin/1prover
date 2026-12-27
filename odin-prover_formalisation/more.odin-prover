@@ -1,5 +1,6 @@
 // Interval subtraction, parser bounds, directory hashing, name tests and read-only scalar fields.
 package main
+import "core:strings"
 
 @(Verify=../numbers.odin:minus#562c3a4716b4e3db)
 ensures x == min(i128) ==> result == min(i128)
@@ -42,6 +43,12 @@ ensures try.is_proved && f32(try.before) + f32(try.milliseconds) <= 1000 ==> res
 ensures !try.is_proved ==> result < 0
 ensures f32(try.before) + f32(try.milliseconds) > 1000 ==> result < 0
 
+@(Verify=../choices.odin:is_provable#deab143daed7ac83)
+ensures result == (exists k in 0..<len(one.tries) :: time_of(one.tries[k]) > 0)
+
+@(Verify=../choices.odin:is_provable:2#bcc4d44e09fbc36d)
+invariant forall k in 0..<i :: time_of(one.tries[k]) <= 0
+
 // A plain string switch mapping short pred names to their long forms.
 @(Verify=../built_in_facts.odin:new_name_of#871a9c370de3635d)
 ensures name == "permut" ==> result == "is_permutation"
@@ -51,8 +58,22 @@ ensures name == "count" ==> result == "count_equal"
 ensures name == "set" ==> result == "with_element"
 ensures !(name == "permut" || name == "exchange" || name == "disjoint" || name == "count" || name == "set") ==> result == ""
 
-// Blocked: breaks_ensures calls strings.has_prefix, which has no clauses accessible
-// from the self-formalisation package.
-// Blocked: without_dollars calls strings.replace_all, which has no clauses.
-// Blocked: without_file calls strings.index_byte, which is blocked by simd.u8x16.
-// Blocked: odin_name depends on without_file.
+// strings.has_prefix has had clauses in collections/core/strings/strings.odin-prover
+// since the evening run, so this is no longer blocked.
+@(Verify=../explain.odin:breaks_ensures#c2cd5e96c983bb30)
+ensures result == (strings.has_prefix(what, "the return breaks ") || what == NOT_ALWAYS_TRUE)
+
+// Every occurrence of the parameter is a direct read of a scalar field, so the
+// scalar view of Type_Name applies (scalar_view in theorems.odin).
+@(Verify=../automatic_lemmas.odin:is_given#80bcd2f89afd7c1b)
+ensures result == (type.is_slice || type.is_procedure)
+
+// b | 32 folds a capital into its lowercase and nothing else into a..z.
+@(Verify=../log.odin:is_name_byte#bb2ac6ac2af56c31)
+ensures result == (b == '_' || b >= '0' && b <= '9' || (b | 32) >= 'a' && (b | 32) <= 'z')
+
+// Moved to names.odin-prover: without_file, name_in_file and odin_name prove there
+// through the trusted clauses of strings.index_byte and strings.last_index_byte.
+// Blocked: without_dollars calls strings.replace_all, which allocates; no clauses.
+// Type metadata, interval bounds and note_time are now covered in views,
+// intervals, core and report.

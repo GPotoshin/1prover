@@ -33,3 +33,9 @@ ensures (unix_mode & 0o222 == 0) ==> (result & 0x01) != 0
 // Path separator test: '/' always, '\\' only on Windows.
 @(Verify=core:archive/common.odin:_is_separator#618004a736438cb2)
 ensures result == (c == '/' || (windows && c == '\\'))
+
+@(Verify=core:archive/internal.odin:_unix_mode_from_dos#daa0a4b342d91575)
+ensures attributes & 0x10 != 0 && attributes & 0x01 == 0 ==> unix_mode == 16877
+ensures attributes & 0x10 != 0 && attributes & 0x01 != 0 ==> unix_mode == 16877 &~ 146
+ensures attributes & 0x10 == 0 && attributes & 0x01 == 0 ==> unix_mode == 33188
+ensures attributes & 0x10 == 0 && attributes & 0x01 != 0 ==> unix_mode == 33188 &~ 146

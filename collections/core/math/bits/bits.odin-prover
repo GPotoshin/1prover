@@ -152,3 +152,47 @@ ensures Zahl(quo) * y + rem == (1 << 64) * hi + lo && rem < y
 
 @(Verify=core:math/bits/bits.odin:rotate_left#e5bbecf465a61a4d)
 ensures result == ((x << (uint(k) & 63)) | (x >> (64 - (uint(k) & 63))))
+
+// Blocked: div_u32 widens to u64 and divides there, but the prover cannot
+// verify the z/u64(y) identity — the contract mirroring div_u64's
+// (Zahl(quo) * y + rem == (1 << 32) * hi + lo && rem < y, requires hi < y)
+// was not proved after 10 s. Same root reason div_u64 is trusted; could be
+// marked trusted the same way if the contract is ever needed. See FRICTIONS.md.
+// Retried with the 27 Dec new build (distinct conversions, reworked is_disjoint
+// gate): still not proved after 7.8 s — the u64 division identity remains out
+// of reach.
+
+// Signed variants: same mask algebra as the unsigned ones, plus sign extension
+// on extract. bits == 0 would underflow bits-1, and bits == 8 makes i8(1<<bits)
+// wrap, so the verified domain keeps 1 <= bits < 8.
+@(Verify=core:math/bits/bits.odin:bitfield_insert_i8#bfeeb1c7881bec30)
+requires bits < 8 && offset + bits <= 8
+ensures result == (base &~ ((1 << bits - 1) << offset)) | ((insert & (1 << bits - 1)) << offset)
+
+// Blocked: bitfield_extract_i8 (and the i16/i32/i64/int signed extracts) sign-
+// extends in u8 space and reinterprets with i8(r); three spec forms (sign-bit
+// case split, Zahl arithmetic, exact body restatement) all failed to close.
+// The intended contract was:
+//   requires 1 <= bits && bits < 8 && offset + bits <= 8
+//   ensures Zahl(result) == Zahl(u8(value >> offset) & u8(1 << bits - 1))
+//           - (Zahl(1 << bits) if (value >> (offset + bits - 1)) & 1 == 1 else 0)
+// See FRICTIONS.md.
+
+@(Verify=core:math/bits/bits.odin:bitfield_insert_i16#c2169a762d631111)
+requires bits < 16 && offset + bits <= 16
+ensures result == (base &~ ((1 << bits - 1) << offset)) | ((insert & (1 << bits - 1)) << offset)
+
+@(Verify=core:math/bits/bits.odin:bitfield_insert_i32#ea509d3a8fd7f126)
+requires bits < 32 && offset + bits <= 32
+ensures result == (base &~ ((1 << bits - 1) << offset)) | ((insert & (1 << bits - 1)) << offset)
+
+@(Verify=core:math/bits/bits.odin:bitfield_insert_i64#edc9776922e1580d)
+requires bits < 64 && offset + bits <= 64
+ensures result == (base &~ ((1 << bits - 1) << offset)) | ((insert & (1 << bits - 1)) << offset)
+
+// Blocked: bitfield_insert_int has the same body as bitfield_insert_i64, which
+// proves, but int (unlike i64) did not close in 13 s — the prover appears to
+// model int shifts without two's-complement wrap. See FRICTIONS.md.
+// All three were retried on the 23:00 reasoning build (interval arithmetic in
+// numbers.odin/solver.odin): div_u32 6.0 s, extract_i8 47 ms, insert_int 12.8 s —
+// all still not proved.

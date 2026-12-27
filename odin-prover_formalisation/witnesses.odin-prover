@@ -1,4 +1,4 @@
-// Polynomial witness helpers: monomial atom extraction.
+// Polynomial witness helpers: monomial atom extraction, quotients and the Euclidean gcd.
 package main
 
 // Extracts four 16-bit atoms from a u64 monomial.
@@ -17,3 +17,27 @@ ensures atom == monomial & 0xffff ==> rest == monomial >> 16
 ensures atom != monomial & 0xffff && atom == (monomial >> 16) & 0xffff ==> rest == (monomial & 0xffff) | ((monomial >> 32) << 16)
 ensures atom != monomial & 0xffff && atom != (monomial >> 16) & 0xffff && atom == (monomial >> 32) & 0xffff ==> rest == (monomial & 0xffffffff) | ((monomial >> 48) << 32)
 ensures atom != monomial & 0xffff && atom != (monomial >> 16) & 0xffff && atom != (monomial >> 32) & 0xffff ==> rest == (monomial & 0xffffffffffff if atom == (monomial >> 48) & 0xffff else monomial)
+
+// Euclidean recursion on non-negative inputs: the second argument shrinks at every call.
+@(Verify=../witnesses.odin:gcd#e62da3f4a698b2af)
+euclid_nonnegative :: pred(x, y: Zahl) -> Zahl { x if y <= 0 else euclid_nonnegative(y, x % y) }
+requires 0 <= a && 0 <= b
+ensures result == euclid_nonnegative(Zahl(a), Zahl(b))
+ensures (result == 0) == (a == 0 && b == 0)
+ensures b == 0 ==> result == a
+ensures 0 <= result
+decreases b
+
+// Removes each nonzero atom of b from a; ok is set only at the return after the loop.
+// Every without_atom step packs a nonzero chunk out, which strictly lowers the value.
+// The strict form (ok && b != 0 ==> rest < a) stays open: proving it needs a ghost
+// flag recording that a removal happened, which the invariant alone cannot say.
+@(Verify=../witnesses.odin:quotient_of#43ce94563a33d604)
+ensures ok ==> b != 0 || a == 0
+ensures rest <= a
+ensures b == 0 ==> rest == a
+ensures b == 0 && a == 0 ==> ok
+ensures b == 0 && a != 0 ==> !ok
+
+@(Verify=../witnesses.odin:quotient_of:3#d4f6fd71acff2223)
+invariant rest <= a

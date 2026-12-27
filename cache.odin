@@ -269,6 +269,7 @@ save_cache :: proc(pkg: ^Package, is_finished := false) {
 	if cache.path == "" || options.record != "" do return // these proofs were made with other candidates
 	theorems: map[string]Cached_Theorem
 	for theorem in verifier.all do if !theorem.trusted && !theorem.is_discovered || is_proved(theorem) && !theorem.trusted {
+		if theorem.budget_hit do continue // a later run may have a larger budget
 		has_failed := !is_proved(theorem) && theorem.state != .Not_Needed && theorem.state != .Not_Tried
 		if !is_proved(theorem) && (!has_failed || !is_finished || len(theorem.entry.text.buf) == 0 || is_interrupted) do continue
 		cached := Cached_Theorem{

@@ -110,6 +110,13 @@ collect_theorems :: proc(pkg: ^Package) -> bool {
 			}
 		}
 	}
+	// Compute this after the fixed point, so writes through helpers count.
+	for list in ([2][]^Theorem{verifier.procs, verifier.helpers}) do for theorem in list {
+		if len(theorem.changed) == 0 || theorem.trusted || theorem.lit.body == nil do continue
+		for param in theorem.params do if param.type.kind == .Slice && !theorem.changed[param.name] && only_uses_length(theorem, param.name) {
+			theorem.length_only[param.name] = true
+		}
+	}
 	open_cache(!options.no_cache)
 	check_procedures_in_clauses()
 	all: [dynamic]^Theorem

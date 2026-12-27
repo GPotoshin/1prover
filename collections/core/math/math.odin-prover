@@ -36,6 +36,20 @@ ensures result >= 0 && abs(result - sqrt(x)) <= sqrt(x) / (1 << 53)
 @(Verify=core:math/math.odin:is_power_of_two#3ded4d9d85509906)
 ensures result == (x > 0 && (x & (x - 1)) == 0)
 
+// The sign bit of a signed integer is exactly its negativity: the cast to the
+// unsigned twin keeps the two's-complement bit pattern.
+@(Verify=core:math/math.odin:sign_bit_i16#018769459c540d7b)
+ensures result == (x < 0)
+
+@(Verify=core:math/math.odin:sign_bit_i32#9df7a6cc9734c923)
+ensures result == (x < 0)
+
+@(Verify=core:math/math.odin:sign_bit_i64#26171ed3e3ba1743)
+ensures result == (x < 0)
+
+@(Verify=core:math/math.odin:sign_bit_int#72961728f9900adf)
+ensures result == (x < 0)
+
 // Blocked: floor_div, floor_mod, gcd, lcm, step all use generic $T where
 // intrinsics.type_is_integer(T) or type_is_numeric(T). The prover cannot handle
 // '!=', '==', '<' on generic type parameters: ''!=' doesn't work here, 'y' is T

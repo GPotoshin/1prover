@@ -70,7 +70,21 @@ product_high_wrong :: proc(x, y: u8) -> u8 { return u8((u16(x) * u16(y)) >> 8) }
 // @Verif ensures result == u128(x)
 signed_middle_wrong :: proc(x: u128) -> u128 { return u128(u64(int(x))) }
 
+// @Verif ensures result == (i16(x) * i16(y) <= -128 || i16(x) * i16(y) > 127)
+signed_product_overflows_wrong :: proc(x, y: i8) -> bool {
+	_, overflow := intrinsics.overflow_mul(x, y)
+	return overflow
+}
+
+// @Verif ensures result == (u16(x) * u16(y) >= 255)
+unsigned_product_overflows_wrong :: proc(x, y: u8) -> bool {
+	_, overflow := intrinsics.overflow_mul(x, y)
+	return overflow
+}
+
 main :: proc() {
+	assert(!signed_product_overflows_wrong(-128, 1))
+	assert(!unsigned_product_overflows_wrong(15, 17))
 	assert(product_high_wrong(255, 255) == 254)
 	assert(signed_middle_wrong(max(u128)) == u128(max(u64)))
 	assert(unequal_shifts_wrong(1, 1, 0) != 1)

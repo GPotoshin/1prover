@@ -312,10 +312,10 @@ bounded_by_parts :: proc(bounds: ^Bounds, ast: Term) -> (result: Bounded) {
 		if array != args[0] do result.ast = element_at(array, args[1])
 	case z3.OP_ADD:
 		result.interval = {0, 0}
-		for part in parts do result.interval = {plus(result.low, part.low), plus(result.high, part.high)}
+		for part in parts do result.interval = interval_sum(result.interval, part.interval)
 	case z3.OP_SUB:
 		result.interval = parts[0].interval
-		for part in parts[1:] do result.interval = {minus(result.low, part.high), minus(result.high, part.low)}
+		for part in parts[1:] do result.interval = interval_difference(result.interval, part.interval)
 	case z3.OP_MUL:
 		result.interval = {1, 1}
 		for part in parts do result.interval = product_of(result.interval, part.interval)

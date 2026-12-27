@@ -281,7 +281,10 @@ evaluate_node :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, ok: bool
 		}
 		value = evaluate_node(first(node), scope) or_return
 		position := -1
-		if value.kind == .Record || value.kind == .Pointer do position = find_field(value.record, node.text)
+		if value.kind == .Record || value.kind == .Pointer {
+			if owner := promoted_by(value.record, node.text); owner >= 0 do value = get_field(value, owner)
+			position = find_field(value.record, node.text)
+		}
 		if position < 0 do return {}, clause_error(node, "there is no field '%s' here%s", node.text, similar_field(value, node.text))
 		return get_field(value, position), true
 	case .If:
@@ -381,6 +384,10 @@ evaluate_node :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, ok: bool
 			built_in, known, built_in_ok := evaluate_built_in(node, scope)
 			if known do return built_in, built_in_ok
 			arguments: [dynamic]Value
+			if len(node.children) == 1 do if target := distinct_integer(node.text); target != nil {
+				number := evaluate_node(first(node), scope) or_return
+				return or_error(convert_number(number, target), node, "invalid conversion to '%s'", node.text)
+			}
 			if is_built_in_call(node.text) {
 				for arg in node.children do append(&arguments, evaluate_node(arg, scope) or_return)
 				if len(scope.bound) == 0 && scope.pred == nil do verifier.calculating = {clause = node, line = node.line}

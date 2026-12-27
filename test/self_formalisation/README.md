@@ -5,7 +5,7 @@ These focused examples exercise operations used by the kernel. The sidecars belo
 | Folder | Claim | Status |
 |---|---|---|
 | [`leave_out_int/`](leave_out_int/README.md) | `leave_out_int` builds/shrinks a dynamic slice and returns a sub-slice of bounded length | 1/1 normal and strict |
-| [`word_operations/`](word_operations/words.odin) | Machine-word conversions, shifts, products, remainders and comparisons | 16/16 proved |
+| [`word_operations/`](word_operations/words.odin) | Machine-word conversions, shifts, checked products, remainders and comparisons | 18/18 proved |
 
 The [kernel sidecars](../../odin-prover_formalisation/FRICTIONS.md) target the original source.
 The [negative word cases](../wrong/word_operations/words.odin) exercise the same operations.

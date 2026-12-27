@@ -29,3 +29,7 @@ invariant forall k in 0..<len(array) :: array[k] == old(array[len(array) - 1 - k
 trusted
 requires 0 <= a && a < len(array) && 0 <= b && b < len(array)
 ensures is_swapped(array, old(array), a, b)
+
+@(Verify=core:slice/slice.odin:get#ea4924f21daf0433)
+ensures ok ==> 0 <= index && index < len(array) && value == array[index]
+ensures !ok ==> index < 0 || len(array) <= index

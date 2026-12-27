@@ -397,7 +397,10 @@ EACH_OF_OTHERS :: 3
 ROUNDS_FOR_STRATEGIES :: 25
 ROUNDS_FOR_IDEAS :: 8
 
-is_provable :: proc(one: Recorded) -> bool { for try in one.tries do if time_of(try) > 0 do return true; return false }
+is_provable :: proc(one: Recorded) -> bool {
+	for try, i in one.tries do if time_of(try) > 0 do return true
+	return false
+}
 
 // Each directory belongs to one part, so what is in it is never both learned and tested.
 part_of_place :: proc(place: string) -> int {

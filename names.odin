@@ -170,6 +170,11 @@ rename_code :: proc() -> (ok: bool) {
 		if len(source.names) == 0 do continue
 		for value in value_decl.values {
 			renaming := Renaming{source, local_names(value)}
+			// A member name is not a local in the field types. For example,
+			// time in "time: time.Duration" still denotes the imported package.
+			if structure, ok := value.derived_expr.(^ast.Struct_Type); ok && structure.poly_params == nil && structure.fields != nil {
+				for member in structure.fields.list do for field in member.names do delete_key(&renaming.locals, plain_name(field))
+			}
 			ast.walk(&ast.Visitor{data = &renaming, visit = rename}, value)
 		}
 		if value_decl.type != nil do ast.walk(&ast.Visitor{data = &Renaming{source = source}, visit = rename}, value_decl.type)

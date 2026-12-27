@@ -8,6 +8,30 @@ ensures result == (b.low <= a.low && a.high <= b.high)
 @(Verify=../numbers.odin:union_of#701ad64fdef71814)
 ensures is_inside(a, result) && is_inside(b, result)
 ensures result.low == min(a.low, b.low) && result.high == max(a.high, b.high)
+ensures (a.low <= a.high || b.low <= b.high) ==> result.low <= result.high
+
+@(Verify=../numbers.odin:product_of#2efebeacb4da5534)
+ensures (x.low == 0 && x.high == 0 || y.low == 0 && y.high == 0) ==> result.low == 0 && result.high == 0
+ensures result.low <= result.high
+ensures forall a, b: Zahl ::
+    ((x.low == min(i128) || Zahl(x.low) <= a) && (x.high == max(i128) || a <= Zahl(x.high)) &&
+     (y.low == min(i128) || Zahl(y.low) <= b) && (y.high == max(i128) || b <= Zahl(y.high))) ==>
+    ((result.low == min(i128) || Zahl(result.low) <= a * b) &&
+     (result.high == max(i128) || a * b <= Zahl(result.high)))
+
+@(Verify=../numbers.odin:interval_sum#9d744a6354c5ab24)
+ensures forall a, b: Zahl ::
+    ((x.low == min(i128) || Zahl(x.low) <= a) && (x.high == max(i128) || a <= Zahl(x.high)) &&
+     (y.low == min(i128) || Zahl(y.low) <= b) && (y.high == max(i128) || b <= Zahl(y.high))) ==>
+    ((result.low == min(i128) || Zahl(result.low) <= a + b) &&
+     (result.high == max(i128) || a + b <= Zahl(result.high)))
+
+@(Verify=../numbers.odin:interval_difference#c4fc096a6b9f29ff)
+ensures forall a, b: Zahl ::
+    ((x.low == min(i128) || Zahl(x.low) <= a) && (x.high == max(i128) || a <= Zahl(x.high)) &&
+     (y.low == min(i128) || Zahl(y.low) <= b) && (y.high == max(i128) || b <= Zahl(y.high))) ==>
+    ((result.low == min(i128) || Zahl(result.low) <= a - b) &&
+     (result.high == max(i128) || a - b <= Zahl(result.high)))
 
 @(Verify=../numbers.odin:plus#659ebc82004faadc)
 // The endpoints represent infinities. A lower endpoint takes precedence.

@@ -1,0 +1,7 @@
+package datetime
+
+// Blocked: day_of_week takes an Ordinal, and Ordinal :: i64 is an alias
+// declared in constants.odin — the prover does not resolve it from
+// datetime.odin: the type 'Ordinal' isn't supported. Weekday :: enum i8
+// (explicit backing) would block the return type anyway. See FRICTIONS.md.
+// The intended contract was: ensures 0 <= int(day) && int(day) <= 6

@@ -1,0 +1,15 @@
+// Name helpers: strip the file part of a name, and the package part of it.
+package main
+import "core:strings"
+
+// result is the part of name before the first '@', or all of name if there is none.
+@(Verify=../names.odin:without_file#49b20b55889c0c71)
+ensures len(result) <= len(name) && name[:len(result)] == result
+ensures strings.index_byte(name, '@') < 0 ==> result == name
+ensures strings.index_byte(name, '@') >= 0 ==> result == name[:strings.index_byte(name, '@')]
+
+@(Verify=../names.odin:name_in_file#b56060291b12b551)
+ensures result == without_file(name[strings.last_index_byte(name, '.') + 1:])
+
+@(Verify=../code_of_clauses.odin:odin_name#7bbd9da0f72243a7)
+ensures result == without_file(name)

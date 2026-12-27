@@ -1,0 +1,53 @@
+package time
+
+/*
+Small contextless helpers of core:time/time.odin. Time is a struct with a
+single i64 field, and Duration is a distinct i64, so the arithmetic ones are
+within reach.
+*/
+
+// The bounds keep end._nsec - start._nsec from overflowing.
+@(Verify=core:time/time.odin:diff#9bfed33268ebf3e3)
+requires min(i64) / 2 <= start._nsec && start._nsec <= max(i64) / 2
+requires min(i64) / 2 <= end._nsec && end._nsec <= max(i64) / 2
+ensures i64(result) == end._nsec - start._nsec
+
+@(Verify=core:time/time.odin:duration_nanoseconds#4425b186c5a0bee6)
+ensures result == i64(d)
+
+@(Verify=core:time/time.odin:duration_truncate#309568949b184e20)
+ensures m <= 0 ==> i64(result) == i64(d)
+ensures m > 0 ==> i64(result) == i64(d) - i64(d) % i64(m)
+
+// The same-file constants SECONDS_PER_DAY/HOUR/MINUTE are 86400/3600/60.
+@(Verify=core:time/time.odin:clock_from_seconds#ddb7c488a272b00d)
+requires in_sec <= uint(max(i64))
+ensures 0 <= hour && hour < 24
+ensures 0 <= min && min < 60
+ensures 0 <= sec && sec < 60
+ensures hour * 3600 + min * 60 + sec == int(in_sec) % 86400
+
+// d/1e9 truncates to whole seconds; the callee clock_from_seconds is proved.
+@(Verify=core:time/time.odin:clock_from_duration#367ceb0c3b52414b)
+requires 0 <= i64(d)
+ensures 0 <= hour && hour < 24
+ensures 0 <= min && min < 60
+ensures 0 <= sec && sec < 60
+ensures hour * 3600 + min * 60 + sec == (i64(d) / 1000000000) % 86400
+
+// _sec = t._nsec/1e9 + INTERNAL_TO_ABSOLUTE stays positive for every i64
+// input, so the day-second split always lands in range.
+@(Verify=core:time/time.odin:precise_clock_from_time#8873328e37474bf3)
+ensures 0 <= hour && hour < 24
+ensures 0 <= min && min < 60
+ensures 0 <= sec && sec < 60
+ensures 0 <= t._nsec ==> 0 <= nanos && nanos < 1000000000
+
+// Blocked: the body builds Time with a struct literal, and '{ _nsec = i64(d) }'
+// isn't supported ('_nsec=i64(d)' isn't supported). The intended contract was
+// the same ranges as precise_clock_from_time. See FRICTIONS.md.
+
+@(Verify=core:time/time.odin:clock_from_time#8e1c29123dd5023c)
+ensures 0 <= hour && hour < 24
+ensures 0 <= min && min < 60
+ensures 0 <= sec && sec < 60
