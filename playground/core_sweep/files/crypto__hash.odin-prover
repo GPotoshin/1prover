@@ -1,0 +1,5 @@
+// Auto-sweep for core:crypto/hash
+package crypto_hash
+
+@(Verify=core:crypto/hash/hash.odin:hash_string#55cf29a94d0544f1)
+ensures true

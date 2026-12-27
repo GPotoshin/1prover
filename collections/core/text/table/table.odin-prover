@@ -1,0 +1,4 @@
+package table
+
+@(Verify=core:text/table/table.odin:ascii_width_proc#806244fc521d90cd)
+ensures result == len(str) && result >= 0

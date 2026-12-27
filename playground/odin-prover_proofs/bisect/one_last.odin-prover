@@ -1,0 +1,4 @@
+package slice
+
+@(Verify=core:slice/slice.odin:last#bf2c8e1f721cb55e)
+ensures true

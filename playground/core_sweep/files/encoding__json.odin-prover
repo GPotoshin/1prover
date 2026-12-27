@@ -1,0 +1,5 @@
+// Auto-sweep for core:encoding/json
+package encoding_json
+
+@(Verify=core:encoding/json/marshal.odin:set_user_marshalers#de35bba1e5084639)
+ensures true

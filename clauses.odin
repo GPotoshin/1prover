@@ -1,0 +1,519 @@
+package main
+
+import "core:fmt"
+import "core:odin/ast"
+import "core:slice"
+import "core:strings"
+
+Scope :: struct {
+	theorem: ^Theorem,
+	env, old: []Binding,
+	result: ^Value,
+	bound: [dynamic]Binding,
+	labels: []Label,
+	pred: ^Pred,
+	body: ^Ast_Node, // of the pred, or the part of it that is its value, and
+	body_type: ^Type, // the type that it should have
+	may_use: bool,
+	closed: bool, // recursive preds aren't replaced by their bodies, see define_once()
+	outer: ^Scope,
+	steps: Term,
+	known: Term, // the conditions around it: 's != ""' in 's != "" ==> ...', or nil
+}
+
+// Until the end of the block nothing is printed, and nothing has to be proved.
+@(deferred_out = end_quiet)
+be_quiet :: proc() -> (was_quiet: bool) {
+	was_quiet, verifier.is_quiet = verifier.is_quiet, true
+	return
+}
+
+end_quiet :: proc(was_quiet: bool) { verifier.is_quiet = was_quiet }
+clause_error :: proc(node: ^Ast_Node, format: string, args: ..any) -> (ok: bool) { return not_verified(node.line, format, ..args) }
+
+names_bound :: proc(env: []Binding) -> []string {
+	names := make([]string, len(env))
+	for &name, i in names do name = env[i].name
+	return names
+}
+
+similar_field :: proc(value: Value, name: string) -> string {
+	if value.type == nil || value.type.record == nil do return ""
+	names := make([]string, len(value.record.fields))
+	for &field, i in names do field = value.record.fields[i].name
+	return did_you_mean(name, names)
+}
+
+// What a message calls the type of a value
+kind_of :: proc(value: Value) -> string {
+	if value.type == nil || value.kind == .Nil || value.kind == .Literal || value.kind == .Member do return fmt.tprintf("%v", value.kind)
+	if value.unbounded do return "Zahl"
+	return "all the results together" if value.type.record != nil && strings.has_prefix(value.type.record.name, "results of ") else text_of_type(value.type)
+}
+
+or_error :: proc(value: Value, ok: bool, node: ^Ast_Node, format: string, args: ..any) -> (Value, bool) {
+	if !ok do clause_error(node, format, ..args)
+	return value, ok
+}
+
+evaluate_clause :: proc(clause: Clause, scope: ^Scope) -> (condition: Term, ok: bool) {
+	verifier.clause_has_facts = false
+	if clause.type == .Use && !use_axiom(clause) {
+		if verifier.defining == nil && !verifier.is_quiet do log("  in '%s'\n", clause.text)
+		return
+	}
+	keep_type_names()
+	verifier.type_names = borrowed_type_names(scope.theorem.type_names)
+	value: Value
+	scope.may_use = clause.type == .Use
+	scope.closed = clause.type == .Use && clause.prop.type == .Forall
+	defer scope.closed = false
+	value, ok = evaluate_node(clause.prop, scope)
+	if ok && value.kind != .Bool do ok = clause_error(clause.prop, "the clause isn't a proposition")
+	if !ok && verifier.defining == nil && !verifier.is_quiet do log("  in '%s'\n", clause.text)
+	return value.ast, ok
+}
+
+use_axiom :: proc(clause: Clause) -> (ok: bool) {
+	node := clause.prop
+	for node.type == .Forall || node.id == .Implies do node = last(node)
+	if is_call(node) {
+		for axiom in verifier.axioms do if axiom.name == node.text {
+			add_once(&verifier.theorem.relies_on, axiom)
+			return true
+		}
+		for lemma in verifier.lemma_theorems do if lemma.key == node.text {
+			if !slice.contains(members_with(verifier.theorem), lemma) {
+				if !may_use_lemma(verifier.theorem, lemma) do break
+				add_once(&verifier.theorem.calls, lemma)
+			}
+			return true
+		}
+	}
+	return clause_error(clause.prop, "only an axiom, or a lemma from above, can be used here, like in 'use forall x: int :: name(x)'")
+}
+
+// If one number in a calculation or a comparison is exact then nothing in it overflows: 'quo * y + rem == (1 << 64) * hi + lo'
+is_exact :: proc(value: Value) -> bool { return value.kind == .Int && value.unbounded }
+
+can_overflow :: proc(node: ^Ast_Node) -> bool {
+	#partial switch node.id {
+	case .Plus, .Minus, .Times, .Neg: return true
+	}
+	return node.type == .If && (can_overflow(node.children[1]) || can_overflow(node.children[2]))
+}
+
+evaluate_exactly :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, ok: bool) {
+	switch {
+	case !can_overflow(node): value = evaluate_node(node, scope) or_return
+	case node.type == .If:
+		condition := evaluate_node(first(node), scope) or_return
+		then, otherwise := branches_of(scope, condition)
+		a := evaluate_exactly(node.children[1], &then) or_return
+		b := evaluate_exactly(node.children[2], &otherwise) or_return
+		if condition.kind != .Bool || !is_exact(a) || !is_exact(b) do return evaluate_node(node, scope)
+		return {type = a.type, ast = if_then_else(condition.ast, a.ast, b.ast), unbounded = true}, true
+	case len(node.children) == 1:
+		value, ok = unary(operators[node.id].token, evaluate_exactly(first(node), scope) or_return)
+		if !ok do return evaluate_node(node, scope)
+	case:
+		left := evaluate_exactly(first(node), scope) or_return
+		right := evaluate_exactly(node.children[1], scope) or_return
+		value, ok = binary(operators[node.id].token, left, right)
+		if !ok do return evaluate_node(node, scope)
+	}
+	return to_zahl(value) if value.kind == .Sized || value.kind == .Int else value, true
+}
+
+// What is given for 'n: Zahl' is calculated exactly too: fits(x, 2 * n)
+evaluate_argument :: proc(arg: ^Ast_Node, i: int, users: []^Pred, scope: ^Scope) -> (value: Value, ok: bool) {
+	wants_exact := can_overflow(arg)
+	for user in users do wants_exact &&= is_exact_type(user.types[i])
+	if wants_exact do return evaluate_exactly(arg, scope)
+	return evaluate_node(arg, scope)
+}
+
+branches_of :: proc(scope: ^Scope, condition: Value) -> (then, otherwise: Scope) {
+	then, otherwise = scope^, scope^
+	if condition.kind == .Bool do then.known, otherwise.known = also_known(scope, condition.ast), also_known(scope, not(condition.ast))
+	return
+}
+
+// All parts of an if or a switch that is the whole body get the type of the result: Leaf{...} and Binary{...} are both a Tree.
+evaluate_part :: proc(part, whole: ^Ast_Node, scope: ^Scope) -> (value: Value, ok: bool) {
+	if scope.body != whole || scope.body_type == nil do return evaluate_node(part, scope)
+	scope.body = part
+	defer scope.body = whole
+	value = evaluate_node(part, scope) or_return
+	converted, fits := coerce(value, scope.body_type)
+	return converted if fits else value, true
+}
+
+also_known :: proc(scope: ^Scope, condition: Term) -> Term { return and(scope.known, condition) if scope.known != nil else condition }
+
+evaluate_node :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, ok: bool) {
+	if precedence(node.id) == SINGLE do return or_error(unary(operators[node.id].token, evaluate_node(first(node), scope) or_return), node, "'%s' doesn't work on this type", node.text)
+	if node.id == .And && verifier.expanding > 0 {
+		first, second := first(node), last(node)
+		if has_bits(first) && !has_bits(second) do first, second = second, first
+		a := evaluate_node(first, scope) or_return
+		if a.kind == .Bool && a.ast == false_formula do return a, true
+		b := evaluate_node(second, scope) or_return
+		if a.kind == .Bool && b.kind == .Bool do return bool_value(and(a.ast, b.ast)), true
+	}
+	if node.id != .None {
+		if comparison, is_one := compare_length(node, scope); is_one do return comparison, true
+		calculations := len(verifier.calculations)
+		left := evaluate_node(first(node), scope) or_return
+		calculations_left := len(verifier.calculations)
+		if verifier.expanding > 0 && node.id == .Implies && left.kind == .Bool && left.ast == false_formula do return bool_value(true_formula), true
+		inner := scope^
+		if left.kind == .Bool do #partial switch node.id {
+		case .Or: inner.known = also_known(scope, not(left.ast))
+		case .And, .Implies: inner.known = also_known(scope, left.ast)
+		}
+		right: Value
+		if is_exact(left) && can_overflow(last(node)) do right = evaluate_exactly(last(node), &inner) or_return
+		else {
+			right = evaluate_node(last(node), &inner) or_return
+			if is_exact(right) && can_overflow(first(node)) {
+				remove_range(&verifier.calculations, calculations, calculations_left)
+				left = evaluate_exactly(first(node), scope) or_return
+			}
+		}
+		if node.id == .Implies && left.kind == .Bool do left.ast = not(left.ast)
+		if len(scope.bound) == 0 && scope.pred == nil do verifier.calculating = {clause = node, line = node.line}
+		is_number :: proc(value: Value) -> bool { return value.kind == .Int || value.kind == .Sized }
+		left, right = with_its_length(left, first(node), scope), with_its_length(right, last(node), scope)
+		if value, ok = binary(operators[node.id].token, left, right); !ok && is_number(left) && is_number(right) { // a u8 and an int
+			is_shift := node.id == .Shift_Left || node.id == .Shift_Right // the result of 'x << n' has the type of x
+			value, ok = binary(operators[node.id].token, left if is_shift else to_zahl(left), to_zahl(right))
+		}
+		for sides, i in ([2][2]Value{{left, right}, {right, left}}) do if !ok && sides[1].kind == .Nil && (node.id == .Eq || node.id == .Neq) {
+			side := text_of_node(first(node) if i == 0 else last(node))
+			if sides[0].kind == .Slice do return {}, clause_error(node, "a clause can't ask if a slice is nil, but 'len(%s) == 0' works", side)
+			// If something behind a parameter changes, then that is a variable of the caller and never nil.
+			if sides[0].kind == .Record && scope.theorem.changed[side] do return bool_value(true_formula if node.id == .Neq else false_formula), true
+		}
+		if !ok do return {}, clause_error(node, "'%s' doesn't work here, '%s' is %s and '%s' is %s", node.text, text_of_node(first(node)), kind_of(left), text_of_node(last(node)), kind_of(right))
+		return value, true
+	}
+	switch node.type {
+	case .Literal: return evaluate_literal(node, scope)
+	case .Rest: return {}, clause_error(node, "'..' only works in {a, ..x}")
+	case .Convert:
+		operand := evaluate_node(first(node), scope) or_return
+		type := named_type(node, node.type_name) or_return
+		return or_error(transmuted(operand, type), node, "this can't be transmuted, only from and to unsigned integers and bit sets with as many bits")
+	case .Member: return {type = type_member, special = node.text}, true
+	case .Update:
+		value = evaluate_node(first(node), scope) or_return
+		index := evaluate_node(node.children[1], scope) or_return
+		elem := evaluate_node(last(node), scope) or_return
+		matches := (value.kind == .Map || value.kind == .Array || value.kind == .Slice) && index.kind == .Int
+		if matches do elem, matches = coerce(elem, value.type.element)
+		if !matches do return {}, clause_error(node, "[... := ...] doesn't work on these types")
+		value.ast = with_element(value.ast, index.ast, stored(value.type.element, elem))
+		return value, true
+	case .None, .Rel, .Var, .Set, .List, .Case: return {}, clause_error(node, "'%s' isn't supported in a proof yet", node.text)
+	case .Int:    return or_error(int_literal(node.text), node, "'%s' doesn't fit in an int", node.text)
+	case .Float:  return or_error(float_literal(node.text), node, "'%s' isn't a number that can be used here", node.text)
+	case .Rune:   return or_error(rune_literal(node.text), node, "%s isn't a character", node.text)
+	case .String: return or_error(string_literal(node.text), node, "%s isn't a string", node.text)
+	case .Struct: return evaluate_struct(node, scope)
+	case .Switch: return evaluate_switch(node, scope)
+	case .Forall, .Exists: return evaluate_quantifier(node, last(node), scope)
+	case .Address: return or_error(pointer_to(evaluate_node(first(node), scope) or_return), node, "'&' only works on a struct or a union")
+	case .Behind:
+		pointer := evaluate_node(first(node), scope) or_return
+		if pointer.kind == .Record && scope.theorem.changed[first(node).text] do return pointer, true
+		if pointer.kind != .Pointer do return {}, clause_error(node, "'^' only works on a pointer")
+		return behind(pointer), true
+	case .Variant:
+		whole := evaluate_node(first(node), scope) or_return
+		type := named_type(node, node.type_name) or_return
+		if whole.kind != .Union || variant_of(whole.type, type) < 0 do return {}, clause_error(node, "this isn't a union with such a type in it")
+		return get_field(whole, variant_of(whole.type, type)), true
+	case .Index:
+		slice := evaluate_node(first(node), scope) or_return
+		index := evaluate_node(last(node), scope) or_return
+		if index.kind == .Sized do index = to_zahl(index)
+		if is_list(slice.type) || slice.kind == .Literal do return element_of_list(node, slice, index, scope)
+		if is_map(slice) && index.kind == .Int {
+			value = element_of_map(slice if slice.kind == .Record else behind(slice), index.ast)
+			append(&verifier.applied, is_key(slice, index.ast))
+			return value, true
+		}
+		is_bound := false
+		for variable in scope.bound do is_bound ||= variable.value.ast == index.ast
+		if slice.kind == .String {
+			if byte, is_known := known_byte_at(slice, index.ast); is_known && !is_bound do return byte, true
+			byte, reads := byte_of(slice, index.ast, learned_from(scope.known))
+			for read in reads do if len(scope.bound) > 0 && read != nil && allowed_in_pattern(read) do append(&verifier.elements, read)
+			return byte, true
+		}
+		if (slice.kind != .Slice && slice.kind != .Map && slice.kind != .Array) || index.kind != .Int do return {}, clause_error(node, "the index doesn't work on these types")
+		value = {type = slice.type.element, ast = element_at(slice.ast, index.ast)}
+		if slice.kind == .Map || slice.kind == .Array || slice.is_loose {
+			append(&verifier.applied, value.ast)
+			value = as_int(value)
+		} else if len(scope.bound) > 0 && allowed_in_pattern(value.ast) do append(&verifier.elements, value.ast)
+		return value, true
+	case .Part:
+		slice := with_its_length(evaluate_node(first(node), scope) or_return, first(node), scope)
+		is_text := slice.kind == .String
+		if is_text do slice = bytes_of(slice, learned_from(scope.known))
+		if slice.kind != .Slice && slice.kind != .Map && !is_list(slice.type) do return {}, clause_error(node, "only slices and strings have parts")
+		ends: [2]Term
+		for &end, i in ends do if child := node.children[i + 1]; child.type != .None {
+			number := evaluate_node(child, scope) or_return
+			if number.kind != .Int do return {}, clause_error(child, "this isn't a number")
+			end = number.ast
+		}
+		if is_list(slice.type) do return part_of_list(node, slice, ends, scope)
+		value = part_of_slice(slice, ends[0], ends[1], scope.known if is_text else nil)
+		if is_text do return text_from(value), true
+		if value.ast != slice.ast do append(&verifier.applied, value.ast)
+		return value, true
+	case .Field:
+		if first(node).type == .Ident && lookup(scope.bound[:], first(node).text) == nil && lookup(scope.env, first(node).text) == nil {
+			if enumeration := read_enum(first(node).text); enumeration != nil do return or_error(enum_value(enumeration, node.text), node, "there is no '%s' in the enum", node.text)
+		}
+		value = evaluate_node(first(node), scope) or_return
+		position := -1
+		if value.kind == .Record || value.kind == .Pointer do position = find_field(value.record, node.text)
+		if position < 0 do return {}, clause_error(node, "there is no field '%s' here%s", node.text, similar_field(value, node.text))
+		return get_field(value, position), true
+	case .If:
+		condition := evaluate_node(first(node), scope) or_return
+		then, otherwise := branches_of(scope, condition)
+		x := evaluate_part(node.children[1], node, &then) or_return
+		y := evaluate_part(last(node), node, &otherwise) or_return
+		return or_error(choose(condition, x, y), node, "'%s' doesn't work on these types", node.text)
+	case .Let:
+		depth := len(scope.bound)
+		append(&scope.bound, Binding{name = node.text, value = evaluate_node(first(node), scope) or_return})
+		value, ok = evaluate_part(last(node), node, scope)
+		resize(&scope.bound, depth)
+		return
+	case .Ident:
+		if binding := lookup(scope.bound[:], node.text); binding != nil do return binding.value, true
+		if scope.result != nil && lookup(scope.env, node.text) == nil do for result, i in scope.theorem.results do if result.name == node.text do return get_field(scope.result^, i), true
+		result_name := name_of_result(scope.theorem)
+		is_result := scope.theorem.has_result && node.text == result_name && lookup(scope.env, node.text) == nil
+		is_result ||= scope.theorem.result.name != "" && node.text == scope.theorem.result.name
+		if is_result && scope.result != nil do return scope.result^, true
+		value, ok = name_value(scope.env, node.text)
+		if ok do return
+		if value = constant(identifier_expression(node.text)); value.ast != nil do return value, true
+		if theorem := find_procedure(node.text); theorem != nil do if value, ok = procedure_value(theorem); ok do return
+		if is_result do clause_error(node, "the result can't be used")
+		else do clause_error(node, "'%s' isn't known here%s", node.text, did_you_mean(node.text, names_bound(scope.bound[:]), names_bound(scope.env), {result_name}))
+		return
+	case .Func:
+		if node.text == "string" && len(node.children) == 1 {
+			bytes := evaluate_node(first(node), scope) or_return
+			if bytes.kind == .String || bytes.kind == .Slice && bytes.type.element == type_of_sized(8) do return bytes if bytes.kind == .String else text_from(bytes), true
+		}
+		if node.text == "len" && len(node.children) == 1 {
+			if arg := first(node); arg.type == .Ident && lookup(scope.bound[:], arg.text) == nil && lookup(scope.env, arg.text) == nil && arg.text != name_of_result(scope.theorem) {
+				if n, fixed := global_array_length(arg.text); fixed do return int_value(int_const(n)), true
+			}
+			slice := evaluate_node(first(node), scope) or_return
+			if slice.kind == .Literal do return int_value(int_const(i64(len(slice.special.([]Value))))), true
+			if is_list(slice.type) do return use_built_in("list_length", node, {slice}, scope)
+			if length := length_of(slice, learned_from(scope.known)); length != nil do return length_value(length), true
+			if known := lookup(scope.env, length_name(first(node).text)); known != nil do return known.value, true
+			if slice.kind == .Map do return {}, clause_error(node, "nothing is known about the length of '%s' here, but it can be another parameter", first(node).text)
+			return {}, clause_error(node, "'len' doesn't work on this type")
+		}
+		if node.text == "old" && len(node.children) == 1 {
+			if scope.pred != nil do return {}, clause_error(node, "'old' can't be used in a pred, but its parameters can be old")
+			// A variable that wasn't there yet has the value that it has now.
+			old := scope^
+			old.env = slice.concatenate([][]Binding{scope.env, scope.old})
+			old.result = nil
+			return evaluate_node(first(node), &old)
+		}
+		if node.text == "at" && len(node.children) == 2 {
+			#reverse for label in scope.labels do if label.name == last(node).text {
+				there := scope^
+				there.env = slice.concatenate([][]Binding{scope.env, label.env})
+				there.result = nil
+				return evaluate_node(first(node), &there)
+			}
+			return {}, clause_error(last(node), "there is no label '%s' before this: 'at(x, label)' is built in, so a pred of your own called 'at' is never used", last(node).text)
+		}
+		if node.text == "Zahl" && len(node.children) == 1 {
+			value = evaluate_node(first(node), scope) or_return
+			if value.kind != .Sized && value.kind != .Int do return {}, clause_error(node, "'Zahl' only works on a number")
+			return to_zahl(value), true
+		}
+		if node.text == "int" && len(node.children) == 1 {
+			value = evaluate_node(first(node), scope) or_return
+			#partial switch value.kind {
+			case .Bool: return with_interval(int_value(if_then_else(value.ast, int_const(1), int_const(0))), {0, 1}), true
+			case .Int, .Sized: return fitted(type_int, to_zahl(value).ast, interval_of(to_zahl(value))), true
+			case .Enum: return number_of_member(value), true
+			}
+			return {}, clause_error(node, "'int' only works on a number, a bool and an enum")
+		}
+		if node.text == "Real" && len(node.children) == 1 do return or_error(to_real(evaluate_node(first(node), scope) or_return, type_real), node, "'Real' only works on a number")
+		if len(node.children) == 1 && first(node).type == .Ident do if limit, is_limit := limit_of_type(node.text, first(node).text); is_limit do return limit, true
+		for env in ([2][]Binding{scope.bound[:], scope.env}) do if binding := lookup(env, node.text); binding != nil && binding.value.type != nil && binding.value.kind == .Procedure {
+			return evaluate_value_use(node, binding.value, scope)
+		}
+		// Only the call with the same parameters is the returned value, max(b, a) is another call.
+		is_result := scope.theorem.has_result && node.text == scope.theorem.key && len(node.children) == len(scope.theorem.params) && scope.outer == nil
+		if is_result do for arg, i in node.children do is_result &&= arg.type == .Ident && arg.text == scope.theorem.params[i].name && lookup(scope.bound[:], arg.text) == nil
+		if !is_result {
+			// A pred is asked before a procedure of the same name, so 'f(x)' in a clause of a caller means the logic
+			// function and not what the procedure promises. That is a silent loss: in test/toccata/defunctionalization
+			// the caller's true ensures came out wrong, and the other way round the same ambiguity can prove anything
+			// the pred happens to say. Neither is worth guessing, so say what is wrong and let a name change fix it.
+			if len(node.meanings) > 0 && procedure_in_clause(node.text) != nil {
+				return {}, clause_error(node, "'%s' is both a pred and a procedure, so this could mean either; give one of them another name", node.text)
+			}
+			if len(node.meanings) > 0 do return evaluate_overloaded(node, scope)
+			if scope.may_use do for axiom in verifier.axioms do if axiom.name == node.text do return evaluate_used(node, axiom, scope)
+			if scope.may_use do for lemma in verifier.lemmas do if lemma.name == node.text do return evaluate_used(node, lemma, scope)
+			if used := procedure_in_clause(node.text); used != nil do return evaluate_procedure_use(node, used, scope)
+			built_in, known, built_in_ok := evaluate_built_in(node, scope)
+			if known do return built_in, built_in_ok
+			arguments: [dynamic]Value
+			if is_built_in_call(node.text) {
+				for arg in node.children do append(&arguments, evaluate_node(arg, scope) or_return)
+				if len(scope.bound) == 0 && scope.pred == nil do verifier.calculating = {clause = node, line = node.line}
+				built_in, known, built_in_ok = built_in_call(node.text, arguments[:])
+				verifier.calculating = {}
+				if known && built_in_ok do return built_in, true
+			}
+			if function, is_exact := exact_function_named(node.text); is_exact && len(node.children) == 1 {
+				value, _, ok = exact_function(node.text, {evaluate_node(first(node), scope) or_return})
+				return or_error(value, ok, node, "'%s' only works on a number", node.text)
+			}
+			if type := type_named(node.text) if len(node.children) == 1 && find_declaration(node.text) != nil else nil; is_union(type) {
+				return or_error(coerce(evaluate_node(first(node), scope) or_return, type), node, "this isn't one of the types in '%s'", node.text)
+			}
+			if name := new_name_of(node.text); name != "" do return {}, clause_error(node, "'%s' is called '%s' now", node.text, name)
+			names: [dynamic]string
+			for list in ([3][]^Pred{verifier.preds[:], verifier.lemmas[:], verifier.axioms[:]}) do for pred in list {
+				if pred.name == node.text do return {}, clause_error(node, "'%s' can't be used here with %d parameters", node.text, len(node.children))
+				append(&names, pred.name)
+			}
+			return {}, clause_error(node, "'%s' isn't known here%s", node.text, did_you_mean(node.text, names[:]))
+		}
+		if scope.result != nil do return scope.result^, true
+		return {}, clause_error(node, "the result can't be used")
+	}
+	return
+}
+
+// What an axiom or a lemma says about these parameters. That is only known for the ones that fit its types, and if it uses itself, only for
+// something smaller.
+evaluate_used :: proc(node: ^Ast_Node, used: ^Pred, scope: ^Scope) -> (value: Value, ok: bool) {
+	if len(node.children) != len(used.params) do return {}, clause_error(node, "'%s' needs %d parameters", node.text, len(used.params))
+	limits := true_formula
+	params: [dynamic]Binding
+	args: [dynamic]Value
+	for arg, i in node.children do append(&args, evaluate_argument(arg, i, {used}, scope) or_return)
+	keep_type_names()
+	if used.is_polymorphic do verifier.type_names = match_types(used, args[:])
+	for arg, i in args {
+		param := arg
+		if used.types[i].name != "" {
+			type := named_type(used.place, used.types[i], allow_slice = true) or_return
+			converted, matches := coerce(param, type)
+			if !matches do return {}, wrong_type(node, i, used, param)
+			param = converted
+			limits = and(limits, is_valid(type, param))
+			// It was proved for its own types, and x + x > x is right for a Zahl and wrong for an int.
+			if type.kind == .Int do param = variable_value(type, param.ast)
+		}
+		append(&params, Binding{name = used.params[i], value = param})
+	}
+	inner := Scope{theorem = scope.theorem, env = params[:], closed = scope.closed, outer = scope, known = scope.known}
+	for member in members_with(verifier.theorem) do if used == member.lemma {
+		ways := ways_to_get_smaller(member)
+		if len(ways) == 0 do return {}, clause_error(node, "'%s' uses itself, but it has no number, list or tree that could get smaller", used.name)
+		limits = and(limits, is_smaller(evaluate_measure(ways[0], &inner) or_return, verifier.measure))
+	}
+	value = evaluate_node(used.body, &inner) or_return
+	if value.kind != .Bool do return {}, clause_error(node, "'%s' isn't a proposition", used.name)
+	value.ast = implies(limits, value.ast)
+	return value, true
+}
+
+evaluate_switch :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, ok: bool) {
+	if first(node).id == .In do return evaluate_type_switch(node, scope)
+	subject := evaluate_node(first(node), scope) or_return
+	Part :: struct {
+		node: ^Ast_Node,
+		condition, value: Value,
+	}
+	parts: [dynamic]Part
+	covered: map[string]bool
+	for part in node.children[1:] {
+		if len(parts) > 0 && parts[len(parts)-1].condition.ast == nil do return {}, clause_error(part, "after the case for all others there can't be another one")
+		condition: Value
+		for label in variables_of(part) {
+			matches, comparable := binary(.Cmp_Eq, subject, evaluate_node(label, scope) or_return)
+			if !comparable do return {}, clause_error(label, "this case has another type than the value of the switch")
+			condition = matches if condition.ast == nil else bool_value(or(condition.ast, matches.ast))
+			if label.type == .Member || label.type == .Field do covered[label.text] = true
+		}
+		append(&parts, Part{part, condition, evaluate_part(last(part), node, scope) or_return})
+	}
+	if len(parts) == 0 do return {}, clause_error(node, "a switch needs a case")
+	last := parts[len(parts)-1]
+	if last.condition.ast != nil {
+		if subject.kind != .Enum do return {}, clause_error(node, "this switch needs a 'case:' for all others")
+		for member in subject.enumeration.members do if !covered[member] do return {}, clause_error(node, "in this switch the case '.%s' is missing", member)
+	}
+	value = last.value
+	#reverse for part in parts[:len(parts)-1] {
+		value, ok = choose(part.condition, part.value, value)
+		if !ok do return {}, clause_error(part.node, "the case has another type than the ones after it")
+	}
+	return value, true
+}
+
+// T{x, y} | T{a = x, b = y} | value{a = x}, which is the value with another a
+evaluate_struct :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, ok: bool) {
+	base, sets := first(node), node.children[1:]
+	is_type := (base.type == .Ident || is_call(base) && len(base.meanings) == 0) && lookup(scope.bound[:], base.text) == nil && lookup(scope.env, base.text) == nil
+	if is_type {
+		name := Type_Name{name = base.text, arguments = make([]Type_Name, len(base.children))}
+		for &argument, i in name.arguments do argument.name = base.children[i].text
+		value_of_type := find_declaration(base.text)
+		if value_of_type != nil do if _, is_array := value_of_type.derived_expr.(^ast.Array_Type); is_array {
+			elements := make([]Value, len(sets))
+			for set, i in sets do elements[i] = evaluate_node(first(set), scope) or_return
+			return or_error(coerce({type = type_literal, special = elements}, named_type(base, name) or_return), node, "these aren't the elements of a '%s'", base.text)
+		}
+		if value_of_type != nil do if type, is_struct := value_of_type.derived_expr.(^ast.Struct_Type); is_struct {
+			if type.poly_params != nil && len(base.children) == 0 do return {}, clause_error(node, "'%s' needs its types, as in %s(T){...}", base.text, base.text)
+			value = zero(named_type(base, name) or_return)
+		}
+		if value.ast != nil do is_type = true
+		else if type := bit_set_named(base.text); type != nil {
+			elements: [dynamic]Value
+			for set in sets do append(&elements, evaluate_node(first(set), scope) or_return)
+			return or_error(set_of(type, elements[:]), node, "this can't be in a '%s'", base.text)
+		}
+	}
+	if value.ast == nil do value = evaluate_node(base, scope) or_return
+	else if len(sets) > 0 && sets[0].text == "" && len(sets) != len(value.record.fields) do return {}, clause_error(node, "'%s' has %d fields", base.text, len(value.record.fields))
+	if value.kind != .Record do return {}, clause_error(node, "'{...}' only works on a struct")
+	fields := fields_of(value)
+	for set, next in sets {
+		position := next if set.text == "" && is_type else find_field(value.record, set.text)
+		if position < 0 || position >= len(fields) do return {}, clause_error(set, "there is no field '%s' here%s", set.text, similar_field(value, set.text))
+		new_value, matches := coerce(evaluate_node(first(set), scope) or_return, value.record.fields[position].type)
+		if !matches do return {}, clause_error(set, "the field '%s' has another type", value.record.fields[position].name)
+		fields[position] = new_value
+	}
+	return make_struct(value.type, fields), true
+}
+
+name_of_result :: proc(theorem: ^Theorem) -> string { return theorem.result.name if theorem.result.name != "" else "result" }

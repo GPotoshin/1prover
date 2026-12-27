@@ -1,0 +1,5 @@
+// Auto-sweep for core:image/bmp
+package core_image_bmp
+
+@(Verify=core:image/bmp/bmp.odin:save_to_buffer#fb72ad764f0a3bdd)
+ensures true

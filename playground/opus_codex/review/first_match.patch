@@ -1,0 +1,10 @@
+--- a/collections/core/slice/search.odin-prover
++++ b/collections/core/slice/search.odin-prover
+@@ -5,6 +5,7 @@
+ 
+ @(Verify=core:slice/slice.odin:linear_search#82067ae03e819e4a)
+ ensures found ==> 0 <= index && index < len(array) && array[index] == key
++ensures found ==> forall k in 0..<index :: array[k] != key
+ ensures !found ==> index == -1 && forall k in 0..<len(array) :: array[k] != key
+ 
+ @(Verify=core:slice/slice.odin:contains#d886187867ac591a)

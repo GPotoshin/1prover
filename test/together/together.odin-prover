@@ -1,0 +1,48 @@
+package together
+
+// Preds that use each other, and lemmas about them. None of these can be proved before the others, so odin-prover proves them together: each may assume all
+// of them for something smaller.
+
+is_even :: pred(n: Nat) -> bool { decreases n true if n == 0 else is_odd(n - 1) }
+is_odd :: pred(n: Nat) -> bool { decreases n false if n == 0 else is_even(n - 1) }
+even_is_right :: lemma(n: Nat) { ensures is_even(n) == (n % 2 == 0) }
+odd_is_right :: lemma(n: Nat) { ensures is_odd(n) == (n % 2 == 1) }
+
+// A tree where each node has any number of branches
+Rose :: union #no_nil { Leaf, Branch }
+Leaf :: struct { n: Nat }
+Branch :: struct { of: []Rose }
+
+sum :: pred(t: Rose) -> Nat {
+	switch t in t {
+	case Leaf: t.n
+	case Branch: sums(t.of)
+	}
+}
+sums :: pred(a: []Rose) -> Nat { 0 if len(a) == 0 else sum(a[0]) + sums(a[1:]) }
+biggest :: pred(t: Rose) -> Nat {
+	switch t in t {
+	case Leaf: t.n
+	case Branch: biggest_of(t.of)
+	}
+}
+biggest_of :: pred(a: []Rose) -> Nat { 0 if len(a) == 0 else max(biggest(a[0]), biggest_of(a[1:])) }
+not_more :: lemma(t: Rose) { ensures biggest(t) <= sum(t) }
+not_more_of :: lemma(a: []Rose) { ensures biggest_of(a) <= sums(a) }
+
+with_last :: pred(a: []Rose, t: Rose) -> []Rose { {t} if len(a) == 0 else {a[0], ..with_last(a[1:], t)} }
+mirror :: pred(t: Rose) -> Rose {
+	switch t in t {
+	case Leaf: t
+	case Branch: Branch{mirrors(t.of)}
+	}
+}
+mirrors :: pred(a: []Rose) -> []Rose { {} if len(a) == 0 else with_last(mirrors(a[1:]), mirror(a[0])) }
+last_first :: lemma(a: []Rose, t: Rose) { ensures mirrors(with_last(a, t)) == {mirror(t), ..mirrors(a)} }
+twice :: lemma(t: Rose) { ensures mirror(mirror(t)) == t }
+all_twice :: lemma(a: []Rose) { ensures mirrors(mirrors(a)) == a }
+
+// Here each of them says where it needs the other one.
+double :: pred(x: Nat) -> Nat { 0 if x == 0 else 2 + double(x - 1) }
+here :: lemma(x: Nat) { ensures double(x) == 2 * x use there(x - 1) }
+there :: lemma(x: Nat) { ensures double(x) % 2 == 0 && double(x + 1) == double(x) + 2 use here(x) }

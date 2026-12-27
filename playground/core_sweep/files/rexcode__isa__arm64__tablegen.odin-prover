@@ -1,0 +1,5 @@
+// Auto-sweep for core:rexcode/isa/arm64/tablegen
+package rexcode_arm64_tablegen
+
+@(Verify=core:rexcode/isa/arm64/tablegen/gen.odin:main#f2c726986f79fda6)
+ensures true

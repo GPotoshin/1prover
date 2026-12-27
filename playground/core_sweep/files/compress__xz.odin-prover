@@ -1,0 +1,5 @@
+// Auto-sweep for core:compress/xz
+package compress_xz
+
+@(Verify=core:compress/xz/common.odin:_check_options#a9c557b03f20425b)
+ensures true

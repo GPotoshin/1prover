@@ -1,0 +1,5 @@
+// Auto-sweep for core:container/xar
+package container_xar
+
+@(Verify=core:container/xar/freelist.odin:freelist_init#4a665306625e3f5c)
+ensures true

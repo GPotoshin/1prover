@@ -1,0 +1,5 @@
+// Auto-sweep for core:sys/valgrind
+package sys_valgrind
+
+@(Verify=core:sys/valgrind/callgrind.odin:dump_stats#0486e0488905ea5a)
+ensures true

@@ -1,0 +1,5 @@
+// Auto-sweep for core:unicode/tools/ucd
+package ucd
+
+@(Verify=core:unicode/tools/ucd/generate_unicode.odin:write_range_arrays#53bce8f57233903a)
+ensures true

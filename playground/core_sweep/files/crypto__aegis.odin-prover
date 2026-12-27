@@ -1,0 +1,5 @@
+// Auto-sweep for core:crypto/aegis
+package aegis
+
+@(Verify=core:crypto/aegis/aegis.odin:_validate_common_slice_sizes#0a9c788519ca94a5)
+ensures true

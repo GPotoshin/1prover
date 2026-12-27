@@ -1,0 +1,5 @@
+// Auto-sweep for core:rexcode/isa/mips
+package rexcode_mips
+
+@(Verify=core:rexcode/isa/mips/decoder.odin:decode#b7a8f7747ef2dfcd)
+ensures true

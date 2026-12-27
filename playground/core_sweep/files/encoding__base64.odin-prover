@@ -1,0 +1,5 @@
+// Auto-sweep for core:encoding/base64
+package encoding_base64
+
+@(Verify=core:encoding/base64/base64.odin:encode#4d45f5d053ad4d10)
+ensures true

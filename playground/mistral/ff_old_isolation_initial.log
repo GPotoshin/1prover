@@ -1,0 +1,45 @@
+=== ff_old_requires odin check ===
+/Users/giorno/projects/odin-prover/playground/mistral/ff_old_requires/ff_old_repro.odin(1:1) Error: Undefined entry point procedure 'main' 
+	package ff_old_requires 
+	^~~~~~^ 
+odin_exit=1
+=== ff_old_requires odin-prover ===
+playground/mistral/ff_old_requires/ff_old_repro.odin   297.8 ms  1 proved
+  touch  proved         297.8 ms
+
+1 file, 1 procedures and lemmas: 1 proved
+233.3 ms, 31 checks, 297.8 ms of work on 2 processes at once
+slowest one:   297.8 ms  playground/mistral/ff_old_requires/ff_old_repro.odin:5: touch
+slowest check:  60.6 ms  playground/mistral/ff_old_requires/ff_old_repro.odin:11: touch, never: an index of 'a' is out of bounds
+find files: 1.4 ms
+load files: 4.0 ms
+prove: 227.7 ms
+clean the cache: 0.2 ms
+odin-prover_exit=0
+=== ff_old_ensures odin check ===
+/Users/giorno/projects/odin-prover/playground/mistral/ff_old_ensures/ff_old_repro.odin(1:1) Error: Undefined entry point procedure 'main' 
+	package ff_old_ensures 
+	^~~~~~^ 
+odin_exit=1
+=== ff_old_ensures odin-prover ===
+playground/mistral/ff_old_ensures/ff_old_repro.odin     2.86 s  1 not proved
+
+playground/mistral/ff_old_ensures/ff_old_repro.odin:15: WRONG in touch: the return breaks 'ensures forall f in 0..<k :: count_equal(a, f, 0, len(a)) == count_equal(old(a), f, 0, len(a))'
+     15 | }
+  with a = [1, 1, 9223372036854775807, 1, 1], c = [0], k = 1
+  then a = [0, 0, 0, 0, 0]
+
+  touch  not proved       2.86 s
+
+not proved:
+  playground/mistral/ff_old_ensures/ff_old_repro.odin:5: touch
+
+1 file, 1 procedures and lemmas: 1 not proved
+1.70 s, 35 checks, 2.86 s of work on 2 processes at once
+slowest one:     2.86 s  playground/mistral/ff_old_ensures/ff_old_repro.odin:5: touch
+slowest check:  40.5 ms  playground/mistral/ff_old_ensures/ff_old_repro.odin:11: touch, never: an index of 'a' is out of bounds
+find files: 0.5 ms
+load files: 3.7 ms
+prove: 1.69 s
+clean the cache: 0.2 ms
+odin-prover_exit=1

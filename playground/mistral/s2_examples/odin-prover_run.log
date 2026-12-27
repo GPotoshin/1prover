@@ -1,0 +1,213 @@
+playground/mistral/s2_examples/examples.odin    11.06 s  30 wrong
+
+playground/mistral/s2_examples/examples.odin:19: WRONG in sum_first_n: the return breaks 'ensures result == exact_sum(a, n)'
+     19 | return
+  with a = [1], n = 1, it returns 0
+
+playground/mistral/s2_examples/examples.odin:29: WRONG in sum_from_one: the return breaks 'ensures result == exact_sum(a, n)'
+     29 | return
+  with a = [1], n = 1, it returns 0
+
+playground/mistral/s2_examples/examples.odin:39: WRONG in count_positive: the return breaks 'ensures result == positive_count(a, n)'
+     39 | return
+  with a = [0], n = 1, it returns 1
+
+playground/mistral/s2_examples/examples.odin:50: WRONG in factorial: the return breaks 'ensures result == fact(n)'
+     50 | return
+  with n = 2, it returns 1
+
+playground/mistral/s2_examples/examples.odin:60: WRONG in count_x: the return breaks 'ensures result == count_equal(a, x, 0, n)'
+     60 | return
+  with a = [0], x = 1, n = 1, it returns 1
+
+playground/mistral/s2_examples/examples.odin:67: WRONG in max_of_two: the return breaks 'ensures result >= b'
+     67 | return
+  with a = 0, b = 1, it returns 0
+
+playground/mistral/s2_examples/examples.odin:67: WRONG in max_of_two: the return breaks 'ensures result >= a'
+     67 | return
+  with a = 1, b = 1, it returns 0
+
+playground/mistral/s2_examples/examples.odin:75: WRONG in min_of_two: the return breaks 'ensures result <= b'
+     75 | return
+  with a = 1, b = 0, it returns 1
+
+playground/mistral/s2_examples/examples.odin:80: WRONG in absolute: the return breaks 'ensures result >= 0'
+     80 | absolute :: proc(x: int) -> (result: int) {
+  with x = -9223372036854775808, it returns -9223372036854775808
+  '-x' on line 81 overflows there: -(-9223372036854775808) is -9223372036854775808
+
+playground/mistral/s2_examples/examples.odin:89: WRONG in average: the return breaks 'ensures a <= b ==> a <= result && result <= b'
+     89 | return (a + b) / 2
+  with a = 1, b = 9223372036854775807, it returns -4611686018427387904
+  'a + b' on line 89 overflows there: 1 + 9223372036854775807 is -9223372036854775808
+
+playground/mistral/s2_examples/examples.odin:89: WRONG in average: the return breaks 'ensures b <= a ==> b <= result && result <= a'
+     89 | return (a + b) / 2
+  with a = 9223372036854775807, b = 1, it returns -4611686018427387904
+  'a + b' on line 89 overflows there: 9223372036854775807 + 1 is -9223372036854775808
+
+playground/mistral/s2_examples/examples.odin:94: WRONG in clamp: the return breaks 'ensures result <= hi'
+     94 | clamp :: proc(x, lo, hi: int) -> (result: int) {
+  with x = 1, lo = 0, hi = 0, it returns 1
+
+playground/mistral/s2_examples/examples.odin:110: WRONG in sorted_check: the return breaks 'ensures is_sorted(a) ==> result'
+    110 | return
+  with a = [0, 0], it returns false
+
+playground/mistral/s2_examples/examples.odin:115: WRONG in first_index: the return breaks 'ensures result == -1 ==> forall i in 0 ..< len(a) :: a[i] != x'
+    115 | first_index :: proc(a: []int, x: int) -> (result: int) {
+  with a = [0], x = 0, it returns -1
+
+playground/mistral/s2_examples/examples.odin:133: WRONG in greatest_common_divisor: the return breaks 'ensures a % result == 0'
+    133 | return
+  with a = 1, b = 2, it returns 2
+
+playground/mistral/s2_examples/examples.odin:126: 1 more check of greatest_common_divisor isn't proved: 'ensures b % result == 0'
+
+playground/mistral/s2_examples/examples.odin:144: WRONG in power: the return breaks 'ensures result == power_of(x, n)'
+    144 | return
+  with x = 0, n = 0, it returns 0
+
+playground/mistral/s2_examples/examples.odin:155: WRONG in digits: the return breaks 'ensures result >= 1'
+    155 | return
+  with n = 0, it returns 0
+
+playground/mistral/s2_examples/examples.odin:162: WRONG in triangular: the return breaks 'ensures result >= 0'
+    162 | return n * (n + 1) / 2
+  with n = 4611686018427387903, it returns -2305843009213693952
+  'n * (n + 1)' on line 162 overflows there: 4611686018427387903 * 4611686018427387904 is -4611686018427387904
+
+playground/mistral/s2_examples/examples.odin:168: WRONG in is_odd: the return breaks 'ensures result == (x % 2 != 0)'
+    168 | return x % 2 == 1
+  with x = -1, it returns false
+
+playground/mistral/s2_examples/examples.odin:175: WRONG in floor_division: the return breaks 'ensures result * b <= a'
+    175 | return a / b
+  with a = -1, b = 2, it returns 0
+
+playground/mistral/s2_examples/examples.odin:175: WRONG in floor_division: the return breaks 'ensures a < (result + 1) * b'
+    175 | return a / b
+  with a = 9223372036854775807, b = 1, it returns 9223372036854775807
+  'result + 1' overflows in this clause: 9223372036854775807 + 1 is -9223372036854775808
+
+playground/mistral/s2_examples/examples.odin:174: 1 more check of floor_division isn't proved
+
+playground/mistral/s2_examples/examples.odin:182: WRONG in modulo_is_positive: the return breaks 'ensures 0 <= result'
+    182 | return a % b
+  with a = -1, b = 2, it returns -1
+
+playground/mistral/s2_examples/examples.odin:189: WRONG in wrap_index: the return breaks 'ensures 0 <= result'
+    189 | return i % n
+  with i = -1, n = 2, it returns -1
+
+playground/mistral/s2_examples/examples.odin:204: WRONG in product: the return breaks 'ensures result == product_of(a, n)'
+    204 | return
+  with a = [1], n = 0, it returns 0
+
+playground/mistral/s2_examples/examples.odin:213: WRONG in swap_without_temporary: the return breaks 'ensures a[j] == old(a[i])'
+    213 | }
+  with a = [0, 0, 0, 0, 1], i = 4, j = 0
+  then a = [0, 0, 0, 0, 0]
+
+playground/mistral/s2_examples/examples.odin:226: WRONG in insertion_sort_last: the return breaks 'ensures is_sorted(a)'
+    226 | }
+  with a = [1, 0]
+  then a = [1, 0]
+
+playground/mistral/s2_examples/examples.odin:233: WRONG in copy_prefix: it stops here, Bounds check failed: 0 is out of range 0..<0
+    233 | b[i] = a[i]
+  with a = [], b = [0], n = 0
+
+playground/mistral/s2_examples/examples.odin:244: WRONG in max_index_first: the return breaks 'ensures forall k in 0 ..< result :: a[k] < a[result]'
+    244 | return
+  with a = [0, 0], it returns 1
+
+playground/mistral/s2_examples/examples.odin:249: WRONG in search: the return breaks 'ensures (forall i in 0 ..< len(a) :: a[i] != x) ==> result == -1'
+    249 | search :: proc(a: []int, x: int) -> (result: int) {
+  with a = [1], x = 0, it returns 1
+
+playground/mistral/s2_examples/examples.odin:263: WRONG in sum_of_positives: the return breaks 'ensures result == count_above(a, 0, n)'
+    263 | return
+  with a = [1], n = 1, it returns 0
+
+playground/mistral/s2_examples/examples.odin:273: WRONG in count_strictly_above: the return breaks 'ensures result == count_above(a, x, n)'
+    273 | return
+  with a = [1], x = 1, n = 1, it returns 1
+
+playground/mistral/s2_examples/examples.odin:289: WRONG in first_equal: the return breaks 'ensures (exists i in 0 ..< len(a) :: a[i] == x) ==> result < len(a) && a[result] == x'
+    289 | return low
+  with a = [0], x = 0, it returns 1
+
+playground/mistral/s2_examples/examples.odin:298: WRONG in average_of: the return breaks 'ensures result >= 0'
+    298 | return total / len(a)
+  with a = [1, 9223372036854775807], it returns -4611686018427387904
+  'total += x' on line 297 overflows there: 1 + 9223372036854775807 is -9223372036854775808
+
+  sum_first_n              wrong            1.10 s
+  sum_from_one             wrong            1.11 s
+  count_positive           wrong            1.22 s
+  factorial                wrong          930.7 ms
+  count_x                  wrong          395.1 ms
+  max_of_two               wrong           48.5 ms
+  min_of_two               wrong           54.4 ms
+  absolute                 wrong           41.5 ms
+  average                  wrong           61.2 ms
+  clamp                    wrong           58.5 ms
+  sorted_check             wrong           93.3 ms
+  first_index              wrong           69.9 ms
+  greatest_common_divisor  wrong            1.12 s
+  power                    wrong            1.36 s
+  digits                   wrong           66.2 ms
+  triangular               wrong           60.6 ms
+  is_odd                   wrong           37.3 ms
+  floor_division           wrong          341.0 ms
+  modulo_is_positive       wrong          194.7 ms
+  wrap_index               wrong          197.0 ms
+  product                  wrong          537.4 ms
+  swap_without_temporary   wrong          188.2 ms
+  insertion_sort_last      wrong          195.3 ms
+  copy_prefix              wrong          148.6 ms
+  max_index_first          wrong          285.6 ms
+  search                   wrong           82.5 ms
+  sum_of_positives         wrong          330.0 ms
+  count_strictly_above     wrong          378.1 ms
+  first_equal              wrong          210.2 ms
+  average_of               wrong          142.5 ms
+
+not proved:
+  playground/mistral/s2_examples/examples.odin:15: sum_first_n
+  playground/mistral/s2_examples/examples.odin:25: sum_from_one
+  playground/mistral/s2_examples/examples.odin:35: count_positive
+  playground/mistral/s2_examples/examples.odin:45: factorial
+  playground/mistral/s2_examples/examples.odin:56: count_x
+  playground/mistral/s2_examples/examples.odin:65: max_of_two
+  playground/mistral/s2_examples/examples.odin:72: min_of_two
+  playground/mistral/s2_examples/examples.odin:80: absolute
+  playground/mistral/s2_examples/examples.odin:88: average
+  playground/mistral/s2_examples/examples.odin:94: clamp
+  playground/mistral/s2_examples/examples.odin:105: sorted_check
+  playground/mistral/s2_examples/examples.odin:115: first_index
+  playground/mistral/s2_examples/examples.odin:126: greatest_common_divisor
+  playground/mistral/s2_examples/examples.odin:139: power
+  playground/mistral/s2_examples/examples.odin:149: digits
+  playground/mistral/s2_examples/examples.odin:161: triangular
+  playground/mistral/s2_examples/examples.odin:167: is_odd
+  playground/mistral/s2_examples/examples.odin:174: floor_division
+  playground/mistral/s2_examples/examples.odin:181: modulo_is_positive
+  playground/mistral/s2_examples/examples.odin:188: wrap_index
+  playground/mistral/s2_examples/examples.odin:200: product
+  playground/mistral/s2_examples/examples.odin:210: swap_without_temporary
+  playground/mistral/s2_examples/examples.odin:218: insertion_sort_last
+  playground/mistral/s2_examples/examples.odin:231: copy_prefix
+  playground/mistral/s2_examples/examples.odin:240: max_index_first
+  playground/mistral/s2_examples/examples.odin:249: search
+  playground/mistral/s2_examples/examples.odin:259: sum_of_positives
+  playground/mistral/s2_examples/examples.odin:269: count_strictly_above
+  playground/mistral/s2_examples/examples.odin:279: first_equal
+  playground/mistral/s2_examples/examples.odin:295: average_of
+
+2 files (1 without clauses), 30 procedures and lemmas: 30 wrong
+4.05 s for 299 lines, 13.5 s per 1000, 11.06 s of work on 2 processes at once
+slowest one:     1.36 s  playground/mistral/s2_examples/examples.odin:139: power
+slowest check:  71.6 ms  playground/mistral/s2_examples/examples.odin:129: greatest_common_divisor, never: the invariant that rest isn't greater than before the loop isn't kept by an iteration

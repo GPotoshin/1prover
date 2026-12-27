@@ -1,0 +1,5 @@
+// Auto-sweep for core:path/slashpath
+package slashpath
+
+@(Verify=core:path/slashpath/match.odin:match#19aac48d97edffd4)
+ensures true

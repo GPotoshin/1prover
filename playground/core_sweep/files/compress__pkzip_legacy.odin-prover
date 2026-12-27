@@ -1,0 +1,5 @@
+// Auto-sweep for core:compress/pkzip-legacy
+package compress_pkzip_legacy
+
+@(Verify=core:compress/pkzip-legacy/common.odin:check_options#7ada4f2f16bd7a84)
+ensures true

@@ -1,0 +1,5 @@
+// Auto-sweep for core:text/regex/common
+package regex_common
+
+@(Verify=core:text/regex/common/debugging.odin:write_padded_hex#498bfe895c72f1e3)
+ensures true

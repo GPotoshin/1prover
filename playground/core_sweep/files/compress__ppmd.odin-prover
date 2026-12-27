@@ -1,0 +1,5 @@
+// Auto-sweep for core:compress/ppmd
+package compress_ppmd
+
+@(Verify=core:compress/ppmd/common.odin:level_properties#cd4b8812a3b6b222)
+ensures true

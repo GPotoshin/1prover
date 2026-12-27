@@ -1,0 +1,5 @@
+// Auto-sweep for core:rexcode/isa/x86/tablegen/cpp-compiler
+package cpp_gen
+
+@(Verify=core:rexcode/isa/x86/tablegen/cpp-compiler/cpp-gen.odin:main#f0ac85729c88afb1)
+ensures true

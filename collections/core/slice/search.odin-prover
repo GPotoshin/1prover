@@ -1,0 +1,31 @@
+package slice
+
+@(Verify=core:slice/slice.odin:is_empty#ce943e1a7a623025)
+ensures result == (len(a) == 0)
+
+@(Verify=core:slice/slice.odin:linear_search#82067ae03e819e4a)
+ensures found ==> 0 <= index && index < len(array) && array[index] == key
+ensures found ==> forall k in 0..<index :: array[k] != key
+ensures !found ==> index == -1 && forall k in 0..<len(array) :: array[k] != key
+
+@(Verify=core:slice/slice.odin:contains#d886187867ac591a)
+ensures result == exists k in 0..<len(array) :: array[k] == value
+
+@(Verify=core:slice/slice.odin:prefix_length#4bd4652a4529b986)
+ensures 0 <= n && n <= len(a) && n <= len(b)
+ensures forall k in 0..<n :: a[k] == b[k]
+ensures n < len(a) && n < len(b) ==> a[n] != b[n]
+
+@(Verify=core:slice/slice.odin:fill#308f2aa3d1528a11)
+ensures forall k in 0..<len(array) :: array[k] == value
+
+@(Verify=core:slice/slice.odin:reverse#5228f131ebff8c22)
+ensures forall k in 0..<len(array) :: array[k] == old(array[len(array) - 1 - k])
+
+@(Verify=core:slice/slice.odin:reverse:3#b20a11297df3cf72)
+invariant forall k in 0..<len(array) :: array[k] == old(array[len(array) - 1 - k] if k < i || k >= len(array) - i else array[k])
+
+@(Verify=core:slice/slice.odin:swap#076748d4ee0c106e)
+trusted
+requires 0 <= a && a < len(array) && 0 <= b && b < len(array)
+ensures is_swapped(array, old(array), a, b)

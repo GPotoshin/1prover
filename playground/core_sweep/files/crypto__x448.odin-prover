@@ -1,0 +1,5 @@
+// Auto-sweep for core:crypto/x448
+package x448
+
+@(Verify=core:crypto/x448/x448.odin:_scalarmult#987f2d8ef22f4149)
+ensures true

@@ -1,0 +1,5 @@
+// Auto-sweep for core:fmt
+package custom_formatter_example
+
+@(Verify=core:fmt/example.odin:main#aedbee50fc718e56)
+ensures true

@@ -1,0 +1,5 @@
+// Auto-sweep for core:rexcode/ir/spirv/tablegen
+package rexcode_spirv_tablegen
+
+@(Verify=core:rexcode/ir/spirv/tablegen/gen.odin:main#0f3489032ce8fe41)
+ensures true

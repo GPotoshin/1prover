@@ -1,0 +1,5 @@
+// Auto-sweep for core:terminal/ansi
+package ansi
+
+@(Verify=core:terminal/ansi/ansi.odin:sgr_alloc#bf9da5b2ac11ebf2)
+ensures true

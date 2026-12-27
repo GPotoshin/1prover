@@ -1,0 +1,33 @@
+package compress_deflate
+
+@(Verify=core:compress/deflate/common.odin:log2#17b5e58a8984e5ac)
+ensures n == 0 ==> result == 0
+ensures n > 0 ==> (0 <= result && result <= 31 && (u32(1) << result) <= n)
+
+@(Verify=core:compress/deflate/common.odin:deflate_round_up_divide#afb7b17ed311afe8)
+requires d > 0 && 0 <= n && n <= max(i32) - d
+ensures Zahl(result) * Zahl(d) >= Zahl(n)
+ensures (Zahl(result) - 1) * Zahl(d) < Zahl(n)
+
+// Bound functions: either the input is out of range and the result is -1,
+// or the result is at least the input size (the bound adds non-negative overhead).
+@(Verify=core:compress/deflate/deflate.odin:compress_raw_bound#131621e1387baaaa)
+ensures result == -1 || result >= len
+
+@(Verify=core:compress/deflate/deflate.odin:compress_zlib_bound#33c0985ccd06b638)
+ensures result == -1 || result >= len
+
+// Blocked: compress_gzip_bound uses size_of(Gzip_Header) and size_of(Gzip_Trailer).
+// Gzip_Header contains Gzip_Header_Flags, a distinct bit_set over an enum u8,
+// and odin-prover cannot resolve the type: 'Gzip_Header', which isn't a parameter or a
+// local variable, isn't supported. See FRICTIONS.md 2.5 (enum with explicit backing type).
+//
+// @(Verify=core:compress/deflate/deflate.odin:compress_gzip_bound)
+// ensures result == -1 || result >= len
+
+// Round n up to a multiple of 4, then add 3: ((n + 3) / 4 + 3) &~ 3.
+@(Verify=core:compress/deflate/deflate.odin:deflate_count_max#f8bc10cf6814bffd)
+ensures result >= 0
+
+// Blocked: deflate_next_power_of_two calls log2 (formalised above) but the
+// shift arithmetic does not prove even with simple clauses (result > 0 fails).

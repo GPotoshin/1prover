@@ -1,0 +1,5 @@
+// Auto-sweep for core:crypto/_fiat/field_curve448
+package field_curve448
+
+@(Verify=core:crypto/_fiat/field_curve448/field.odin:fe_clear#a7339300bb1ed521)
+ensures true

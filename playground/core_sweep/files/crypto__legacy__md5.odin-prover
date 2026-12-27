@@ -1,0 +1,5 @@
+// Auto-sweep for core:crypto/legacy/md5
+package md5
+
+@(Verify=core:crypto/legacy/md5/md5.odin:init#2b37333f9485f24b)
+ensures true

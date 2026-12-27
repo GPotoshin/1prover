@@ -1,0 +1,5 @@
+// Auto-sweep for core:crypto/poly1305
+package poly1305
+
+@(Verify=core:crypto/poly1305/poly1305.odin:sum#db6ea84e4dceeaf8)
+ensures true

@@ -1,0 +1,5 @@
+// Auto-sweep for core:mem/tlsf
+package mem_tlsf
+
+@(Verify=core:mem/tlsf/tlsf.odin:allocator#475c0156ebff1f5d)
+ensures true

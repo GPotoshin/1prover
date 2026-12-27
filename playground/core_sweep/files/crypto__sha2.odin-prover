@@ -1,0 +1,5 @@
+// Auto-sweep for core:crypto/sha2
+package sha2
+
+@(Verify=core:crypto/sha2/sha2.odin:init_224#002263a4351b943e)
+ensures true

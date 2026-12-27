@@ -1,0 +1,5 @@
+// Auto-sweep for core:encoding/hxa
+package encoding_hxa
+
+@(Verify=core:encoding/hxa/hxa.odin:meta_destroy#1e359c6e9b7d6e30)
+ensures true

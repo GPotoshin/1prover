@@ -1,0 +1,5 @@
+// Auto-sweep for core:crypto/shake
+package shake
+
+@(Verify=core:crypto/shake/shake.odin:init_128#f0bb7d753063244f)
+ensures true

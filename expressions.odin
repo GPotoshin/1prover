@@ -1,0 +1,470 @@
+package main
+
+import "core:fmt"
+import "core:odin/ast"
+import "core:odin/tokenizer"
+import "z3"
+
+or_unsupported :: proc(value: Value, ok: bool, pos: tokenizer.Pos, what: string, args: ..any) -> (Value, bool) {
+	if !ok do unsupported(pos, what, ..args)
+	return value, ok
+}
+
+// Is everything right, if this is the last result of a procedure? For a bool that is true, and for all others nil or the first value of an enum.
+is_fine :: proc(value: Value) -> (fine: Term, ok: bool) {
+	#partial switch value.kind {
+	case .Bool: return value.ast, true
+	case .Enum:
+		has_zero := false
+		for number in value.type.enumeration.numbers do if number == 0 do has_zero = true
+		if !has_zero do return nil, false
+		equal, ok := binary(.Cmp_Eq, value, zero(value.type))
+		return equal.ast, ok
+	case .Pointer: return is_nil(value), true
+	case .Union:
+		if value.record.has_no_nil do return nil, false
+		return is_nil(value), true
+	}
+	return nil, false
+}
+
+evaluate_outer :: proc(expression: ^ast.Expr, state: ^State, may_write: bool) -> (value: Value, ok: bool) {
+	call, is_call := strip_parens(expression).derived_expr.(^ast.Call_Expr)
+	if !is_call {
+		outer := verifier.only_call
+		defer verifier.only_call = outer
+		verifier.only_call = only_call_in(expression, state) if may_write else nil
+		return evaluate(expression, state)
+	}
+	switch plain_name(call.expr) {
+	case "len", "new_clone", "": return evaluate(expression, state)
+	case "make": return evaluate_make(call, state)
+	}
+	if len(call.args) == 1 && (plain_name(call.args[0]) == "int" || read_enum(plain_name(call.expr)) != nil) || built_in_name(call) != "" do return evaluate(expression, state)
+	value = execute_call(call, state, may_write) or_return
+	if value.ast == nil do return {}, unsupported(expression.pos, "using a call without a result")
+	return value, true
+}
+
+// In next(&c) == 0 it doesn't matter what is evaluated first, so the call may change something. What is left of && and of or_else comes first.
+only_call_in :: proc(expression: ^ast.Expr, state: ^State) -> ^ast.Call_Expr {
+	#partial switch e in without_exit(expression).derived_expr {
+	case ^ast.Call_Expr:    return e
+	case ^ast.Or_Else_Expr: return only_call_in(e.x, state)
+	case ^ast.Binary_Expr:  if e.op.kind == .Cmp_And || e.op.kind == .Cmp_Or do return only_call_in(e.left, state)
+	}
+	calls := find_all(expression, ^ast.Call_Expr)
+	for part in nodes_in(expression) do #partial switch e in part.derived {
+	case ^ast.Ternary_If_Expr, ^ast.Ternary_When_Expr, ^ast.Or_Else_Expr: return nil
+	case ^ast.Binary_Expr: if e.op.kind == .Cmp_And || e.op.kind == .Cmp_Or do return nil
+	case ^ast.Ident:
+		is_inside := len(calls) > 0 && e.pos.offset >= calls[0].pos.offset && e.pos.offset < calls[0].end.offset
+		if known := lookup(state.env[:], e.name); !is_inside && known != nil && known.value.kind not_in (bit_set[Kind]{.Int, .Sized, .Bool, .Enum}) do return nil
+	}
+	return calls[0] if len(calls) == 1 else nil
+}
+
+evaluate_as :: proc(expression: ^ast.Expr, state: ^State, type: ^Type, may_write: bool) -> (value: Value, ok: bool) {
+	return or_unsupported(coerce(evaluate_outer(expression, state, may_write) or_return, type), expression.pos, "a value of another type")
+}
+
+is_make :: proc(expression: ^ast.Expr) -> bool {
+	call, is_call := strip_parens(expression).derived_expr.(^ast.Call_Expr)
+	return is_call && built_in_called(call) == "make"
+}
+
+evaluate_make :: proc(call: ^ast.Call_Expr, state: ^State) -> (slice: Value, ok: bool) {
+	if len(call.args) > 0 do slice.type = read_type(call.args[0], call.pos) or_return
+	if is_map_type(slice.type) && slice.kind == .Record do return zero(slice.type), true
+	if len(call.args) == 1 && slice.type.is_dynamic do return zero(slice.type), true
+	if len(call.args) != 2 do return {}, unsupported(call.pos, "anything but make([]T, n)")
+	if slice.kind != .Slice do return {}, unsupported(call.pos, "making anything but a slice")
+	length := evaluate_kind(call.args[1], state, .Int) or_return
+	has_to_hold(state, at_most(int_const(0), length.ast), call.pos.line, "the length of a new slice is negative")
+	assume(state, is_length(length.ast))
+	slice.len = length_if(is_length(length.ast), length.ast)
+	slice.ast = z3.mk_const_array(z3_context, int_sort, zero(slice.type.element).ast)
+	return slice, true
+}
+
+evaluate_fields :: proc(expression: ^ast.Expr, state: ^State) -> (record: ^Record, fields: []Value, ok: bool) {
+	lit, is_lit := strip_parens(expression).derived_expr.(^ast.Comp_Lit)
+	if !is_lit || lit.type == nil || lit.tag != nil do return {}, {}, unsupported(expression.pos, "anything but a struct T{...} here")
+	type := read_type(lit.type, lit.pos) or_return
+	if type.kind != .Record do return {}, {}, unsupported(expression.pos, "anything but a struct T{...} here")
+	record = type.record
+	fields = make([]Value, len(record.fields))
+	for &field, i in fields do field = zero(record.fields[i].type)
+	for elem, i in lit.elems {
+		value := elem
+		position := i
+		if named, is_named := elem.derived_expr.(^ast.Field_Value); is_named {
+			value = named.value
+			position = find_field(record, plain_name(named.field))
+		}
+		if position < 0 || position >= len(fields) do return {}, {}, unsupported(elem.pos, "this field")
+		fields[position] = evaluate_as(value, state, record.fields[position].type, false) or_return
+	}
+	return record, fields, true
+}
+
+evaluate_kind :: proc(expression: ^ast.Expr, state: ^State, kind: Kind) -> (value: Value, ok: bool) {
+	value = evaluate(expression, state) or_return
+	if value.kind != kind do return {}, unsupported(expression.pos, "%v where %v is expected", value.kind, kind)
+	return value, true
+}
+
+// string(bytes) == "abc" only looks at the bytes. In a variable it could still change, if somebody writes to them.
+evaluate_side :: proc(expression: ^ast.Expr, state: ^State) -> (value: Value, ok: bool) {
+	inside, is_text := inside_of_text(expression)
+	value = evaluate(inside if is_text else expression, state) or_return
+	if !is_text || value.kind == .String do return value, true
+	return text_from(value), value.kind == .Slice && value.type.element == type_of_sized(8) || unsupported(expression.pos, quoted(expression))
+}
+
+evaluate_guarded :: proc(expression: ^ast.Expr, state: ^State, guard: Term) -> (value: Value, ok: bool) {
+	before := state.path
+	guarded := and(before, guard)
+	state.path = guarded
+	value = evaluate(expression, state) or_return
+	if state.path == guarded do state.path = before
+	else do state.path = either(and(before, not(guard)), state.path)
+	return value, true
+}
+
+is_declared_in :: proc(theorem: ^Theorem, name: string) -> bool {
+	for param in theorem.params do if param.name == name do return true
+	for declaration in find_all(theorem.lit.body, ^ast.Value_Decl) do for one in declaration.names do if plain_name(one) == name do return true
+	return false
+}
+
+evaluate :: proc(expression: ^ast.Expr, state: ^State) -> (value: Value, ok: bool) {
+	#partial switch e in expression.derived_expr {
+	case ^ast.Paren_Expr: return evaluate(e.expr, state)
+	case ^ast.Implicit_Selector_Expr: return {type = type_member, special = e.field.name}, true
+	case ^ast.Ident:
+		if binding := lookup(state.env[:], e.name); binding != nil && binding.ghost_type != nil {
+			for ghost in verifier.ghosts do if ghost.name == e.name && is_declared_in(verifier.theorem, e.name) do return {}, not_verified(e.pos.line, "the ghost variable '%s' has the name of a variable in the code, give it another one", e.name)
+			return {}, unsupported(e.pos, "the ghost variable '%s' in the code", e.name)
+		}
+		value, ok = name_value(state.env[:], e.name)
+		if ok do return
+		if value = constant(e); value.ast != nil do return value, true
+		if theorem := find_procedure(e.name); theorem != nil {
+			if value, ok = procedure_value(theorem); ok do return
+			return {}, unsupported(e.pos, "'%s' as a value, because it has a requires or can't be used in clauses,", e.name)
+		}
+		return {}, unsupported(e.pos, "'%s', which isn't a parameter or a local variable,", e.name)
+	case ^ast.Basic_Lit:
+		value = constant(e)
+		if value.ast == nil do return {}, unsupported(e.pos, "'%s'", e.tok.text)
+		return value, true
+	case ^ast.Index_Expr:
+		if whole, is_one := map_in_code(e.expr, state) or_return; is_one do return element_of_map(whole, key_in_code(e.index, state) or_return), true
+		slice, index := evaluate_index(e, state) or_return
+		if slice.kind == .String do return known_byte_at(slice, index) or_else {type = type_of_sized(8), ast = element_at(bytes_of(slice).ast, index)}, true
+		value = {type = slice.type.element, ast = element_at(slice.ast, index)}
+		return as_int(value) if slice.kind != .Slice else value, true
+	case ^ast.Slice_Expr:
+		value = evaluate(e.expr, state) or_return
+		is_text := value.kind == .String
+		if is_text && e.low == nil && e.high == nil do return value, true
+		if is_text do value = bytes_of(value)
+		if value.kind != .Slice do break
+		value.type = unique_type({kind = .Slice, element = value.type.element})
+		if e.low == nil && e.high == nil do return value, true
+		low, high := int_const(0), value.len
+		if e.low != nil do low = (evaluate_kind(e.low, state, .Int) or_return).ast
+		if e.high != nil do high = (evaluate_kind(e.high, state, .Int) or_return).ast
+		in_bounds := and(at_most(int_const(0), low), and(at_most(low, high), at_most(high, value.len)))
+		has_to_hold(state, in_bounds, e.pos.line, fmt.tprintf("the bounds of %s aren't right", quoted(e)))
+		part := part_of_slice(value, low, high)
+		return text_from(part) if is_text else part, true
+	case ^ast.Selector_Expr:
+		if name := plain_name(e.expr); name != "" && lookup(state.env[:], name) == nil {
+			if enumeration := read_enum(name); enumeration != nil do return or_unsupported(enum_value(enumeration, e.field.name), e.pos, "'%s', which isn't in the enum,", e.field.name)
+		}
+		value = evaluate(e.expr, state) or_return
+		position := -1
+		if value.kind == .Record || value.kind == .Pointer do position = find_field(value.record, e.field.name)
+		if position < 0 do return {}, unsupported(e.pos, "the field '%s' here", e.field.name)
+		if value.kind == .Pointer do has_to_hold(state, not(is_nil(value)), e.pos.line, fmt.tprintf("a pointer is nil at its field '%s'", e.field.name))
+		value = get_field(value, position)
+		if verifier.defining == nil && has_numbers(value.type) && is_app_of(value.ast, value.limited) do assume(state, fits_type(value.type, argument(value.ast, 0)))
+		return value, true
+	case ^ast.Type_Cast:
+		operand := evaluate(e.expr, state) or_return
+		if operand.kind == .String && e.tok.kind == .Transmute && (code_of(e.type) == "[]u8" || code_of(e.type) == "[]byte") do return bytes_of(operand), true
+		type := read_type(e.type, e.pos) or_return
+		converted: bool
+		if e.tok.kind == .Transmute do value, converted = transmuted(operand, type)
+		else do value, converted = convert_number(operand, type)
+		if converted do return value, true
+	case ^ast.Comp_Lit:
+		set_type: ^Type
+		if e.type != nil && plain_name(e.type) != "" do set_type = bit_set_named(plain_name(e.type))
+		if e.type == nil || set_type != nil {
+			elements := make([]Value, len(e.elems))
+			for elem, i in e.elems do elements[i] = evaluate(elem, state) or_return
+			literal := Value{type = type_literal, special = elements}
+			if e.type == nil do return literal, true
+			return or_unsupported(coerce(literal, set_type), e.pos, "this bit set")
+		}
+		_, is_array := e.type.derived_expr.(^ast.Array_Type)
+		if !is_array do is_array = (read_type(e.type, e.pos) or_return).kind == .Array
+		if is_array && e.tag == nil {
+			value = zero_array(e) or_return
+			for elem, i in e.elems {
+				elem_value := evaluate_as(elem, state, value.type.element, false) or_return
+				value.ast = with_element(value.ast, int_const(i64(i)), elem_value.ast)
+			}
+			return value, true
+		}
+		if type := read_type(e.type, e.pos) or_return; is_map_type(type) do return make_map(e, type, state)
+		record, fields := evaluate_fields(e, state) or_return
+		return make_struct(type_of_record(record), fields), true
+	case ^ast.Call_Expr:
+		if len(e.args) == 1 {
+			if limit, is_limit := limit_of_type(plain_name(e.expr), plain_name(e.args[0])); is_limit do return limit, true
+			if built_in_called(e) == "size_of" do if type := basic_type(plain_name(e.args[0])); type != nil do if size := size_of_type(type); size > 0 do return int_value(int_const(size)), true
+			if enumeration := read_enum(plain_name(e.expr)); enumeration != nil {
+				argument := evaluate(e.args[0], state) or_return
+				if argument.kind != .Int && argument.kind != .Sized do return or_unsupported(coerce(argument, type_of_enum(enumeration)), e.pos, "this conversion")
+				one, is_there := member_with_number(enumeration, to_zahl(argument).ast)
+				has_to_hold(state, is_there, e.pos.line, fmt.tprintf("%s isn't the number of a member of %s", quoted(e.args[0]), name_in_file(enumeration.name)))
+				return one, true
+			}
+			type := union_in_code(e.expr)
+			if _, is_pointer := strip_parens(e.expr).derived_expr.(^ast.Pointer_Type); is_pointer do type = read_type(strip_parens(e.expr), e.pos) or_return
+			if type != nil do return or_unsupported(coerce(evaluate(e.args[0], state) or_return, type), e.pos, "this conversion")
+			if built_in_called(e) == "new_clone" do must_be_only_one(e.args[0], evaluate(e.args[0], state) or_return) or_return
+			if built_in_called(e) == "new_clone" do return or_unsupported(pointer_to(evaluate(e.args[0], state) or_return), e.pos, "new_clone of this")
+			if built_in_called(e) == "len" && lookup(state.env[:], "len") == nil {
+				if name := plain_name(e.args[0]); name != "" && lookup(state.env[:], name) == nil {
+					if n, fixed := global_array_length(name); fixed do return int_value(int_const(n)), true
+				}
+				length := length_of(evaluate(e.args[0], state) or_return)
+				if length == nil do return {}, unsupported(e.pos, "the length of this")
+				return length_value(length), true
+			}
+		}
+		if selector, is_selector := strip_parens(e.expr).derived_expr.(^ast.Selector_Expr); is_selector {
+			if plain_name(selector.expr) == "strings" && selector.field.name == "concatenate" && imports_strings() && len(e.args) == 1 {
+				return evaluate_concatenate(e, state)
+			}
+		}
+		if name := built_in_name(e); name != "" {
+			arguments := make([]Value, len(e.args))
+			for arg, i in e.args do arguments[i] = evaluate(arg, state) or_return
+			// For constants Odin takes the lower one then, and at run time the upper one.
+			if name == "clamp" && len(arguments) == 3 do if in_order, comparable := binary(.Lt_Eq, arguments[1], arguments[2]); comparable do has_to_hold(state, in_order.ast, e.pos.line, "the lower limit of clamp is above the upper one")
+			known: bool
+			value, known, ok = built_in_call(name, arguments)
+			if known && ok do return
+			return {}, unsupported(e.pos, "'%s' on these types", name)
+		}
+		value = execute_call(e, state, e == verifier.only_call) or_return
+		if value.ast == nil do return {}, unsupported(e.pos, "using a call without a result")
+		return value, true
+	case ^ast.Deref_Expr:
+		pointer := evaluate(e.expr, state) or_return
+		if pointer.kind == .Slice && pointer.type.is_dynamic || is_variable_of_caller(plain_name(e.expr), state) do return pointer, true
+		if pointer.kind != .Pointer do break
+		has_to_hold(state, not(is_nil(pointer)), e.pos.line, "a pointer is nil at its '^'")
+		return behind(pointer), true
+	case ^ast.Type_Assertion:
+		is_there: Term
+		value, is_there = read_variant(e, state) or_return
+		has_to_hold(state, is_there, e.pos.line, fmt.tprintf("%s isn't there", quoted(e)))
+		return value, true
+	case ^ast.Unary_Expr:
+		if e.expr == nil do break
+		// '&Type{...}' is how Odin makes a pointer to a fresh value, and there is no value yet to point at. Saying so
+		// is worth a sentence of its own: "'&' on this type isn't supported" was reported against the enclosing proc,
+		// so it pointed at a clause that contains no '&' at all (test/toccata/*/FRICTIONS.md, GALLERY_PORT.md §3.2).
+		if e.op.kind == .And {
+			if _, is_literal := strip_parens(e.expr).derived_expr.(^ast.Comp_Lit); is_literal {
+				return {}, not_verified(e.pos.line, "'&' on a struct literal can't be verified, because there is no value to point at yet; make it first and take its address, or write new_clone()")
+			}
+		}
+		operand := evaluate(e.expr, state) or_return
+		if e.op.kind == .And && operand.kind == .Slice && operand.type.is_dynamic && plain_name(e.expr) != "" do return operand, true
+		verifier.calculating = {node = e, line = e.op.pos.line}
+		return or_unsupported(unary(e.op.kind, operand), e.pos, "'%s' on this type", e.op.text)
+	case ^ast.Binary_Expr:
+		left := evaluate_side(e.left, state) or_return
+		right: Value
+		if e.op.kind == .In || e.op.kind == .Not_In do if whole, is_one := map_in_code(e.right, state) or_return; is_one do return or_unsupported(binary(e.op.kind, left, whole), e.op.pos, "this key")
+		switch {
+		case e.op.kind == .Cmp_And && left.kind == .Bool: right = evaluate_guarded(e.right, state, left.ast) or_return
+		case e.op.kind == .Cmp_Or && left.kind == .Bool:  right = evaluate_guarded(e.right, state, not(left.ast)) or_return
+		case: right = evaluate_side(e.right, state) or_return
+		}
+		must_be_divisible(state, e.op.kind, left, right, e.op.pos.line)
+		if (e.op.kind == .In || e.op.kind == .Not_In) && left.kind == .Int && right.kind == .Bit_Set {
+			in_range := and(at_most(int_const(i64(right.lowest)), left.ast), less(left.ast, int_const(i64(right.lowest + right.length))))
+			has_to_hold(state, in_range, e.op.pos.line, "this can't be in the set at all")
+		}
+		if left.type == type_written && right.kind == .Real || right.type == type_written && left.kind == .Int && is_number(left.ast) || left.type == type_written && right.kind == .Int && is_number(right.ast) {
+			if value = written_result(e.op.kind, left, right); value.ast != nil do return value, true
+		}
+		value, ok = compare(state, e.op.kind, left, right)
+		verifier.calculating = {node = e, line = e.op.pos.line}
+		if !ok do value, ok = binary(e.op.kind, left, right)
+		if !ok || left.kind == .Record && has_pointer(left.type) || (left.kind == .String && e.op.kind == .Add) { // two structs are the same if their pointers are, not what these point to
+			return {}, unsupported(e.op.pos, "'%s' on these types", e.op.text)
+		}
+		return
+	case ^ast.Tag_Expr:
+		if e.op.text == DEFAULT || e.op.text == DEFAULT_WITH_TYPE do return default_value(e.expr, e.op.text == DEFAULT_WITH_TYPE)
+	case ^ast.Or_Else_Expr:
+		parts := evaluate_results(e.x, state, 2, may_write = strip_parens(e.x) == verifier.only_call) or_return
+		fine, is_known := is_fine(parts[1])
+		if !is_known do return {}, unsupported(e.x.pos, "or_else with this kind of last result")
+		y := evaluate_guarded(e.y, state, not(fine)) or_return
+		value, ok = choose(bool_value(fine), parts[0], y)
+		if ok do return
+	case ^ast.Or_Return_Expr, ^ast.Or_Branch_Expr:
+		values := evaluate_results(expression, state, 1, may_write = without_exit(expression) == verifier.only_call) or_return
+		return values[0], true
+	case ^ast.Ternary_If_Expr:
+		condition := evaluate_kind(e.cond, state, .Bool) or_return
+		x := evaluate_guarded(e.x, state, condition.ast) or_return
+		y := evaluate_guarded(e.y, state, not(condition.ast)) or_return
+		value, ok = choose(condition, x, y)
+		if ok do return
+	}
+	return {}, unsupported(expression.pos, quoted(expression))
+}
+
+default_value :: proc(expression: ^ast.Expr, gives_type: bool) -> (value: Value, ok: bool) {
+	state := State{path = true_formula}
+	if !gives_type do return evaluate(expression, &state)
+	if value = inferred_default(expression); value.type != nil do return value, true
+	return fresh(&state, "default", unknown_type("default")), true
+}
+
+type_of_default :: proc(expression: ^ast.Expr) -> ^Type { type := inferred_default(expression).type; return type if type != nil else unknown_type("default") }
+
+// A parameter declared with r := 'a' has the same width as a local declared that way.
+inferred_default :: proc(expression: ^ast.Expr) -> Value {
+	value := constant(expression)
+	if value.type == nil do return {}
+	return with_default_type(value, expression) or_else {}
+}
+
+evaluate_concatenate :: proc(call: ^ast.Call_Expr, state: ^State) -> (value: Value, ok: bool) {
+	lit, is_lit := strip_parens(call.args[0]).derived_expr.(^ast.Comp_Lit)
+	if !is_lit || lit.type != nil || lit.tag != nil do return {}, unsupported(call.pos, "anything but strings.concatenate({x, y, ...})")
+	value = string_literal(`""`) or_return
+	for elem, i in lit.elems {
+		part := evaluate_kind(elem, state, .String) or_return
+		value = part if i == 0 else concat(value, part)
+	}
+	return value, true
+}
+
+imports_strings :: proc() -> bool {
+	for declaration in verifier.file.imports {
+		if declaration.relpath.text == `"core:strings"` do return declaration.name.text == "" || declaration.name.text == "strings"
+	}
+	return false
+}
+
+zero_array :: proc(lit: ^ast.Comp_Lit) -> (value: Value, ok: bool) {
+	type := read_type(lit.type, lit.pos) or_return
+	named := false
+	for elem in lit.elems {
+		_, is_named := elem.derived_expr.(^ast.Field_Value)
+		named ||= is_named
+	}
+	if type.kind != .Array || named || len(lit.elems) != 0 && len(lit.elems) != type.length do return {}, unsupported(lit.pos, "anything but an array with all of its elements here")
+	return zero(type), true
+}
+
+length_of :: proc(value: Value, sure: ^Bounds = nil) -> Term {
+	if value.kind == .Array do return int_const(i64(value.length))
+	if value.kind == .String {
+		bytes, is_known := known_bytes_of(value.ast)
+		return int_const(i64(len(bytes))) if is_known else bytes_of(value, sure).len
+	}
+	return value.len
+}
+
+// The addresses aren't known: the same one has the same struct behind it, but nothing is known about different ones.
+compare :: proc(state: ^State, op: tokenizer.Token_Kind, left, right: Value) -> (value: Value, ok: bool) {
+	if op != .Cmp_Eq && op != .Not_Eq || (left.kind == .Record || left.kind == .Union && right.kind != .Nil) && has_pointer(left.type) do return
+	if left.kind != .Pointer || right.kind != .Pointer do return binary(op, left, right)
+	equal := binary(.Cmp_Eq, left, right) or_return
+	same := fresh(state, "same", type_bool)
+	assume(state, implies(same.ast, equal.ast))
+	assume(state, implies(and(is_nil(left), is_nil(right)), same.ast))
+	return same if op == .Cmp_Eq else bool_value(not(same.ast)), true
+}
+
+intrinsic_name :: proc(call: ^ast.Call_Expr, state: ^State) -> string {
+	sel, selected := strip_parens(call.expr).derived_expr.(^ast.Selector_Expr)
+	if !selected do return ""
+	name := plain_name(sel.expr)
+	if name == "" || lookup(state.env[:], name) != nil do return ""
+	if source := source_of(call.pos.line); source != nil do for other in source.imports {
+		if other.name == name && other.path == "base:intrinsics" do return sel.field.name
+	}
+	return ""
+}
+
+// overflow_add and overflow_sub return both the wrapped value and a flag.
+// Without wrap, x+y < x and x-y > x are each equivalent to y < 0.
+// A wrap reverses that comparison, including for the smallest signed y.
+evaluate_overflow :: proc(call: ^ast.Call_Expr, state: ^State, op: tokenizer.Token_Kind) -> (values: []Value, ok: bool) {
+	x := evaluate_outer(call.args[0], state, false) or_return
+	y := evaluate_outer(call.args[1], state, false) or_return
+	x, y = with_same_type(x, y)
+	if x.type != y.type || x.kind != .Sized && x.kind != .Int || x.unbounded || y.unbounded {
+		return {}, unsupported(call.pos, "%s on these types", intrinsic_name(call, state))
+	}
+	result := binary(op, x, y) or_return
+	flag := binary(.Lt if op == .Add else .Gt, result, x) or_return
+	if x.kind == .Int || x.is_signed {
+		negative := binary(.Lt, y, zero(y.type)) or_return
+		flag = bool_value(not(equal(flag.ast, negative.ast)))
+	}
+	values = make([]Value, 2)
+	values[0], values[1] = result, flag
+	return values, true
+}
+
+must_be_divisible :: proc(state: ^State, op: tokenizer.Token_Kind, left, right: Value, line: int) {
+	if op != .Quo && op != .Mod && op != .Mod_Mod do return
+	if left.kind == .Real || right.kind == .Real {
+		if divisor, is_real := to_real(right, type_real); is_real do has_to_hold(state, not(equal(divisor.ast, real_zero())), line, "there is a division by zero")
+		return
+	}
+	is :: proc(value: Value, n: i128) -> Term {
+		if is_bits(value.type) do return equal(value.ast, int_to_bits(big_number(n), value.type))
+		same, ok := binary(.Cmp_Eq, value, untyped(big_number(n)))
+		return same.ast if ok else false_formula
+	}
+	x, y := with_same_type(left, right)
+	if x.kind != .Int && x.kind != .Sized || x.type != y.type do return // binary() refuses it
+	has_to_hold(state, not(is(y, 0)), line, "there is a division by zero")
+	if limits := limits_of(x.type); limits.low < 0 do must_be_true(state, not(and(is(x, limits.low), is(y, -1))), line, fmt.tprintf("the smallest %s is divided by -1", text_of_type(x.type)))
+}
+
+evaluate_index :: proc(element: ^ast.Index_Expr, state: ^State) -> (slice: Value, index: Term, ok: bool) {
+	slice = evaluate(element.expr, state) or_return
+	length := length_of(slice)
+	if length == nil do return {}, {}, unsupported(element.pos, "indexing this")
+	number, fits := convert_number(evaluate(element.index, state) or_return, type_int)
+	if !fits do return {}, {}, unsupported(element.index.pos, "%s as an index", quoted(element.index))
+	index = number.ast
+	in_bounds := and(at_most(int_const(0), index), less(index, length))
+	has_to_hold(state, in_bounds, element.pos.line, fmt.tprintf("an index of %s is out of bounds", quoted(element.expr)))
+	return slice, index, true
+}
+
+built_in_name :: proc(call: ^ast.Call_Expr) -> string {
+	name := plain_name(call.expr)
+	if selector, is_selector := strip_parens(call.expr).derived_expr.(^ast.Selector_Expr); is_selector && (plain_name(selector.expr) == "intrinsics" || plain_name(selector.expr) == "builtin") do return selector.field.name if is_built_in_call(selector.field.name) else ""
+	return name if is_built_in_call(name) && find_declaration(name) == nil else ""
+}

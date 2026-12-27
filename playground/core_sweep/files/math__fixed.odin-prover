@@ -1,0 +1,5 @@
+// Auto-sweep for core:math/fixed
+package math_fixed
+
+@(Verify=core:math/fixed/fixed.odin:init_from_f64#b23f14fda12e23d6)
+ensures true

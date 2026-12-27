@@ -1,0 +1,5 @@
+// Auto-sweep for core:rexcode/isa/mos6502
+package rexcode_mos6502
+
+@(Verify=core:rexcode/isa/mos6502/decoder.odin:decode#599239c72c0855a3)
+ensures true

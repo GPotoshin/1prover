@@ -1,0 +1,18 @@
+package bytes
+
+@(Verify=core:bytes/bytes.odin:equal#a7fcbca74f1891f3)
+ensures result == (len(a) == len(b) && forall k in 0..<len(a) :: a[k] == b[k])
+
+@(Verify=core:bytes/bytes.odin:has_prefix#65372ae8cce1cb7a)
+ensures result == (len(s) >= len(prefix) && forall k in 0..<len(prefix) :: s[k] == prefix[k])
+
+@(Verify=core:bytes/bytes.odin:has_suffix#f080b5aa5f7e8558)
+ensures result == (len(s) >= len(suffix) && forall k in 0..<len(suffix) :: s[len(s) - len(suffix) + k] == suffix[k])
+
+@(Verify=core:bytes/bytes.odin:index_byte#907838a7621caaba)
+ensures result == -1 ==> forall k in 0..<len(s) :: s[k] != c
+ensures result >= 0 ==> result < len(s) && s[result] == c && forall k in 0..<result :: s[k] != c
+
+@(Verify=core:bytes/bytes.odin:last_index_byte#f5111c80f04b77c1)
+ensures result == -1 ==> forall k in 0..<len(s) :: s[k] != c
+ensures result >= 0 ==> result < len(s) && s[result] == c && forall k in (result+1)..<len(s) :: s[k] != c

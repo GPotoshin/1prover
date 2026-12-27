@@ -1,0 +1,5 @@
+// Auto-sweep for core:log
+package log
+
+@(Verify=core:log/file_console_logger.odin:init_standard_stream_status#78eace775fe140d8)
+ensures true

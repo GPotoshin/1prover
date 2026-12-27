@@ -1,0 +1,38 @@
+/*
+What every clause can use without defining it. A pred with the same name and the same types of parameters in your own files
+takes the place of the one in here. What a slice or an array has in it can be anything that has a '<='.
+
+Some more are in built_in_facts.odin, because Z3 needs to know more about them than what they mean.
+*/
+package built_in
+
+is_sorted :: pred(x) { is_sorted(x, 0, len(x)) }
+
+// only the elements from 'from' to 'to' - 1
+is_sorted :: pred(x, from, to) { forall i in from..<to, j in i..<to :: x[i] <= x[j] }
+
+is_sorted_down :: pred(x) { is_sorted_down(x, 0, len(x)) }
+
+is_sorted_down :: pred(x, from, to) { forall i in from..<to, j in i..<to :: x[i] >= x[j] }
+
+// The same for any order, like the ones that slice.sort_by gets: nothing is less than something before it.
+is_sorted :: pred(x, less) { forall i in 0..<len(x), j in i..<len(x) :: !less(x[j], x[i]) }
+
+// What an order has to be for sorting. It follows that nothing is less than itself, and that a < b < c gives a < c.
+is_strict_weak_order :: pred(less) { forall a, b, c :: less(a, b) ==> !less(b, a) && (less(a, c) || less(c, b)) }
+
+// A slice that only exists in clauses, like a []Nat, see lists.odin
+List_Of :: struct($T: typeid) {
+	first: T,
+	rest: ^List_Of(T),
+}
+
+list_length :: pred(x: ^List_Of($T)) -> Nat { 0 if x == nil else 1 + list_length(x.rest) }
+
+list_element :: pred(x: ^List_Of($T), i: Zahl) -> T { x.first if x == nil || i <= 0 else list_element(x.rest, i - 1) }
+
+list_rest :: pred(x: ^List_Of($T), i: Zahl) -> ^List_Of(T) { x if x == nil || i <= 0 else list_rest(x.rest, i - 1) }
+
+list_front :: pred(x: ^List_Of($T), i: Zahl) -> ^List_Of(T) { nil if x == nil || i <= 0 else {x.first, ..list_front(x.rest, i - 1)} }
+
+list_joined :: pred(x, y: ^List_Of($T)) -> ^List_Of(T) { y if x == nil else {x.first, ..list_joined(x.rest, y)} }

@@ -1,0 +1,5 @@
+// Auto-sweep for core:rexcode/isa
+package rexcode_isa
+
+@(Verify=core:rexcode/isa/label_infer.odin:infer_labels_from_branches#0139ac7f3553df45)
+ensures true

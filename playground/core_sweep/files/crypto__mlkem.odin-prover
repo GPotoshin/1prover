@@ -1,0 +1,5 @@
+// Auto-sweep for core:crypto/mlkem
+package mlkem
+
+@(Verify=core:crypto/mlkem/api.odin:decapsulation_key_generate#b5da80c142f9a617)
+ensures true

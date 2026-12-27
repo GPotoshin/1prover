@@ -1,0 +1,5 @@
+// Auto-sweep for core:rexcode/isa/rsp/tools
+package main
+
+@(Verify=core:rexcode/isa/rsp/tools/dump_verify_input.odin:mnemonic_str#95eeb552e7f76d7d)
+ensures true

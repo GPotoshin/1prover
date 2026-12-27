@@ -1,0 +1,5 @@
+// Auto-sweep for core:diff
+package diff
+
+@(Verify=core:diff/compact.odin:line_indent#57462532e8717005)
+ensures true

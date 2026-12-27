@@ -1,0 +1,5 @@
+// Auto-sweep for core:encoding/base32
+package encoding_base32
+
+@(Verify=core:encoding/base32/base32.odin:encode#6e74fd88102025b8)
+ensures true

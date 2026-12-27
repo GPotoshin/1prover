@@ -1,0 +1,5 @@
+// Auto-sweep for core:crypto/rsa
+package rsa
+
+@(Verify=core:crypto/rsa/rsa.odin:private_key_generate#135bf7453ef95ad7)
+ensures true

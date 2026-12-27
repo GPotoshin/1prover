@@ -1,0 +1,7 @@
+package slice
+
+@(Verify=core:slice/slice.odin:equal#de414c818a51f4c8)
+ensures result == (len(a) == len(b) && forall k in 0..<len(a) :: a[k] == b[k])
+
+@(Verify=core:slice/slice.odin:simple_equal#4257c9ee3f1a76a7)
+ensures result == (len(a) == len(b) && forall k in 0..<len(a) :: a[k] == b[k])

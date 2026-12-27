@@ -1,0 +1,5 @@
+// Auto-sweep for core:sys/android/native_app_glue
+package main
+
+@(Verify=core:sys/android/native_app_glue/native_app_glue.odin:init_stdio#aae7f55530b473cc)
+ensures true

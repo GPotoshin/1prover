@@ -1,0 +1,85 @@
+package resolution
+
+// 3.3. Split on a variable at each node. At each leaf choose an input
+// clause falsified by that path. The left branch sets the pivot to false.
+// A clause is a pair of finite sets, represented by lists of variable indices.
+Search :: union #no_nil { Conflict, Split }
+Conflict :: struct { positive, negative: []Nat }
+Split :: struct { pivot: Nat, left, right: Search }
+
+member :: pred(xs: []Nat, i: Nat) -> bool { len(xs) > 0 && (xs[0] == i || member(xs[1:], i)) }
+
+// Which signed literals in the chosen leaves still need an assignment
+// above this subtree to make them false?
+needed :: pred(t: Search, i: Nat, positive: bool) -> bool {
+	decreases t
+	switch t in t {
+	case Conflict: member(t.positive, i) if positive else member(t.negative, i)
+	case Split: (needed(t.left, i, positive) && !(positive && i == t.pivot)) ||
+		(needed(t.right, i, positive) && !(!positive && i == t.pivot))
+	}
+}
+
+// Membership in the derived clause. Without a complementary pair keep
+// the premise that already omits its pivot. Never weaken a premise.
+derived :: pred(t: Search, i: Nat, positive: bool) -> bool {
+	decreases t
+	switch t in t {
+	case Conflict: member(t.positive, i) if positive else member(t.negative, i)
+	case Split:
+		derived(t.left, i, positive) if !derived(t.left, t.pivot, true) else
+		derived(t.right, i, positive) if !derived(t.right, t.pivot, false) else
+		(derived(t.left, i, positive) && !(positive && i == t.pivot)) ||
+		(derived(t.right, i, positive) && !(!positive && i == t.pivot))
+	}
+}
+subclause :: lemma(t: Search, i: Nat, positive: bool) {
+	decreases t
+	ensures derived(t, i, positive) ==> needed(t, i, positive)
+}
+refutation :: lemma(t: Search) {
+	requires forall i: Nat :: !needed(t, i, true) && !needed(t, i, false)
+	ensures forall i: Nat :: !derived(t, i, true) && !derived(t, i, false)
+}
+
+// 3.4. No resolution node can introduce a signed literal absent from every leaf.
+appears :: pred(t: Search, i: Nat, positive: bool) -> bool {
+	decreases t
+	switch t in t {
+	case Conflict: member(t.positive, i) if positive else member(t.negative, i)
+	case Split: appears(t.left, i, positive) || appears(t.right, i, positive)
+	}
+}
+no_new_literal :: lemma(t: Search, i: Nat, positive: bool) {
+	decreases t
+	ensures derived(t, i, positive) ==> appears(t, i, positive)
+}
+
+// At a given variable the path permits a positive leaf literal only when
+// the variable was set false, and a negative one only when set true.
+// Do not split twice on one variable along a path.
+blocked :: pred(t: Search, i: Nat, pos, neg: bool) -> bool {
+	decreases t
+	switch t in t {
+	case Conflict: (member(t.positive, i) ==> pos) && (member(t.negative, i) ==> neg)
+	case Split: (!(i == t.pivot) || (!pos && !neg)) &&
+		blocked(t.left, i, pos || i == t.pivot, neg) && blocked(t.right, i, pos, neg || i == t.pivot)
+	}
+}
+legal :: pred(t: Search, i: Nat) -> bool {
+	decreases t
+	switch s in t {
+	case Conflict: !(member(s.positive, i) && member(s.negative, i))
+	case Split: legal(s.left, i) && legal(s.right, i) && !(derived(t, i, true) && derived(t, i, false))
+	}
+}
+path_invariant :: lemma(t: Search, i: Nat, pos, neg: bool) {
+	decreases t
+	requires !(pos && neg) && blocked(t, i, pos, neg)
+	ensures (derived(t, i, true) ==> pos) && (derived(t, i, false) ==> neg) && legal(t, i)
+}
+complete :: lemma(t: Search, i: Nat) {
+	requires blocked(t, i, false, false)
+	ensures legal(t, i) && !derived(t, i, true) && !derived(t, i, false)
+	use path_invariant(t, i, false, false)
+}

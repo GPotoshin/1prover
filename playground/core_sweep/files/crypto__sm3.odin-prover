@@ -1,0 +1,5 @@
+// Auto-sweep for core:crypto/sm3
+package sm3
+
+@(Verify=core:crypto/sm3/sm3.odin:init#e74ce9acf6b2d938)
+ensures true

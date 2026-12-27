@@ -1,0 +1,5 @@
+// Auto-sweep for core:encoding/ini
+package encoding_ini
+
+@(Verify=core:encoding/ini/ini.odin:iterator_from_string#bb3020684c231244)
+ensures true

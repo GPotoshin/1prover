@@ -1,0 +1,5 @@
+// Auto-sweep for core:encoding/csv
+package encoding_csv
+
+@(Verify=core:encoding/csv/reader.odin:reader_init#694bc22293aca9e5)
+ensures true

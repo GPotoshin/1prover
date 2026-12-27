@@ -1,0 +1,5 @@
+// Auto-sweep for core:math/linalg
+package linalg
+
+@(Verify=core:math/linalg/extended.odin:to_radians#784bf3c9be71a6ce)
+ensures true

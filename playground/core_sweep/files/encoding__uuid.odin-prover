@@ -1,0 +1,5 @@
+// Auto-sweep for core:encoding/uuid
+package uuid
+
+@(Verify=core:encoding/uuid/common.odin:stamp#df26599ad83ea475)
+ensures true

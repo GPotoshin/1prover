@@ -1,0 +1,5 @@
+// Auto-sweep for core:crypto/tls
+package tls
+
+@(Verify=core:crypto/tls/api.odin:close#fd669ffc9f9a6e3f)
+ensures true

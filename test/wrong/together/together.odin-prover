@@ -1,0 +1,51 @@
+package together
+
+// None of these is true. Each pair is about the same thing, and each lemma would be right if the other one were.
+
+// The same x again and again
+again_wrong :: lemma(x: Nat) { ensures x < 1000 use again2_wrong(x) }
+again2_wrong :: lemma(x: Nat) { ensures x < 1000 use again_wrong(x) }
+
+// One goes down, the other one goes up again
+down_wrong :: lemma(x: Nat) { ensures x < 1000 use up_wrong(x - 1) }
+up_wrong :: lemma(x: Nat) { ensures x < 999 use down_wrong(x + 1) }
+
+// (x) comes before (x, y), but not the other way round
+short_wrong :: lemma(x: Nat) { decreases x ensures x < 1000 use long_wrong(x, 0) }
+long_wrong :: lemma(x, y: Nat) { decreases x, y ensures x + y < 1000 use short_wrong(x) }
+
+// There are always smaller ones below zero
+below_wrong :: lemma(x: Zahl) { decreases x ensures x > 5 use below2_wrong(x - 1) }
+below2_wrong :: lemma(x: Zahl) { decreases x ensures x > 6 use below_wrong(x - 1) }
+
+// Three of them, and the last one begins again
+first_wrong :: lemma(x: Nat) { ensures x != 7 use second_wrong(x) }
+second_wrong :: lemma(x: Nat) { ensures x != 7 use third_wrong(x) }
+third_wrong :: lemma(x: Nat) { ensures x != 7 use first_wrong(x) }
+
+is_even :: pred(n: Nat) -> bool { decreases n true if n == 0 else is_odd(n - 1) }
+is_odd :: pred(n: Nat) -> bool { decreases n false if n == 0 else is_even(n - 1) }
+even_wrong :: lemma(n: Nat) { ensures is_even(n) == (n % 2 == 1) }
+odd_wrong :: lemma(n: Nat) { ensures is_odd(n) == (n % 2 == 0) }
+never_even_wrong :: lemma(n: Nat) { requires n > 0 ensures !is_even(n) }
+never_odd_wrong :: lemma(n: Nat) { requires n > 0 ensures !is_odd(n) }
+
+Rose :: union #no_nil { Leaf, Branch }
+Leaf :: struct { n: Nat }
+Branch :: struct { of: []Rose }
+sum :: pred(t: Rose) -> Nat {
+	switch t in t {
+	case Leaf: t.n
+	case Branch: sums(t.of)
+	}
+}
+sums :: pred(a: []Rose) -> Nat { 0 if len(a) == 0 else sum(a[0]) + sums(a[1:]) }
+biggest :: pred(t: Rose) -> Nat {
+	switch t in t {
+	case Leaf: t.n
+	case Branch: biggest_of(t.of)
+	}
+}
+biggest_of :: pred(a: []Rose) -> Nat { 0 if len(a) == 0 else max(biggest(a[0]), biggest_of(a[1:])) }
+same_wrong :: lemma(t: Rose) { ensures sum(t) == biggest(t) }
+all_same_wrong :: lemma(a: []Rose) { ensures sums(a) == biggest_of(a) }

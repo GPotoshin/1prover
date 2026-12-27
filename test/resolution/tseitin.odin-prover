@@ -1,0 +1,85 @@
+package resolution
+
+// 2.4 and 2.5. Fix an assignment of the original variables. A leaf stores
+// its value. Every internal node has a separate proposed auxiliary value.
+Tree :: union #no_nil { Leaf, Invert, Binary }
+Leaf :: struct { bit: bool }
+Invert :: struct { arg: Tree, bit: bool }
+Binary :: struct { left, right: Tree, is_and, bit: bool }
+
+
+output :: pred(t: Tree) -> bool {
+	switch t in t {
+	case Leaf: t.bit
+	case Invert: t.bit
+	case Binary: t.bit
+	}
+}
+evaluate :: pred(t: Tree) -> bool {
+	switch t in t {
+	case Leaf: t.bit
+	case Invert: !evaluate(t.arg)
+	case Binary: (evaluate(t.left) && evaluate(t.right)) if t.is_and else (evaluate(t.left) || evaluate(t.right))
+	}
+}
+gates :: pred(t: Tree) -> bool {
+	switch t in t {
+	case Leaf: true
+	case Invert: gates(t.arg) && negation(output(t.arg), t.bit)
+	case Binary: gates(t.left) && gates(t.right) &&
+		(conjunction(output(t.left), output(t.right), t.bit) if t.is_and else disjunction(output(t.left), output(t.right), t.bit))
+	}
+}
+as_tree :: pred(t: Tree) -> Tree { t }
+label :: pred(t: Tree) -> Tree {
+	switch t in t {
+	case Leaf: as_tree(Leaf{t.bit})
+	case Invert: as_tree(Invert{label(t.arg), !evaluate(t.arg)})
+	case Binary: as_tree(Binary{label(t.left), label(t.right), t.is_and, evaluate(t)})
+	}
+}
+nodes :: pred(t: Tree) -> Nat {
+	switch t in t {
+	case Leaf: 0
+	case Invert: 1 + nodes(t.arg)
+	case Binary: 1 + nodes(t.left) + nodes(t.right)
+	}
+}
+gate_count :: pred(t: Tree) -> Nat {
+	switch t in t {
+	case Leaf: 0
+	case Invert: 2 + gate_count(t.arg)
+	case Binary: 3 + gate_count(t.left) + gate_count(t.right)
+	}
+}
+root_value :: lemma(t: Tree) { decreases t ensures output(label(t)) == evaluate(t) }
+extension :: lemma(t: Tree) { decreases t ensures gates(label(t)) }
+unique_extension :: lemma(t: Tree) { decreases t ensures gates(t) ==> t == label(t) }
+satisfies :: lemma(t: Tree) { decreases t ensures (gates(label(t)) && output(label(t))) == evaluate(t) use extension(t) use root_value(t) }
+linear :: lemma(t: Tree) { decreases t ensures gate_count(t) + 1 <= 3 * nodes(t) + 1 }
+
+// Remove all auxiliary assignments, retaining only the connective tree and inputs.
+erase :: pred(t: Tree) -> Tree {
+	decreases t
+	switch t in t {
+	case Leaf: as_tree(Leaf{t.bit})
+	case Invert: as_tree(Invert{erase(t.arg), false})
+	case Binary: as_tree(Binary{erase(t.left), erase(t.right), t.is_and, false})
+	}
+}
+unchanged :: lemma(t: Tree) {
+	decreases t
+	ensures evaluate(erase(t)) == evaluate(t) && label(erase(t)) == label(t)
+}
+preserve_inputs :: lemma(t: Tree) {
+	decreases t
+	ensures erase(label(t)) == erase(t)
+}
+bijection :: lemma(t: Tree, u: Tree) {
+	requires erase(t) == erase(u) && gates(u)
+	ensures u == label(t) && output(u) == evaluate(t)
+	use unchanged(t)
+	use unchanged(u)
+	use unique_extension(u)
+	use root_value(t)
+}

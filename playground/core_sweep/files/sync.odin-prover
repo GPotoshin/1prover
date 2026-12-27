@@ -1,0 +1,5 @@
+// Auto-sweep for core:sync
+package sync
+
+@(Verify=core:sync/extended.odin:wait_group_add#4579fbdc513292f1)
+ensures true

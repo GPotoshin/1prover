@@ -1,0 +1,5 @@
+// Auto-sweep for core:crypto/cert_store
+package cert_store
+
+@(Verify=core:crypto/cert_store/cert_store.odin:init#cca3b4e0043baf60)
+ensures true

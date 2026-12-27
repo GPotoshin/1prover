@@ -1,0 +1,5 @@
+// Auto-sweep for core:compress
+package compress
+
+@(Verify=core:compress/stream.odin:_memory_reader_proc#aa9d39a8c7a07671)
+ensures true

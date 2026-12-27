@@ -1,0 +1,5 @@
+// Auto-sweep for core:unicode
+package unicode
+
+@(Verify=core:unicode/fold.odin:simple_fold#6482a244ed60c35a)
+ensures true

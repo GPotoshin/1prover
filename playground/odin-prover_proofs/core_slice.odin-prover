@@ -1,0 +1,40 @@
+// Real .odin-prover proofs directly against Odin's core:slice/slice.odin
+package slice
+
+@(Verify=core:slice/slice.odin:length#ab2b0b8bdb8f73ab)
+ensures result == len(a)
+
+@(Verify=core:slice/slice.odin:is_empty#ce943e1a7a623025)
+ensures result == (len(a) == 0)
+
+@(Verify=core:slice/slice.odin:first#0b448e08e03ab851)
+requires len(array) > 0
+ensures result == array[0]
+
+@(Verify=core:slice/slice.odin:last#bf2c8e1f721cb55e)
+requires len(array) > 0
+ensures result == array[len(array) - 1]
+
+@(Verify=core:slice/slice.odin:fill#308f2aa3d1528a11)
+ensures forall k in 0..<len(array) :: array[k] == value
+
+@(Verify=core:slice/slice.odin:reverse#5228f131ebff8c22)
+ensures forall k in 0..<len(array) :: array[k] == old(array[len(array) - 1 - k])
+
+@(Verify=core:slice/slice.odin:linear_search#82067ae03e819e4a)
+ensures found ==> 0 <= index && index < len(array) && array[index] == key
+ensures found ==> forall k in 0..<index :: array[k] != key
+ensures !found ==> index == -1 && forall k in 0..<len(array) :: array[k] != key
+
+@(Verify=core:slice/slice.odin:contains#d886187867ac591a)
+ensures result == (exists k in 0..<len(array) :: array[k] == value)
+
+@(Verify=core:slice/slice.odin:prefix_length#4bd4652a4529b986)
+ensures 0 <= n && n <= len(a) && n <= len(b)
+ensures forall k in 0..<n :: a[k] == b[k]
+ensures n == len(a) || n == len(b) || a[n] != b[n]
+
+@(Verify=core:slice/slice.odin:suffix_length#a2ae728f297d626e)
+ensures 0 <= n && n <= len(a) && n <= len(b)
+ensures forall k in 1..=n :: a[len(a) - k] == b[len(b) - k]
+ensures n == len(a) || n == len(b) || a[len(a) - n - 1] != b[len(b) - n - 1]

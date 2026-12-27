@@ -1,0 +1,5 @@
+// Auto-sweep for core:crypto/x25519
+package x25519
+
+@(Verify=core:crypto/x25519/x25519.odin:_scalarmult#9530bd2aa0de1620)
+ensures true

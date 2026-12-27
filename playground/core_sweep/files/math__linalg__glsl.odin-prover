@@ -1,0 +1,5 @@
+// Auto-sweep for core:math/linalg/glsl
+package math_linalg_glsl
+
+@(Verify=core:math/linalg/glsl/linalg_glsl.odin:mat4Perspective#7f67a404cf9b9e0c)
+ensures true

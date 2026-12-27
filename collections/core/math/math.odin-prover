@@ -1,0 +1,42 @@
+package math
+
+/*
+How near these are to the exact functions. Nobody proves it here, so they are trusted:
+
+	exp   comes from the C library, where the error is less than one unit in the last place
+	ln    says in its comment that its error is always less than one unit in the last place
+	log2  calculates exponent + ln(fraction) * (1/LN2), with 1/2 <= fraction < 2. These are three more roundings, and one of them is
+	      relative to something at most twice as large as the result, so four units are more than enough
+	sqrt  is rounded correctly
+
+A unit in the last place is at most 1/2^52 of the number.
+*/
+
+@(Verify=core:math/math_basic.odin:exp_f64#76160f772f366c3e)
+trusted
+requires abs(x) <= 708
+ensures abs(result - exp(x)) <= exp(x) / (1 << 52)
+
+@(Verify=core:math/math_basic.odin:ln_f64#c843341a3a9f41c7)
+trusted
+requires x > 0
+ensures abs(result - ln(x)) <= abs(ln(x)) / (1 << 52)
+
+@(Verify=core:math/math.odin:log2_f64#253f9448d17acb54)
+trusted
+requires x > 0
+ensures abs(result - log2(x)) <= abs(log2(x)) / (1 << 50)
+
+@(Verify=core:math/math_basic.odin:sqrt_f64#2b73345b70022122)
+trusted
+requires x >= 0
+ensures result >= 0 && abs(result - sqrt(x)) <= sqrt(x) / (1 << 53)
+
+// Integer helpers: same one-line body as the is_power_of_two family in core:math/bits.
+@(Verify=core:math/math.odin:is_power_of_two#3ded4d9d85509906)
+ensures result == (x > 0 && (x & (x - 1)) == 0)
+
+// Blocked: floor_div, floor_mod, gcd, lcm, step all use generic $T where
+// intrinsics.type_is_integer(T) or type_is_numeric(T). The prover cannot handle
+// '!=', '==', '<' on generic type parameters: ''!=' doesn't work here, 'y' is T
+// and '0' is int'. Only concrete-type procedures can be formalised.

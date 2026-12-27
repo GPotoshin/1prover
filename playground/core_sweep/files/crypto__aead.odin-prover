@@ -1,0 +1,5 @@
+// Auto-sweep for core:crypto/aead
+package aead
+
+@(Verify=core:crypto/aead/aead.odin:seal_oneshot#ab54be6803fa7ecd)
+ensures true

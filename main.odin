@@ -1,488 +1,278 @@
 package main
 
-import "z3"
-
-import "core:strings"
 import "core:flags"
-import "core:slice"
 import "core:fmt"
-import "core:mem"
-import "core:os"
-
-import "core:odin/ast"
-import "core:odin/parser"
-import "core:odin/tokenizer"
-import "core:text/scanner"
+import "core:hash"
 import "core:mem/virtual"
+import "core:os"
+import "core:path/filepath"
+import "core:reflect"
+import "core:slice"
+import "core:strings"
+import "core:time"
 
 Options :: struct {
-	file_name: string `args:"pos=0,required" usage:"Input file."`,
+	file_name: string `args:"pos=0,required" usage:"An .odin or a .odin-prover file, or a directory to verify all of them in it and below. What they import is verified as far as they need it."`,
+	overflow: [dynamic]string `usage:"Additional files or directories to verify in the same run."`,
+	only: string `usage:"Verify only these procedures and lemmas, with commas between them. What they rely on is verified too."`,
+	inferred: bool `usage:"Print the invariants that were found for loops, and not written down."`,
+	hints: bool `usage:"Find the invariants, asserts, uses and labels that the proofs don't need."`,
+	all: bool `usage:"List all procedures and lemmas of a directory, and not only what isn't proved."`,
+	jobs: int `usage:"How many proofs run at the same time, half of the processor's cores without it."`,
+	seed: int `usage:"The proofs begin with other random numbers. One that only works with some of them could be lost by any change."`,
+	no_cache: bool `usage:"Prove everything again, also what ~/.cache/odin-prover says is proved already."`,
+	again: bool `usage:"Prove everything again like -no-cache, but begin with what has worked the last time."`,
+	checks: bool `usage:"Print everything that had to be checked for the proofs, and how long each of it took."`,
+	mutate: bool `usage:"Make small mistakes in the code, one at a time, and tell which ones nobody would notice because everything is still proved."`,
+	assumptions: bool `usage:"Leave out every part of a requires, one at a time, and tell which ones the proofs don't need."`,
+	states: bool `usage:"For what isn't proved also print a state that the clauses allow. The code may never get there."`,
+	stable: int `usage:"Prove everything this many times with other random numbers, and tell which proofs don't always work or take a lot longer."`,
+	ask: string `usage:"Is something always true at the start of a line? Like -ask:\"12: x > 0\", for one file."`,
+	json: bool `usage:"Write the results as JSON, for an editor or another program."`,
+	watch: bool `usage:"Do it again whenever a file changes. What is in the cache isn't listed."`,
+	attempts: bool `usage:"Print which strategies were tried for the checks, and how long that took."`,
+	times: bool `usage:"Print how long each part of the work takes."`,
+	log_clauses: bool `usage:"Print the text of the @Verif comments and of the blocks in .odin-prover files."`,
+	log_trees: bool `usage:"Print the syntax tree of every clause and pred."`,
+	log_z3: bool `usage:"Print everything that Z3 is asked, in its own language."`,
+	keep: bool `usage:"Write what is found out into odin-prover.cbor next to the code: what proves each theorem, and what is always true in its loops. It is read whenever it is there, and makes proofs faster on other computers and after changes."`,
+	annotate: string `usage:"Write a copy of the code into this directory, with all invariants in it that were found."`,
+	schemas: bool `usage:"Count what each schema for guesses and each strategy has achieved, and prove again without a schema what has used it."`,
+	without: string `usage:"Do without some of the schemas and strategies, with commas between them. -without:? lists them."`,
+	try: bool `usage:"Prove nothing, only run everything with thousands of inputs and show the ones that break a clause."`,
+	record: string `usage:"Try every strategy for all that isn't easy, and write into this directory what each has achieved. For -train."`,
+	train: string `usage:"Learn from what -record has written into this directory, which strategies and guesses are worth a try."`,
+	blind: string `usage:"With -train: hide a part of the formulas from the network, to see what that is worth. It can be tree, names, types or numbers."`,
+	no_ideas: bool `usage:"Don't look for invariants that nobody has written, if a proof fails."`,
+	untrained: bool `usage:"Use the strategies and guesses in the order that is written down, and nothing that is learned."`,
+	log_runs: bool `usage:"Print what Odin says about the library that the procedures run in, and keep it."`,
 }
 
-Node_Type :: enum {
-	None,
-	Rel,
-	Func,
-	Ident,
-}
+options: Options
 
-Node_Id :: enum {
-	None,
-	Geq,
-	Gtr,
-	Less,
-	Leq,
-	And,
-	Or,
-	Eq,
-	Plus,
-}
-
-Traversal_Flag :: enum {
-	Seen,
-}
-
-Traversal_Flags :: distinct bit_set[Traversal_Flag; u64]
-
-Ast_Node :: struct {
-	type: Node_Type,
-	id: Node_Id,
-	nparam: int,
-
-	text: string,
-	pos: int,
-
-	traversal_flags: Traversal_Flags,
-
-	first: ^Ast_Node,
-	last: ^Ast_Node,
-	next: ^Ast_Node,
-	prev: ^Ast_Node,
-	parent: ^Ast_Node,
-}
-
-ST_Type :: enum {
-	None,
-	Node,
-	Vert,
-	Horz,
-}
-
-ST_Node :: struct {
-	type: ST_Type,
-	text: string,
-	prefix: int, // count of spaces
-	length: int, // for "------"
-
-	offset: int, // where it starts relevative to left
-	subtree_right: int, // how much space horizontaly does it take
-
-	ast_node: ^Ast_Node,
-
-
-	// tree data
-	first: ^ST_Node,
-	last: ^ST_Node,
-	next: ^ST_Node,
-	prev: ^ST_Node,
-	parent: ^ST_Node,
-}
-
-
-Clause_Type :: enum {
-	Requires,
-	Ensures,
-	Invarient,
-}
-
-Clause :: struct {
-	type: Clause_Type,
-	vars: Variable,
-	prop: ^Ast_Node,	
-}
-
-Variable :: struct {
-	name: string,
-	type: string,
-	next: ^Variable,
-}
-
-Pools :: struct {
-	ast_nodes: []Ast_Node,
-}
-
-pools: Pools
-
-st_from_ast :: proc(node: ^Ast_Node) -> (st_node: ^ST_Node) {
-	st_node = new(ST_Node)
-	if st_node == nil {
-		fmt.println("ran out of memory")
-		return 
-	}
-
-	st_node.type = .Node
-	node.traversal_flags |= {.Seen}
-
-	if node.text != "" {
-		st_node.text = fmt.tprintf("%v (id=%v, nparam=%d, pos=%d) \"%s\"",
-			node.type, node.id, node.nparam, node.pos, node.text)
-	}
-	st_node.text = fmt.tprintf("%v (id=%v, \"%s\")",
-		node.type, node.id, node.text)
-	return
-}
-
-print_ast :: proc(node: ^Ast_Node, limit_depth: int = 15) {
-	node := node
-	if node == nil do return
-
-	fn_arena: virtual.Arena
-	arena_err := virtual.arena_init_growing(&fn_arena)
-	if arena_err != nil {
-		fmt.println("error initiating local arena:", arena_err)
-		return
-	}
-	defer virtual.arena_destroy(&fn_arena)
-	fn_alloc := virtual.arena_allocator(&fn_arena)
-	context.temp_allocator = fn_alloc
-	context.allocator = fn_alloc
-
-	for &n in pools.ast_nodes {
-		n.traversal_flags = {}
-	}
-
-	// GENERATING SECOND TREE
-	curr := node
-	st_node := st_from_ast(curr)
-	if st_node == nil do return
-
-	st_root := st_node
-	st_curr := st_node
-
-	outer_loop: for iter_limit in 1..<100 {
-		if curr.first != nil && .Seen not_in curr.first.traversal_flags { // try to go down
-			curr = curr.first
-			// create_link
-			if st_node = new(ST_Node); st_node == nil {
-				fmt.println("out of memory")
-				return
-			}
-			st_node.type = .Vert
-			st_curr.first = st_node
-			st_node.parent = st_curr
-
-			// linking on vertical trave level
-			st_temp := st_curr
-			for st_temp.prev != nil {
-				st_temp = st_temp.prev
-				if st_temp.first != nil {
-					st_temp.first.next = st_node
-					st_node.prev = st_curr
-					break
-				}
-			}
-
-			st_curr = st_node
-
-			// create actual node
-			st_node = st_from_ast(curr)
-			if st_node == nil do return
-
-			st_curr.first = st_node
-			st_node.parent = st_curr
-			
-			st_node.offset = st_curr.offset
-
-			st_curr = st_node
-
-		} else if curr.next != nil { // try to go right
-			curr = curr.next
-			
-			if st_node = new(ST_Node); st_node == nil {
-				fmt.println("out of memory")
-				return
-			}
-			st_node.type = .Horz
-			st_curr.next = st_node
-			st_node.prev = st_curr
-			st_node.first = st_curr.first
-
-			st_node.length = max(2, st_curr.subtree_right+2-st_curr.offset-len(st_curr.text))
-			st_node.parent = st_curr.parent
-			st_node.subtree_right = st_curr.subtree_right + st_node.length
-			st_node.offset = st_curr.offset + len(st_curr.text)
-
-			st_curr = st_node
-
-			// create actual node
-			st_node = st_from_ast(curr)
-			if st_node == nil do return
-
-			st_curr.next = st_node
-			st_node.prev = st_curr
-			st_node.parent = st_curr.parent
-			st_node.first = st_curr.first
-
-			st_node.offset = st_curr.offset + st_curr.length
-			st_node.subtree_right = st_node.offset + len(st_node.text)
-
-			st_curr = st_node
-		} else { // go up
-			if curr.parent == nil do break
-			curr = curr.parent
-
-			st_curr.parent.subtree_right = max(st_curr.subtree_right, st_curr.parent.subtree_right)
-			st_curr = st_curr.parent
-			st_curr.parent.subtree_right = max(st_curr.subtree_right, st_curr.parent.subtree_right)
-			st_curr = st_curr.parent
-		}
-	}
-
-	// PRINTING THE TREE
-	
-	st_curr = st_root
-	white_spaces := "                                                             "
-	dashes := "-------------------------------------------------------------------"
-	vert := "|"
-	none := "none"
-
-	for st_curr != nil {
-		if st_curr.type == .Vert {
-			os.write(os.stdout, transmute([]u8)vert)
-		} else {
-			os.write(os.stdout, transmute([]u8)st_curr.text)
-		}
-		for st_curr.next != nil {
-			st_curr = st_curr.next
-			os.write(os.stdout, transmute([]u8)white_spaces[:st_curr.prefix])
-			switch st_curr.type {
-			case .Node:
-				os.write(os.stdout, transmute([]u8)st_curr.text)
-			case .Horz:
-				os.write(os.stdout, transmute([]u8)dashes[:st_curr.length])
-			case .Vert:
-				os.write(os.stdout, transmute([]u8)vert)
-			case .None:
-				os.write(os.stdout, transmute([]u8)none)
-			}
-		}
-		os.write(os.stdout, []u8{'\n'})
-		st_curr = st_curr.first
-	}
-	os.flush(os.stdout)
-}
-
+// Like in a compiler there is one part after the other, and only the proofs run at the same time.
 main :: proc() {
-	ast_nodes_arena: virtual.Arena
-	arena_err := virtual.arena_init_static(&ast_nodes_arena, reserved = mem.Gigabyte)
-	if arena_err != nil {
-		fmt.println("error initiating local arena:", arena_err)
+	start_arenas()
+	start_types()
+	context.allocator = permanent_allocator
+	human_out = os.stdout
+	log_entry = add_log_entry()
+	check_arguments()
+	// -help writes to stdout, which must stay empty for -json. Say it on stderr instead.
+	if asks_for_json() && asks_for_help() {
+		flags.write_usage(os.to_stream(os.stderr), Options, filepath.base(os.args[0]), .Odin, .Never)
+		os.exit(0)
+	}
+	flags.parse_or_exit(&options, os.args, .Odin)
+	if options.json do human_out = os.stderr
+	if options.without != "" do do_without(options.without)
+	options.no_cache ||= options.without != "" || options.schemas
+	inputs: [dynamic]string
+	append(&inputs, options.file_name)
+	append(&inputs, ..options.overflow[:])
+	if len(inputs) > 1 && (options.ask != "" || options.annotate != "") {
+		message := "-ask and -annotate each need a single input path"
+		fmt.eprintln(message)
+		if options.json do write_error_report(message)
+		os.exit(1)
+	}
+	for path in inputs do if !os.exists(path) {
+		names: [dynamic]string
+		infos, _ := os.read_all_directory_by_path(directory_of(strings.trim_right(path, "/")), context.allocator)
+		for info in infos do append(&names, info.name)
+		message := fmt.aprintf("there is no file or directory %s%s", path, did_you_mean(filepath.base(strings.trim_right(path, "/")), names[:]))
+		fmt.eprintln(message)
+		// A program that reads JSON should get an answer even when the file isn't there.
+		if options.json { options.file_name = path; write_error_report(message) }
+		os.exit(1)
+	}
+	if options.train != "" {
+		learn_choices()
 		return
 	}
-	defer virtual.arena_destroy(&ast_nodes_arena)
-	ast_nodes_alloc := virtual.arena_allocator(&ast_nodes_arena)
-	context.allocator = ast_nodes_alloc
+	if options.record != "" do os.make_directory_all(options.record)
+	load_network()
+	start_log()
+	if options.watch do watch(inputs[:])
+	else do listen_to_interrupts()
+	at_once := job_count()
+	built_ins = add_proof_file("built_in.odin-prover", #load("built_in.odin-prover"))
+	begin_section("find files")
+	paths: [dynamic]string
+	is_directory := false
+	for path in inputs {
+		if os.is_directory(path) {
+			is_directory = true
+			find_files(path, &paths)
+		} else do append(&paths, path)
+	}
+	add_files_of_proofs(&paths)
+	if len(paths) == 0 do log_line("there are no .odin or .odin-prover files in %s", options.file_name)
+	begin_section("load files")
+	statistics.print_names = is_directory || len(paths) > 1 || options.watch
+	for path in paths {
+		asked_files[absolute_path(path)] = true
+		statistics.longest_path = min(max(statistics.longest_path, len(path)), 60)
+	}
+	finish_log_entry(log_entry)
+	start_z3()
+	for path in paths {
+		directory, name := read_directory(directory_of(path)), ""
+		for proofs in directory.proof_files do for file in directory.odin_files do if proofs.name == path && file.tree != nil && file.tree.pkg_name == proofs.package_name do name = proofs.package_name
+		for file in directory.odin_files do if file.path == path && file.tree != nil do name = file.tree.pkg_name
+		load_package(directory, name = name)
+	}
+	folder_of_runs()
+	jobs: [dynamic]Theorem_Job
+	start_tokens(at_once)
+	if options.ask != "" {
+		answer_question(at_once)
+		if options.json do write_report()
+		delete_runs()
+		if has_failures() do os.exit(1)
+		return
+	}
+	need_asked_ones(&jobs)
+	begin_section("prove")
+	run_theorem_jobs(&jobs, at_once, finish_job)
+	if is_interrupted do end_after_interrupt(jobs[:])
+	tool :: proc(is_wanted: bool, name: string, run: proc(at_once: int), at_once: int) {
+		if !is_wanted do return
+		begin_section(name)
+		run(at_once)
+	}
+	tool(options.mutate, "make mistakes", find_weak_clauses, at_once)
+	tool(options.assumptions, "leave out assumptions", find_needless_assumptions, at_once)
+	if options.keep do keep_knowledge()
+	if options.annotate != "" do write_annotated(options.annotate)
+	tool(options.schemas, "try without schemas", find_useful_schemas, at_once)
+	tool(options.stable > 0, "try other random numbers", find_unstable_proofs, at_once)
+	tool(options.hints, "find needless hints", find_needless_hints, at_once)
+	begin_section("clean the cache")
+	delete_caches_without_file()
+	log_entry = add_log_entry()
+	log_statistics()
+	if options.times do log_sections()
+	finish_log_entry(log_entry)
+	if options.json do write_report()
+	delete_runs()
+	if has_failures() do os.exit(1)
+}
 
+asks_for_json :: proc() -> bool {
+	for arg in os.args[min(1, len(os.args)):] do if arg == "-json" || arg == "--json" || strings.has_prefix(arg, "-json:") do return true
+	return false
+}
 
-	// a + b = c
-	root := new(Ast_Node)
-	root.type = .Rel
-	root.id   = .Eq
-	root.text = "="
+asks_for_help :: proc() -> bool {
+	for arg in os.args[min(1, len(os.args)):] do if arg == "-h" || arg == "-help" || arg == "--help" do return true
+	return false
+}
 
-	plus_node := new(Ast_Node)
-	plus_node.type = .Func
-	plus_node.id   = .Plus
-	plus_node.text = "+"
+// What -help says is enough for most mistakes, but not for these.
+check_arguments :: proc() {
+	flag_names: [dynamic]string
+	for field in reflect.struct_field_names(Options) do append(&flag_names, strings.replace_all(field, "_", "-") or_else field)
+	for &arg in os.args[min(1, len(os.args)):] do if strings.has_prefix(arg, "-") {
+		end := strings.index_any(arg, ":=")
+		name := strings.trim_left(arg[:end] if end >= 0 else arg, "-")
+		arg = "-help" if name == "h" else fmt.aprintf("-%s", strings.trim_left(arg, "-")) // --help
+		field := reflect.struct_field_by_name(Options, strings.replace_all(name, "-", "_") or_else name)
+		if name == "stable" && end < 0 do arg = "-stable:5"
+		else if field.name == "" && name != "help" && name != "h" {
+			fmt.eprintfln("there is no flag -%s%s -help lists all of them", name, did_you_mean(name, flag_names[:]) if did_you_mean(name, flag_names[:]) != "" else ",")
+			os.exit(1)
+		} else if field.type != nil && field.type.id == int && end < 0 {
+			fmt.eprintfln("-%s needs a number, like -%s:4", name, name)
+			os.exit(1)
+		}
+	}
+}
 
-	a_node := new(Ast_Node)
-	a_node.type = .Ident
-	a_node.text = "a"
+watch :: proc(inputs: []string) {
+	state_of_files :: proc(directory: string, is_deep: bool, state: ^u64) {
+		infos, error := os.read_all_directory_by_path(directory, context.allocator)
+		if error != nil do return
+		for info in infos {
+			if strings.has_prefix(info.name, ".") do continue
+			if info.type == .Directory && is_deep do state_of_files(info.fullpath, true, state)
+			if !is_source(info.name) do continue
+			state^ = state^ * 31 + hash.fnv64a(transmute([]byte)info.fullpath)
+			state^ = state^ * 31 + u64(time.time_to_unix_nano(info.modification_time)) + u64(info.size)
+		}
+	}
+	arena: virtual.Arena
+	context.allocator = virtual.arena_allocator(&arena)
+	last: u64
+	is_first := true
+	for {
+		state: u64
+		for path in inputs {
+			is_directory := os.is_directory(path)
+			state_of_files(path if is_directory else directory_of(path), is_directory, &state)
+		}
+		free_all(context.allocator)
+		if is_first || state != last {
+			if !is_first do os.write_string(human_out, "\n-- a file has changed --\n")
+			is_first, last = false, state
+			process := copy_process()
+			if process == 0 do return
+			end_of(process)
+		}
+		time.sleep(200 * time.Millisecond)
+	}
+}
 
-	b_node := new(Ast_Node)
-	b_node.type = .Ident
-	b_node.text = "b"
+job_count :: proc() -> int { return options.jobs if options.jobs > 0 else max(os.get_processor_core_count() / 2, 1) }
 
-	c_node := new(Ast_Node)
-	c_node.type = .Ident
-	c_node.text = "c"
+add_files_of_proofs :: proc(paths: ^[dynamic]string) {
+	asked := slice.clone(paths[:])
+	clear(paths)
+	known: map[string]bool
+	add :: proc(paths: ^[dynamic]string, known: ^map[string]bool, path: string) {
+		if !known[absolute_path(path)] do append(paths, path)
+		known[absolute_path(path)] = true
+	}
+	for path in asked {
+		if !strings.has_suffix(path, ".odin-prover") {
+			add(paths, &known, path)
+			continue
+		}
+		proofs := read_proof_file(path)
+		if proofs == nil do continue
+		is_collection := strings.has_prefix(absolute_path(path), COLLECTIONS)
+		if proofs.package_name != "" || is_collection do add(paths, &known, path)
+		if !is_collection do for block in proofs.blocks do if block.file_name != "" do add(paths, &known, block.file_name)
+	}
+	slice.sort(paths[:])
+}
 
-	root.first = plus_node
-	plus_node.parent = root
+is_source :: proc(name: string) -> bool { return strings.has_suffix(name, ".odin") || strings.has_suffix(name, ".odin-prover") }
 
-	plus_node.next = c_node
-	c_node.prev = plus_node
+Section :: struct {
+	name: string,
+	start: time.Tick,
+}
 
-	c_node.parent = root
-	root.last = c_node
+sections: [dynamic]Section
 
-	plus_node.first = a_node
-	plus_node.last = b_node
-	a_node.parent = plus_node
-	b_node.parent = plus_node
-	a_node.next = b_node
-	b_node.prev = a_node
+begin_section :: proc(name: string) { append(&sections, Section{name, time.tick_now()}) }
 
+log_sections :: proc() {
+	now := time.tick_now()
+	for section, i in sections {
+		end := sections[i+1].start if i + 1 < len(sections) else now
+		log_line("%s: %s", section.name, show_time(time.tick_diff(section.start, end)))
+	}
+}
 
-	pools.ast_nodes = slice.from_ptr(cast(^Ast_Node)ast_nodes_arena.curr_block.base, cast(int)ast_nodes_arena.curr_block.used/size_of(Ast_Node))
-	print_ast(root)
-
-	// opts: Options
-	// flags.parse_or_exit(&opts, os.args, .Odin)
-	//
-	// file_content, os_err := os.read_entire_file(opts.file_name, context.allocator)
-	// if os_err != nil {
-	// 	fmt.println("failed reading odin file")
-	// 	return
-	// }
-	// p: parser.Parser
-	//
-	// NO_POS :: tokenizer.Pos{}
-	// file := ast.new(ast.File, NO_POS, NO_POS)
-	// file.src = string(file_content)
-	// ok := parser.parse_file(&p, file)
-	// if !ok {
-	// 	fmt.println("failed parsing")
-	// 	return
-	// }
-	//
-	// comment_loop: for comment in file.comments {
-	//
-	// 	src := strings.trim_space(comment.list[0].text)
-	// 	src = src[2:len(src)-2]
-	// 	src = strings.trim_space(src)
-	// 	fmt.println(src)
-	//
-	// 	s: scanner.Scanner
-	// 	scanner.init(&s, src, opts.file_name)
-	//
-	// 	tok := scanner.scan(&s)
-	// 	if tok != '@' do continue
-	// 	tok = scanner.scan(&s)
-	// 	text := scanner.token_text(&s)
-	// 	if tok != scanner.Ident && text != "Verif" do continue
-	//
-	//
-	// 	tok = scanner.scan(&s)
-	// 	text = scanner.token_text(&s)
-	//
-	// 	if tok != scanner.Ident {
-	// 		fmt.printf("unexpexted token '%s'\n", text)
-	// 		continue
-	// 	}
-	//
-	// 	clause: Clause
-	//
-	// 	if text == "ensures" do clause.type = .Ensures
-	// 	else if text == "requires" do clause.type = .Requires
-	// 	else if text == "invarient" do clause.type = .Invarient
-	// 	else {
-	// 		fmt.printf("unkown clause type '%s'\n", text)
-	// 		continue
-	// 	}
-	//
-	// 	root := new(Ast_Node, context.temp_allocator)
-	// 	cur := root
-	// 	for {
-	// 		tok := scanner.scan(&s)
-	// 		if tok == scanner.EOF do break
-	// 		text := scanner.token_text(&s)
-	//
-	// 		fmt.println(tok, text)
-	// 		print_ast(cur)
-	//
-	// 		switch tok {	
-	// 		case '(':
-	// 			cur.first = new(Ast_Node, context.temp_allocator)
-	// 			cur.first.parent = cur
-	// 			cur = cur.first
-	// 		case ')':
-	// 			cur = cur.parent
-	// 		case scanner.Ident:
-	// 			if cur.type == .None do cur.type = .Ident
-	// 			cur.text = text
-	// 		case ',':
-	// 			cur.next = new(Ast_Node, context.temp_allocator)
-	// 			cur.next.parent = cur.parent
-	// 			cur.next.prev = cur
-	// 		case '>', '<':
-	// 			rel_name: string 
-	// 			rel_id: Node_Id
-	// 			if scanner.peek(&s, 1) == '=' {
-	// 				rel_name = fmt.tprint("%c=", tok)	
-	// 				_ = scanner.scan(&s)
-	// 				if tok == '>' {
-	// 					rel_id = .Geq
-	// 				} else {
-	// 					rel_id = .Leq
-	// 				}
-	// 			} else {
-	// 				rel_name = fmt.tprint("%c", tok)
-	// 				if tok == '>' {
-	// 					rel_id = .Gtr
-	// 				} else {
-	// 					rel_id = .Less
-	// 				}
-	// 			}
-	//
-	// 			rel_node: ^Ast_Node
-	//
-	// 			if cur.parent.type == .None {
-	// 				rel_node = cur.parent
-	// 			}
-	//
-	// 			rel_node.type = .Rel
-	// 			rel_node.text = rel_name
-	// 		case:
-	// 			fmt.printf("Unkown token '%s'", text)
-	// 		}
-	//
-	// 	}
-	//
-	// 	print_ast(tree)
-	//
-	// }
-
-
-	// lalalala provin'
-	// config := z3.mk_config()
-	// defer z3.del_config(config)
-	//
-	// ctx := z3.mk_context(config)
-	// defer z3.del_context(ctx)
-	//
-	// solver := z3.mk_solver(ctx)
-	// defer z3.solver_dec_ref(ctx, solver)
-	//
-	// int_type := z3.mk_int_sort(ctx)
-	// var_name := z3.mk_string_symbol(ctx, "x")
-	// x :=  z3.mk_const(ctx, var_name, int_type)
-	//
-	// two := z3.mk_int(ctx, 2, int_type)
-	// four := z3.mk_int(ctx, 4, int_type)
-	//
-	// two_divides_x := z3.mk_divides(ctx, two, x)
-	// four_divides_x := z3.mk_divides(ctx, four, x)
-	//
-	// // proving four_divides_x implies two_divides_x
-	// z3.solver_assert(ctx, solver, four_divides_x)
-	//
-	// {
-	// 	z3.solver_push(ctx, solver)
-	// 	defer z3.solver_pop(ctx, solver, 1)
-	//
-	// 	two_does_not_divide_x := z3.mk_not(ctx, two_divides_x)
-	// 	z3.solver_assert(ctx, solver, two_does_not_divide_x)
-	//
-	// 	result := z3.solver_check(ctx, solver)
-	// 	switch result {
-	// 	case .L_FALSE:
-	// 		fmt.println("implication is correct")
-	// 	case .L_TRUE:
-	// 		fmt.println("implication isn't correct")
-	// 	case .L_UNDEF:
-	// 		fmt.println("failed to check")
-	// 	}
-	//
-	// }
+find_files :: proc(directory: string, files: ^[dynamic]string) {
+	infos, error := os.read_all_directory_by_path(directory, context.allocator)
+	if error != nil do log_line("failed reading the directory %s: %v", directory, error)
+	for info in infos {
+		if strings.has_prefix(info.name, ".") do continue
+		path := fmt.aprintf("%s/%s", strings.trim_right(directory, "/"), info.name)
+		if info.type == .Directory do find_files(path, files)
+		else if is_source(info.name) && !os.is_directory(path) do append(files, path)
+	}
 }

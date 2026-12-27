@@ -1,0 +1,10 @@
+package diff
+
+@(Verify=core:diff/compact.odin:line_indent#57462532e8717005)
+ensures 0 <= result && result <= 255
+ensures line == "" ==> result == 255
+
+@(Verify=core:diff/diff.odin:changes_size#b4ec1e159d9b6714)
+requires 0 <= n && n <= 1_000_000_000
+requires 0 <= m && m <= 1_000_000_000
+ensures result >= 0

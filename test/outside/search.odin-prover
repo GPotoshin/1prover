@@ -1,0 +1,28 @@
+// Proofs about search.odin. Run them with
+//	./odin-prover test/outside
+package search
+
+@(Verify=search.odin:binary_search#6c81035d66a7be59)
+is_sorted :: pred(s) {
+	forall i in 0..<len(s), j in i..<len(s) :: s[i] <= s[j]
+}
+
+requires is_sorted(arr)
+ensures 0 <= res && res < len(arr) ==> arr[res] == key
+ensures res == -1 ==> (forall k in 0..<len(arr) :: arr[k] != key)
+ensures -1 <= res && res < len(arr)
+
+@(Verify=search.odin:binary_search:5#8741b9c039734dd6) // the loop
+invariant 0 <= low && low <= len(arr)
+invariant -1 <= high && high < len(arr)
+invariant -1 <= res && res < len(arr)
+invariant res != -1 ==> arr[res] == key
+invariant res == -1 ==> (forall k in 0..<low :: arr[k] != key) && (forall k in high+1..<len(arr) :: arr[k] != key)
+decreases high - low + 1 if res == -1 else 0
+
+@(Verify=search.odin:binary_search:7#a731f11be5f51292)
+assert low <= middle && middle <= high
+
+@(Verify=search.odin:biggest#127dbfe0d574b0d1)
+ensures result >= a && result >= b
+ensures biggest(a, b) == a || result == b

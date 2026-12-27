@@ -1,0 +1,5 @@
+// Auto-sweep for core:math/ease
+package ease
+
+@(Verify=core:math/ease/ease.odin:_sin_pi#db186ad1a3b2ef55)
+ensures true

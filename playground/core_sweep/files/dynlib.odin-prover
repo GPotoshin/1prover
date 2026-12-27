@@ -1,0 +1,5 @@
+// Auto-sweep for core:dynlib
+package dynlib
+
+@(Verify=core:dynlib/lib.odin:load_library#1909789c8a41646e)
+ensures true

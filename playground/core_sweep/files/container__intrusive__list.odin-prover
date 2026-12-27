@@ -1,0 +1,5 @@
+// Auto-sweep for core:container/intrusive/list
+package container_intrusive_list
+
+@(Verify=core:container/intrusive/list/intrusive_list.odin:push_front#127483d773491de2)
+ensures true

@@ -1,0 +1,18 @@
+playground/mistral/ff_old_ensures/ff_old_repro.odin     3.07 s  1 not proved
+
+playground/mistral/ff_old_ensures/ff_old_repro.odin:15: WRONG in touch: the return breaks 'ensures forall f in 0..<k :: count_equal(a, f, 0, len(a)) == count_equal(old(a), f, 0, len(a))'
+     15 | }
+  with a = [1, 1, 9223372036854775807, 1, 1], c = [0], k = 1
+  then a = [0, 0, 0, 0, 0]
+
+not proved:
+  playground/mistral/ff_old_ensures/ff_old_repro.odin:5: touch
+
+1 file, 1 procedures and lemmas: 1 not proved
+1.71 s, 35 checks, 3.07 s of work on 2 processes at once
+slowest one:     3.07 s  playground/mistral/ff_old_ensures/ff_old_repro.odin:5: touch
+slowest check:  58.7 ms  playground/mistral/ff_old_ensures/ff_old_repro.odin:11: touch, never: an index of 'a' is out of bounds
+find files: 0.8 ms
+load files: 11.7 ms
+prove: 1.70 s
+clean the cache: 0.2 ms

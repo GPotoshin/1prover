@@ -1,0 +1,5 @@
+// Auto-sweep for core:crypto/sha3
+package sha3
+
+@(Verify=core:crypto/sha3/sha3.odin:init_224#cfb18517f5fb8145)
+ensures true

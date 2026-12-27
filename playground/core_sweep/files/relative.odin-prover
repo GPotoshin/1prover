@@ -1,0 +1,5 @@
+// Auto-sweep for core:relative
+package relative_types
+
+@(Verify=core:relative/relative.odin:pointer_get#13e71303924a106d)
+ensures true

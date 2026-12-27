@@ -1,0 +1,4 @@
+package odin_tokenizer
+
+@(Verify=core:odin/tokenizer/tokenizer.odin:keyword_hash#d5b47a720c46fcf6)
+ensures len(text) == 0 ==> result == 0x811c9dc5

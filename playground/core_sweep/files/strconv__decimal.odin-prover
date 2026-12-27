@@ -1,0 +1,5 @@
+// Auto-sweep for core:strconv/decimal
+package strconv_decimal
+
+@(Verify=core:strconv/decimal/decimal.odin:set#18cb62c44dcd9b6e)
+ensures true

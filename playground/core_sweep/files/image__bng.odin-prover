@@ -1,0 +1,5 @@
+// Auto-sweep for core:image/bng
+package bng
+
+@(Verify=core:image/bng/bng.odin:load_from_bytes#75bc5bca9c00011e)
+ensures true

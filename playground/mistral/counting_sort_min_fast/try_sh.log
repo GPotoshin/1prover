@@ -1,0 +1,23 @@
+ok
+== 1. odin run playground/mistral/counting_sort_min_fast
+ok
+== 2. playground/mistral/odin-prover-f2 playground/mistral/counting_sort_min_fast
+playground/mistral/counting_sort_min_fast/counting_sort.odin     7.27 s  11 proved
+  count_below_le           proved          29.4 ms
+  count_below_all          proved          30.0 ms
+  count_below_none         proved          12.7 ms
+  count_below_step         proved          49.7 ms
+  count_equal_write        proved           8.9 ms
+  counts_give_permutation  proved          12.3 ms
+  count_into               proved          31.3 ms
+  emit_counts              proved           3.81 s
+  in_place_counting_sort   proved          28.8 ms
+  emit_counts_out          proved           3.23 s
+  counting_sort            proved          33.0 ms
+1 file, 11 procedures and lemmas: 11 proved
+3.74 s for 213 lines, 17.6 s per 1000, 7.27 s of work on 2 processes at once
+slowest one:     3.81 s  playground/mistral/counting_sort_min_fast/counting_sort.odin:88: emit_counts
+slowest check: 417.9 ms  playground/mistral/counting_sort_min_fast/counting_sort.odin:138: emit_counts_out, never: 'invariant forall f in 0..<k :: count_equal(b, f, 0, j) == (c[f] if f < v else (i if f == v else 0))' isn't kept by an iteration
+== 3. The same without examples and lemmas
+STOPPED after a minute
+== 11 right and proved, 0 false and not proved, right but not proved: none

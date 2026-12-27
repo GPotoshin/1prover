@@ -1,0 +1,13 @@
+// Polynomial witness helpers: monomial atom extraction.
+package main
+
+// Extracts four 16-bit atoms from a u64 monomial.
+@(Verify=../witnesses.odin:atoms_in#8c8f9066a4752945)
+ensures atoms[0] == monomial & 0xffff
+ensures atoms[1] == (monomial >> 16) & 0xffff
+ensures atoms[2] == (monomial >> 32) & 0xffff
+ensures atoms[3] == (monomial >> 48) & 0xffff
+
+// Blocked: is_atom_in slices an array in its body ('atoms[:]' isn't supported).
+// Blocked: without_atom loops over a call result ('a loop over something without a name isn't supported').
+// Blocked: gcd is recursive; its own clauses can only use it with its parameters, as what it returns.

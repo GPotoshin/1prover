@@ -1,0 +1,5 @@
+// Auto-sweep for core:odin/tokenizer
+package odin_tokenizer
+
+@(Verify=core:odin/tokenizer/token.odin:pos_compare#5cc32aa9036e0456)
+ensures true

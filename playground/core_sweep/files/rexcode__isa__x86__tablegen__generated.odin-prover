@@ -1,0 +1,5 @@
+// Auto-sweep for core:rexcode/isa/x86/tablegen/generated
+package rexcode_x86_generated
+
+@(Verify=core:rexcode/isa/x86/tablegen/generated/writer.odin:w#9ae933c90bfda11f)
+ensures true

@@ -1,0 +1,5 @@
+// Auto-sweep for core:sys/darwin/ObjectiveC
+package darwin_ObjectiveC
+
+@(Verify=core:sys/darwin/ObjectiveC/objc.odin:IMP)
+ensures true

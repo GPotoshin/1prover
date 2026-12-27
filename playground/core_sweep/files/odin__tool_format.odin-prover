@@ -1,0 +1,5 @@
+// Auto-sweep for core:odin/tool-format
+package odin_tool_format
+
+@(Verify=core:odin/tool-format/tool_format.odin:marshal_overlay#fb76c06afaaddcbd)
+ensures true

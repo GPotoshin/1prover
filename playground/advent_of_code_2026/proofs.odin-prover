@@ -1,0 +1,84 @@
+package main
+
+@(Verify=solutions.odin:most_common_product#5f462e017a2dd9bc)
+requires len(ids) >= 3
+requires ids[0] != ids[1] && ids[0] != ids[2] && ids[1] != ids[2]
+requires forall id in ids :: 0 <= id && id <= 1_000_000
+ensures result >= 0
+
+@(Verify=solutions.odin:waypoint_distance#5618341ff9e0422e)
+requires forall color in program :: 0 <= color && color < 6
+ensures len(program) == 0 ==> result == 0
+ensures result >= 0 && result <= 6 * len(program)
+
+@(Verify=solutions.odin:count_squares#09152a7cda56a6ab)
+requires width > 0 && width <= 1000 && height > 0 && height <= 1000 && len(cells) == width * height
+ensures result >= 0
+
+@(Verify=solutions.odin:minimum_barcode_period#74e733b905894e6c)
+requires len(barcode) > 0
+ensures 1 <= result && result <= len(barcode)
+
+@(Verify=solutions.odin:microwave_reachable_sum#59981fc00d27f237)
+requires len(ops) == len(a) && len(ops) == len(b)
+requires forall op in ops :: 0 <= op && op <= 5
+requires len(ops) <= 100
+requires forall i in 0..<len(ops) :: (ops[i] == 0 ==> 0 <= a[i] && a[i] <= 9) && (ops[i] == 1 ==> 0 <= a[i] && a[i] <= 100) && (ops[i] == 2 ==> a[i] > 0) && (ops[i] == 3 ==> 0 <= a[i] && a[i] <= 9 && 0 <= b[i] && b[i] <= 9)
+ensures result >= 0
+
+@(Verify=solutions.odin:contains_int#58f06a841d68e07e)
+ensures result ==> exists i in 0..<len(values) :: values[i] == value
+ensures !result ==> forall i in 0..<len(values) :: values[i] != value
+
+@(Verify=solutions.odin:graph_center#9b4fe19f725188bf)
+requires n > 0 && n <= 1000 && len(edges) == n * n
+ensures 0 <= result && result < n
+
+@(Verify=solutions.odin:resolve_target_coordinate#1f06bfff65ca091c)
+requires len(kind) == len(left) && len(kind) == len(right) && len(kind) == len(dx) && len(kind) == len(dy)
+requires 0 <= target && target < len(kind)
+requires forall i in 0..<len(kind) :: (kind[i] == 1 ==> 0 <= left[i] && left[i] < len(kind)) && (kind[i] == 2 ==> 0 <= left[i] && left[i] < len(kind) && 0 <= right[i] && right[i] < len(kind))
+ensures len(result) == 2
+
+@(Verify=solutions.odin:expand_password#4e2e2f63524e9f0e)
+requires len(seed) >= 2 && start >= 0 && length >= 0 && start <= max(int) - length
+ensures len(result) == length
+
+@(Verify=solutions.odin:repair_trace_cost#62960394ff9dd0de)
+requires width > 0 && width <= 1000 && height > 0 && height <= 1000 && len(board) == width * height
+ensures result >= 0
+
+@(Verify=solutions.odin:assignment_min_cost#8550856e7b94564f)
+requires n > 0 && n <= 12 && len(costs) == n * n
+requires forall cost in costs :: cost >= 0
+ensures result >= 0
+
+@(Verify=solutions.odin:run_accumulator#8d84d87a4acff5c7)
+requires len(ops) == len(values) && len(ops) == len(conditions) && len(ops) == len(thresholds)
+
+@(Verify=solutions.odin:accumulator_step#7ca7ec3d4204e616)
+ensures condition == 1 && acc >= threshold ==> result == acc
+ensures condition == 2 && acc <= threshold ==> result == acc
+ensures condition == 0 ==> result == (acc + x if op == 0 else x - acc)
+
+@(Verify=solutions.odin:microwave_step#4adfcb2025279e61)
+ensures op == 1 ==> result == value * a
+ensures op == 2 && a > 0 ==> result == value / a
+ensures op == 5 ==> result == value / 10
+
+@(Verify=solutions.odin:trace_shape_mask#f581a57eeb2e0628)
+ensures tile == '|' ==> result == 5
+ensures tile == '-' ==> result == 10
+ensures tile == 'F' ==> result == 6
+ensures tile == '7' ==> result == 12
+ensures tile == 'L' ==> result == 3
+ensures tile == 'J' ==> result == 9
+
+@(Verify=solutions.odin:shortest_grid_crossing#8fe98a9ff37fd6f1)
+requires width > 0 && width <= 1000 && height > 0 && height <= 1000 && len(open) == width * height
+ensures result == -1 || 0 <= result && result < width * height
+
+@(Verify=solutions.odin:day12_expanded_crossing#6cc92bcd6c8ca34a)
+requires len(recursive_maps) == 256 * 25 && len(floor_maps) == 256 * 25
+requires 0 <= root && root < 256 && 0 <= expansions && expansions <= 8
+ensures result < 1_000_000_000

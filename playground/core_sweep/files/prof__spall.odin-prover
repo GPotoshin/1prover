@@ -1,0 +1,5 @@
+// Auto-sweep for core:prof/spall
+package spall
+
+@(Verify=core:prof/spall/spall.odin:context_create_with_scale#0b56bf02cd9edabe)
+ensures true

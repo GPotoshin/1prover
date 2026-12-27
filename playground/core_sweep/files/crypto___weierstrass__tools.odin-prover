@@ -1,0 +1,5 @@
+// Auto-sweep for core:crypto/_weierstrass/tools
+package weierstrass_tools
+
+@(Verify=core:crypto/_weierstrass/tools/ecc_gen_tables.odin:main#45f0b6f23d9ebc28)
+ensures true

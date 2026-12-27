@@ -1,0 +1,5 @@
+// Auto-sweep for core:text/scanner
+package text_scanner
+
+@(Verify=core:text/scanner/scanner.odin:position_is_valid#7d380e33e17877ad)
+ensures true

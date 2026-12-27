@@ -1,0 +1,5 @@
+// Auto-sweep for core:archive/zip
+package archive_zip
+
+@(Verify=core:archive/zip/common.odin:next_extra#0186d966c2c613e7)
+ensures true

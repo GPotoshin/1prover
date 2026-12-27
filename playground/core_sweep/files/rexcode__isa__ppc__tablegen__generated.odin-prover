@@ -1,0 +1,5 @@
+// Auto-sweep for core:rexcode/isa/ppc/tablegen/generated
+package rexcode_ppc_generated
+
+@(Verify=core:rexcode/isa/ppc/tablegen/generated/writer.odin:w#9ae933c90bfda11f)
+ensures true

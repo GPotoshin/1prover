@@ -1,0 +1,5 @@
+// Auto-sweep for core:crypto/kmac
+package kmac
+
+@(Verify=core:crypto/kmac/kmac.odin:sum#50c2d9cd1db43c0e)
+ensures true

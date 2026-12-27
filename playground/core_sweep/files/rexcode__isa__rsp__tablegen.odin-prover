@@ -1,0 +1,5 @@
+// Auto-sweep for core:rexcode/isa/rsp/tablegen
+package rexcode_rsp_tablegen
+
+@(Verify=core:rexcode/isa/rsp/tablegen/gen.odin:main#a04fb501ffa063ef)
+ensures true

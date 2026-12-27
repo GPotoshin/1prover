@@ -1,0 +1,5 @@
+// Auto-sweep for core:bufio
+package bufio
+
+@(Verify=core:bufio/lookahead_reader.odin:lookahead_reader_init#dd3304438d0beb8a)
+ensures true

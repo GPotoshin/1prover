@@ -1,0 +1,5 @@
+// Auto-sweep for core:c/libc
+package libc
+
+@(Verify=core:c/libc/stdio.odin:to_stream#cd39be04eda8958e)
+ensures true

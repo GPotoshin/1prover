@@ -1,0 +1,5 @@
+// Auto-sweep for core:crypto/ecdsa
+package ecdsa
+
+@(Verify=core:crypto/ecdsa/ecdsa.odin:private_key_generate#305e3f3a623225ee)
+ensures true

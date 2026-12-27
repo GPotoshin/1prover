@@ -1,0 +1,79 @@
+package resolution
+
+// 1.1 and 1.2. The arguments p and q are truth values of whole residual clauses.
+resolve :: lemma(a, p, q: bool) {
+	requires a || p
+	requires !a || q
+	ensures p || q
+}
+
+first :: pred(a, b, c: bool) -> bool { (a || !c) && (a || b || c) && !a && (a || !b) }
+
+// Resolve on c, then b, then a. The duplicate occurrence of a counts only once.
+derive_ab :: lemma(a, b, c: bool) {
+	requires first(a, b, c)
+	ensures a || b
+	use resolve(c, a || b, a)
+}
+derive_a :: lemma(a, b, c: bool) {
+	requires first(a, b, c)
+	ensures a
+	use derive_ab(a, b, c)
+	use resolve(b, a, a)
+}
+refute :: lemma(a, b, c: bool) {
+	ensures !first(a, b, c)
+	use derive_a(a, b, c)
+	use resolve(a, false, false)
+}
+
+// 2.1. Drop the tautologies and remove repeated literals after distribution.
+normal_form :: lemma(a, b, c: bool) {
+	ensures ((a && b && c) || !(a || b)) == ((a || !b) && (b || !a) && (c || !a) && (c || !b))
+}
+
+// 2.2. Count variable occurrences separately from connectives.
+terms :: pred(n: Nat) -> Nat { 0 if n == 0 else 2 + terms(n - 1) }
+clauses :: pred(n: Nat) -> Nat { 1 if n == 0 else 2 * clauses(n - 1) }
+occurrences :: pred(n: Nat) -> Nat {
+	0 if n == 0 else 2 * (occurrences(n - 1) + clauses(n - 1))
+}
+size :: lemma(n: Nat) { ensures terms(n) == 2 * n && occurrences(n) == n * clauses(n) }
+distribute :: lemma(x, y, rest: bool) { ensures ((x && y) || rest) == ((x || rest) && (y || rest)) }
+
+// 2.3. Give every gate its own output z.
+conjunction :: pred(x, y, z: bool) -> bool { (!z || x) && (!z || y) && (z || !x || !y) }
+disjunction :: pred(x, y, z: bool) -> bool { (z || !x) && (z || !y) && (!z || x || y) }
+negation :: pred(x, z: bool) -> bool { (z || x) && (!z || !x) }
+and_gate :: lemma(x, y, z: bool) { ensures conjunction(x, y, z) == (z == (x && y)) }
+or_gate :: lemma(x, y, z: bool) { ensures disjunction(x, y, z) == (z == (x || y)) }
+not_gate :: lemma(x, z: bool) { ensures negation(x, z) == (z == !x) }
+
+// 3.1. Keep the redundant (b || c || d). Only tautologies are dropped.
+second :: pred(a, b, c, d, e: bool) -> bool {
+	(b || c) && (a || b || c) && (!a || c || d) && (!a || !b || e)
+}
+first_projection :: lemma(b, c: bool) {
+	ensures (first(false, b, c) || first(true, b, c)) == (!c && (b || c) && !b)
+}
+second_projection :: lemma(b, c, d, e: bool) {
+	ensures (second(false, b, c, d, e) || second(true, b, c, d, e)) == ((b || c) && (b || c || d))
+}
+
+// 3.2. Fix all other variables. The two slices give the truth values of the
+// remainders of the positive and negative clauses, respectively.
+all_hold :: pred(p: []bool) -> bool { forall i in 0..<len(p) :: p[i] }
+pairs :: pred(p, q: []bool) -> bool { forall i in 0..<len(p), j in 0..<len(q) :: p[i] || q[j] }
+extend :: pred(rest, a: bool, p, q: []bool) -> bool { rest && (a || all_hold(p)) && (!a || all_hold(q)) }
+eliminate :: lemma(rest: bool, p, q: []bool) {
+	ensures (rest && pairs(p, q)) == (extend(rest, false, p, q) || extend(rest, true, p, q))
+}
+choose_pivot :: lemma(rest: bool, p, q: []bool) {
+	requires rest && pairs(p, q)
+	ensures extend(rest, !all_hold(p), p, q)
+}
+opposites :: lemma(b, p, q: bool) { ensures (p || b) || (q || !b) }
+
+// 3.4 and 3.5. A single positive unit has no complementary pair.
+weakening :: lemma(a, b: bool) { ensures a ==> a || b }
+entailment :: lemma(h, c: bool) { ensures (h ==> c) == !(h && !c) }

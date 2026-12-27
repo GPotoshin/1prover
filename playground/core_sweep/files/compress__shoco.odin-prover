@@ -1,0 +1,5 @@
+// Auto-sweep for core:compress/shoco
+package compress_shoco
+
+@(Verify=core:compress/shoco/shoco.odin:compress_bound#36f53b563d3715a3)
+ensures true

@@ -1,0 +1,5 @@
+// Auto-sweep for core:crypto/aes
+package aes
+
+@(Verify=core:crypto/aes/aes_ctr.odin:init_ctr#33edbed14276ba97)
+ensures true

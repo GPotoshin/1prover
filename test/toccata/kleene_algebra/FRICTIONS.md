@@ -1,0 +1,5 @@
+# What was in the way
+
+Notes from porting [kleene_algebra](https://toccata.gitlabpages.inria.fr/toccata/gallery/kleene_algebra.en.html): the algebra, then the relation instance it ends with as boolean matrices. 23 of 25 are proved, including `add`, `mul`, `power`, `sum_pow`, `star` and the equations of SemiRing and Dioid.
+- **`star_unfold_left`: `NOT PROVED ... maybe what it says isn't always true`** on the check `ensures le(xs, st, n)`. `x * !x` reaches `x^(n+1)` while the closure stops at `x^n`, and taking the last back needs the pigeonhole `star` is built on: a walk of n+1 edges passes a vertex twice, so its cycle can be left out. That is an induction on a length hidden inside an `exists`. `star_unfold_right` misses the same argument for `!x * x`.
+- **A relation could not be a struct**: *"'Rel', because it has the field 'entries' of a type that can't be in a struct (like a slice), isn't supported"*, so it is a flat `[]bool` with `n` beside it, and that then needs `small(n)` or *"maybe the length of a new slice is negative"*.

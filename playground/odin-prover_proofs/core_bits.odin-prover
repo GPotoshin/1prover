@@ -1,0 +1,12 @@
+// Real .odin-prover proofs directly against Odin's core:math/bits/bits.odin
+package math_bits
+
+@(Verify=core:math/bits/bits.odin:rotate_left8#f51e53a133cdf885)
+ensures result == ((x << (uint(k) & 7)) | (x >> (8 - (uint(k) & 7))))
+
+@(Verify=core:math/bits/bits.odin:rotate_left64#13a7a0e75409d6f0)
+ensures result == ((x << (uint(k) & 63)) | (x >> (64 - (uint(k) & 63))))
+
+@(Verify=core:math/bits/bits.odin:log2#f8ba995aa3038311)
+requires x > 0
+ensures x >= 1

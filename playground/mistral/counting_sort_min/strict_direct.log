@@ -1,0 +1,55 @@
+playground/mistral/counting_sort_min/counting_sort.odin    42.54 s  7 proved, 4 not proved
+
+playground/mistral/counting_sort_min/counting_sort.odin:99: NOT PROVED in emit_counts: maybe an index of 'a' is out of bounds
+     99 | a[j] = v
+  it couldn't be tried: examples are switched off
+  about the loop on line 98 the proof only knows 'forall e in 0..<j :: 0 <= a[e] && a[e] <= v' and 'forall f in 0..<k :: count_equal(a, f, 0, j) == (c[f] if f < v else (i if f == v else 0))' and 'k_values(a, k)' and 'is_sorted(a, 0, j)' and a few more
+
+playground/mistral/counting_sort_min/counting_sort.odin:98: NOT PROVED in emit_counts: maybe 'invariant forall f in 0..<k :: count_equal(a, f, 0, j) == (c[f] if f < v else (i if f == v else 0))' isn't kept by an iteration
+     98 | for i in 0..<c[v] {
+  it couldn't be tried: examples are switched off
+  about the loop on line 98 the proof only knows 'forall e in 0..<j :: 0 <= a[e] && a[e] <= v' and 'forall f in 0..<k :: count_equal(a, f, 0, j) == (c[f] if f < v else (i if f == v else 0))' and 'k_values(a, k)' and 'is_sorted(a, 0, j)' and a few more
+
+playground/mistral/counting_sort_min/counting_sort.odin:93: NOT PROVED in emit_counts: maybe 'invariant j == count_below(old(a), v, len(a))' isn't kept by an iteration
+     93 | for v in 0..<k {
+  it couldn't be tried: examples are switched off
+  about the loop on line 98 the proof only knows 'forall e in 0..<j :: 0 <= a[e] && a[e] <= v' and 'forall f in 0..<k :: count_equal(a, f, 0, j) == (c[f] if f < v else (i if f == v else 0))' and 'k_values(a, k)' and 'is_sorted(a, 0, j)' and a few more
+
+playground/mistral/counting_sort_min/counting_sort.odin:85: 2 more checks of emit_counts aren't proved
+
+playground/mistral/counting_sort_min/counting_sort.odin:130: NOT PROVED in emit_counts_out: maybe 'invariant j == count_below(a, v, len(a))' isn't kept by an iteration
+    130 | for v in 0..<k {
+  it couldn't be tried: examples are switched off
+  about the loop on line 135 the proof only knows 'forall e in 0..<j :: 0 <= b[e] && b[e] <= v' and 'forall f in 0..<k :: count_equal(b, f, 0, j) == (c[f] if f < v else (i if f == v else 0))' and 'len(b) == len(a)' and 'is_sorted(b, 0, j)' and a few more
+
+playground/mistral/counting_sort_min/counting_sort.odin:122: 4 more checks of emit_counts_out aren't proved
+
+playground/mistral/counting_sort_min/counting_sort.odin:109: NOT PROVED in in_place_counting_sort: it relies on emit_counts, and that isn't proved
+
+playground/mistral/counting_sort_min/counting_sort.odin:146: NOT PROVED in counting_sort: it relies on emit_counts_out, and that isn't proved
+  count_below_le           proved          43.5 ms
+  count_below_all          proved          43.8 ms
+  count_below_none         proved          13.3 ms
+  count_below_step         proved          39.7 ms
+  count_equal_write        proved           9.2 ms
+  counts_give_permutation  proved          11.6 ms
+  count_into               proved         170.2 ms
+  emit_counts              not proved      27.23 s
+  in_place_counting_sort   not proved      31.6 ms  without emit_counts
+  emit_counts_out          not proved      14.92 s
+  counting_sort            not proved      35.3 ms  without emit_counts_out
+
+not proved:
+  playground/mistral/counting_sort_min/counting_sort.odin:85: emit_counts
+  playground/mistral/counting_sort_min/counting_sort.odin:109: in_place_counting_sort
+  playground/mistral/counting_sort_min/counting_sort.odin:122: emit_counts_out
+  playground/mistral/counting_sort_min/counting_sort.odin:146: counting_sort
+
+1 file, 11 procedures and lemmas: 7 proved, 4 not proved
+21.73 s, 277 checks for 210 lines, 103.5 s per 1000, 42.54 s of work on 2 processes at once
+slowest one:    27.23 s  playground/mistral/counting_sort_min/counting_sort.odin:85: emit_counts
+slowest check: 354.5 ms  playground/mistral/counting_sort_min/counting_sort.odin:98: emit_counts, never: 'invariant forall f in 0..<k :: count_equal(a, f, 0, j) == (c[f] if f < v else (i if f == v else 0))' isn't kept by an iteration
+find files: 2.1 ms
+load files: 64.7 ms
+prove: 21.66 s
+clean the cache: 0.0 ms

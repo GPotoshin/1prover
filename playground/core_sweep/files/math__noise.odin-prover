@@ -1,0 +1,5 @@
+// Auto-sweep for core:math/noise
+package math_noise
+
+@(Verify=core:math/noise/internal.odin:_internal_noise_2d_unskewed_base#9f1fbd8380e587e0)
+ensures true

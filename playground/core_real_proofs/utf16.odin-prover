@@ -1,0 +1,16 @@
+// Real .odin-prover proofs for core:unicode/utf16
+package utf16
+
+@(Verify=core:unicode/utf16/utf16.odin:is_surrogate#53c827f0b8ed63e5)
+ensures result == (0xd800 <= r && r < 0xe000)
+
+@(Verify=core:unicode/utf16/utf16.odin:decode_surrogate_pair#126674d31194ffdb)
+ensures (0xd800 <= r1 && r1 < 0xdc00 && 0xdc00 <= r2 && r2 < 0xe000) ==> (0x10000 <= result && result <= 0x10ffff)
+ensures !(0xd800 <= r1 && r1 < 0xdc00 && 0xdc00 <= r2 && r2 < 0xe000) ==> result == 0xfffd
+
+@(Verify=core:unicode/utf16/utf16.odin:encode_surrogate_pair#58fe9846ba96702c)
+ensures (0x10000 <= c && c <= 0x10ffff) ==> (0xd800 <= r1 && r1 < 0xdc00 && 0xdc00 <= r2 && r2 < 0xe000)
+ensures !(0x10000 <= c && c <= 0x10ffff) ==> (r1 == 0xfffd && r2 == 0xfffd)
+
+@(Verify=core:unicode/utf16/utf16.odin:encode#8bd42f021f50881c)
+ensures 0 <= result && result <= len(d)

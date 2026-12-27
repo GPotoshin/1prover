@@ -1,0 +1,5 @@
+// Auto-sweep for core:image/qoi
+package qoi
+
+@(Verify=core:image/qoi/qoi.odin:save_to_buffer#c08a94d894b72a36)
+ensures true

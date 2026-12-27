@@ -1,0 +1,5 @@
+// Auto-sweep for core:crypto/_edwards25519/tools
+package edwards_tools
+
+@(Verify=core:crypto/_edwards25519/tools/edwards_gen_tables.odin:main#864aa6deefd272c9)
+ensures true

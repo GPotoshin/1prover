@@ -1,0 +1,5 @@
+// Auto-sweep for core:time
+package time
+
+@(Verify=core:time/iso8601.odin:iso8601_to_time_utc#25a3a745a1111494)
+ensures true

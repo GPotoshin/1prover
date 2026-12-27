@@ -1,0 +1,5 @@
+// Auto-sweep for core:testing
+package testing
+
+@(Verify=core:testing/logging.odin:test_logger_proc#f8943583ce8f3107)
+ensures true

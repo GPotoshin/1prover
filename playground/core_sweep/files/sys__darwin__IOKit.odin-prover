@@ -1,0 +1,5 @@
+// Auto-sweep for core:sys/darwin/IOKit
+package darwin_IOKit
+
+@(Verify=core:sys/darwin/IOKit/IOKit.odin:ServiceMatchingCallback)
+ensures true

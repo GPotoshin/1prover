@@ -1,0 +1,27 @@
+package strings
+
+@(Verify=core:strings/strings.odin:is_null#e79419bba10a1bb4)
+ensures res == (r == 0)
+
+@(Verify=core:strings/strings.odin:is_space#f26a4058aa247ab3)
+ensures r == ' ' || r == '\t' || r == '\n' || r == '\r' ==> res
+ensures r == 'a' || r == '0' ==> !res
+
+@(Verify=core:strings/strings.odin:_trim_cr#070782648a91264c)
+ensures len(s) > 0 && s[len(s) - 1] == '\r' ==> res == s[:len(s) - 1]
+ensures len(s) == 0 || s[len(s) - 1] != '\r' ==> res == s
+
+@(Verify=core:strings/strings.odin:trim_prefix#def2b977a9c17c56)
+ensures has_prefix(s, prefix) ==> res == s[len(prefix):]
+ensures !has_prefix(s, prefix) ==> res == s
+
+@(Verify=core:strings/strings.odin:trim_suffix#4090d0967fffb75c)
+ensures has_suffix(s, suffix) ==> res == s[:len(s) - len(suffix)]
+ensures !has_suffix(s, suffix) ==> res == s
+
+@(Verify=core:strings/strings.odin:index_byte#324316c4adfd1716)
+ensures res == -1 ==> forall k in 0..<len(s) :: s[k] != c
+ensures res >= 0 ==> res < len(s) && s[res] == c
+
+@(Verify=core:strings/strings.odin:prefix_length#055c3d7b01d01f5a)
+ensures 0 <= n && n <= len(a) && n <= len(b)

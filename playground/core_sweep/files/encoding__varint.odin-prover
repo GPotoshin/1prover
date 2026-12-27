@@ -1,0 +1,5 @@
+// Auto-sweep for core:encoding/varint
+package encoding_varint
+
+@(Verify=core:encoding/varint/leb128.odin:decode_uleb128_buffer#bdbf62874068137c)
+ensures true

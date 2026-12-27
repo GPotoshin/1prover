@@ -1,0 +1,5 @@
+// Auto-sweep for core:simd
+package simd
+
+@(Verify=core:simd/simd.odin:from_slice#40f7deaa9a3a52da)
+ensures true

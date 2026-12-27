@@ -1,0 +1,5 @@
+// Auto-sweep for core:container/queue
+package container_queue
+
+@(Verify=core:container/queue/queue.odin:init#3d56ee439fb92614)
+ensures true

@@ -1,0 +1,5 @@
+// Auto-sweep for core:encoding/xml
+package encoding_xml
+
+@(Verify=core:encoding/xml/debug_print.odin:print#9cadf260ff09bbe6)
+ensures true

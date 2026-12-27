@@ -1,0 +1,4354 @@
+[
+  {
+    "pkg": "archive",
+    "odin_pkg": "archive",
+    "file": "core/archive/archive.odin",
+    "proc": "which",
+    "rc": 1,
+    "elapsed_ms": 201.5,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 394,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: '_detect_order', which isn't a parameter or a local variable, isn't supported"
+    ]
+  },
+  {
+    "pkg": "archive/sevenz",
+    "odin_pkg": "archive_sevenz",
+    "file": "core/archive/sevenz/common.odin",
+    "proc": "_read_at_full",
+    "rc": 1,
+    "elapsed_ms": 247.6,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 247,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'io.Stream' isn't supported"
+    ]
+  },
+  {
+    "pkg": "archive/tar",
+    "odin_pkg": "archive_tar",
+    "file": "core/archive/tar/common.odin",
+    "proc": "_sniff",
+    "rc": 1,
+    "elapsed_ms": 209.1,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 274,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: calling 'compress.which', which has no clauses in collections/ or in its package, isn't supported"
+    ]
+  },
+  {
+    "pkg": "archive/zip",
+    "odin_pkg": "archive_zip",
+    "file": "core/archive/zip/common.odin",
+    "proc": "next_extra",
+    "rc": 1,
+    "elapsed_ms": 228.9,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 290,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '^[]u8' isn't supported"
+    ]
+  },
+  {
+    "pkg": "bufio",
+    "odin_pkg": "bufio",
+    "file": "core/bufio/lookahead_reader.odin",
+    "proc": "lookahead_reader_init",
+    "rc": 1,
+    "elapsed_ms": 43.8,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 88,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'io.Reader' isn't supported",
+      "NOT VERIFIED: 'Lookahead_Reader', because it has the field 'r' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "bytes",
+    "odin_pkg": "bytes",
+    "file": "core/bytes/buffer.odin",
+    "proc": "buffer_init",
+    "rc": 1,
+    "elapsed_ms": 50.8,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 474,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: 'Buffer', because it has the field 'buf' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "c/libc",
+    "odin_pkg": "libc",
+    "file": "core/c/libc/stdio.odin",
+    "proc": "to_stream",
+    "rc": 1,
+    "elapsed_ms": 54.8,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 432,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '^FILE' isn't supported"
+    ]
+  },
+  {
+    "pkg": "compress",
+    "odin_pkg": "compress",
+    "file": "core/compress/stream.odin",
+    "proc": "_memory_reader_proc",
+    "rc": 1,
+    "elapsed_ms": 40.2,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 574,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'rawptr' isn't supported"
+    ]
+  },
+  {
+    "pkg": "compress/bzip2",
+    "odin_pkg": "compress_bzip2",
+    "file": "core/compress/bzip2/compress.odin",
+    "proc": "compress_bound",
+    "rc": 0,
+    "elapsed_ms": 61.7,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 proved",
+    "lines": 1533,
+    "result": "proved",
+    "reasons": []
+  },
+  {
+    "pkg": "compress/deflate",
+    "odin_pkg": "compress_deflate",
+    "file": "core/compress/deflate/common.odin",
+    "proc": "log2",
+    "rc": 0,
+    "elapsed_ms": 79.9,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 proved",
+    "lines": 1222,
+    "result": "proved",
+    "reasons": []
+  },
+  {
+    "pkg": "compress/filters",
+    "odin_pkg": "compress_filters",
+    "file": "core/compress/filters/bcj2.odin",
+    "proc": "bcj2_decode_to_slice",
+    "rc": 1,
+    "elapsed_ms": 50.6,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 887,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'Error' isn't supported"
+    ]
+  },
+  {
+    "pkg": "compress/gzip",
+    "odin_pkg": "compress_gzip",
+    "file": "core/compress/gzip/gzip.odin",
+    "proc": "load_from_file",
+    "rc": 1,
+    "elapsed_ms": 36.2,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 116,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '^bytes.Buffer' isn't supported"
+    ]
+  },
+  {
+    "pkg": "compress/lz4",
+    "odin_pkg": "compress_lz4",
+    "file": "core/compress/lz4/common.odin",
+    "proc": "lz4_input_ended",
+    "rc": 1,
+    "elapsed_ms": 57.4,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 322,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'io.Error' isn't supported"
+    ]
+  },
+  {
+    "pkg": "compress/lzma",
+    "odin_pkg": "compress_lzma",
+    "file": "core/compress/lzma/common.odin",
+    "proc": "decode_properties",
+    "rc": 1,
+    "elapsed_ms": 73.8,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 649,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'Error' isn't supported"
+    ]
+  },
+  {
+    "pkg": "compress/pkzip-legacy",
+    "odin_pkg": "compress_pkzip_legacy",
+    "file": "core/compress/pkzip-legacy/common.odin",
+    "proc": "check_options",
+    "rc": 1,
+    "elapsed_ms": 50.2,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 315,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'compress.Options' isn't supported"
+    ]
+  },
+  {
+    "pkg": "compress/ppmd",
+    "odin_pkg": "compress_ppmd",
+    "file": "core/compress/ppmd/common.odin",
+    "proc": "level_properties",
+    "rc": 1,
+    "elapsed_ms": 63.7,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 644,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: 'int' on these types isn't supported"
+    ]
+  },
+  {
+    "pkg": "compress/shoco",
+    "odin_pkg": "compress_shoco",
+    "file": "core/compress/shoco/shoco.odin",
+    "proc": "compress_bound",
+    "rc": 0,
+    "elapsed_ms": 41.6,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 proved",
+    "lines": 439,
+    "result": "proved",
+    "reasons": []
+  },
+  {
+    "pkg": "compress/xz",
+    "odin_pkg": "compress_xz",
+    "file": "core/compress/xz/common.odin",
+    "proc": "_check_options",
+    "rc": 1,
+    "elapsed_ms": 84.2,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 264,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'compress.Options' isn't supported"
+    ]
+  },
+  {
+    "pkg": "compress/zlib",
+    "odin_pkg": "compress_zlib",
+    "file": "core/compress/zlib/zlib.odin",
+    "proc": "inflate_from_context",
+    "rc": 1,
+    "elapsed_ms": 36.6,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 113,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '^compress.Context' isn't supported"
+    ]
+  },
+  {
+    "pkg": "container/avl",
+    "odin_pkg": "container_avl",
+    "file": "core/container/avl/avl.odin",
+    "proc": "init_cmp",
+    "rc": 1,
+    "elapsed_ms": 169.6,
+    "hashed": true,
+    "crash": null,
+    "summary": "3 not verified",
+    "lines": 675,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '^$T/Tree($Value)' isn't supported",
+      "NOT VERIFIED: the type '^$T/Tree($Value)' isn't supported",
+      "NOT VERIFIED: the type '^$T/Tree($Value)' isn't supported"
+    ]
+  },
+  {
+    "pkg": "container/bit_array",
+    "odin_pkg": "container_dynamic_bit_array",
+    "file": "core/container/bit_array/bit_array.odin",
+    "proc": "make_iterator",
+    "rc": 1,
+    "elapsed_ms": 39.2,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 458,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: 'Bit_Array', because it has the field 'bits' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "container/handle_map",
+    "odin_pkg": "container_handle_map",
+    "file": "core/container/handle_map/dynamic_handle_map.odin",
+    "proc": "dynamic_init",
+    "rc": 1,
+    "elapsed_ms": 38.6,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 146,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '^$D/Dynamic_Handle_Map($T, $Handle_Type)' isn't supported"
+    ]
+  },
+  {
+    "pkg": "container/intrusive/list",
+    "odin_pkg": "container_intrusive_list",
+    "file": "core/container/intrusive/list/intrusive_list.odin",
+    "proc": "push_front",
+    "rc": 1,
+    "elapsed_ms": 38.6,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 904,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: assigning to 'prev' of something other than a local struct isn't supported"
+    ]
+  },
+  {
+    "pkg": "container/lru",
+    "odin_pkg": "container_lru",
+    "file": "core/container/lru/lru_cache.odin",
+    "proc": "init",
+    "rc": 1,
+    "elapsed_ms": 36.0,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 205,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '^$C/Cache($Key, $Value)' isn't supported"
+    ]
+  },
+  {
+    "pkg": "container/pool",
+    "odin_pkg": "container_pool",
+    "file": "core/container/pool/pool.odin",
+    "proc": "init",
+    "rc": 1,
+    "elapsed_ms": 37.2,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 152,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'Pool_Arena' isn't supported",
+      "NOT VERIFIED: the type '^Pool($T)' isn't supported"
+    ]
+  },
+  {
+    "pkg": "container/priority_queue",
+    "odin_pkg": "container_priority_queue",
+    "file": "core/container/priority_queue/priority_queue.odin",
+    "proc": "default_swap_proc",
+    "rc": 1,
+    "elapsed_ms": 37.3,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 166,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '' isn't supported"
+    ]
+  },
+  {
+    "pkg": "container/queue",
+    "odin_pkg": "container_queue",
+    "file": "core/container/queue/queue.odin",
+    "proc": "init",
+    "rc": 1,
+    "elapsed_ms": 39.1,
+    "hashed": true,
+    "crash": null,
+    "summary": "2 not verified",
+    "lines": 474,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '^$Q/Queue($T)' isn't supported",
+      "NOT VERIFIED: the type 'Queue($T)' isn't supported"
+    ]
+  },
+  {
+    "pkg": "container/rbtree",
+    "odin_pkg": "container_rbtree",
+    "file": "core/container/rbtree/rbtree.odin",
+    "proc": "init_cmp",
+    "rc": 1,
+    "elapsed_ms": 168.3,
+    "hashed": true,
+    "crash": null,
+    "summary": "3 not verified",
+    "lines": 607,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '^$T/Tree($Key, $Value)' isn't supported",
+      "NOT VERIFIED: the type '^$T/Tree($Key, $Value)' isn't supported",
+      "NOT VERIFIED: the type '^$T/Tree($Key, $Value)' isn't supported"
+    ]
+  },
+  {
+    "pkg": "container/small_array",
+    "odin_pkg": "container_small_array",
+    "file": "core/container/small_array/small_array.odin",
+    "proc": "len",
+    "rc": 1,
+    "elapsed_ms": 38.7,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 834,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'Small_Array' isn't supported"
+    ]
+  },
+  {
+    "pkg": "container/topological_sort",
+    "odin_pkg": "container_topological_sort",
+    "file": "core/container/topological_sort/topological_sort.odin",
+    "proc": "make_relations",
+    "rc": 1,
+    "elapsed_ms": 36.5,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 103,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '^$S/Sorter($K)' isn't supported"
+    ]
+  },
+  {
+    "pkg": "container/xar",
+    "odin_pkg": "container_xar",
+    "file": "core/container/xar/freelist.odin",
+    "proc": "freelist_init",
+    "rc": 1,
+    "elapsed_ms": 41.2,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 162,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '^$X/Freelist_Array($T, $SHIFT)' isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto",
+    "odin_pkg": "crypto",
+    "file": "core/crypto/crypto.odin",
+    "proc": "compare_constant_time",
+    "rc": 1,
+    "elapsed_ms": 36.0,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 130,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: changing a slice without 'requires is_disjoint(a, b)', because they may overlap, isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/_aes/ct64",
+    "odin_pkg": "aes_ct64",
+    "file": "core/crypto/_aes/ct64/api.odin",
+    "proc": "init",
+    "rc": 1,
+    "elapsed_ms": 44.3,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 89,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: '---' isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/_aes/hw",
+    "odin_pkg": "aes_hw",
+    "file": "core/crypto/_aes/hw/api.odin",
+    "proc": "is_supported",
+    "rc": 1,
+    "elapsed_ms": 42.5,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 88,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: 'ODIN_ARCH', which isn't a parameter or a local variable, isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/_bigint",
+    "odin_pkg": "_bigint",
+    "file": "core/crypto/_bigint/i31.odin",
+    "proc": "_u32_bit_length",
+    "rc": 1,
+    "elapsed_ms": 185.6,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 909,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: calling 'subtle.neq', which has no clauses in collections/ or in its package, isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/_blake2",
+    "odin_pkg": "_blake2",
+    "file": "core/crypto/_blake2/blake2.odin",
+    "proc": "init",
+    "rc": 1,
+    "elapsed_ms": 54.3,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 2866,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '^$T' isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/_chacha20",
+    "odin_pkg": "_chacha20",
+    "file": "core/crypto/_chacha20/chacha20.odin",
+    "proc": "init",
+    "rc": 1,
+    "elapsed_ms": 43.7,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 133,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: calling 'ensure_contextless', which isn't a procedure with clauses, isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/_chacha20/ref",
+    "odin_pkg": "chacha20_ref",
+    "file": "core/crypto/_chacha20/ref/chacha20_ref.odin",
+    "proc": "stream_blocks",
+    "rc": 1,
+    "elapsed_ms": 44.6,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 198,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '^_chacha20.Context' isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/_chacha20/simd128",
+    "odin_pkg": "chacha20_simd128",
+    "file": "core/crypto/_chacha20/simd128/chacha20_simd128.odin",
+    "proc": "is_performant",
+    "rc": 1,
+    "elapsed_ms": 40.0,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 507,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: 'ODIN_ARCH', which isn't a parameter or a local variable, isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/_chacha20/simd256",
+    "odin_pkg": "chacha20_simd256",
+    "file": "core/crypto/_chacha20/simd256/chacha20_simd256.odin",
+    "proc": "is_performant",
+    "rc": 1,
+    "elapsed_ms": 38.2,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 318,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: calling 'info.cpu_features', which has no clauses in collections/ or in its package, isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/_edwards25519",
+    "odin_pkg": "_edwards25519",
+    "file": "core/crypto/_edwards25519/edwards25519.odin",
+    "proc": "ge_clear",
+    "rc": 1,
+    "elapsed_ms": 67.4,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 428,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'field.Tight_Field_Element' isn't supported",
+      "NOT VERIFIED: 'Group_Element', because it has the field 'x' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/_edwards25519/tools",
+    "odin_pkg": "edwards_tools",
+    "file": "core/crypto/_edwards25519/tools/edwards_gen_tables.odin",
+    "proc": "main",
+    "rc": 1,
+    "elapsed_ms": 47.6,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 143,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: 'proc(ge_a: ^Basepoint_Addend_Group_Element, ge: ^ed.Group_Element) {' isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/_fiat",
+    "odin_pkg": "fiat",
+    "file": "core/crypto/_fiat/fiat.odin",
+    "proc": "cmovznz_u64",
+    "rc": 1,
+    "elapsed_ms": 35.0,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 31,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: '0xffffffffffffffff' isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/_fiat/field_curve25519",
+    "odin_pkg": "field_curve25519",
+    "file": "core/crypto/_fiat/field_curve25519/field.odin",
+    "proc": "fe_clear",
+    "rc": 1,
+    "elapsed_ms": 50.2,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 273,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: 'arg1^' isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/_fiat/field_curve448",
+    "odin_pkg": "field_curve448",
+    "file": "core/crypto/_fiat/field_curve448/field.odin",
+    "proc": "fe_clear",
+    "rc": 1,
+    "elapsed_ms": 56.9,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 239,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: calling 'crypto.zero_explicit', which has no clauses in collections/ or in its package, isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/_fiat/field_p256r1",
+    "odin_pkg": "field_p256r1",
+    "file": "core/crypto/_fiat/field_p256r1/field.odin",
+    "proc": "fe_clear",
+    "rc": 1,
+    "elapsed_ms": 51.3,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 350,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '^Montgomery_Domain_Field_Element' isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/_fiat/field_p384r1",
+    "odin_pkg": "field_p384r1",
+    "file": "core/crypto/_fiat/field_p384r1/field.odin",
+    "proc": "fe_clear",
+    "rc": 1,
+    "elapsed_ms": 63.3,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 441,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '^Montgomery_Domain_Field_Element' isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/_fiat/field_poly1305",
+    "odin_pkg": "field_poly1305",
+    "file": "core/crypto/_fiat/field_poly1305/field.odin",
+    "proc": "fe_from_u64s",
+    "rc": 1,
+    "elapsed_ms": 46.0,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 98,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '^Tight_Field_Element' isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/_fiat/field_scalar25519",
+    "odin_pkg": "field_scalar25519",
+    "file": "core/crypto/_fiat/field_scalar25519/field.odin",
+    "proc": "fe_clear",
+    "rc": 1,
+    "elapsed_ms": 51.2,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 153,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '^Montgomery_Domain_Field_Element' isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/_fiat/field_scalarp256r1",
+    "odin_pkg": "field_scalarp256r1",
+    "file": "core/crypto/_fiat/field_scalarp256r1/field.odin",
+    "proc": "fe_clear",
+    "rc": 1,
+    "elapsed_ms": 58.1,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 483,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '^Montgomery_Domain_Field_Element' isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/_fiat/field_scalarp384r1",
+    "odin_pkg": "field_scalarp384r1",
+    "file": "core/crypto/_fiat/field_scalarp384r1/field.odin",
+    "proc": "fe_clear",
+    "rc": 1,
+    "elapsed_ms": 66.3,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 612,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '^Montgomery_Domain_Field_Element' isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/_mldsa",
+    "odin_pkg": "_mldsa",
+    "file": "core/crypto/_mldsa/dsa_internal.odin",
+    "proc": "dsa_keygen_internal",
+    "rc": 1,
+    "elapsed_ms": 50.7,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 399,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: 'Polyvec_K', because it has the field 'vec' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: 'Private_Key', because it has the field 't0' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/_mlkem",
+    "odin_pkg": "_mlkem",
+    "file": "core/crypto/_mlkem/cbd.odin",
+    "proc": "cbd3",
+    "rc": 1,
+    "elapsed_ms": 46.2,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 57,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '^[3*N/4]byte' isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/_sha3",
+    "odin_pkg": "_sha3",
+    "file": "core/crypto/_sha3/sha3.odin",
+    "proc": "keccak_permute",
+    "rc": 1,
+    "elapsed_ms": 44.1,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 222,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '^[25]u64' isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/_subtle",
+    "odin_pkg": "_subtle",
+    "file": "core/crypto/_subtle/subtle.odin",
+    "proc": "not",
+    "rc": 1,
+    "elapsed_ms": 37.4,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 255,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: '~' on these types isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/_weierstrass",
+    "odin_pkg": "_weierstrass",
+    "file": "core/crypto/_weierstrass/fe.odin",
+    "proc": "fe_a_p256r1",
+    "rc": 1,
+    "elapsed_ms": 94.6,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 210,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '^Field_Element_p256r1' isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/_weierstrass/tools",
+    "odin_pkg": "weierstrass_tools",
+    "file": "core/crypto/_weierstrass/tools/ecc_gen_tables.odin",
+    "proc": "main",
+    "rc": 1,
+    "elapsed_ms": 50.0,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 139,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'secec.Field_Element_p256r1' isn't supported",
+      "NOT VERIFIED: 'Affine_Point_p256r1', because it has the field 'x' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/aead",
+    "odin_pkg": "aead",
+    "file": "core/crypto/aead/aead.odin",
+    "proc": "seal_oneshot",
+    "rc": 1,
+    "elapsed_ms": 39.9,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 41,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'aes.Implementation' isn't supported",
+      "NOT VERIFIED: the type 'Implementation' isn't supported",
+      "NOT VERIFIED: the type 'union {",
+      "NOT VERIFIED: 'Context', because it has the field '_impl' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/aegis",
+    "odin_pkg": "aegis",
+    "file": "core/crypto/aegis/aegis.odin",
+    "proc": "_validate_common_slice_sizes",
+    "rc": 1,
+    "elapsed_ms": 47.2,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 217,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'aes.Implementation' isn't supported",
+      "NOT VERIFIED: 'Context', because it has the field '_impl' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/aes",
+    "odin_pkg": "aes",
+    "file": "core/crypto/aes/aes_ctr.odin",
+    "proc": "init_ctr",
+    "rc": 1,
+    "elapsed_ms": 51.4,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 226,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'ct64.Context' isn't supported",
+      "NOT VERIFIED: the type 'Context_Impl' isn't supported",
+      "NOT VERIFIED: 'Context_CTR', because it has the field '_impl' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/argon2id",
+    "odin_pkg": "argon2id",
+    "file": "core/crypto/argon2id/argon2id.odin",
+    "proc": "derive",
+    "rc": 1,
+    "elapsed_ms": 46.7,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 627,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'mem.Allocator_Error' isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/blake2b",
+    "odin_pkg": "blake2b",
+    "file": "core/crypto/blake2b/blake2b.odin",
+    "proc": "init",
+    "rc": 1,
+    "elapsed_ms": 67.2,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 77,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '^$T' isn't supported",
+      "NOT VERIFIED: the type '^Context' isn't supported",
+      "NOT VERIFIED: the type '^$T' isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/blake2s",
+    "odin_pkg": "blake2s",
+    "file": "core/crypto/blake2s/blake2s.odin",
+    "proc": "init",
+    "rc": 1,
+    "elapsed_ms": 67.7,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 77,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '^$T' isn't supported",
+      "NOT VERIFIED: the type '^Context' isn't supported",
+      "NOT VERIFIED: the type '^$T' isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/cert_store",
+    "odin_pkg": "cert_store",
+    "file": "core/crypto/cert_store/cert_store.odin",
+    "proc": "init",
+    "rc": 1,
+    "elapsed_ms": 175.4,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 122,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '^x509.Certificate' isn't supported",
+      "NOT VERIFIED: 'Store', because it has the field 'roots' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/chacha20",
+    "odin_pkg": "chacha20",
+    "file": "core/crypto/chacha20/chacha20.odin",
+    "proc": "init",
+    "rc": 1,
+    "elapsed_ms": 38.7,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 152,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '_chacha20.Context' isn't supported",
+      "NOT VERIFIED: 'Context', because it has the field '_state' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/chacha20poly1305",
+    "odin_pkg": "chacha20poly1305",
+    "file": "core/crypto/chacha20poly1305/chacha20poly1305.odin",
+    "proc": "_validate_common_slice_sizes",
+    "rc": 1,
+    "elapsed_ms": 40.2,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 212,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: 'XIV_SIZE', which isn't a parameter or a local variable, isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/deoxysii",
+    "odin_pkg": "deoxysii",
+    "file": "core/crypto/deoxysii/deoxysii.odin",
+    "proc": "_validate_common_slice_sizes",
+    "rc": 1,
+    "elapsed_ms": 46.7,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 283,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'aes.Implementation' isn't supported",
+      "NOT VERIFIED: 'Context', because it has the field '_impl' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/ecdh",
+    "odin_pkg": "ecdh",
+    "file": "core/crypto/ecdh/ecdh.odin",
+    "proc": "private_key_generate",
+    "rc": 1,
+    "elapsed_ms": 42.9,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 518,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'union {",
+      "NOT VERIFIED: 'Private_Key', because it has the field '_impl' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/ecdsa",
+    "odin_pkg": "ecdsa",
+    "file": "core/crypto/ecdsa/ecdsa.odin",
+    "proc": "private_key_generate",
+    "rc": 1,
+    "elapsed_ms": 47.6,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 388,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'union {",
+      "NOT VERIFIED: 'Private_Key', because it has the field '_impl' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/ed25519",
+    "odin_pkg": "ed25519",
+    "file": "core/crypto/ed25519/ed25519.odin",
+    "proc": "private_key_generate",
+    "rc": 1,
+    "elapsed_ms": 43.0,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 360,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'grp.Scalar' isn't supported",
+      "NOT VERIFIED: 'Private_Key', because it has the field '_s' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/hash",
+    "odin_pkg": "crypto_hash",
+    "file": "core/crypto/hash/hash.odin",
+    "proc": "hash_string",
+    "rc": 1,
+    "elapsed_ms": 47.0,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 99,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'union {",
+      "NOT VERIFIED: 'Context', because it has the field '_impl' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: 'Context', because it has the field '_impl' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: 'Context', because it has the field '_impl' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/hkdf",
+    "odin_pkg": "hkdf",
+    "file": "core/crypto/hkdf/hkdf.odin",
+    "proc": "extract_and_expand",
+    "rc": 1,
+    "elapsed_ms": 38.2,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 107,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'hash.Algorithm' isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/hmac",
+    "odin_pkg": "hmac",
+    "file": "core/crypto/hmac/hmac.odin",
+    "proc": "sum",
+    "rc": 1,
+    "elapsed_ms": 46.5,
+    "hashed": true,
+    "crash": null,
+    "summary": "7 not verified",
+    "lines": 173,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'hash.Algorithm' isn't supported",
+      "NOT VERIFIED: the type 'hash.Context' isn't supported",
+      "NOT VERIFIED: 'Context', because it has the field '_o_hash' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: 'Context', because it has the field '_o_hash' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/kmac",
+    "odin_pkg": "kmac",
+    "file": "core/crypto/kmac/kmac.odin",
+    "proc": "sum",
+    "rc": 1,
+    "elapsed_ms": 53.5,
+    "hashed": true,
+    "crash": null,
+    "summary": "2 not verified",
+    "lines": 117,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '^[25]u64' isn't supported",
+      "NOT VERIFIED: the type '^Context' isn't supported",
+      "NOT VERIFIED: the type '^[25]u64' isn't supported",
+      "NOT VERIFIED: changing a slice without 'requires is_disjoint(dst, msg)', because they may overlap, isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/legacy/keccak",
+    "odin_pkg": "keccak",
+    "file": "core/crypto/legacy/keccak/keccak.odin",
+    "proc": "init_224",
+    "rc": 1,
+    "elapsed_ms": 51.5,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 100,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '^[25]u64' isn't supported",
+      "NOT VERIFIED: the type '^Context' isn't supported",
+      "NOT VERIFIED: the type '^[25]u64' isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/legacy/md5",
+    "odin_pkg": "md5",
+    "file": "core/crypto/legacy/md5/md5.odin",
+    "proc": "init",
+    "rc": 0,
+    "elapsed_ms": 45.2,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 proved",
+    "lines": 250,
+    "result": "proved",
+    "reasons": []
+  },
+  {
+    "pkg": "crypto/legacy/sha1",
+    "odin_pkg": "sha1",
+    "file": "core/crypto/legacy/sha1/sha1.odin",
+    "proc": "init",
+    "rc": 1,
+    "elapsed_ms": 48.4,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 235,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: calling 'info.cpu_features', which has no clauses in collections/ or in its package, isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/mldsa",
+    "odin_pkg": "mldsa",
+    "file": "core/crypto/mldsa/api.odin",
+    "proc": "private_key_generate",
+    "rc": 1,
+    "elapsed_ms": 41.2,
+    "hashed": true,
+    "crash": null,
+    "summary": "3 not verified",
+    "lines": 295,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '^Private_Key' isn't supported",
+      "NOT VERIFIED: the type '^$T' isn't supported",
+      "NOT VERIFIED: the type '^_mldsa.Params' isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/mlkem",
+    "odin_pkg": "mlkem",
+    "file": "core/crypto/mlkem/api.odin",
+    "proc": "decapsulation_key_generate",
+    "rc": 1,
+    "elapsed_ms": 48.2,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 309,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '^Decapsulation_Key' isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/noise",
+    "odin_pkg": "noise",
+    "file": "core/crypto/noise/api.odin",
+    "proc": "handshake_init",
+    "rc": 1,
+    "elapsed_ms": 211.7,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 595,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'ecdh.Private_Key' isn't supported",
+      "NOT VERIFIED: 'Handshake_State', because it has the field 's' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/pbkdf2",
+    "odin_pkg": "pbkdf2",
+    "file": "core/crypto/pbkdf2/pbkdf2.odin",
+    "proc": "derive",
+    "rc": 1,
+    "elapsed_ms": 37.0,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 129,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'hash.Algorithm' isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/poly1305",
+    "odin_pkg": "poly1305",
+    "file": "core/crypto/poly1305/poly1305.odin",
+    "proc": "sum",
+    "rc": 1,
+    "elapsed_ms": 47.6,
+    "hashed": true,
+    "crash": null,
+    "summary": "3 not verified",
+    "lines": 190,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'field.Tight_Field_Element' isn't supported",
+      "NOT VERIFIED: 'Context', because it has the field '_r' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: 'Context', because it has the field '_r' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: changing a slice without 'requires is_disjoint(dst, msg)', because they may overlap, isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/ristretto255",
+    "odin_pkg": "ristretto255",
+    "file": "core/crypto/ristretto255/ristretto255.odin",
+    "proc": "ge_clear",
+    "rc": 1,
+    "elapsed_ms": 40.1,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 509,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'grp.Group_Element' isn't supported",
+      "NOT VERIFIED: 'Group_Element', because it has the field '_p' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/rsa",
+    "odin_pkg": "rsa",
+    "file": "core/crypto/rsa/rsa.odin",
+    "proc": "private_key_generate",
+    "rc": 1,
+    "elapsed_ms": 190.5,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 449,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'Modulus' isn't supported",
+      "NOT VERIFIED: 'Public_Key', because it has the field '_n' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: 'Private_Key', because it has the field '_pub_key' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/sha2",
+    "odin_pkg": "sha2",
+    "file": "core/crypto/sha2/sha2.odin",
+    "proc": "init_224",
+    "rc": 1,
+    "elapsed_ms": 60.3,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 497,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '^$T' isn't supported",
+      "NOT VERIFIED: calling '_init', whose parameters aren't supported, isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/sha3",
+    "odin_pkg": "sha3",
+    "file": "core/crypto/sha3/sha3.odin",
+    "proc": "init_224",
+    "rc": 1,
+    "elapsed_ms": 57.9,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 102,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '^[25]u64' isn't supported",
+      "NOT VERIFIED: the type '^Context' isn't supported",
+      "NOT VERIFIED: the type '^[25]u64' isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/shake",
+    "odin_pkg": "shake",
+    "file": "core/crypto/shake/shake.odin",
+    "proc": "init_128",
+    "rc": 1,
+    "elapsed_ms": 55.6,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 77,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '^[25]u64' isn't supported",
+      "NOT VERIFIED: the type '^Context' isn't supported",
+      "NOT VERIFIED: the type '^[25]u64' isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/siphash",
+    "odin_pkg": "siphash",
+    "file": "core/crypto/siphash/siphash.odin",
+    "proc": "sum_string_1_3",
+    "rc": 1,
+    "elapsed_ms": 47.3,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 368,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: calling 'sum_bytes_1_3' with slices that may overlap isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/sm3",
+    "odin_pkg": "sm3",
+    "file": "core/crypto/sm3/sm3.odin",
+    "proc": "init",
+    "rc": 1,
+    "elapsed_ms": 47.1,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 230,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: 'IV', which isn't a parameter or a local variable, isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/tls",
+    "odin_pkg": "tls",
+    "file": "core/crypto/tls/api.odin",
+    "proc": "close",
+    "rc": 1,
+    "elapsed_ms": 202.2,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 366,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'net.TCP_Socket' isn't supported",
+      "NOT VERIFIED: 'Socket', because it has the field 'fd' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: the type '[hash.MAX_DIGEST_SIZE]byte' isn't supported",
+      "NOT VERIFIED: 'Connection_Secrets', because it has the field 'client_secret' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/tuplehash",
+    "odin_pkg": "tuplehash",
+    "file": "core/crypto/tuplehash/tuplehash.odin",
+    "proc": "init_128",
+    "rc": 1,
+    "elapsed_ms": 53.4,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 71,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '^[25]u64' isn't supported",
+      "NOT VERIFIED: the type '^Context' isn't supported",
+      "NOT VERIFIED: the type '^[25]u64' isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/turboshake",
+    "odin_pkg": "turboshake",
+    "file": "core/crypto/turboshake/turboshake.odin",
+    "proc": "init_128",
+    "rc": 1,
+    "elapsed_ms": 51.0,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 61,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '^[25]u64' isn't supported",
+      "NOT VERIFIED: the type '^Context' isn't supported",
+      "NOT VERIFIED: the type '^[25]u64' isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/x25519",
+    "odin_pkg": "x25519",
+    "file": "core/crypto/x25519/x25519.odin",
+    "proc": "_scalarmult",
+    "rc": 1,
+    "elapsed_ms": 37.5,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 162,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '^[32]byte' isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/x448",
+    "odin_pkg": "x448",
+    "file": "core/crypto/x448/x448.odin",
+    "proc": "_scalarmult",
+    "rc": 1,
+    "elapsed_ms": 36.3,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 159,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '^[56]byte' isn't supported"
+    ]
+  },
+  {
+    "pkg": "crypto/x509",
+    "odin_pkg": "x509",
+    "file": "core/crypto/x509/ext.odin",
+    "proc": "marshal_ext_basic_constraints",
+    "rc": 1,
+    "elapsed_ms": 207.2,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 165,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'asn1.Value' isn't supported"
+    ]
+  },
+  {
+    "pkg": "debug/trace",
+    "odin_pkg": "debug_trace",
+    "file": "core/debug/trace/allocator.odin",
+    "proc": "tracking_allocator_init",
+    "rc": 1,
+    "elapsed_ms": 56.0,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 380,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'mem.Allocator' isn't supported",
+      "NOT VERIFIED: 'Tracking_Allocator', because it has the field 'backing' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "diff",
+    "odin_pkg": "diff",
+    "file": "core/diff/compact.odin",
+    "proc": "line_indent",
+    "rc": 0,
+    "elapsed_ms": 80.0,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 proved",
+    "lines": 448,
+    "result": "proved",
+    "reasons": []
+  },
+  {
+    "pkg": "dynlib",
+    "odin_pkg": "dynlib",
+    "file": "core/dynlib/lib.odin",
+    "proc": "load_library",
+    "rc": 1,
+    "elapsed_ms": 48.9,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 249,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'rawptr' isn't supported",
+      "NOT VERIFIED: the type 'Library' isn't supported"
+    ]
+  },
+  {
+    "pkg": "encoding/asn1",
+    "odin_pkg": "asn1",
+    "file": "core/encoding/asn1/asn1.odin",
+    "proc": "universal",
+    "rc": 0,
+    "elapsed_ms": 74.0,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 proved",
+    "lines": 77,
+    "result": "proved",
+    "reasons": []
+  },
+  {
+    "pkg": "encoding/base32",
+    "odin_pkg": "encoding_base32",
+    "file": "core/encoding/base32/base32.odin",
+    "proc": "encode",
+    "rc": 1,
+    "elapsed_ms": 244.1,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 362,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'runtime.Allocator_Error' isn't supported"
+    ]
+  },
+  {
+    "pkg": "encoding/base64",
+    "odin_pkg": "encoding_base64",
+    "file": "core/encoding/base64/base64.odin",
+    "proc": "encode",
+    "rc": 1,
+    "elapsed_ms": 66.0,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 549,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'runtime.Allocator_Error' isn't supported"
+    ]
+  },
+  {
+    "pkg": "encoding/cbor",
+    "odin_pkg": "encoding_cbor",
+    "file": "core/encoding/cbor/cbor.odin",
+    "proc": "_unsupported",
+    "rc": 1,
+    "elapsed_ms": 508.4,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 748,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'any' isn't supported"
+    ]
+  },
+  {
+    "pkg": "encoding/csv",
+    "odin_pkg": "encoding_csv",
+    "file": "core/encoding/csv/reader.odin",
+    "proc": "reader_init",
+    "rc": 1,
+    "elapsed_ms": 55.0,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 448,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'bufio.Reader' isn't supported",
+      "NOT VERIFIED: 'Reader', because it has the field 'r' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "encoding/endian",
+    "odin_pkg": "encoding_endian",
+    "file": "core/encoding/endian/endian.odin",
+    "proc": "get_u16",
+    "rc": 1,
+    "elapsed_ms": 47.8,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 262,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: calling 'bits.from_le_u16', which has no clauses in collections/ or in its package, isn't supported"
+    ]
+  },
+  {
+    "pkg": "encoding/entity",
+    "odin_pkg": "encoding_unicode_entity",
+    "file": "core/encoding/entity/entity.odin",
+    "proc": "decode_xml",
+    "rc": 1,
+    "elapsed_ms": 93.7,
+    "hashed": true,
+    "crash": null,
+    "summary": "2 not verified",
+    "lines": 789,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: 'Sink', because it has the field 'buf' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: calling 'strings.builder_make', which has no clauses in collections/ or in its package, isn't supported"
+    ]
+  },
+  {
+    "pkg": "encoding/hex",
+    "odin_pkg": "encoding_hex",
+    "file": "core/encoding/hex/hex.odin",
+    "proc": "encode",
+    "rc": 1,
+    "elapsed_ms": 47.7,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 254,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'runtime.Allocator_Error' isn't supported"
+    ]
+  },
+  {
+    "pkg": "encoding/hxa",
+    "odin_pkg": "encoding_hxa",
+    "file": "core/encoding/hxa/hxa.odin",
+    "proc": "meta_destroy",
+    "rc": 1,
+    "elapsed_ms": 41.4,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 232,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'union {",
+      "NOT VERIFIED: 'Meta', because it has the field 'value' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "encoding/ini",
+    "odin_pkg": "encoding_ini",
+    "file": "core/encoding/ini/ini.odin",
+    "proc": "iterator_from_string",
+    "rc": 1,
+    "elapsed_ms": 51.0,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 338,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: 'section = \"\"' isn't supported"
+    ]
+  },
+  {
+    "pkg": "encoding/json",
+    "odin_pkg": "encoding_json",
+    "file": "core/encoding/json/marshal.odin",
+    "proc": "set_user_marshalers",
+    "rc": 1,
+    "elapsed_ms": 273.5,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 1065,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: a map with other keys than int, in a struct, or in anything else isn't supported"
+    ]
+  },
+  {
+    "pkg": "encoding/pem",
+    "odin_pkg": "pem",
+    "file": "core/encoding/pem/pem.odin",
+    "proc": "decode",
+    "rc": 1,
+    "elapsed_ms": 48.0,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 332,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: 'Block', because it has the field 'data' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "encoding/uuid",
+    "odin_pkg": "uuid",
+    "file": "core/encoding/uuid/common.odin",
+    "proc": "stamp",
+    "rc": 0,
+    "elapsed_ms": 66.1,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 proved",
+    "lines": 92,
+    "result": "proved",
+    "reasons": []
+  },
+  {
+    "pkg": "encoding/uuid/legacy",
+    "odin_pkg": "uuid_legacy",
+    "file": "core/encoding/uuid/legacy/legacy.odin",
+    "proc": "generate_v3_bytes",
+    "rc": 1,
+    "elapsed_ms": 35.4,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 150,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'Identifier' isn't supported"
+    ]
+  },
+  {
+    "pkg": "encoding/varint",
+    "odin_pkg": "encoding_varint",
+    "file": "core/encoding/varint/leb128.odin",
+    "proc": "decode_uleb128_buffer",
+    "rc": 1,
+    "elapsed_ms": 36.0,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 174,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'u128' isn't supported"
+    ]
+  },
+  {
+    "pkg": "encoding/xml",
+    "odin_pkg": "encoding_xml",
+    "file": "core/encoding/xml/debug_print.odin",
+    "proc": "print",
+    "rc": 1,
+    "elapsed_ms": 194.2,
+    "hashed": true,
+    "crash": null,
+    "summary": "2 not verified",
+    "lines": 113,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'io.Writer' isn't supported",
+      "NOT VERIFIED: the type 'io.Writer' isn't supported",
+      "NOT VERIFIED: the type 'Error_Handler' isn't supported",
+      "NOT VERIFIED: 'Tokenizer', because it has the field 'err' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "flags",
+    "odin_pkg": "flags",
+    "file": "core/flags/color.odin",
+    "proc": "should_colorize",
+    "rc": 1,
+    "elapsed_ms": 205.1,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 203,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'io.Stream' isn't supported"
+    ]
+  },
+  {
+    "pkg": "fmt",
+    "odin_pkg": "custom_formatter_example",
+    "file": "core/fmt/example.odin",
+    "proc": "main",
+    "rc": 1,
+    "elapsed_ms": 51.0,
+    "hashed": true,
+    "crash": null,
+    "summary": "3 not verified",
+    "lines": 60,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '^fmt.Info' isn't supported",
+      "NOT VERIFIED: the type '^fmt.Info' isn't supported",
+      "NOT VERIFIED: its clauses can't use 'SomeType_Formatter', because it isn't supported"
+    ]
+  },
+  {
+    "pkg": "hash",
+    "odin_pkg": "hash",
+    "file": "core/hash/adler32_amd64.odin",
+    "proc": "adler32_detect",
+    "rc": 1,
+    "elapsed_ms": 63.0,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 94,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: 'ODIN_OS', which isn't a parameter or a local variable, isn't supported"
+    ]
+  },
+  {
+    "pkg": "hash/xxhash",
+    "odin_pkg": "xxhash",
+    "file": "core/hash/xxhash/streaming.odin",
+    "proc": "XXH3_128_reset",
+    "rc": 1,
+    "elapsed_ms": 53.5,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 385,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '[XXH_SECRET_DEFAULT_SIZE]u8' isn't supported",
+      "NOT VERIFIED: 'XXH3_state', because it has the field 'custom_secret' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "image",
+    "odin_pkg": "image",
+    "file": "core/image/general.odin",
+    "proc": "register",
+    "rc": 1,
+    "elapsed_ms": 179.5,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 250,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'Loader_Proc' isn't supported"
+    ]
+  },
+  {
+    "pkg": "image/bmp",
+    "odin_pkg": "core_image_bmp",
+    "file": "core/image/bmp/bmp.odin",
+    "proc": "save_to_buffer",
+    "rc": 1,
+    "elapsed_ms": 40.7,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 771,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '^Image' isn't supported"
+    ]
+  },
+  {
+    "pkg": "image/bng",
+    "odin_pkg": "bng",
+    "file": "core/image/bng/bng.odin",
+    "proc": "load_from_bytes",
+    "rc": 1,
+    "elapsed_ms": 44.9,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 724,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '^Image' isn't supported"
+    ]
+  },
+  {
+    "pkg": "image/jpeg",
+    "odin_pkg": "jpeg",
+    "file": "core/image/jpeg/jpeg.odin",
+    "proc": "load_from_bytes",
+    "rc": 1,
+    "elapsed_ms": 253.7,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 2987,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '^Image' isn't supported"
+    ]
+  },
+  {
+    "pkg": "image/netpbm",
+    "odin_pkg": "netpbm",
+    "file": "core/image/netpbm/helpers.odin",
+    "proc": "destroy",
+    "rc": 1,
+    "elapsed_ms": 53.5,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 33,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '^image.Image' isn't supported"
+    ]
+  },
+  {
+    "pkg": "image/png",
+    "odin_pkg": "png_example",
+    "file": "core/image/png/example.odin",
+    "proc": "demo",
+    "rc": 1,
+    "elapsed_ms": 44.5,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 140,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'image.Options' isn't supported"
+    ]
+  },
+  {
+    "pkg": "image/qoi",
+    "odin_pkg": "qoi",
+    "file": "core/image/qoi/qoi.odin",
+    "proc": "save_to_buffer",
+    "rc": 1,
+    "elapsed_ms": 52.4,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 379,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '^Image' isn't supported"
+    ]
+  },
+  {
+    "pkg": "image/tga",
+    "odin_pkg": "tga",
+    "file": "core/image/tga/tga.odin",
+    "proc": "save_to_buffer",
+    "rc": 1,
+    "elapsed_ms": 56.7,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 412,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '^Image' isn't supported"
+    ]
+  },
+  {
+    "pkg": "io",
+    "odin_pkg": "io",
+    "file": "core/io/conv.odin",
+    "proc": "to_reader",
+    "rc": 1,
+    "elapsed_ms": 46.0,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 85,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'Stream_Proc' isn't supported",
+      "NOT VERIFIED: 'Stream', because it has the field 'procedure' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "log",
+    "odin_pkg": "log",
+    "file": "core/log/file_console_logger.odin",
+    "proc": "init_standard_stream_status",
+    "rc": 1,
+    "elapsed_ms": 57.5,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 305,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: 'terminal', which isn't a parameter or a local variable, isn't supported"
+    ]
+  },
+  {
+    "pkg": "math",
+    "odin_pkg": "math",
+    "file": "core/math/math.odin",
+    "proc": "pow10_f16",
+    "rc": 1,
+    "elapsed_ms": 83.3,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 2757,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'f16' isn't supported"
+    ]
+  },
+  {
+    "pkg": "math/big",
+    "odin_pkg": "math_big",
+    "file": "core/math/big/combinatorics.odin",
+    "proc": "permutations_with_repetition",
+    "rc": 1,
+    "elapsed_ms": 168.3,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 95,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: 'Int', because it has the field 'digit' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "math/bits",
+    "odin_pkg": "math_bits",
+    "file": "core/math/bits/bits.odin",
+    "proc": "log2",
+    "rc": 1,
+    "elapsed_ms": 43.8,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 1555,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: 'T', which isn't a parameter or a local variable, isn't supported"
+    ]
+  },
+  {
+    "pkg": "math/cmplx",
+    "odin_pkg": "math_cmplx",
+    "file": "core/math/cmplx/cmplx.odin",
+    "proc": "sqrt_complex32",
+    "rc": 1,
+    "elapsed_ms": 65.5,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 513,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'complex32' isn't supported"
+    ]
+  },
+  {
+    "pkg": "math/ease",
+    "odin_pkg": "ease",
+    "file": "core/math/ease/ease.odin",
+    "proc": "_sin_pi",
+    "rc": 1,
+    "elapsed_ms": 63.5,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 456,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: calling 'math.sin', which has no clauses in collections/ or in its package, isn't supported"
+    ]
+  },
+  {
+    "pkg": "math/fixed",
+    "odin_pkg": "math_fixed",
+    "file": "core/math/fixed/fixed.odin",
+    "proc": "init_from_f64",
+    "rc": 1,
+    "elapsed_ms": 57.8,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 183,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '^$T/Fixed($Backing, $Fraction_Width)' isn't supported"
+    ]
+  },
+  {
+    "pkg": "math/linalg",
+    "odin_pkg": "linalg",
+    "file": "core/math/linalg/extended.odin",
+    "proc": "to_radians",
+    "rc": 1,
+    "elapsed_ms": 178.7,
+    "hashed": true,
+    "crash": null,
+    "summary": "6 not verified",
+    "lines": 655,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: 'T', which isn't a parameter or a local variable, isn't supported",
+      "NOT VERIFIED: 'T', which isn't a parameter or a local variable, isn't supported",
+      "NOT VERIFIED: 'T', which isn't a parameter or a local variable, isn't supported",
+      "NOT VERIFIED: 'T', which isn't a parameter or a local variable, isn't supported"
+    ]
+  },
+  {
+    "pkg": "math/linalg/glsl",
+    "odin_pkg": "math_linalg_glsl",
+    "file": "core/math/linalg/glsl/linalg_glsl.odin",
+    "proc": "mat4Perspective",
+    "rc": 1,
+    "elapsed_ms": 95.2,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 2208,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'mat4' isn't supported"
+    ]
+  },
+  {
+    "pkg": "math/linalg/hlsl",
+    "odin_pkg": "math_linalg_hlsl",
+    "file": "core/math/linalg/hlsl/linalg_hlsl.odin",
+    "proc": "refract_half",
+    "rc": 1,
+    "elapsed_ms": 114.1,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 2518,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'half' isn't supported"
+    ]
+  },
+  {
+    "pkg": "math/noise",
+    "odin_pkg": "math_noise",
+    "file": "core/math/noise/internal.odin",
+    "proc": "_internal_noise_2d_unskewed_base",
+    "rc": 1,
+    "elapsed_ms": 48.4,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 738,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the field 'x' here isn't supported"
+    ]
+  },
+  {
+    "pkg": "math/rand",
+    "odin_pkg": "rand",
+    "file": "core/math/rand/distributions.odin",
+    "proc": "float64_triangular",
+    "rc": 1,
+    "elapsed_ms": 82.3,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 468,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: calling 'math.is_inf', which has no clauses in collections/ or in its package, isn't supported"
+    ]
+  },
+  {
+    "pkg": "mem",
+    "odin_pkg": "mem",
+    "file": "core/mem/alloc.odin",
+    "proc": "alloc",
+    "rc": 1,
+    "elapsed_ms": 69.1,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 1261,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'rawptr' isn't supported"
+    ]
+  },
+  {
+    "pkg": "mem/tlsf",
+    "odin_pkg": "mem_tlsf",
+    "file": "core/mem/tlsf/tlsf.odin",
+    "proc": "allocator",
+    "rc": 1,
+    "elapsed_ms": 44.9,
+    "hashed": true,
+    "crash": null,
+    "summary": "2 not verified",
+    "lines": 206,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '[FL_INDEX_COUNT]u32' isn't supported",
+      "NOT VERIFIED: 'Allocator', because it has the field 'sl_bitmap' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: the type 'rawptr' isn't supported",
+      "NOT VERIFIED: 'Allocator', because it has the field 'sl_bitmap' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "mem/virtual",
+    "odin_pkg": "mem_virtual",
+    "file": "core/mem/virtual/arena.odin",
+    "proc": "arena_memory_block_alloc",
+    "rc": 1,
+    "elapsed_ms": 46.7,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 763,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '[^]byte' isn't supported",
+      "NOT VERIFIED: 'Memory_Block', because it has the field 'base' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "nbio",
+    "odin_pkg": "nbio",
+    "file": "core/nbio/errors.odin",
+    "proc": "error_string",
+    "rc": 1,
+    "elapsed_ms": 257.9,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 89,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'Error' isn't supported",
+      "NOT VERIFIED: a map with other keys than int, in a struct, or in anything else isn't supported",
+      "NOT VERIFIED: '_Event_Loop', because it has the field 'submitted' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: 'Event_Loop', because it has the field 'impl' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "net",
+    "odin_pkg": "net",
+    "file": "core/net/addr.odin",
+    "proc": "parse_ip4_address",
+    "rc": 1,
+    "elapsed_ms": 247.9,
+    "hashed": true,
+    "crash": null,
+    "summary": "3 not verified",
+    "lines": 857,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'u16be' isn't supported",
+      "NOT VERIFIED: the type 'IP6_Address' isn't supported",
+      "NOT VERIFIED: the type 'Address' isn't supported",
+      "NOT VERIFIED: the type 'u16be' isn't supported"
+    ]
+  },
+  {
+    "pkg": "odin/ast",
+    "odin_pkg": "odin_ast",
+    "file": "core/odin/ast/ast.odin",
+    "proc": "unparen_expr",
+    "rc": 1,
+    "elapsed_ms": 46.8,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 1166,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'tokenizer.Pos' isn't supported",
+      "NOT VERIFIED: 'Node', because it has the field 'pos' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: 'Expr', because it has the field 'expr_base' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "odin/doc-format",
+    "odin_pkg": "odin_doc_format",
+    "file": "core/odin/doc-format/doc_format.odin",
+    "proc": "from_array",
+    "rc": 1,
+    "elapsed_ms": 39.6,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 366,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'u32le' isn't supported",
+      "NOT VERIFIED: 'Header_Base', because it has the field '_' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "odin/parser",
+    "odin_pkg": "odin_parser",
+    "file": "core/odin/parser/file_tags.odin",
+    "proc": "get_build_os_from_string",
+    "rc": 1,
+    "elapsed_ms": 258.1,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 295,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'tokenizer.Pos' isn't supported",
+      "NOT VERIFIED: 'Node', because it has the field 'pos' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: 'Expr', because it has the field 'expr_base' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: the type 'runtime.Odin_OS_Type' isn't supported"
+    ]
+  },
+  {
+    "pkg": "odin/tokenizer",
+    "odin_pkg": "odin_tokenizer",
+    "file": "core/odin/tokenizer/token.odin",
+    "proc": "pos_compare",
+    "rc": 1,
+    "elapsed_ms": 53.2,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 355,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: calling 'strings.compare', which has no clauses in collections/ or in its package, isn't supported"
+    ]
+  },
+  {
+    "pkg": "odin/tool-format",
+    "odin_pkg": "odin_tool_format",
+    "file": "core/odin/tool-format/tool_format.odin",
+    "proc": "marshal_overlay",
+    "rc": 1,
+    "elapsed_ms": 169.9,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 164,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: a map with other keys than int, in a struct, or in anything else isn't supported",
+      "NOT VERIFIED: 'Overlay', because it has the field 'replace' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "os",
+    "odin_pkg": "os",
+    "file": "core/os/allocators.odin",
+    "proc": "file_allocator",
+    "rc": 1,
+    "elapsed_ms": 372.3,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 79,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'runtime.Allocator' isn't supported"
+    ]
+  },
+  {
+    "pkg": "path/filepath",
+    "odin_pkg": "filepath",
+    "file": "core/path/filepath/path.odin",
+    "proc": "join",
+    "rc": 1,
+    "elapsed_ms": 54.8,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 299,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'runtime.Allocator_Error' isn't supported"
+    ]
+  },
+  {
+    "pkg": "path/slashpath",
+    "odin_pkg": "slashpath",
+    "file": "core/path/slashpath/match.odin",
+    "proc": "match",
+    "rc": 1,
+    "elapsed_ms": 50.7,
+    "hashed": true,
+    "crash": null,
+    "summary": "2 not verified",
+    "lines": 205,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: a loop in a procedure without clauses isn't supported",
+      "NOT VERIFIED: calling 'utf8.decode_rune_in_string', which has no clauses in collections/ or in its package, isn't supported"
+    ]
+  },
+  {
+    "pkg": "prof/spall",
+    "odin_pkg": "spall",
+    "file": "core/prof/spall/spall.odin",
+    "proc": "context_create_with_scale",
+    "rc": 1,
+    "elapsed_ms": 40.8,
+    "hashed": true,
+    "crash": null,
+    "summary": "2 not verified",
+    "lines": 309,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '^os.File' isn't supported",
+      "NOT VERIFIED: 'Context', because it has the field 'file' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: the type 'uintptr' isn't supported",
+      "NOT VERIFIED: the type 'uintptr' isn't supported"
+    ]
+  },
+  {
+    "pkg": "reflect",
+    "odin_pkg": "reflect",
+    "file": "core/reflect/iterator.odin",
+    "proc": "iterate_array",
+    "rc": 1,
+    "elapsed_ms": 69.2,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 105,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'any' isn't supported",
+      "NOT VERIFIED: the type 'any' isn't supported",
+      "NOT VERIFIED: the type '^Type_Info' isn't supported"
+    ]
+  },
+  {
+    "pkg": "relative",
+    "odin_pkg": "relative_types",
+    "file": "core/relative/relative.odin",
+    "proc": "pointer_get",
+    "rc": 1,
+    "elapsed_ms": 36.2,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 176,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '^$P/Pointer($T, $B)' isn't supported"
+    ]
+  },
+  {
+    "pkg": "rexcode/ir",
+    "odin_pkg": "rexcode_ir",
+    "file": "core/rexcode/ir/print.odin",
+    "proc": "token_kind_to_string",
+    "rc": 1,
+    "elapsed_ms": 50.0,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 135,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: calling 'reflect.enum_name_from_value', which has no clauses in collections/ or in its package, isn't supported"
+    ]
+  },
+  {
+    "pkg": "rexcode/ir/spirv",
+    "odin_pkg": "rexcode_spirv",
+    "file": "core/rexcode/ir/spirv/builder.odin",
+    "proc": "builder_make",
+    "rc": 1,
+    "elapsed_ms": 480.7,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 91,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'runtime.Allocator' isn't supported",
+      "NOT VERIFIED: 'Builder', because it has the field 'alloc' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "rexcode/ir/spirv/tablegen",
+    "odin_pkg": "rexcode_spirv_tablegen",
+    "file": "core/rexcode/ir/spirv/tablegen/gen.odin",
+    "proc": "main",
+    "rc": 1,
+    "elapsed_ms": 54.5,
+    "hashed": true,
+    "crash": null,
+    "summary": "2 not verified",
+    "lines": 540,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: calling 'os.read_entire_file', which has no clauses in collections/ or in its package, isn't supported",
+      "NOT VERIFIED: calling 'strings.join', which has no clauses in collections/ or in its package, isn't supported"
+    ]
+  },
+  {
+    "pkg": "rexcode/ir/wasm",
+    "odin_pkg": "rexcode_wasm",
+    "file": "core/rexcode/ir/wasm/builder.odin",
+    "proc": "op_flags_for",
+    "rc": 1,
+    "elapsed_ms": 242.4,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 165,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'Operation_Flags' isn't supported"
+    ]
+  },
+  {
+    "pkg": "rexcode/isa",
+    "odin_pkg": "rexcode_isa",
+    "file": "core/rexcode/isa/label_infer.odin",
+    "proc": "infer_labels_from_branches",
+    "rc": 1,
+    "elapsed_ms": 65.9,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 80,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: changing a slice without 'requires is_disjoint(label_defs, relocs)', because they may overlap, isn't supported"
+    ]
+  },
+  {
+    "pkg": "rexcode/isa/arm32",
+    "odin_pkg": "rexcode_arm32",
+    "file": "core/rexcode/isa/arm32/decoder.odin",
+    "proc": "decode",
+    "rc": 1,
+    "elapsed_ms": 244.2,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 775,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'struct #raw_union #packed {",
+      "NOT VERIFIED: 'Operand', because it has the field '_' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: 'Instruction', because it has the field 'ops' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "rexcode/isa/arm32/tablegen",
+    "odin_pkg": "rexcode_arm32_tablegen",
+    "file": "core/rexcode/isa/arm32/tablegen/gen.odin",
+    "proc": "main",
+    "rc": 1,
+    "elapsed_ms": 768.9,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 proved, 3 not verified",
+    "lines": 493,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'struct #raw_union #packed {",
+      "NOT VERIFIED: 'Operand', because it has the field '_' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: 'Instruction', because it has the field 'ops' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: the type 'lib.Encoding_Flags' isn't supported"
+    ]
+  },
+  {
+    "pkg": "rexcode/isa/arm32/tablegen/generated",
+    "odin_pkg": "rexcode_arm32_generated",
+    "file": "core/rexcode/isa/arm32/tablegen/generated/writer.odin",
+    "proc": "w",
+    "rc": 1,
+    "elapsed_ms": 594.6,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 39,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'struct #raw_union #packed {",
+      "NOT VERIFIED: 'Operand', because it has the field '_' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: 'Instruction', because it has the field 'ops' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: the type 'struct #raw_union #packed {"
+    ]
+  },
+  {
+    "pkg": "rexcode/isa/arm32/tools",
+    "odin_pkg": "main",
+    "file": "core/rexcode/isa/arm32/tools/dump_verify_input.odin",
+    "proc": "main",
+    "rc": 1,
+    "elapsed_ms": 605.3,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 209,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'struct #raw_union #packed {",
+      "NOT VERIFIED: 'Operand', because it has the field '_' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: 'Instruction', because it has the field 'ops' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: the type 'struct #raw_union #packed {"
+    ]
+  },
+  {
+    "pkg": "rexcode/isa/arm64",
+    "odin_pkg": "rexcode_arm64",
+    "file": "core/rexcode/isa/arm64/bitmask.odin",
+    "proc": "is_valid_bitmask_imm",
+    "rc": 1,
+    "elapsed_ms": 604.6,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 214,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: a value of another type isn't supported"
+    ]
+  },
+  {
+    "pkg": "rexcode/isa/arm64/tablegen",
+    "odin_pkg": "rexcode_arm64_tablegen",
+    "file": "core/rexcode/isa/arm64/tablegen/gen.odin",
+    "proc": "main",
+    "rc": 1,
+    "elapsed_ms": 1636.6,
+    "hashed": true,
+    "crash": null,
+    "summary": "2 not verified",
+    "lines": 398,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'lib.Encoding_Flags' isn't supported",
+      "NOT VERIFIED: 'Entry', because it has the field 'flags' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: calling 'strings.builder_make', which has no clauses in collections/ or in its package, isn't supported"
+    ]
+  },
+  {
+    "pkg": "rexcode/isa/arm64/tablegen/cpp-compiler",
+    "odin_pkg": "cpp_gen",
+    "file": "core/rexcode/isa/arm64/tablegen/cpp-compiler/cpp-gen.odin",
+    "proc": "main",
+    "rc": 1,
+    "elapsed_ms": 2639.1,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 1916,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'lib.Encoding_Flags' isn't supported",
+      "NOT VERIFIED: 'Entry', because it has the field 'flags' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: the type 'lib.Encoding_Flags' isn't supported",
+      "NOT VERIFIED: 'Entry', because it has the field 'flags' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "rexcode/isa/arm64/tablegen/generated",
+    "odin_pkg": "rexcode_arm64_generated",
+    "file": "core/rexcode/isa/arm64/tablegen/generated/writer.odin",
+    "proc": "w",
+    "rc": 1,
+    "elapsed_ms": 1460.8,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 35,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: calling 'os.write_entire_file', which has no clauses in collections/ or in its package, isn't supported"
+    ]
+  },
+  {
+    "pkg": "rexcode/isa/arm64/tools",
+    "odin_pkg": "main",
+    "file": "core/rexcode/isa/arm64/tools/dump_verify_input.odin",
+    "proc": "main",
+    "rc": 1,
+    "elapsed_ms": 1384.5,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 68,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: calling 'fmt.println', which has no clauses in collections/ or in its package, isn't supported"
+    ]
+  },
+  {
+    "pkg": "rexcode/isa/mips",
+    "odin_pkg": "rexcode_mips",
+    "file": "core/rexcode/isa/mips/decoder.odin",
+    "proc": "decode",
+    "rc": 1,
+    "elapsed_ms": 292.0,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 466,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'struct #raw_union {",
+      "NOT VERIFIED: 'Operand', because it has the field '_' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: 'Instruction', because it has the field 'ops' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "rexcode/isa/mips/tablegen",
+    "odin_pkg": "rexcode_mips_tablegen",
+    "file": "core/rexcode/isa/mips/tablegen/gen.odin",
+    "proc": "main",
+    "rc": 1,
+    "elapsed_ms": 795.9,
+    "hashed": true,
+    "crash": null,
+    "summary": "2 not verified",
+    "lines": 324,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'struct #raw_union {",
+      "NOT VERIFIED: 'Operand', because it has the field '_' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: 'Instruction', because it has the field 'ops' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: the type 'lib.Encoding_Flags' isn't supported"
+    ]
+  },
+  {
+    "pkg": "rexcode/isa/mips/tablegen/generated",
+    "odin_pkg": "rexcode_mips_generated",
+    "file": "core/rexcode/isa/mips/tablegen/generated/writer.odin",
+    "proc": "w",
+    "rc": 1,
+    "elapsed_ms": 618.8,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 39,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'struct #raw_union {",
+      "NOT VERIFIED: 'Operand', because it has the field '_' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: 'Instruction', because it has the field 'ops' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: the type 'struct #raw_union {"
+    ]
+  },
+  {
+    "pkg": "rexcode/isa/mips/tools",
+    "odin_pkg": "main",
+    "file": "core/rexcode/isa/mips/tools/dump_verify_input.odin",
+    "proc": "main",
+    "rc": 1,
+    "elapsed_ms": 723.8,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 58,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'struct #raw_union {",
+      "NOT VERIFIED: 'Operand', because it has the field '_' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: 'Instruction', because it has the field 'ops' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: the type 'struct #raw_union {"
+    ]
+  },
+  {
+    "pkg": "rexcode/isa/mos6502",
+    "odin_pkg": "rexcode_mos6502",
+    "file": "core/rexcode/isa/mos6502/decoder.odin",
+    "proc": "decode",
+    "rc": 1,
+    "elapsed_ms": 74.5,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 279,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'struct #raw_union {",
+      "NOT VERIFIED: 'Operand', because it has the field '_' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: 'Instruction', because it has the field 'ops' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "rexcode/isa/mos6502/tablegen",
+    "odin_pkg": "rexcode_mos6502_tablegen",
+    "file": "core/rexcode/isa/mos6502/tablegen/gen.odin",
+    "proc": "main",
+    "rc": 1,
+    "elapsed_ms": 260.3,
+    "hashed": true,
+    "crash": null,
+    "summary": "2 not verified",
+    "lines": 315,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'struct #raw_union {",
+      "NOT VERIFIED: 'Operand', because it has the field '_' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: 'Instruction', because it has the field 'ops' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: the type 'lib.Encoding_Flags' isn't supported"
+    ]
+  },
+  {
+    "pkg": "rexcode/isa/mos6502/tablegen/generated",
+    "odin_pkg": "rexcode_mos6502_generated",
+    "file": "core/rexcode/isa/mos6502/tablegen/generated/writer.odin",
+    "proc": "w",
+    "rc": 1,
+    "elapsed_ms": 128.2,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 34,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'struct #raw_union {",
+      "NOT VERIFIED: 'Operand', because it has the field '_' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: 'Instruction', because it has the field 'ops' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: the type 'struct #raw_union {"
+    ]
+  },
+  {
+    "pkg": "rexcode/isa/mos6502/tools",
+    "odin_pkg": "main",
+    "file": "core/rexcode/isa/mos6502/tools/dump_verify_input.odin",
+    "proc": "main",
+    "rc": 1,
+    "elapsed_ms": 254.5,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 66,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'struct #raw_union {",
+      "NOT VERIFIED: 'Operand', because it has the field '_' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: 'Instruction', because it has the field 'ops' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: the type 'struct #raw_union {"
+    ]
+  },
+  {
+    "pkg": "rexcode/isa/mos65816",
+    "odin_pkg": "rexcode_mos65816",
+    "file": "core/rexcode/isa/mos65816/decoder.odin",
+    "proc": "decode",
+    "rc": 1,
+    "elapsed_ms": 74.2,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 280,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'struct #raw_union {",
+      "NOT VERIFIED: 'Operand', because it has the field '_' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: 'Instruction', because it has the field 'ops' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "rexcode/isa/mos65816/tablegen",
+    "odin_pkg": "rexcode_mos65816_tablegen",
+    "file": "core/rexcode/isa/mos65816/tablegen/gen.odin",
+    "proc": "main",
+    "rc": 1,
+    "elapsed_ms": 261.5,
+    "hashed": true,
+    "crash": null,
+    "summary": "2 not verified",
+    "lines": 303,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'struct #raw_union {",
+      "NOT VERIFIED: 'Operand', because it has the field '_' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: 'Instruction', because it has the field 'ops' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: the type 'lib.Encoding_Flags' isn't supported"
+    ]
+  },
+  {
+    "pkg": "rexcode/isa/mos65816/tablegen/generated",
+    "odin_pkg": "rexcode_mos65816_generated",
+    "file": "core/rexcode/isa/mos65816/tablegen/generated/writer.odin",
+    "proc": "w",
+    "rc": 1,
+    "elapsed_ms": 124.2,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 34,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'struct #raw_union {",
+      "NOT VERIFIED: 'Operand', because it has the field '_' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: 'Instruction', because it has the field 'ops' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: the type 'struct #raw_union {"
+    ]
+  },
+  {
+    "pkg": "rexcode/isa/mos65816/tools",
+    "odin_pkg": "main",
+    "file": "core/rexcode/isa/mos65816/tools/dump_verify_input.odin",
+    "proc": "mnemonic_str",
+    "rc": 1,
+    "elapsed_ms": 253.7,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 192,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'struct #raw_union {",
+      "NOT VERIFIED: 'Operand', because it has the field '_' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: 'Instruction', because it has the field 'ops' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: the type 'struct #raw_union {"
+    ]
+  },
+  {
+    "pkg": "rexcode/isa/ppc",
+    "odin_pkg": "rexcode_ppc",
+    "file": "core/rexcode/isa/ppc/decoder.odin",
+    "proc": "decode",
+    "rc": 1,
+    "elapsed_ms": 1418.0,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 334,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'struct #raw_union #packed {",
+      "NOT VERIFIED: 'Operand', because it has the field '_' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: 'Instruction', because it has the field 'ops' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "rexcode/isa/ppc/tablegen",
+    "odin_pkg": "rexcode_ppc_tablegen",
+    "file": "core/rexcode/isa/ppc/tablegen/gen.odin",
+    "proc": "main",
+    "rc": 1,
+    "elapsed_ms": 3233.8,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 proved, 2 not verified",
+    "lines": 460,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'struct #raw_union #packed {",
+      "NOT VERIFIED: 'Operand', because it has the field '_' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: 'Instruction', because it has the field 'ops' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: the type 'lib.Encoding_Flags' isn't supported"
+    ]
+  },
+  {
+    "pkg": "rexcode/isa/ppc/tablegen/generated",
+    "odin_pkg": "rexcode_ppc_generated",
+    "file": "core/rexcode/isa/ppc/tablegen/generated/writer.odin",
+    "proc": "w",
+    "rc": 1,
+    "elapsed_ms": 3112.2,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 38,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'struct #raw_union #packed {",
+      "NOT VERIFIED: 'Operand', because it has the field '_' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: 'Instruction', because it has the field 'ops' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: the type 'struct #raw_union #packed {"
+    ]
+  },
+  {
+    "pkg": "rexcode/isa/ppc/tools",
+    "odin_pkg": "main",
+    "file": "core/rexcode/isa/ppc/tools/dump_verify_input.odin",
+    "proc": "main",
+    "rc": 1,
+    "elapsed_ms": 2990.6,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 197,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'struct #raw_union #packed {",
+      "NOT VERIFIED: 'Operand', because it has the field '_' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: 'Instruction', because it has the field 'ops' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: the type 'struct #raw_union #packed {"
+    ]
+  },
+  {
+    "pkg": "rexcode/isa/ppc_vle",
+    "odin_pkg": "rexcode_ppc_vle",
+    "file": "core/rexcode/isa/ppc_vle/decoder.odin",
+    "proc": "decode",
+    "rc": 1,
+    "elapsed_ms": 95.6,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 234,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'struct #raw_union #packed {",
+      "NOT VERIFIED: 'Operand', because it has the field '_' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: 'Instruction', because it has the field 'ops' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "rexcode/isa/ppc_vle/tablegen",
+    "odin_pkg": "rexcode_ppc_vle_tablegen",
+    "file": "core/rexcode/isa/ppc_vle/tablegen/gen.odin",
+    "proc": "main",
+    "rc": 1,
+    "elapsed_ms": 325.6,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 proved, 3 not verified",
+    "lines": 390,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'struct #raw_union #packed {",
+      "NOT VERIFIED: 'Operand', because it has the field '_' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: 'Instruction', because it has the field 'ops' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: the type 'lib.Encoding_Flags' isn't supported"
+    ]
+  },
+  {
+    "pkg": "rexcode/isa/ppc_vle/tablegen/generated",
+    "odin_pkg": "rexcode_ppc_vle_generated",
+    "file": "core/rexcode/isa/ppc_vle/tablegen/generated/writer.odin",
+    "proc": "w",
+    "rc": 1,
+    "elapsed_ms": 166.1,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 37,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'struct #raw_union #packed {",
+      "NOT VERIFIED: 'Operand', because it has the field '_' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: 'Instruction', because it has the field 'ops' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: the type 'struct #raw_union #packed {"
+    ]
+  },
+  {
+    "pkg": "rexcode/isa/ppc_vle/tools",
+    "odin_pkg": "main",
+    "file": "core/rexcode/isa/ppc_vle/tools/dump_verify_input.odin",
+    "proc": "main",
+    "rc": 1,
+    "elapsed_ms": 293.8,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 81,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'struct #raw_union #packed {",
+      "NOT VERIFIED: 'Operand', because it has the field '_' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: 'Instruction', because it has the field 'ops' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: the type 'struct #raw_union #packed {"
+    ]
+  },
+  {
+    "pkg": "rexcode/isa/riscv",
+    "odin_pkg": "rexcode_riscv",
+    "file": "core/rexcode/isa/riscv/decoder.odin",
+    "proc": "decode",
+    "rc": 1,
+    "elapsed_ms": 113.2,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 366,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'struct #raw_union {",
+      "NOT VERIFIED: 'Operand', because it has the field '_' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: 'Instruction', because it has the field 'ops' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "rexcode/isa/riscv/tablegen",
+    "odin_pkg": "rexcode_riscv_tablegen",
+    "file": "core/rexcode/isa/riscv/tablegen/gen.odin",
+    "proc": "main",
+    "rc": 1,
+    "elapsed_ms": 374.5,
+    "hashed": true,
+    "crash": null,
+    "summary": "2 not verified",
+    "lines": 460,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'struct #raw_union {",
+      "NOT VERIFIED: 'Operand', because it has the field '_' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: 'Instruction', because it has the field 'ops' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: the type 'lib.Encoding_Flags' isn't supported"
+    ]
+  },
+  {
+    "pkg": "rexcode/isa/riscv/tablegen/cpp-compiler",
+    "odin_pkg": "cpp_gen",
+    "file": "core/rexcode/isa/riscv/tablegen/cpp-compiler/cpp-gen.odin",
+    "proc": "main",
+    "rc": 1,
+    "elapsed_ms": 582.9,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 1260,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'struct #raw_union {",
+      "NOT VERIFIED: 'Operand', because it has the field '_' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: 'Instruction', because it has the field 'ops' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: the type 'lib.Encoding_Flags' isn't supported"
+    ]
+  },
+  {
+    "pkg": "rexcode/isa/riscv/tablegen/generated",
+    "odin_pkg": "rexcode_riscv_generated",
+    "file": "core/rexcode/isa/riscv/tablegen/generated/writer.odin",
+    "proc": "w",
+    "rc": 1,
+    "elapsed_ms": 211.8,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 37,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'struct #raw_union {",
+      "NOT VERIFIED: 'Operand', because it has the field '_' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: 'Instruction', because it has the field 'ops' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: the type 'struct #raw_union {"
+    ]
+  },
+  {
+    "pkg": "rexcode/isa/riscv/tools",
+    "odin_pkg": "main",
+    "file": "core/rexcode/isa/riscv/tools/dump_verify_input.odin",
+    "proc": "main",
+    "rc": 1,
+    "elapsed_ms": 338.1,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 61,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'struct #raw_union {",
+      "NOT VERIFIED: 'Operand', because it has the field '_' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: 'Instruction', because it has the field 'ops' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: the type 'struct #raw_union {"
+    ]
+  },
+  {
+    "pkg": "rexcode/isa/rsp",
+    "odin_pkg": "rexcode_rsp",
+    "file": "core/rexcode/isa/rsp/decoder.odin",
+    "proc": "decode",
+    "rc": 1,
+    "elapsed_ms": 79.9,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 286,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'struct #raw_union {",
+      "NOT VERIFIED: 'Operand', because it has the field '_' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: 'Instruction', because it has the field 'ops' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "rexcode/isa/rsp/tablegen",
+    "odin_pkg": "rexcode_rsp_tablegen",
+    "file": "core/rexcode/isa/rsp/tablegen/gen.odin",
+    "proc": "main",
+    "rc": 1,
+    "elapsed_ms": 284.9,
+    "hashed": true,
+    "crash": null,
+    "summary": "2 not verified",
+    "lines": 321,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'struct #raw_union {",
+      "NOT VERIFIED: 'Operand', because it has the field '_' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: 'Instruction', because it has the field 'ops' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: the type 'lib.Encoding_Flags' isn't supported"
+    ]
+  },
+  {
+    "pkg": "rexcode/isa/rsp/tablegen/generated",
+    "odin_pkg": "rexcode_rsp_generated",
+    "file": "core/rexcode/isa/rsp/tablegen/generated/writer.odin",
+    "proc": "w",
+    "rc": 1,
+    "elapsed_ms": 122.6,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 39,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'struct #raw_union {",
+      "NOT VERIFIED: 'Operand', because it has the field '_' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: 'Instruction', because it has the field 'ops' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: the type 'struct #raw_union {"
+    ]
+  },
+  {
+    "pkg": "rexcode/isa/rsp/tools",
+    "odin_pkg": "main",
+    "file": "core/rexcode/isa/rsp/tools/dump_verify_input.odin",
+    "proc": "mnemonic_str",
+    "rc": 1,
+    "elapsed_ms": 259.7,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 165,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'struct #raw_union {",
+      "NOT VERIFIED: 'Operand', because it has the field '_' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: 'Instruction', because it has the field 'ops' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: the type 'struct #raw_union {"
+    ]
+  },
+  {
+    "pkg": "rexcode/isa/x86",
+    "odin_pkg": "rexcode_x86",
+    "file": "core/rexcode/isa/x86/aliases.odin",
+    "proc": "canonical_mnemonic",
+    "rc": 1,
+    "elapsed_ms": 1104.4,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 135,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: 'MNEMONIC_ALIASES', which isn't a parameter or a local variable, isn't supported"
+    ]
+  },
+  {
+    "pkg": "rexcode/isa/x86/tablegen",
+    "odin_pkg": "rexcode_x86_tablegen",
+    "file": "core/rexcode/isa/x86/tablegen/gen.odin",
+    "proc": "main",
+    "rc": 1,
+    "elapsed_ms": 2659.3,
+    "hashed": true,
+    "crash": null,
+    "summary": "2 not verified",
+    "lines": 761,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'lib.Encoding_Flags' isn't supported",
+      "NOT VERIFIED: 'Collected_Entry', because it has the field 'flags' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: calling 'strings.builder_make', which has no clauses in collections/ or in its package, isn't supported"
+    ]
+  },
+  {
+    "pkg": "rexcode/isa/x86/tablegen/cpp-compiler",
+    "odin_pkg": "cpp_gen",
+    "file": "core/rexcode/isa/x86/tablegen/cpp-compiler/cpp-gen.odin",
+    "proc": "main",
+    "rc": 1,
+    "elapsed_ms": 4245.5,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 1618,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'lib.Encoding_Flags' isn't supported",
+      "NOT VERIFIED: 'Collected_Entry', because it has the field 'flags' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: the type 'lib.Encoding_Flags' isn't supported",
+      "NOT VERIFIED: 'Collected_Entry', because it has the field 'flags' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "rexcode/isa/x86/tablegen/generated",
+    "odin_pkg": "rexcode_x86_generated",
+    "file": "core/rexcode/isa/x86/tablegen/generated/writer.odin",
+    "proc": "w",
+    "rc": 1,
+    "elapsed_ms": 4604.9,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 51,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'lib.Encoding_Flags' isn't supported",
+      "NOT VERIFIED: 'Collected_Entry', because it has the field 'flags' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: the type 'lib.Encoding_Flags' isn't supported",
+      "NOT VERIFIED: 'Collected_Entry', because it has the field 'flags' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "rexcode/isa/x86/tools",
+    "odin_pkg": "main",
+    "file": "core/rexcode/isa/x86/tools/dump_verify_input.odin",
+    "proc": "build_operand",
+    "rc": 1,
+    "elapsed_ms": 2448.1,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 177,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'struct #raw_union {",
+      "NOT VERIFIED: 'x.Operand', because it has the field '_' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "simd",
+    "odin_pkg": "simd",
+    "file": "core/simd/simd.odin",
+    "proc": "from_slice",
+    "rc": 1,
+    "elapsed_ms": 44.4,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 3059,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'typeid/#simd[$LANES]$E' isn't supported"
+    ]
+  },
+  {
+    "pkg": "slice",
+    "odin_pkg": "slice",
+    "file": "core/slice/hodgepodge_sort.odin",
+    "proc": "hodgepodge_sort",
+    "rc": 1,
+    "elapsed_ms": 90.8,
+    "hashed": true,
+    "crash": null,
+    "summary": "9 not verified",
+    "lines": 3223,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'E' isn't supported",
+      "NOT VERIFIED: the type '^[N/4]V' isn't supported",
+      "NOT VERIFIED: the type '^[N/4]V' isn't supported",
+      "NOT VERIFIED: 'E', which isn't a parameter or a local variable, isn't supported"
+    ]
+  },
+  {
+    "pkg": "slice/heap",
+    "odin_pkg": "heap",
+    "file": "core/slice/heap/heap.odin",
+    "proc": "make",
+    "rc": 1,
+    "elapsed_ms": 36.0,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 241,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: a loop in a procedure without clauses isn't supported"
+    ]
+  },
+  {
+    "pkg": "sort",
+    "odin_pkg": "sort",
+    "file": "core/sort/sort.odin",
+    "proc": "sort",
+    "rc": 1,
+    "elapsed_ms": 173.6,
+    "hashed": true,
+    "crash": null,
+    "summary": "3 not verified",
+    "lines": 1416,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'Interface' isn't supported",
+      "NOT VERIFIED: the type 'proc(it: Interface) -> int' isn't supported",
+      "NOT VERIFIED: 'Interface', because it has the field 'len' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: 'Interface', because it has the field 'len' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "strconv",
+    "odin_pkg": "strconv",
+    "file": "core/strconv/deprecated.odin",
+    "proc": "itoa",
+    "rc": 1,
+    "elapsed_ms": 94.1,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 29,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: 'digits', which isn't a parameter or a local variable, isn't supported"
+    ]
+  },
+  {
+    "pkg": "strconv/decimal",
+    "odin_pkg": "strconv_decimal",
+    "file": "core/strconv/decimal/decimal.odin",
+    "proc": "set",
+    "rc": 0,
+    "elapsed_ms": 2890.1,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 proved",
+    "lines": 577,
+    "result": "proved",
+    "reasons": []
+  },
+  {
+    "pkg": "strings",
+    "odin_pkg": "strings",
+    "file": "core/strings/ascii_set.odin",
+    "proc": "ascii_set_make",
+    "rc": 1,
+    "elapsed_ms": 59.9,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 49,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: 'utf8', which isn't a parameter or a local variable, isn't supported"
+    ]
+  },
+  {
+    "pkg": "sync",
+    "odin_pkg": "sync",
+    "file": "core/sync/extended.odin",
+    "proc": "wait_group_add",
+    "rc": 1,
+    "elapsed_ms": 50.2,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 932,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '_Mutex' isn't supported",
+      "NOT VERIFIED: 'Mutex', because it has the field 'impl' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: 'Wait_Group', because it has the field 'mutex' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "sync/chan",
+    "odin_pkg": "sync_chan",
+    "file": "core/sync/chan/chan.odin",
+    "proc": "create_unbuffered",
+    "rc": 1,
+    "elapsed_ms": 78.8,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 1663,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'typeid/Chan($T)' isn't supported"
+    ]
+  },
+  {
+    "pkg": "sys/android",
+    "odin_pkg": "android",
+    "file": "core/sys/android/assets.odin",
+    "proc": "asset_set_manager",
+    "rc": 1,
+    "elapsed_ms": 49.2,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 249,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '^JNIEnv' isn't supported"
+    ]
+  },
+  {
+    "pkg": "sys/android/native_app_glue",
+    "odin_pkg": "main",
+    "file": "core/sys/android/native_app_glue/native_app_glue.odin",
+    "proc": "init_stdio",
+    "rc": 1,
+    "elapsed_ms": 50.8,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 590,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: 'ODIN_ANDROID_STDIO_TO_LOGCAT', which isn't a parameter or a local variable, isn't supported"
+    ]
+  },
+  {
+    "pkg": "sys/darwin",
+    "odin_pkg": "darwin",
+    "file": "core/sys/darwin/mach_darwin.odin",
+    "proc": "VM_GET_FLAGS_ALIAS",
+    "rc": 1,
+    "elapsed_ms": 49.8,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 871,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'bit_set[VM_Flag; c.int]' isn't supported",
+      "NOT VERIFIED: the type 'VM_Flags' isn't supported"
+    ]
+  },
+  {
+    "pkg": "sys/darwin/CoreFoundation",
+    "odin_pkg": "darwin_CoreFoundation",
+    "file": "core/sys/darwin/CoreFoundation/CoreFoundation.odin",
+    "proc": "StringCopyToOdinString",
+    "rc": 1,
+    "elapsed_ms": 65.3,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 5261,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: calling 'StringGetLength', which isn't a procedure with clauses, isn't supported"
+    ]
+  },
+  {
+    "pkg": "sys/darwin/CoreGraphics",
+    "odin_pkg": "darwin_CoreGraphics",
+    "file": "core/sys/darwin/CoreGraphics/CoreGraphics.odin",
+    "proc": "DataProviderGetBytesCallback",
+    "rc": 1,
+    "elapsed_ms": 51.0,
+    "hashed": false,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 3582,
+    "result": "unknown",
+    "reasons": [
+      ": there is no procedure 'DataProviderGetBytesCallback' in /usr/local/Paquets/odin-macos-arm64-nightly+2026-12-01/core/sys/darwin/CoreGraphics/CoreGraphics.odin"
+    ]
+  },
+  {
+    "pkg": "sys/darwin/CoreText",
+    "odin_pkg": "darwin_CoreText",
+    "file": "core/sys/darwin/CoreText/CoreText.odin",
+    "proc": "FontCollectionSortDescriptorsCallback",
+    "rc": 1,
+    "elapsed_ms": 40.1,
+    "hashed": false,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 1524,
+    "result": "unknown",
+    "reasons": [
+      ": there is no procedure 'FontCollectionSortDescriptorsCallback' in /usr/local/Paquets/odin-macos-arm64-nightly+2026-12-01/core/sys/darwin/CoreText/CoreText.odin"
+    ]
+  },
+  {
+    "pkg": "sys/darwin/DiskArbitration",
+    "odin_pkg": "darwin_DiskArbitration",
+    "file": "core/sys/darwin/DiskArbitration/DiskArbitration.odin",
+    "proc": "DiskAppearedCallback",
+    "rc": 1,
+    "elapsed_ms": 33.7,
+    "hashed": false,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 279,
+    "result": "unknown",
+    "reasons": [
+      ": there is no procedure 'DiskAppearedCallback' in /usr/local/Paquets/odin-macos-arm64-nightly+2026-12-01/core/sys/darwin/DiskArbitration/DiskArbitration.odin"
+    ]
+  },
+  {
+    "pkg": "sys/darwin/FSEvents",
+    "odin_pkg": "darwin_FSEvents",
+    "file": "core/sys/darwin/FSEvents/FSEvents.odin",
+    "proc": "IOCompletionProcPtr",
+    "rc": 1,
+    "elapsed_ms": 44.7,
+    "hashed": false,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 1747,
+    "result": "unknown",
+    "reasons": [
+      ": there is no procedure 'IOCompletionProcPtr' in /usr/local/Paquets/odin-macos-arm64-nightly+2026-12-01/core/sys/darwin/FSEvents/FSEvents.odin"
+    ]
+  },
+  {
+    "pkg": "sys/darwin/Foundation",
+    "odin_pkg": "darwin_Foundation",
+    "file": "core/sys/darwin/Foundation/Foundation.odin",
+    "proc": "to_odin_string",
+    "rc": 1,
+    "elapsed_ms": 247.7,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 5039,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'intrinsics.objc_object' isn't supported",
+      "NOT VERIFIED: 'Object', because it has the field '_' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: 'String', because it has the field '_' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "sys/darwin/IOKit",
+    "odin_pkg": "darwin_IOKit",
+    "file": "core/sys/darwin/IOKit/IOKit.odin",
+    "proc": "ServiceMatchingCallback",
+    "rc": 1,
+    "elapsed_ms": 37.1,
+    "hashed": false,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 882,
+    "result": "unknown",
+    "reasons": [
+      ": there is no procedure 'ServiceMatchingCallback' in /usr/local/Paquets/odin-macos-arm64-nightly+2026-12-01/core/sys/darwin/IOKit/IOKit.odin"
+    ]
+  },
+  {
+    "pkg": "sys/darwin/ObjectiveC",
+    "odin_pkg": "darwin_ObjectiveC",
+    "file": "core/sys/darwin/ObjectiveC/objc.odin",
+    "proc": "IMP",
+    "rc": 1,
+    "elapsed_ms": 34.4,
+    "hashed": false,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 174,
+    "result": "unknown",
+    "reasons": [
+      ": there is no procedure 'IMP' in /usr/local/Paquets/odin-macos-arm64-nightly+2026-12-01/core/sys/darwin/ObjectiveC/objc.odin"
+    ]
+  },
+  {
+    "pkg": "sys/freebsd",
+    "odin_pkg": "sys_freebsd",
+    "file": "core/sys/freebsd/syscalls.odin",
+    "proc": "read",
+    "rc": 1,
+    "elapsed_ms": 47.1,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 652,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'c.int' isn't supported",
+      "NOT VERIFIED: the type 'Fd' isn't supported"
+    ]
+  },
+  {
+    "pkg": "sys/info",
+    "odin_pkg": "sysinfo",
+    "file": "core/sys/info/cpu_arm.odin",
+    "proc": "_cpu_name",
+    "rc": 1,
+    "elapsed_ms": 56.8,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 76,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: '_name', which isn't a parameter or a local variable, isn't supported"
+    ]
+  },
+  {
+    "pkg": "sys/kqueue",
+    "odin_pkg": "kqueue",
+    "file": "core/sys/kqueue/kqueue.odin",
+    "proc": "kqueue",
+    "rc": 1,
+    "elapsed_ms": 36.4,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 299,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'KQ' isn't supported"
+    ]
+  },
+  {
+    "pkg": "sys/linux",
+    "odin_pkg": "linux",
+    "file": "core/sys/linux/sys.odin",
+    "proc": "read",
+    "rc": 1,
+    "elapsed_ms": 100.3,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 3546,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'Errno' isn't supported"
+    ]
+  },
+  {
+    "pkg": "sys/linux/uring",
+    "odin_pkg": "uring",
+    "file": "core/sys/linux/uring/ops.odin",
+    "proc": "nop",
+    "rc": 1,
+    "elapsed_ms": 65.4,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 893,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'linux.Fd' isn't supported",
+      "NOT VERIFIED: 'Ring', because it has the field 'fd' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "sys/orca",
+    "odin_pkg": "orca",
+    "file": "core/sys/orca/macros.odin",
+    "proc": "log_error",
+    "rc": 1,
+    "elapsed_ms": 48.6,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 274,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'cstring' isn't supported"
+    ]
+  },
+  {
+    "pkg": "sys/unix",
+    "odin_pkg": "unix",
+    "file": "core/sys/unix/sysctl_darwin.odin",
+    "proc": "sysctl",
+    "rc": 1,
+    "elapsed_ms": 42.4,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 92,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '^$T' isn't supported"
+    ]
+  },
+  {
+    "pkg": "sys/valgrind",
+    "odin_pkg": "sys_valgrind",
+    "file": "core/sys/valgrind/callgrind.odin",
+    "proc": "dump_stats",
+    "rc": 1,
+    "elapsed_ms": 36.5,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 67,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: calling 'callgrind_client_request_stmt', whose parameters aren't supported, isn't supported"
+    ]
+  },
+  {
+    "pkg": "sys/wasm/js",
+    "odin_pkg": "wasm_js_interface",
+    "file": "core/sys/wasm/js/dom.odin",
+    "proc": "get_element_value_string",
+    "rc": 1,
+    "elapsed_ms": 39.2,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 101,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: 'foreign dom_lib {' isn't supported"
+    ]
+  },
+  {
+    "pkg": "sys/wasm/wasi",
+    "odin_pkg": "sys_wasi",
+    "file": "core/sys/wasm/wasi/wasi_api.odin",
+    "proc": "fd_prestat_dir_name",
+    "rc": 1,
+    "elapsed_ms": 40.7,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 1908,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'errno_t' isn't supported"
+    ]
+  },
+  {
+    "pkg": "sys/windows",
+    "odin_pkg": "sys_windows",
+    "file": "core/sys/windows/kernel32.odin",
+    "proc": "HandlerRoutine",
+    "rc": 1,
+    "elapsed_ms": 144.5,
+    "hashed": false,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 1584,
+    "result": "unknown",
+    "reasons": [
+      ": there is no procedure 'HandlerRoutine' in /usr/local/Paquets/odin-macos-arm64-nightly+2026-12-01/core/sys/windows/kernel32.odin"
+    ]
+  },
+  {
+    "pkg": "terminal",
+    "odin_pkg": "terminal",
+    "file": "core/terminal/internal_os.odin",
+    "proc": "get_no_color",
+    "rc": 1,
+    "elapsed_ms": 49.7,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 95,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: calling 'os.lookup_env', which has no clauses in collections/ or in its package, isn't supported"
+    ]
+  },
+  {
+    "pkg": "terminal/ansi",
+    "odin_pkg": "ansi",
+    "file": "core/terminal/ansi/ansi.odin",
+    "proc": "sgr_alloc",
+    "rc": 1,
+    "elapsed_ms": 37.9,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 316,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: calling 'fmt.aprintf', which has no clauses in collections/ or in its package, isn't supported"
+    ]
+  },
+  {
+    "pkg": "testing",
+    "odin_pkg": "testing",
+    "file": "core/testing/logging.odin",
+    "proc": "test_logger_proc",
+    "rc": 1,
+    "elapsed_ms": 254.0,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 116,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'rawptr' isn't supported"
+    ]
+  },
+  {
+    "pkg": "text/edit",
+    "odin_pkg": "text_edit",
+    "file": "core/text/edit/text_edit.odin",
+    "proc": "init",
+    "rc": 1,
+    "elapsed_ms": 55.2,
+    "hashed": true,
+    "crash": null,
+    "summary": "3 not verified",
+    "lines": 1095,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '^strings.Builder' isn't supported",
+      "NOT VERIFIED: 'State', because it has the field 'builder' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: 'State', because it has the field 'builder' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: 'State', because it has the field 'builder' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "text/i18n",
+    "odin_pkg": "i18n",
+    "file": "core/text/i18n/gettext.odin",
+    "proc": "parse_mo_from_bytes",
+    "rc": 1,
+    "elapsed_ms": 51.9,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 149,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: a map with other keys than int, in a struct, or in anything else isn't supported",
+      "NOT VERIFIED: 'Translation', because it has the field 'k_v' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "text/match",
+    "odin_pkg": "text_match",
+    "file": "core/text/match/strlib.odin",
+    "proc": "match_class",
+    "rc": 1,
+    "elapsed_ms": 51.8,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 971,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: calling 'unicode.to_lower', which has no clauses in collections/ or in its package, isn't supported"
+    ]
+  },
+  {
+    "pkg": "text/regex",
+    "odin_pkg": "regex",
+    "file": "core/text/regex/regex.odin",
+    "proc": "create",
+    "rc": 1,
+    "elapsed_ms": 39.9,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 648,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'Flags' isn't supported"
+    ]
+  },
+  {
+    "pkg": "text/regex/common",
+    "odin_pkg": "regex_common",
+    "file": "core/text/regex/common/debugging.odin",
+    "proc": "write_padded_hex",
+    "rc": 1,
+    "elapsed_ms": 47.5,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 31,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'io.Writer' isn't supported"
+    ]
+  },
+  {
+    "pkg": "text/regex/compiler",
+    "odin_pkg": "regex_compiler",
+    "file": "core/text/regex/compiler/compiler.odin",
+    "proc": "classes_are_exact",
+    "rc": 1,
+    "elapsed_ms": 39.1,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 551,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '^Rune_Class_Data' isn't supported"
+    ]
+  },
+  {
+    "pkg": "text/regex/optimizer",
+    "odin_pkg": "regex_optimizer",
+    "file": "core/text/regex/optimizer/optimizer.odin",
+    "proc": "class_range_sorter",
+    "rc": 1,
+    "elapsed_ms": 163.9,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 535,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'Rune_Class_Range' isn't supported"
+    ]
+  },
+  {
+    "pkg": "text/regex/parser",
+    "odin_pkg": "regex_parser",
+    "file": "core/text/regex/parser/debugging.odin",
+    "proc": "write_node",
+    "rc": 1,
+    "elapsed_ms": 52.7,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 137,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'io.Writer' isn't supported"
+    ]
+  },
+  {
+    "pkg": "text/regex/tokenizer",
+    "odin_pkg": "regex_tokenizer",
+    "file": "core/text/regex/tokenizer/tokenizer.odin",
+    "proc": "init",
+    "rc": 1,
+    "elapsed_ms": 37.0,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 366,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'common.Flags' isn't supported",
+      "NOT VERIFIED: 'Tokenizer', because it has the field 'flags' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "text/regex/virtual_machine",
+    "odin_pkg": "regex_vm",
+    "file": "core/text/regex/virtual_machine/util.odin",
+    "proc": "iterate_opcodes",
+    "rc": 1,
+    "elapsed_ms": 168.5,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 88,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: 'Opcode_Iterator', because it has the field 'code' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: 'Rune_Class_Data', because it has the field 'runes' of a type that can't be in a struct (like a slice), isn't supported",
+      "NOT VERIFIED: 'Machine', because it has the field 'class_data' of a type that can't be in a struct (like a slice), isn't supported"
+    ]
+  },
+  {
+    "pkg": "text/scanner",
+    "odin_pkg": "text_scanner",
+    "file": "core/text/scanner/scanner.odin",
+    "proc": "position_is_valid",
+    "rc": 0,
+    "elapsed_ms": 50.9,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 proved",
+    "lines": 694,
+    "result": "proved",
+    "reasons": []
+  },
+  {
+    "pkg": "text/table",
+    "odin_pkg": "text_table",
+    "file": "core/text/table/table.odin",
+    "proc": "ascii_width_proc",
+    "rc": 0,
+    "elapsed_ms": 52.5,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 proved",
+    "lines": 564,
+    "result": "proved",
+    "reasons": []
+  },
+  {
+    "pkg": "thread",
+    "odin_pkg": "thread",
+    "file": "core/thread/thread.odin",
+    "proc": "create",
+    "rc": 1,
+    "elapsed_ms": 58.4,
+    "hashed": true,
+    "crash": null,
+    "summary": "3 not verified",
+    "lines": 644,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'Thread_Proc' isn't supported",
+      "NOT VERIFIED: the type 'runtime.Context' isn't supported",
+      "NOT VERIFIED: the type 'Maybe(runtime.Context)' isn't supported",
+      "NOT VERIFIED: the type 'runtime.Context' isn't supported"
+    ]
+  },
+  {
+    "pkg": "time",
+    "odin_pkg": "time",
+    "file": "core/time/iso8601.odin",
+    "proc": "iso8601_to_time_utc",
+    "rc": 1,
+    "elapsed_ms": 46.3,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 182,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '^bool' isn't supported"
+    ]
+  },
+  {
+    "pkg": "time/datetime",
+    "odin_pkg": "datetime",
+    "file": "core/time/datetime/datetime.odin",
+    "proc": "date_to_ordinal",
+    "rc": 1,
+    "elapsed_ms": 40.1,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 449,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'Ordinal' isn't supported"
+    ]
+  },
+  {
+    "pkg": "time/timezone",
+    "odin_pkg": "timezone",
+    "file": "core/time/timezone/tz_os.odin",
+    "proc": "load_tzif_file",
+    "rc": 1,
+    "elapsed_ms": 218.0,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 23,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type '^datetime.TZ_Region' isn't supported",
+      "NOT VERIFIED: the type '^datetime.TZ_Region' isn't supported",
+      "NOT VERIFIED: the type 'datetime.TZ_RRule' isn't supported",
+      "NOT VERIFIED: the type 'datetime.TZ_Record' isn't supported"
+    ]
+  },
+  {
+    "pkg": "unicode",
+    "odin_pkg": "unicode",
+    "file": "core/unicode/fold.odin",
+    "proc": "simple_fold",
+    "rc": 1,
+    "elapsed_ms": 61.4,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 84,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: 'ASCII_FOLD := [MAX_ASCII + 1]u16{' isn't supported"
+    ]
+  },
+  {
+    "pkg": "unicode/tools",
+    "odin_pkg": "xml_tools",
+    "file": "core/unicode/tools/generate_entity_table.odin",
+    "proc": "Error_Handler",
+    "rc": 1,
+    "elapsed_ms": 179.2,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 472,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'xml.Pos' isn't supported"
+    ]
+  },
+  {
+    "pkg": "unicode/tools/ucd",
+    "odin_pkg": "ucd",
+    "file": "core/unicode/tools/ucd/generate_unicode.odin",
+    "proc": "write_range_arrays",
+    "rc": 1,
+    "elapsed_ms": 53.9,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 323,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: the type 'io.Writer' isn't supported"
+    ]
+  },
+  {
+    "pkg": "unicode/utf16",
+    "odin_pkg": "utf16",
+    "file": "core/unicode/utf16/utf16.odin",
+    "proc": "is_surrogate",
+    "rc": 0,
+    "elapsed_ms": 36.7,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 proved",
+    "lines": 198,
+    "result": "proved",
+    "reasons": []
+  },
+  {
+    "pkg": "unicode/utf8",
+    "odin_pkg": "utf8",
+    "file": "core/unicode/utf8/grapheme.odin",
+    "proc": "grapheme_count",
+    "rc": 1,
+    "elapsed_ms": 41.4,
+    "hashed": true,
+    "crash": null,
+    "summary": "2 not verified",
+    "lines": 436,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: 'decode_grapheme_iterate' changes one of its parameters, so its result needs a name first: x := decode_grapheme_iterate(&it)",
+      "NOT VERIFIED: 'RUNE_ERROR', which isn't a parameter or a local variable, isn't supported"
+    ]
+  },
+  {
+    "pkg": "unicode/utf8/utf8string",
+    "odin_pkg": "utf8string",
+    "file": "core/unicode/utf8/utf8string/string.odin",
+    "proc": "init",
+    "rc": 1,
+    "elapsed_ms": 36.0,
+    "hashed": true,
+    "crash": null,
+    "summary": "1 not verified",
+    "lines": 161,
+    "result": "not verified",
+    "reasons": [
+      "NOT VERIFIED: calling '_len', which isn't a procedure with clauses, isn't supported"
+    ]
+  }
+]

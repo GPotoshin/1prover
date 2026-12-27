@@ -1,0 +1,5 @@
+// Auto-sweep for core:archive
+package archive
+
+@(Verify=core:archive/archive.odin:which#52d3d2168e46cf26)
+ensures true

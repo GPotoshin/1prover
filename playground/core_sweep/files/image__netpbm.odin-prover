@@ -1,0 +1,5 @@
+// Auto-sweep for core:image/netpbm
+package netpbm
+
+@(Verify=core:image/netpbm/helpers.odin:destroy#37a53405ce815b49)
+ensures true

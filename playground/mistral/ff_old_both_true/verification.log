@@ -1,0 +1,23 @@
+playground/mistral/ff_old_both_true/ff_old_repro.odin   282.9 ms  1 proved
+  touch  proved         282.9 ms
+
+1 file, 1 procedures and lemmas: 1 proved
+190.8 ms, 39 checks, 282.9 ms of work on 2 processes at once
+slowest one:   282.9 ms  playground/mistral/ff_old_both_true/ff_old_repro.odin:5: touch
+slowest check: 146.4 ms  playground/mistral/ff_old_both_true/ff_old_repro.odin:15: touch, never: the return breaks 'ensures forall f in 0..<k :: count_equal(a, f, 0, len(a)) == count_equal(old(a), f, 0, len(a))'
+find files: 0.6 ms
+load files: 3.4 ms
+prove: 186.6 ms
+clean the cache: 0.2 ms
+playground/mistral/ff_old_both_true/ff_old_repro.odin   161.5 ms  1 proved
+  touch  proved         161.5 ms
+
+1 file, 1 procedures and lemmas: 1 proved
+149.6 ms, 39 checks, 161.5 ms of work on 2 processes at once
+slowest one:   161.5 ms  playground/mistral/ff_old_both_true/ff_old_repro.odin:5: touch
+slowest check:  27.7 ms  playground/mistral/ff_old_both_true/ff_old_repro.odin:15: touch, never: the return breaks 'ensures forall f in 0..<k :: count_equal(a, f, 0, len(a)) == count_equal(old(a), f, 0, len(a))'
+find files: 0.6 ms
+load files: 3.4 ms
+prove: 145.5 ms
+clean the cache: 0.1 ms
+normal_exit=0 strict_exit=0

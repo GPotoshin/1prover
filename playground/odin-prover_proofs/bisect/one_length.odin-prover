@@ -1,0 +1,4 @@
+package slice
+
+@(Verify=core:slice/slice.odin:length#ab2b0b8bdb8f73ab)
+ensures true

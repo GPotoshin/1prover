@@ -1,0 +1,58 @@
+// Interval subtraction, parser bounds, directory hashing, name tests and read-only scalar fields.
+package main
+
+@(Verify=../numbers.odin:minus#562c3a4716b4e3db)
+ensures x == min(i128) ==> result == min(i128)
+ensures x == max(i128) && y != max(i128) ==> result == max(i128)
+ensures y == min(i128) && x != min(i128) && x != max(i128) ==> result == max(i128)
+ensures y == max(i128) && x != min(i128) && x != max(i128) ==> result == min(i128)
+ensures x != min(i128) && x != max(i128) && y != min(i128) && y != max(i128) && y != min(i128) + 1 && !(y < 0 && x > max(i128) + y) && !(y > 0 && x < min(i128) + y) ==> result == x - y
+
+@(Verify=../clause_parser.odin:end_of_digits#90cd4a61edacf59e)
+requires 0 <= start && start <= len(src)
+ensures start <= result && result <= len(src)
+
+@(Verify=../clause_parser.odin:end_of_digits:3#9bf0a8d8ffcce814)
+invariant start <= at && at <= len(src)
+
+@(Verify=../clause_parser.odin:end_of_float#90909dfb4fb55b7f)
+requires 0 <= at && at <= len(src)
+ensures result == -1 || result > at
+ensures result <= len(src)
+
+@(Verify=../choices.odin:part_of_place#0f145841f00e9a86)
+ensures result >= 0 && result < FOLDS
+
+@(Verify=../choices.odin:part_of_place:3#95eabe671b6c9532)
+invariant 0 <= sum && sum < 1_000_003
+
+// Moved up from limits.odin-prover: basic_type is no longer called from the clause,
+// so the F12 blocker (Type has a slice field) no longer applies.
+@(Verify=../bits.odin:is_built_in_call#a9403ba08250f3a4)
+ensures result == (name == "min" || name == "max" || name == "clamp" || name == "abs" || name == "card" || name == "count_trailing_zeros" || name == "count_leading_zeros" || name == "count_ones" || basic_name(name) != .None)
+
+// Moved up from limits.odin-prover: a plain string switch, no ^Type parameter.
+@(Verify=../types.odin:basic_name#41b91e4fc310a23c)
+ensures (result != .None) == (name == "int" || name == "bool" || name == "string" || name == "u8" || name == "byte" || name == "u16" || name == "u32" || name == "u64" || name == "uint" || name == "u128" || name == "i8" || name == "i16" || name == "i32" || name == "rune" || name == "i64" || name == "i128" || name == "f32" || name == "f64")
+
+// Recorded_Try has only scalar fields (u8, bool, u16), so F12 does not apply.
+// RECORDED_MILLISECONDS = 1000. needed = max(before + milliseconds, 1).
+@(Verify=../choices.odin:time_of#16c5f18db342cd17)
+ensures try.is_proved && f32(try.before) + f32(try.milliseconds) <= 1000 ==> result >= 1
+ensures !try.is_proved ==> result < 0
+ensures f32(try.before) + f32(try.milliseconds) > 1000 ==> result < 0
+
+// A plain string switch mapping short pred names to their long forms.
+@(Verify=../built_in_facts.odin:new_name_of#871a9c370de3635d)
+ensures name == "permut" ==> result == "is_permutation"
+ensures name == "exchange" ==> result == "is_swapped"
+ensures name == "disjoint" ==> result == "is_disjoint"
+ensures name == "count" ==> result == "count_equal"
+ensures name == "set" ==> result == "with_element"
+ensures !(name == "permut" || name == "exchange" || name == "disjoint" || name == "count" || name == "set") ==> result == ""
+
+// Blocked: breaks_ensures calls strings.has_prefix, which has no clauses accessible
+// from the self-formalisation package.
+// Blocked: without_dollars calls strings.replace_all, which has no clauses.
+// Blocked: without_file calls strings.index_byte, which is blocked by simd.u8x16.
+// Blocked: odin_name depends on without_file.

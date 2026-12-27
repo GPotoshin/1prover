@@ -1,0 +1,5 @@
+// Auto-sweep for core:crypto/_fiat/field_scalarp384r1
+package field_scalarp384r1
+
+@(Verify=core:crypto/_fiat/field_scalarp384r1/field.odin:fe_clear#ace103966df18515)
+ensures true

@@ -1,0 +1,12 @@
+package encoding_hex
+
+@(Verify=core:encoding/hex/hex.odin:hex_digit#49e5d5e77750b373)
+ensures res_1 ==> (0 <= res_0 && res_0 <= 15)
+ensures ('0' <= char && char <= '9') ==> (res_1 && res_0 == char - '0')
+ensures ('a' <= char && char <= 'f') ==> (res_1 && res_0 == char - 'a' + 10)
+ensures ('A' <= char && char <= 'F') ==> (res_1 && res_0 == char - 'A' + 10)
+ensures !('0' <= char && char <= '9') && !('a' <= char && char <= 'f') && !('A' <= char && char <= 'F') ==> (!res_1 && res_0 == 0)
+
+@(Verify=core:encoding/hex/hex.odin:decode_sequence#dbd563a67defba09)
+ensures !ok ==> res == 0
+ensures str == "0xff" || str == "0XFF" ==> (ok && res == 255)

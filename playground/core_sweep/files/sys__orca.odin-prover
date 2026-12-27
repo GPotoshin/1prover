@@ -1,0 +1,5 @@
+// Auto-sweep for core:sys/orca
+package orca
+
+@(Verify=core:sys/orca/macros.odin:log_error#9fe447dc50a24cf5)
+ensures true

@@ -1,0 +1,5 @@
+// Auto-sweep for core:compress/deflate
+package compress_deflate
+
+@(Verify=core:compress/deflate/common.odin:log2#17b5e58a8984e5ac)
+ensures true

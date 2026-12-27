@@ -1,0 +1,5 @@
+// Auto-sweep for core:rexcode/isa/mos6502/tools
+package main
+
+@(Verify=core:rexcode/isa/mos6502/tools/dump_verify_input.odin:main#336119400f09022f)
+ensures true

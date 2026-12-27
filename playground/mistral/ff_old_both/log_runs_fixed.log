@@ -1,0 +1,20 @@
+/Users/giorno/projects/odin-prover/playground/mistral/ff_old_both/ff_old_repro.odin(97:101) Error: Undeclared name: ff_old_a 
+/Users/giorno/projects/odin-prover/playground/mistral/ff_old_both/ff_old_repro.odin(97:112) Error: Cannot assign value 'ff_f_9' of type 'int' to 'u8' in a procedure argument 
+
+/Users/giorno/projects/odin-prover/playground/mistral/ff_old_both/ff_old_repro.odin(11021:110) Error: Undeclared name: ff_old_a 
+/Users/giorno/projects/odin-prover/playground/mistral/ff_old_both/ff_old_repro.odin(11021:121) Error: Cannot assign value 'ff_f_2173' of type 'int' to 'u8' in a procedure argument 
+
+playground/mistral/ff_old_both/ff_old_repro.odin     2.03 s  1 not proved
+
+playground/mistral/ff_old_both/ff_old_repro.odin:15: NOT PROVED in touch: maybe the return breaks 'ensures forall f in 0..<k :: count_equal(a, f, 0, len(a)) == count_equal(old(a), f, 0, len(a))'
+     15 | }
+  it couldn't be tried: Odin says: Undeclared name: ff_old_a
+  about the loop on line 10 the proof only knows 'j <= len(a)' and 'forall f in 0..<k :: c[f] == count_equal(old(a), f, 0, len(a))' and 'a is unchanged from i' and 'j isn't less than before the loop' and a few more
+
+not proved:
+  playground/mistral/ff_old_both/ff_old_repro.odin:5: touch
+
+1 file, 1 procedures and lemmas: 1 not proved
+1.96 s, 2.03 s of work on 2 processes at once
+slowest one:     2.03 s  playground/mistral/ff_old_both/ff_old_repro.odin:5: touch
+slowest check:  27.3 ms  playground/mistral/ff_old_both/ff_old_repro.odin:14: touch, never: the assert fails

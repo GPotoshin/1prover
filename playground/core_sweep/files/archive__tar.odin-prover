@@ -1,0 +1,5 @@
+// Auto-sweep for core:archive/tar
+package archive_tar
+
+@(Verify=core:archive/tar/common.odin:_sniff#d9790e0349622ebf)
+ensures true

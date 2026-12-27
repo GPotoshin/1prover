@@ -1,0 +1,5 @@
+// Auto-sweep for core:thread
+package thread
+
+@(Verify=core:thread/thread.odin:create#71a67b372080356e)
+ensures true

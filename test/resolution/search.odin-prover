@@ -1,0 +1,82 @@
+package resolution
+
+// Variables are numbered 0 through n-1. The lists p and q collect variables
+// already assigned false and true. Each input clause has the same two lists
+// of indices as a conflict leaf.
+subset :: pred(a, b: []Nat) -> bool {
+	len(a) == 0 || (member(b, a[0]) && subset(a[1:], b))
+}
+falsified :: pred(c: Conflict, p, q: []Nat) -> bool {
+	subset(c.positive, p) && subset(c.negative, q)
+}
+loses :: pred(f: []Conflict, p, q: []Nat) -> bool {
+	len(f) > 0 && (falsified(f[0], p, q) || loses(f[1:], p, q))
+}
+input :: pred(f: []Conflict, c: Conflict) -> bool {
+	len(f) > 0 && (f[0] == c || input(f[1:], c))
+}
+pick :: pred(f: []Conflict, p, q: []Nat) -> Conflict {
+	Conflict{{}, {}} if len(f) == 0 else f[0] if falsified(f[0], p, q) else pick(f[1:], p, q)
+}
+found :: lemma(f: []Conflict, p, q: []Nat) {
+	decreases len(f)
+	requires loses(f, p, q)
+	ensures input(f, pick(f, p, q)) && falsified(pick(f, p, q), p, q)
+}
+contained :: lemma(a, b: []Nat, i: Nat) {
+	decreases len(a)
+	requires subset(a, b) && member(a, i)
+	ensures member(b, i)
+}
+
+// A CNF is contradictory if every assignment falsifies some clause.
+unsat :: pred(f: []Conflict, n: Nat, p, q: []Nat) -> bool {
+	decreases n
+	loses(f, p, q) if n == 0 else
+	unsat(f, n - 1, {n - 1, ..p}, q) && unsat(f, n - 1, p, {n - 1, ..q})
+}
+as_search :: pred(t: Search) -> Search { t }
+build :: pred(f: []Conflict, n: Nat, p, q: []Nat) -> Search {
+	decreases n
+	as_search(pick(f, p, q)) if n == 0 else
+	as_search(Split{n - 1, build(f, n - 1, {n - 1, ..p}, q), build(f, n - 1, p, {n - 1, ..q})})
+}
+from_input :: pred(t: Search, f: []Conflict) -> bool {
+	decreases t
+	switch s in t {
+	case Conflict: input(f, s)
+	case Split: from_input(s.left, f) && from_input(s.right, f)
+	}
+}
+hypotheses :: lemma(f: []Conflict, n: Nat, p, q: []Nat) {
+	decreases n
+	requires unsat(f, n, p, q)
+	ensures from_input(build(f, n, p, q), f)
+}
+covered_leaf :: lemma(f: []Conflict, p, q: []Nat, i: Nat) {
+	requires loses(f, p, q)
+	ensures blocked(as_search(pick(f, p, q)), i, member(p, i), member(q, i))
+	use found(f, p, q)
+	use contained(pick(f, p, q).positive, p, i)
+	use contained(pick(f, p, q).negative, q, i)
+}
+covered :: lemma(f: []Conflict, n: Nat, p, q: []Nat, i: Nat) {
+	decreases n
+	requires unsat(f, n, p, q)
+	requires i < n ==> (!member(p, i) && !member(q, i))
+	ensures blocked(build(f, n, p, q), i, member(p, i), member(q, i))
+	use covered_leaf(f, p, q, i)
+	use covered(f, n - 1, {n - 1, ..p}, q, i)
+	use covered(f, n - 1, p, {n - 1, ..q}, i)
+}
+
+// The same proof tree works for every i, so its root has no literal.
+resolution_complete :: lemma(f: []Conflict, n, i: Nat) {
+	requires unsat(f, n, {}, {})
+	ensures from_input(build(f, n, {}, {}), f)
+	ensures legal(build(f, n, {}, {}), i)
+	ensures !derived(build(f, n, {}, {}), i, true) && !derived(build(f, n, {}, {}), i, false)
+	use hypotheses(f, n, {}, {})
+	use covered(f, n, {}, {}, i)
+	use complete(build(f, n, {}, {}), i)
+}

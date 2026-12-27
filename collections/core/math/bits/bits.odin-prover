@@ -1,0 +1,155 @@
+package bits
+
+/*
+Addition and subtraction use the overflow intrinsics. Multiplication and division
+still rely on trusted contracts for operations involving u128.
+*/
+
+@(Verify=core:math/bits/bits.odin:add_u64#be7e7b54c028ecd7)
+requires carry <= 1
+ensures sum + (1 << 64) * carry_out == Zahl(x) + y + carry && carry_out <= 1
+
+@(Verify=core:math/bits/bits.odin:sub_u64#8eec35ecac52108a)
+requires borrow <= 1
+ensures diff - (1 << 64) * borrow_out == Zahl(x) - y - borrow && borrow_out <= 1
+
+@(Verify=core:math/bits/bits.odin:mul_u64#1eaae4534e4c62b7)
+trusted
+ensures (1 << 64) * hi + lo == Zahl(x) * y && hi < max(u64)
+
+@(Verify=core:math/bits/bits.odin:div_u64#eef1a6554c5c6c76)
+trusted
+requires hi < y
+ensures Zahl(quo) * y + rem == (1 << 64) * hi + lo && rem < y
+
+@(Verify=core:math/bits/bits.odin:rotate_left8#f51e53a133cdf885)
+ensures result == ((x << (uint(k) & 7)) | (x >> (8 - (uint(k) & 7))))
+
+@(Verify=core:math/bits/bits.odin:rotate_left64#13a7a0e75409d6f0)
+ensures result == ((x << (uint(k) & 63)) | (x >> (64 - (uint(k) & 63))))
+
+@(Verify=core:math/bits/bits.odin:add_u32#879ee7d03184719b)
+requires carry <= 1
+ensures sum + (1 << 32) * carry_out == Zahl(x) + y + carry && carry_out <= 1
+
+@(Verify=core:math/bits/bits.odin:sub_u32#a170a5aa127532d0)
+requires borrow <= 1
+ensures diff - (1 << 32) * borrow_out == Zahl(x) - y - borrow && borrow_out <= 1
+
+@(Verify=core:math/bits/bits.odin:mul_u32#3c3debc320e125bc)
+ensures hi < max(u32)
+
+// Bits 'offset' to 'offset + bits - 1' of the value, moved down to the bottom. The mask that is written in the code is the same mask
+// as the one in the clause, so what is proved is that nothing outside those bits can reach the result.
+@(Verify=core:math/bits/bits.odin:bitfield_extract_u8#899f7c240b51e08d)
+requires offset + bits <= 8
+ensures result == (value & ((1 << bits - 1) << offset)) >> offset
+
+@(Verify=core:math/bits/bits.odin:bitfield_extract_u16#f88c434ee4c92ec7)
+requires offset + bits <= 16
+ensures result == (value & ((1 << bits - 1) << offset)) >> offset
+
+@(Verify=core:math/bits/bits.odin:bitfield_extract_u32#3ed617a853c3d01f)
+requires offset + bits <= 32
+ensures result == (value & ((1 << bits - 1) << offset)) >> offset
+
+// The same bits of 'base' are replaced, and everything else in 'base' stays as it is.
+@(Verify=core:math/bits/bits.odin:bitfield_insert_u8#3e390dd4354780ec)
+requires bits < 8 && offset + bits <= 8
+ensures result == (base &~ ((1 << bits - 1) << offset)) | ((insert & (1 << bits - 1)) << offset)
+
+@(Verify=core:math/bits/bits.odin:bitfield_insert_u16#9c65708709aa27d2)
+requires bits < 16 && offset + bits <= 16
+ensures result == (base &~ ((1 << bits - 1) << offset)) | ((insert & (1 << bits - 1)) << offset)
+
+@(Verify=core:math/bits/bits.odin:bitfield_insert_u64#2451c79f22d31b49)
+requires bits < 64 && offset + bits <= 64
+ensures result == (base &~ ((1 << bits - 1) << offset)) | ((insert & (1 << bits - 1)) << offset)
+
+@(Verify=core:math/bits/bits.odin:bitfield_extract_u64#659d959463dcc113)
+requires offset + bits <= 64
+ensures result == (value & ((1 << bits - 1) << offset)) >> offset
+
+@(Verify=core:math/bits/bits.odin:bitfield_insert_u32#7decca4e2b410e4e)
+requires bits < 32 && offset + bits <= 32
+ensures result == (base &~ ((1 << bits - 1) << offset)) | ((insert & (1 << bits - 1)) << offset)
+
+// The is_power_of_two family: same one-line body for every width, i > 0 && (i & (i-1)) == 0.
+// The unsigned and signed variants differ only in the type of i.
+@(Verify=core:math/bits/bits.odin:is_power_of_two_u8#0660297d22c46b10)
+ensures is_pot == (i > 0 && (i & (i - 1)) == 0)
+
+@(Verify=core:math/bits/bits.odin:is_power_of_two_i8#b0e4333763d4f583)
+ensures is_pot == (i > 0 && (i & (i - 1)) == 0)
+
+@(Verify=core:math/bits/bits.odin:is_power_of_two_u16#9f52d03329ddee04)
+ensures is_pot == (i > 0 && (i & (i - 1)) == 0)
+
+@(Verify=core:math/bits/bits.odin:is_power_of_two_i16#ff1a46b1570aade1)
+ensures is_pot == (i > 0 && (i & (i - 1)) == 0)
+
+@(Verify=core:math/bits/bits.odin:is_power_of_two_u32#f1e8a939857c81f7)
+ensures is_pot == (i > 0 && (i & (i - 1)) == 0)
+
+@(Verify=core:math/bits/bits.odin:is_power_of_two_i32#61ef11849c10d5bf)
+ensures is_pot == (i > 0 && (i & (i - 1)) == 0)
+
+@(Verify=core:math/bits/bits.odin:is_power_of_two_u64#d5112ff65faa4e25)
+ensures is_pot == (i > 0 && (i & (i - 1)) == 0)
+
+@(Verify=core:math/bits/bits.odin:is_power_of_two_i64#2d977a5077653337)
+ensures is_pot == (i > 0 && (i & (i - 1)) == 0)
+
+// Same rotate pattern as rotate_left8 and rotate_left64 above, at widths 16 and 32.
+@(Verify=core:math/bits/bits.odin:rotate_left16#48cb34e3fe6844a2)
+ensures result == ((x << (uint(k) & 15)) | (x >> (16 - (uint(k) & 15))))
+
+@(Verify=core:math/bits/bits.odin:rotate_left32#28c1caa331577a13)
+ensures result == ((x << (uint(k) & 31)) | (x >> (32 - (uint(k) & 31))))
+
+// The u8 endian conversions are the identity: a single byte has no byte order.
+// The u16/u32/u64 variants use ODIN_ENDIAN and are blocked (FRICTIONS.md 2.1).
+@(Verify=core:math/bits/bits.odin:from_be_u8#5a39709d0ea3b386)
+ensures result == i
+
+@(Verify=core:math/bits/bits.odin:from_le_u8#6887b226ac264a0f)
+ensures result == i
+
+@(Verify=core:math/bits/bits.odin:to_be_u8#60d5efc63178d8c0)
+ensures result == i
+
+@(Verify=core:math/bits/bits.odin:to_le_u8#4e67eb5a8db32ce1)
+ensures result == i
+
+// The uint bitfield variants: same one-line bodies as the fixed-width versions.
+// uint is 64 bits on this platform; the requires uses 64 like the u64 variants.
+@(Verify=core:math/bits/bits.odin:bitfield_extract_uint#9eef4a91ff7977ce)
+requires offset + bits <= 64
+ensures result == (value & ((1 << bits - 1) << offset)) >> offset
+
+@(Verify=core:math/bits/bits.odin:bitfield_insert_uint#aa68ed93b662bbf5)
+requires bits < 64 && offset + bits <= 64
+ensures result == (base &~ ((1 << bits - 1) << offset)) | ((insert & (1 << bits - 1)) << offset)
+
+// The uint arithmetic variants dispatch on size_of(uint) at compile time.
+// Same clauses as the u64 versions (uint is 64 bits on this platform).
+@(Verify=core:math/bits/bits.odin:add_uint#7338903d1d385884)
+requires carry <= 1
+ensures sum + (1 << 64) * carry_out == Zahl(x) + y + carry && carry_out <= 1
+
+@(Verify=core:math/bits/bits.odin:sub_uint#6cf02239a8efd835)
+requires borrow <= 1
+ensures diff - (1 << 64) * borrow_out == Zahl(x) - y - borrow && borrow_out <= 1
+
+// mul_uint dispatches to mul_u32 or mul_u64 at compile time; trusted like mul_u64.
+@(Verify=core:math/bits/bits.odin:mul_uint#e92a226382702e80)
+trusted
+ensures (1 << 64) * hi + lo == Zahl(x) * y && hi < max(u64)
+
+// div_uint dispatches to div_u32 or div_u64 at compile time; trusted like div_u64.
+@(Verify=core:math/bits/bits.odin:div_uint#abd5d492460ae01d)
+trusted
+requires hi < y
+ensures Zahl(quo) * y + rem == (1 << 64) * hi + lo && rem < y
+
+

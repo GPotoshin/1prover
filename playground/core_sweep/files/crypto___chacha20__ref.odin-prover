@@ -1,0 +1,5 @@
+// Auto-sweep for core:crypto/_chacha20/ref
+package chacha20_ref
+
+@(Verify=core:crypto/_chacha20/ref/chacha20_ref.odin:stream_blocks#b38b0aa76637f866)
+ensures true

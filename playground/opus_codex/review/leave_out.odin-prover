@@ -1,0 +1,10 @@
+package self_leave_out_int
+
+// Extend the original length contract. The first occurrence of tried determines its successor.
+@(Verify=../../../test/self_formalisation/leave_out_int/leave_out_int.odin:leave_out_int#761beddbcb476dac)
+ensures len(without) > 0 ==> tried == without[len(without)-1]
+ensures len(without) == 0 && len(all) > 0 ==> len(next) == 1 && next[0] == all[0]
+ensures len(next) > 0 ==> len(next) == len(without) + (1 if is_same || len(without) == 0 else 0)
+ensures forall i in 0..<len(all) :: len(without) > 0 && all[i] == tried && (forall k in 0..<i :: all[k] != tried) ==>
+    ((len(next) == 0) == (i+1 == len(all)) && (i+1 < len(all) ==> next[len(next)-1] == all[i+1]))
+ensures forall i in 0..<len(next)-1 :: next[i] == without[i]

@@ -1,0 +1,5 @@
+// Auto-sweep for core:sys/darwin
+package darwin
+
+@(Verify=core:sys/darwin/mach_darwin.odin:VM_GET_FLAGS_ALIAS#a8786317c7c4ab30)
+ensures true

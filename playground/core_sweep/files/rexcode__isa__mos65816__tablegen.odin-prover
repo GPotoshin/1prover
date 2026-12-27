@@ -1,0 +1,5 @@
+// Auto-sweep for core:rexcode/isa/mos65816/tablegen
+package rexcode_mos65816_tablegen
+
+@(Verify=core:rexcode/isa/mos65816/tablegen/gen.odin:main#c5efe7228dfc1a04)
+ensures true

@@ -1,0 +1,5 @@
+// Auto-sweep for core:rexcode/ir/spirv
+package rexcode_spirv
+
+@(Verify=core:rexcode/ir/spirv/builder.odin:builder_make#98fb07c344ebfbe9)
+ensures true

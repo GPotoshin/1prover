@@ -1,0 +1,5 @@
+// Auto-sweep for core:sys/darwin/CoreText
+package darwin_CoreText
+
+@(Verify=core:sys/darwin/CoreText/CoreText.odin:FontCollectionSortDescriptorsCallback)
+ensures true

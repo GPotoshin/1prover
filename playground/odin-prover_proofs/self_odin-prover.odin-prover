@@ -1,0 +1,24 @@
+// Real .odin-prover proofs directly against odin-prover's own source files (read-only!)
+package main
+
+@(Verify=../../numbers.odin:is_inside)
+ensures result == (b.low <= a.low && a.high <= b.high)
+
+@(Verify=../../numbers.odin:union_of)
+ensures is_inside(a, result) && is_inside(b, result)
+
+@(Verify=../../numbers.odin:plus)
+ensures result == x + y || result == min(i128) || result == max(i128)
+
+@(Verify=../../jobs.odin:leave_out)
+ensures len(without) == 0 && len(all) == 0 ==> len(next) == 0
+
+@(Verify=../../proof_files.odin:line_in_file)
+requires source != nil && line >= source.first_line
+ensures result >= 1
+
+@(Verify=../../main.odin:is_source)
+ensures result == (strings.has_suffix(name, ".odin") || strings.has_suffix(name, ".odin-prover"))
+
+@(Verify=../../report.odin:has_failures)
+ensures result == (len(statistics.failures) > 0 || statistics.unreadable > 0 || statistics.broken > 0)

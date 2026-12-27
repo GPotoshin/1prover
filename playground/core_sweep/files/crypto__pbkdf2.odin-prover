@@ -1,0 +1,5 @@
+// Auto-sweep for core:crypto/pbkdf2
+package pbkdf2
+
+@(Verify=core:crypto/pbkdf2/pbkdf2.odin:derive#68d8067495ce12ca)
+ensures true

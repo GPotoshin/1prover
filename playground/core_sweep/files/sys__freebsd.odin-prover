@@ -1,0 +1,5 @@
+// Auto-sweep for core:sys/freebsd
+package sys_freebsd
+
+@(Verify=core:sys/freebsd/syscalls.odin:read#0fd42f1742064db3)
+ensures true

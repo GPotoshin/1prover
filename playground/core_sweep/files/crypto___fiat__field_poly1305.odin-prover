@@ -1,0 +1,5 @@
+// Auto-sweep for core:crypto/_fiat/field_poly1305
+package field_poly1305
+
+@(Verify=core:crypto/_fiat/field_poly1305/field.odin:fe_from_u64s#4ecce0369b7bbfca)
+ensures true

@@ -1,0 +1,5 @@
+// Auto-sweep for core:crypto/_subtle
+package _subtle
+
+@(Verify=core:crypto/_subtle/subtle.odin:not#bb8b421f3e5c49aa)
+ensures true

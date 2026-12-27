@@ -1,0 +1,5 @@
+// Auto-sweep for core:strings
+package strings
+
+@(Verify=core:strings/ascii_set.odin:ascii_set_make#970554bfd9fd5224)
+ensures true

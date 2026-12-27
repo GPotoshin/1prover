@@ -1,0 +1,5 @@
+// Auto-sweep for core:crypto/_mldsa
+package _mldsa
+
+@(Verify=core:crypto/_mldsa/dsa_internal.odin:dsa_keygen_internal#52a48dfa703bb999)
+ensures true

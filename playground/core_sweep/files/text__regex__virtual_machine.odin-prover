@@ -1,0 +1,5 @@
+// Auto-sweep for core:text/regex/virtual_machine
+package regex_vm
+
+@(Verify=core:text/regex/virtual_machine/util.odin:iterate_opcodes#b988861b216df642)
+ensures true

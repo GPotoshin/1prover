@@ -1,0 +1,34 @@
+package resolution
+
+// 3.5. To falsify a disjunction, conjoin a unit for the opposite of every literal.
+overlap :: pred(xs, ys: []Nat) -> bool {
+	len(xs) > 0 && (member(ys, xs[0]) || overlap(xs[1:], ys))
+}
+units :: pred(xs: []Nat, positive: bool, f: []Conflict) -> []Conflict {
+	decreases len(xs)
+	f if len(xs) == 0 else
+	{(Conflict{{xs[0]}, {}} if positive else Conflict{{}, {xs[0]}}), ..units(xs[1:], positive, f)}
+}
+add_denial :: pred(f: []Conflict, c: Conflict) -> []Conflict {
+	units(c.positive, false, units(c.negative, true, f))
+}
+unit_effect :: lemma(xs: []Nat, positive: bool, f: []Conflict, p, q: []Nat) {
+	decreases len(xs)
+	ensures loses(units(xs, positive, f), p, q) == (loses(f, p, q) || overlap(xs, p if positive else q))
+}
+holds :: pred(c: Conflict, p, q: []Nat) -> bool { overlap(c.positive, q) || overlap(c.negative, p) }
+denial :: lemma(f: []Conflict, c: Conflict, p, q: []Nat) {
+	ensures loses(add_denial(f, c), p, q) == (loses(f, p, q) || holds(c, p, q))
+	use unit_effect(c.positive, false, units(c.negative, true, f), p, q)
+	use unit_effect(c.negative, true, f, p, q)
+}
+entails :: pred(f: []Conflict, c: Conflict, n: Nat, p, q: []Nat) -> bool {
+	decreases n
+	(!loses(f, p, q) ==> holds(c, p, q)) if n == 0 else
+	entails(f, c, n - 1, {n - 1, ..p}, q) && entails(f, c, n - 1, p, {n - 1, ..q})
+}
+decision :: lemma(f: []Conflict, c: Conflict, n: Nat, p, q: []Nat) {
+	decreases n
+	ensures entails(f, c, n, p, q) == unsat(add_denial(f, c), n, p, q)
+	use denial(f, c, p, q)
+}

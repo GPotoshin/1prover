@@ -1,0 +1,5 @@
+// Auto-sweep for core:mem
+package mem
+
+@(Verify=core:mem/alloc.odin:alloc#d05f6b6f6666201e)
+ensures true

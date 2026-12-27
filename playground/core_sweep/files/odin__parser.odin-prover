@@ -1,0 +1,5 @@
+// Auto-sweep for core:odin/parser
+package odin_parser
+
+@(Verify=core:odin/parser/file_tags.odin:get_build_os_from_string#90112e08e9f1291b)
+ensures true

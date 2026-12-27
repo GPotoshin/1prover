@@ -1,0 +1,26 @@
+package utf8
+
+/*
+Small contextless helpers of core:unicode/utf8.
+*/
+
+@(Verify=core:unicode/utf8/utf8.odin:rune_start#e7d93e67ec52a082)
+ensures result == (b & 0xc0 != 0x80)
+
+// Blocked: valid_rune and rune_size use MAX_RUNE, which is imported from core:unicode
+// (MAX_RUNE :: unicode.MAX_RUNE). odin-prover cannot resolve imported constants yet:
+// 'MAX_RUNE', which isn't a parameter or a local variable, isn't supported.
+// See collections/FRICTIONS.md section 2.1. SURROGATE_MIN/SURROGATE_MAX are defined
+// locally in utf8.odin and would be fine; MAX_RUNE is the blocker.
+//
+// @(Verify=core:unicode/utf8/utf8.odin:valid_rune)
+// ensures result == (0 <= r && !(0xd800 <= r && r <= 0xdfff) && r <= 0x10ffff)
+//
+// @(Verify=core:unicode/utf8/utf8.odin:rune_size)
+// ensures r < 0 ==> result == -1
+// ensures 0 <= r && r <= 0x7f ==> result == 1
+// ensures 0x80 <= r && r <= 0x7ff ==> result == 2
+// ensures 0xd800 <= r && r <= 0xdfff ==> result == -1
+// ensures 0x800 <= r && r <= 0xffff && !(0xd800 <= r && r <= 0xdfff) ==> result == 3
+// ensures 0x10000 <= r && r <= 0x10ffff ==> result == 4
+// ensures r > 0x10ffff ==> result == -1

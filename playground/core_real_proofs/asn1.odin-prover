@@ -1,0 +1,19 @@
+package asn1
+
+@(Verify=core:encoding/asn1/asn1.odin:universal#f55bfa13dadf8849)
+ensures result.class == .Universal && result.constructed == constructed && result.number == u32(number)
+
+@(Verify=core:encoding/asn1/asn1.odin:context_specific#767b870d63f2f528)
+ensures result.class == .Context_Specific && result.constructed == constructed && result.number == number
+
+@(Verify=core:encoding/asn1/cursor.odin:remaining#2f88149c5c73a0dd)
+requires r != nil
+ensures result == len(r.data) - r.pos
+
+@(Verify=core:encoding/asn1/cursor.odin:is_empty#75428b2846baf428)
+requires r != nil
+ensures result == (r.pos >= len(r.data))
+
+@(Verify=core:encoding/asn1/cursor.odin:done#7a818e9651285d6a)
+requires r != nil
+ensures result == (.Leftover_Bytes if r.pos < len(r.data) else .None)

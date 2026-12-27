@@ -1,0 +1,5 @@
+// Auto-sweep for core:encoding/entity
+package encoding_unicode_entity
+
+@(Verify=core:encoding/entity/entity.odin:decode_xml#0d6937031c52fc52)
+ensures true

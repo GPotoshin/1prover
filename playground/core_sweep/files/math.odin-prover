@@ -1,0 +1,5 @@
+// Auto-sweep for core:math
+package math
+
+@(Verify=core:math/math.odin:pow10_f16#9c0c34d6966f60e7)
+ensures true

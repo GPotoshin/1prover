@@ -1,0 +1,5 @@
+// Auto-sweep for core:io
+package io
+
+@(Verify=core:io/conv.odin:to_reader#df7e5f5ee6cbccdc)
+ensures true

@@ -1,0 +1,5 @@
+// Auto-sweep for core:math/cmplx
+package math_cmplx
+
+@(Verify=core:math/cmplx/cmplx.odin:sqrt_complex32#bc182b70d9aaaaca)
+ensures true

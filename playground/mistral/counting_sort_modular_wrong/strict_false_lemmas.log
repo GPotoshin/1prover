@@ -1,0 +1,39 @@
+=== count_equal_write_wrong strict ===
+playground/mistral/counting_sort_modular_wrong/counting_sort.odin     1.05 s  1 not proved
+
+playground/mistral/counting_sort_modular_wrong/counting_sort.odin:70: NOT PROVED in count_equal_write_wrong: maybe what it says isn't always true
+     70 | ensures count_equal(with_element(a, j, v), f, 0, j + 1) == count_equal(a, f, 0, j) + 1
+  it couldn't be tried: examples are switched off
+  it may need a fact that isn't built in, or an assert on the way
+
+not proved:
+  playground/mistral/counting_sort_modular_wrong/counting_sort.odin:68: count_equal_write_wrong
+
+1 file, 1 procedures and lemmas: 1 not proved
+881.0 ms, 1 checks, 1.05 s of work on 2 processes at once
+slowest one:     1.05 s  playground/mistral/counting_sort_modular_wrong/counting_sort.odin:68: count_equal_write_wrong
+find files: 0.6 ms
+load files: 42.4 ms
+prove: 837.8 ms
+clean the cache: 0.2 ms
+exit=1
+=== counts_give_permutation_wrong strict ===
+playground/mistral/counting_sort_modular_wrong/counting_sort.odin   124.1 ms  1 not proved
+
+playground/mistral/counting_sort_modular_wrong/counting_sort.odin:78: NOT PROVED in counts_give_permutation_wrong: maybe what it says isn't always true
+     78 | ensures is_permutation(a, b) && len(a) == 0
+  it couldn't be tried: examples are switched off
+  it may need a fact that isn't built in, or an assert on the way
+
+not proved:
+  playground/mistral/counting_sort_modular_wrong/counting_sort.odin:74: counts_give_permutation_wrong
+
+1 file, 1 procedures and lemmas: 1 not proved
+142.6 ms, 3 checks, 124.1 ms of work on 2 processes at once
+slowest one:   124.1 ms  playground/mistral/counting_sort_modular_wrong/counting_sort.odin:74: counts_give_permutation_wrong
+slowest check:   3.9 ms  playground/mistral/counting_sort_modular_wrong/counting_sort.odin:78: counts_give_permutation_wrong, never: what it says isn't always true
+find files: 0.6 ms
+load files: 41.7 ms
+prove: 100.1 ms
+clean the cache: 0.2 ms
+exit=1

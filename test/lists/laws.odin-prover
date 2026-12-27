@@ -1,0 +1,23 @@
+/*
+What odin-prover knows about the slices of clauses without being told, see add_laws_of_lists() in lists.odin. Here it has to prove it from what x[i:], x[:i],
+{..x, ..y} and len(x) mean, so run this with -without:lemmas.
+*/
+package lists
+
+length_of_rest :: lemma(x: []Nat, i: Zahl) { ensures len(x[i:]) == (len(x) if i <= 0 else len(x) - i if i <= len(x) else 0) }
+rest_is_empty :: lemma(x: []Nat, i: Zahl) { requires len(x) <= i ensures x[i:] == {} }
+rest_of_rest :: lemma(x: []Nat, i, j: Nat) { ensures x[i:][j:] == x[i + j:] }
+
+length_of_front :: lemma(x: []Nat, i: Zahl) { ensures len(x[:i]) == (0 if i <= 0 else i if i <= len(x) else len(x)) }
+front_is_all :: lemma(x: []Nat, i: Zahl) { requires len(x) <= i ensures x[:i] == x }
+
+length_of_joined :: lemma(x, y: []Nat) { ensures len({..x, ..y}) == len(x) + len(y) }
+joined_twice :: lemma(x, y, z: []Nat) { ensures {..{..x, ..y}, ..z} == {..x, ..{..y, ..z}} }
+joined_with_nothing :: lemma(x, y: []Nat) { requires len(y) == 0 ensures {..x, ..y} == x }
+
+element_of_rest :: lemma(x: []Nat, i, j: Nat) { ensures x[i:][j] == x[i + j] }
+rest_begins :: lemma(x: []Nat, i: Nat) { requires i < len(x) ensures x[i:] == {x[i], ..x[i + 1:]} }
+element_of_front :: lemma(x: []Nat, i, j: Nat) { requires j < i ensures x[:i][j] == x[j] }
+element_of_joined :: lemma(x, y: []Nat, i: Nat) { ensures {..x, ..y}[i] == (x[i] if i < len(x) else y[i - len(x)]) }
+rest_of_joined :: lemma(x, y: []Nat, i: Zahl) { ensures {..x, ..y}[i:] == ({..x[i:], ..y} if i <= len(x) else y[i - len(x):]) }
+front_and_rest :: lemma(x: []Nat, i: Zahl) { ensures {..x[:i], ..x[i:]} == x }

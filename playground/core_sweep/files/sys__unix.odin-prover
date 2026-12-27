@@ -1,0 +1,5 @@
+// Auto-sweep for core:sys/unix
+package unix
+
+@(Verify=core:sys/unix/sysctl_darwin.odin:sysctl#4822daa87a20e350)
+ensures true

@@ -1,0 +1,5 @@
+// Auto-sweep for core:crypto/noise
+package noise
+
+@(Verify=core:crypto/noise/api.odin:handshake_init#0ceafaa2e6377ba5)
+ensures true

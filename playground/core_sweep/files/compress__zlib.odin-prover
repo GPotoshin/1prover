@@ -1,0 +1,5 @@
+// Auto-sweep for core:compress/zlib
+package compress_zlib
+
+@(Verify=core:compress/zlib/zlib.odin:inflate_from_context#ed96ca1e6a028e22)
+ensures true

@@ -1,0 +1,8 @@
+# What was in the way
+
+Notes from porting `verifythis_2018_le_rouge_et_le_noir_2`. `czero`, `cone`, `cmap`, `cadd` are **proved** (they are the
+integer operations the ghost erasure leaves), the counting loop is **not proved**.
+
+- **`cardinal 'a = { card: int; ghost cset: fset 'a }` has a finite set of sequences in it**, and `cmap` is proved with `bijection` and `bij_preserve` over fsets. Without the ghost set, `cmap` is the identity on the card and the bijection argument is only a comment.
+- **The step is `1` not proved**: `'invariant count[i].card == colorings(i - 1) + parts(i, k - 1)' isn't kept by an iteration`, the same gap as in the first solution: one term of the sum per round, which needs `parts` unfolded.
+- The second solution computes the same numbers as the first, and both agree with the property asked by the problem: `count[50].card = 16475640049`.

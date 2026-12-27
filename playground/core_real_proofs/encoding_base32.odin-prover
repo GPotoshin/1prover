@@ -1,0 +1,5 @@
+package encoding_base32
+
+@(Verify=core:encoding/base32/base32.odin:encoded_len#7b0f59ca77e5eab8)
+ensures result >= len(data)
+ensures len(data) == 0 ==> result == 0

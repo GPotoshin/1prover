@@ -1,0 +1,5 @@
+// Auto-sweep for core:odin/doc-format
+package odin_doc_format
+
+@(Verify=core:odin/doc-format/doc_format.odin:from_array#a1204634ec5ad231)
+ensures true

@@ -1,0 +1,7 @@
+# What was in the way
+
+Notes from porting [defunctionalization](https://toccata.gitlabpages.inria.fr/toccata/gallery/defunctionalization.en.html): the direct semantics of a language of constants and differences, and the machine that reaches the same number without a recursive interpreter. The central modules (Expr, DirectSem, Defunctionalization) are here, not the CPS, error and reduction variants. 9 proved in 1 s.
+
+- **Why3's `int` has no bounds and Odin's has.** Every clause of the machine carries `fits` and `is_cont`: a bound that leaves room for one subtraction and says the same about what comes after it. Without them `interpret_0` was `WRONG ... the return breaks 'ensures result == eval_0(p)'`, with a program whose numbers reach `-9223372036854775808`.
+- **A pred and a procedure cannot share a name.** With both called `eval_0` the caller was `NOT PROVED in interpret_0: maybe the return breaks 'ensures result == eval_0(p)'` and `about eval_0 the proof only knows what the ensures says` -- the postcondition of the call was missing from what Z3 was asked. The logic function keeps Why3's name and the procedure is `eval_direct`.
+- **Rule a1 of `eval_cont` pushes an `A2`, and a2 subtracts it.** Written as that one subtraction the recursion is on a field of the continuation, which is what odin-prover wants: with the `A2` in the middle it said `'eval_cont' uses itself, but nothing gets smaller`, and with a `decreases size_c(c)` on it the unfolding stayed guarded by the measure and the clauses of the machine would not close.

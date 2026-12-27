@@ -1,0 +1,5 @@
+// Auto-sweep for core:compress/lzma
+package compress_lzma
+
+@(Verify=core:compress/lzma/common.odin:decode_properties#22dfbed07738c941)
+ensures true

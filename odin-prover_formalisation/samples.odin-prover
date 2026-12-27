@@ -1,0 +1,8 @@
+// Sample constructors: wrap a scalar in a Sample tagged union.
+package main
+
+@(Verify=../samples.odin:number#a1259695d9d7a1fe)
+ensures result.n == n
+
+@(Verify=../samples.odin:truth#1e0e2b020e15acf2)
+ensures result.n == int(b)

@@ -1,0 +1,677 @@
+package main
+
+import "base:intrinsics"
+import "core:fmt"
+import "core:odin/ast"
+import "core:odin/tokenizer"
+import "core:slice"
+import "core:strconv"
+import "z3"
+
+Special :: union {
+	string,
+	^Choice,
+	^Pending_Word,
+	Term, // where a .Slice begins in the one that it is a part of
+	[]Value,
+	^Theorem,
+	^z3.Func_Decl,
+}
+
+Value :: struct {
+	using type: ^Type,
+	ast: Term, // one for Z3 in case of a slice, an array or a map
+	len: Term,
+	special: Special,
+	unbounded: bool, // an integer that only exists in clauses and never overflows
+	is_untyped: bool, // like 1 << 7, see untyped()
+	is_loose: bool, // a slice in a struct or in the definition of a pred, so its numbers have to go through as_int()
+}
+
+Choice :: struct {
+	condition: Term,
+	then, otherwise: Value,
+}
+
+Binding :: struct {
+	name: string,
+	value: Value,
+	ghost_type: ^Type,
+}
+
+coerce :: proc(value: Value, type: ^Type) -> (result: Value, ok: bool) {
+	result, ok = fitting(value, type)
+	result.is_untyped = false
+	return
+}
+
+fitting :: proc(value: Value, type: ^Type) -> (result: Value, ok: bool) {
+	if type != nil && value.type != nil && type.kind == .Slice && value.type.kind == .Slice && value.type.is_dynamic && !type.is_dynamic && value.type.element == type.element {
+		same := value
+		same.type = type
+		return same, true
+	}
+	type := type_int if type.kind == .Int else type
+	if (value.kind == .Nil && (type.kind == .Pointer || type.kind == .Slice || type.kind == .Map)) || value.kind == .Literal && type.kind == .Slice && len(value.special.([]Value)) == 0 do return zero(type), true
+	if value.kind == .Literal && is_list(type) do return list_of_values(type, value.special.([]Value))
+	if type.kind == .Union && value.type != type do return to_union(value, type)
+	has_same_elements := value.kind == .Slice || value.kind == .Array
+	if has_same_elements && type.kind == .Map do has_same_elements = value.type.element == type.element || is_float(value.type.element) && type.element == type_real
+	if type.kind == .Real do return to_real(value, type)
+	if type.kind == .Map && has_same_elements do return {type = type, ast = value.ast}, true
+	if value.kind == .Member && type.kind == .Enum {
+		choice, is_choice := value.special.(^Choice)
+		if !is_choice do return enum_value(type.enumeration, value.special.(string))
+		then, then_ok := coerce(choice.then, type)
+		otherwise, otherwise_ok := coerce(choice.otherwise, type)
+		if !then_ok || !otherwise_ok do return value, false
+		return {type = type, ast = if_then_else(choice.condition, then.ast, otherwise.ast)}, true
+	}
+	if value.kind == .Int && type.kind == .Sized {
+		if _, pending := value.special.(^Pending_Word); pending && value.is_untyped do return convert_number(value, type)
+		if number, fits := known_number_as(value, type); fits do return number, true
+		if value.is_untyped && !is_number(value.ast) do return convert_number(value, type) // it was calculated as an int, see binary()
+	}
+	if value.kind == .Literal {
+		elements := value.special.([]Value)
+		if type.kind == .Bit_Set do return set_of(type, elements)
+		if len(elements) == 0 && type.kind != .Slice do return zero(type), true
+		if type.kind == .Record && len(elements) == len(type.record.fields) {
+			fields := make([]Value, len(elements))
+			for &field, i in fields do field = coerce(elements[i], type.record.fields[i].type) or_return
+			return make_struct(type, fields), true
+		}
+		if type.kind == .Slice {
+			slice := zero(type)
+			slice.len = int_const(i64(len(elements)))
+			for element, i in elements do slice.ast = with_element(slice.ast, int_const(i64(i)), stored(type.element, coerce(element, type.element) or_return))
+			return slice, true
+		}
+		if type.kind == .Array && len(elements) == type.length {
+			array := zero(type)
+			for element, i in elements {
+				fitting := coerce(element, type.element) or_return
+				array.ast = with_element(array.ast, int_const(i64(i)), stored(type.element, fitting))
+			}
+			return array, true
+		}
+	}
+	return value, value.type == type
+}
+
+without_type :: proc(value: Value) -> bool {
+	return value.type != nil && (value.kind == .Nil || value.kind == .Member || value.kind == .Literal)
+}
+
+variable_value :: proc(type: ^Type, a: Term) -> Value {
+	range := type.range
+	type := type_int if type.kind == .Int else type
+	if is_float(type) do note_floats()
+	return {type = type, ast = a, unbounded = range != .Int}
+}
+
+name_value :: proc(env: []Binding, name: string) -> (value: Value, ok: bool) {
+	if binding := lookup(env, name); binding != nil do return binding.value, true
+	switch name {
+	case "true":  return bool_value(true_formula), true
+	case "false": return bool_value(false_formula), true
+	case "nil":   return {type = type_nil}, true
+	}
+	return
+}
+
+int_value :: proc(a: Term) -> Value { return {type = type_int, ast = a} }
+bool_value :: proc(a: Term) -> Value { return {type = type_bool, ast = a} }
+
+string_literal :: proc(text: string) -> (value: Value, ok: bool) {
+	content, _, err := strconv.unquote_string(text)
+	if err != nil do return
+	chars := make([]u32, len(content))
+	for &char, i in chars do char = u32(content[i])
+	return {type = type_string, ast = z3.mk_u32string(z3_context, u32(len(chars)), raw_data(chars))}, true
+}
+
+int_literal :: proc(text: string) -> (value: Value, ok: bool) {
+	n, parsed := strconv.parse_u128(text)
+	return untyped(big_number(i128(n))), parsed && len(text) <= 40 && n < u128(max(i128))
+}
+
+// A number without a type is exact, however large it is in between: (1 << 64) >> 63 is 2. It takes the type of what it is used with.
+untyped :: proc(a: Term) -> Value {
+	_, fits_in_int := known_number(a)
+	return {type = type_int, ast = a, unbounded = !fits_in_int, is_untyped = true}
+}
+
+// What Odin calculates while it compiles, or nothing. With a type, like SMALL: u8 : 200, it has that one wherever it is used.
+constant :: proc(expression: ^ast.Expr, depth := 0) -> (value: Value) {
+	if depth > 20 do return
+	ok: bool
+	#partial switch e in strip_parens(expression).derived_expr {
+	case ^ast.Basic_Lit:
+		#partial switch e.tok.kind {
+		case .Integer: value, ok = int_literal(e.tok.text)
+		case .Float:   if value, ok = float_literal(e.tok.text); ok && value.kind == .Real do value = as_in_code(value)
+		case .String:  value, ok = string_literal(e.tok.text)
+		case .Rune:    value, ok = rune_literal(e.tok.text)
+		}
+	case ^ast.Ident:
+		declaration, at := declaration_of(e.name)
+		if declaration == nil {
+			value, ok = name_value(nil, e.name)
+			break
+		}
+		value = constant(declaration.values[at], depth + 1)
+		if declaration.type == nil || value.type == nil do return value
+		type := read_type(declaration.type, declaration.pos) or_else nil
+		if type != nil do value, ok = with_type(value, type)
+	case ^ast.Unary_Expr:
+		value = constant(e.expr, depth + 1)
+		if value.type != nil do value, ok = unary(e.op.kind, value)
+	case ^ast.Call_Expr:
+		if len(e.args) != 1 do return
+		name := plain_name(e.expr)
+		if value, ok = limit_of_type(name, plain_name(e.args[0])); ok do break
+		type := basic_type(name) if find_declaration(name) == nil else nil
+		if type != nil do value = constant(e.args[0], depth + 1)
+		if value.type != nil do value, ok = with_type(value, type)
+	case ^ast.Binary_Expr:
+		left, right := constant(e.left, depth + 1), constant(e.right, depth + 1)
+		if left.type == nil || right.type == nil do return
+		if left.kind == .Real || right.kind == .Real do value = written_result(e.op.kind, left, right)
+		if value.type != nil do ok = true
+		else do value, ok = binary(e.op.kind, left, right)
+	}
+	return value if ok && value.ast != nil else {}
+}
+
+with_type :: proc(value: Value, type: ^Type) -> (result: Value, ok: bool) {
+	if result, ok = coerce(value, type); ok do return
+	return convert_number(value, type)
+}
+
+// x := 'a' is a rune, x := 0.5 an f64 and x := 1 << n an int
+with_default_type :: proc(value: Value, expression: ^ast.Expr) -> (result: Value, ok: bool) {
+	is_rune :: proc(expression: ^ast.Expr, depth := 0) -> bool {
+		if depth > 20 do return false
+		#partial switch e in strip_parens(expression).derived_expr {
+		case ^ast.Basic_Lit: return e.tok.kind == .Rune
+		case ^ast.Ident: declaration, at := declaration_of(e.name); return declaration != nil && is_rune(declaration.values[at], depth + 1)
+		case ^ast.Unary_Expr: return is_rune(e.expr, depth + 1)
+		case ^ast.Binary_Expr: return is_rune(e.left, depth + 1) || e.op.kind != .Shl && e.op.kind != .Shr && is_rune(e.right, depth + 1)
+		}
+		return false
+	}
+	if value.type == type_written do return to_real(value, type_f64)
+	if !value.is_untyped do return value, true
+	return coerce(value, basic_type("rune") if is_rune(expression) else type_int)
+}
+
+is_known_inside :: proc(a: Term, limits: Interval) -> bool {
+	n, is_known := known_integer(a)
+	return is_known && is_inside({n, n}, limits)
+}
+
+// a op b for known numbers, or nil. However large they are, the result is the exact one.
+known_result :: proc(op: tokenizer.Token_Kind, a, b: Term) -> Term {
+	x, x_known := known_integer(a)
+	y, y_known := known_integer(b)
+	if !x_known || !y_known do return nil
+	n: i128
+	too_big := false
+	#partial switch op {
+	case .Add: n, too_big = intrinsics.overflow_add(x, y)
+	case .Sub: n, too_big = intrinsics.overflow_sub(x, y)
+	case .Mul: n, too_big = intrinsics.overflow_mul(x, y)
+	case .Quo: if y == 0 do return nil; n = x / y
+	case .Mod: if y == 0 do return nil; n = x % y
+	case .Mod_Mod: if y == 0 do return nil; n = x %% y
+	case .And: n = x & y
+	case .Or: n = x | y
+	case .Xor: n = x ~ y
+	case .And_Not: n = x &~ y
+	case .Shl:
+		if y < 0 || y > 126 do return nil
+		n = x << uint(y)
+		too_big = n >> uint(y) != x
+	case .Shr: if y < 0 do return nil; n = x >> uint(min(y, 127))
+	case: return nil
+	}
+	return nil if too_big || abs(n) > LARGEST_KNOWN else big_number(n)
+}
+
+// of a struct or a pointer to one, where it can be anything if the pointer is nil
+get_field :: proc(value: Value, position: int) -> Value {
+	record := value.record
+	sort_of(value.type)
+	getters := record.pointer_getters if value.kind == .Pointer else record.getters
+	arg := value.ast
+	field := Value{type = record.fields[position].type}
+	make := record.make_pointer if value.kind == .Pointer else record.make if value.kind == .Record else record.makers[position]
+	if value.kind == .Union && is_app_of(arg, make) do field.ast = argument(arg, 0)
+	else if value.kind != .Union && ast_kind(arg) == .APP_AST && function_of(arg) == make do field.ast = argument(arg, position)
+	else do field.ast = apply(getters[position], arg)
+	if field.kind == .Slice do for other, i in record.fields do if other.name == length_name(record.fields[position].name) do field.len = get_field(value, i).ast
+	return as_int(field)
+}
+
+// For Z3 there are structs with numbers in them that don't fit in an int. Such a struct stands for another one that has an int there,
+// always the same one. So everything that reads an int from a struct, an array or a map goes through int!(x), which is x if x fits, and
+// something that fits if not. What is stored there always fits.
+as_int :: proc(value: Value) -> Value {
+	if value.type == type_zahl do return {type = type_int, ast = value.ast, unbounded = true} // only in a struct of the clauses
+	if value.type == type_stored_nat do return natural_in(value.ast)
+	if !has_numbers(value.type) || value.range != .Int do return value
+	value := value
+	value.unbounded = false
+	if ast_kind(value.ast) == .NUMERAL_AST do return value
+	if ast_kind(value.ast) == .APP_AST {
+		declaration := function_of(value.ast)
+		kind := function_kind(declaration)
+		if declaration == value.limited || kind != z3.OP_DT_ACCESSOR && kind != z3.OP_SELECT do return value
+	}
+	return to_int(value)
+}
+
+// A Nat in something else has a sort of its own, because with an Int there would be lists with a -3 in them. Each number belongs to exactly one
+// of them, so two lists with the same numbers are the same one.
+declare_stored_nat :: proc() {
+	if type_stored_nat.limited != nil do return
+	sort := sort_of(type_stored_nat)
+	type_stored_nat.limited, verifier.code_of_nat = function("nat!", {sort}, int_sort), function("code!", {int_sort}, sort)
+	n, a := fresh_constant("n", int_sort), fresh_constant("a", sort)
+	code, number := apply(verifier.code_of_nat, n), apply(type_stored_nat.limited, a)
+	is_it := for_all({n}, {pattern(code)}, implies(at_most(int_const(0), n), equal(apply(type_stored_nat.limited, code), n)))
+	is_one := for_all({a}, {pattern(number)}, and(at_most(int_const(0), number), equal(apply(verifier.code_of_nat, number), a)))
+	append(&verifier.limited_types, Limited_Type{type_stored_nat, and(is_it, is_one)})
+}
+
+natural_in :: proc(a: Term) -> Value {
+	declare_stored_nat()
+	value := Value{type = type_int, ast = apply(type_stored_nat.limited, a), unbounded = true}
+	if is_app_of(a, verifier.code_of_nat) do if number := (Value{type = type_int, ast = argument(a, 0), unbounded = true}); interval_of(number).low >= 0 do return number
+	return with_interval(value, limits_of(type_nat))
+}
+
+// What is in a field or an element of this type then
+stored :: proc(type: ^Type, value: Value) -> Term {
+	if type != type_stored_nat || value.type == type_stored_nat do return value.ast if type == type_zahl || type == type_stored_nat else stored_int(value).ast
+	declare_stored_nat()
+	return argument(value.ast, 0) if is_app_of(value.ast, type_stored_nat.limited) else apply(verifier.code_of_nat, value.ast)
+}
+
+// The same without any of these, as far as it is known which numbers they are. For a model, where code!(-3) can be the one of 0.
+without_codes :: proc(a: Term) -> Term {
+	Done :: map[Term]Term
+	number_of_code :: proc(a: Term, done: ^Done) -> Term {
+		if is_app_of(a, verifier.code_of_nat) {
+			n := go(argument(a, 0), done)
+			return if_then_else(at_most(int_const(0), n), n, int_const(0))
+		}
+		if is_operation(a, z3.OP_ITE) do return if_then_else(go(argument(a, 0), done), number_of_code(argument(a, 1), done), number_of_code(argument(a, 2), done))
+		return apply(type_stored_nat.limited, go(a, done))
+	}
+	go :: proc(a: Term, done: ^Done) -> (result: Term) {
+		if !is_application(a) || argument_count(a) == 0 do return a
+		if known, is_known := done[a]; is_known do return known
+		defer done[a] = result
+		if function_of(a) == type_stored_nat.limited do return number_of_code(argument(a, 0), done)
+		if is_operation(a, z3.OP_EQ) && sort_in(argument(a, 0)) == type_stored_nat.sort do return equal(number_of_code(argument(a, 0), done), number_of_code(argument(a, 1), done))
+		parts := arguments(a)
+		is_changed := false
+		for &part in parts {
+			before := part
+			part = go(part, done)
+			is_changed ||= part != before
+		}
+		return z3.update_term(z3_context, a, u32(len(parts)), raw_data(parts)) if is_changed else a
+	}
+	done := make(Done, context.temp_allocator)
+	return go(a, &done) if type_stored_nat.limited != nil else a
+}
+
+to_int :: proc(value: Value) -> Value {
+	value := value
+	if verifier.is_small {
+		value.ast = if_then_else(fits_type(value.type, value.ast), value.ast, int_const(0))
+		return value
+	}
+	if value.limited == nil {
+		name := "int!" if value.kind == .Int else fmt.tprintf("%s%d!", "i" if value.is_signed else "u", value.length)
+		value.type.limited = function(name, {int_sort}, int_sort)
+		x := fresh_constant("x", int_sort)
+		app := apply(value.limited, x)
+		fact := and(fits_type(value.type, app), implies(fits_type(value.type, x), equal(app, x)))
+		append(&verifier.limited_types, Limited_Type{value.type, for_all({x}, {pattern(app)}, fact)})
+	}
+	value.unbounded = false
+	value.ast = apply(value.limited, value.ast)
+	return value
+}
+
+stored_int :: proc(value: Value) -> Value { return to_int(value) if value.kind == .Int && value.unbounded else value }
+
+// A field that comes from the same field of another one is stored without its int!(...), so a struct that is taken apart and put together
+// again is the same one.
+make_struct :: proc(type: ^Type, values: []Value) -> Value {
+	record := type.record
+	if type.kind == .Pointer do declare_pointer(record)
+	else do declare_record(record)
+	values := slice.clone_to_dynamic(values)
+	for value in values do if value.kind == .Slice do append(&values, int_value(value.len))
+	fields := make([]Term, len(values))
+	for value, i in values {
+		type := record.fields[i].type if i < len(record.fields) else type_int
+		fields[i] = stored(type, value)
+		if type == type_zahl || type == type_stored_nat || !has_numbers(value.type) || !is_app_of(fields[i], value.limited) do continue
+		inside := argument(fields[i], 0)
+		if record.getters != nil && is_app_of(inside, record.getters[i]) || record.pointer_getters != nil && is_app_of(inside, record.pointer_getters[i]) do fields[i] = inside
+	}
+	return {type = type, ast = apply(record.make_pointer if type.kind == .Pointer else record.make, ..fields)}
+}
+
+is_app_of :: proc(a: Term, declaration: ^z3.Func_Decl) -> bool {
+	return declaration != nil && ast_kind(a) == .APP_AST && function_of(a) == declaration
+}
+
+fields_of :: proc(value: Value) -> []Value {
+	fields := make([]Value, len(value.record.fields))
+	for &field, i in fields do field = get_field(value, i)
+	return fields
+}
+
+limit_of_type :: proc(name, type_name: string) -> (value: Value, ok: bool) {
+	type := basic_type(type_name) if name == "min" || name == "max" else nil
+	if type == nil || type.range != .Int || type.kind != .Int && type.kind != .Sized do return
+	if type.length == 128 && !type.is_signed && name == "max" do return bits_value(type, z3.mk_bvnot(z3_context, known_bits(type, 0))), true
+	limit := limits_of(type).low if name == "min" else limits_of(type).high
+	return {type = type, ast = int_to_bits(big_number(limit), type) if is_bits(type) else big_number(limit)}, true
+}
+
+is_nil :: proc(value: Value) -> Term {
+	sort_of(value.type)
+	return false_formula if value.kind == .Union && value.record.has_no_nil else apply(value.record.is_nil, value.ast)
+}
+
+zero :: proc(type: ^Type) -> (value: Value) {
+	value.type = type
+	switch type.kind {
+	case .Int:  value.ast = int_const(0) if type != type_stored_nat else stored(type, int_value(int_const(0)))
+	case .Real: value.ast = real_zero()
+	case .Bool: value.ast = false_formula
+	case .String: value, _ = string_literal(`""`)
+	case .Array, .Map: value.ast = z3.mk_const_array(z3_context, int_sort, zero(type.element).ast)
+	case .Pointer, .Union:
+		sort_of(type)
+		if type.kind == .Union && type.record.has_no_nil do return to_union(zero(type.record.fields[0].type), type) or_else {}
+		value.ast = apply(type.record.make_nil)
+	case .Record:
+		fields := make([]Value, len(type.record.fields))
+		for &field, i in fields do field = zero(type.record.fields[i].type)
+		return make_struct(type, fields)
+	case .Enum:
+		zero, has_zero := slice.linear_search(type.enumeration.numbers, 0)
+		if has_zero do value, _ = enum_value(type.enumeration, type.enumeration.members[zero])
+		else do value.ast = fresh_constant("no_member", sort_of(type))
+	case .Sized, .Bit_Set: value.ast = known_bits(type, 0)
+	case .Unknown:
+		if type.unknown.zero == nil do type.unknown.zero = fresh_constant("zero", sort_of(type))
+		value.ast = type.unknown.zero
+	case .Slice:
+		value.len = int_const(0)
+		value.ast = z3.mk_const_array(z3_context, int_sort, zero(type.element).ast)
+	case .Procedure, .Nil, .Member, .Literal: panic("there is no zero value of this type")
+	}
+	return
+}
+
+enum_value :: proc(enumeration: ^Enumeration, member: string) -> (value: Value, ok: bool) {
+	declare_enum(enumeration)
+	for name, i in enumeration.members do if name == member {
+		return {type = type_of_enum(enumeration), ast = apply(enumeration.values[i])}, true
+	}
+	return
+}
+
+number_of_member :: proc(value: Value) -> (number: Value) {
+	declare_enum(value.enumeration)
+	numbers := value.enumeration.numbers
+	number = int_value(int_const(numbers[0]))
+	for n, i in numbers do number.ast = if_then_else(equal(value.ast, apply(value.enumeration.values[i])), int_const(n), number.ast)
+	return with_interval(number, {i128(slice.min(numbers)), i128(slice.max(numbers))})
+}
+
+// The one with this number, and when there is one
+member_with_number :: proc(enumeration: ^Enumeration, n: Term) -> (value: Value, is_there: Term) {
+	declare_enum(enumeration)
+	value, is_there = {type = type_of_enum(enumeration), ast = apply(enumeration.values[0])}, false_formula
+	for number, i in enumeration.numbers {
+		is_it := equal(n, int_const(number))
+		value.ast, is_there = if_then_else(is_it, apply(enumeration.values[i]), value.ast), or(is_there, is_it)
+	}
+	return
+}
+
+// An unknown value. What is known because of its type is added to the state.
+fresh :: proc(state: ^State, name: string, type: ^Type, length: Term = nil) -> (value: Value) {
+	verifier.cannot_define = true
+	if type.kind == .Procedure do return unknown_procedure(name, type)
+	prefix := name
+	value = variable_value(type, fresh_constant(prefix, sort_of(type)))
+	if type.kind == .Slice do value.len = length if length != nil else fresh_length(prefix)
+	if type.kind == .Int && type.range == .Nat do with_interval(value, limits_of(type))
+	assume(state, is_valid(type, value))
+	if type.kind == .Record do assume(state, fields_fit(type, value.ast))
+	return
+}
+
+fresh_real :: proc(state: ^State, name: string, type: ^Type, length: Term = nil) -> (value: Value) {
+	value = fresh(state, name, type, length)
+	if type.kind == .Pointer do append(&verifier.real_pointers, value)
+	return
+}
+
+// Two structs are equal if all of their fields are, so there may be nothing in them that isn't possible in Odin.
+fields_fit :: proc(type: ^Type, a: Term) -> Term {
+	all := true_formula
+	sort_of(type)
+	for field, i in type.record.fields {
+		one := apply(type.record.getters[i], a)
+		all = and(all, fields_fit(field.type, one) if field.type.kind == .Record else fits_type(field.type, one))
+	}
+	return all
+}
+
+fits_type :: proc(type: ^Type, a: Term) -> Term { return is_between(a, limits_of(type)) if has_numbers(type) && sort_in(a) == int_sort else true_formula }
+
+// Everything that is known about a value because of its type. That one can be a Nat or a Zahl, unlike value.type.
+is_valid :: proc(type: ^Type, value: Value) -> Term {
+	if type.kind != .Slice do return and(fits_type(type, value.ast), type_invariant(value))
+	if verifier.is_small {
+		all := is_length(value.len)
+		for i in i64(-1)..=SMALL_LENGTH {
+			element := element_at(value.ast, int_const(i))
+			all = and(all, is_small_or_large(element) if type.element.kind == .Int else fits_type(type.element, element))
+		}
+		return all
+	}
+	if elements := (Elements{value.ast, type.element}); elements not_in verifier.elements_fit { // the same words for the same thing are easier for Z3 too
+		k := fresh_constant("k", int_sort)
+		fits := for_all({k}, {}, fits_type(type.element, element_at(value.ast, k)))
+		verifier.elements_fit[elements] = fits
+		if has_numbers(type.element) do verifier.says_elements_fit[simplified(fits)] = elements
+	}
+	return and(is_length(value.len), verifier.elements_fit[Elements{value.ast, type.element}])
+}
+
+to_zahl :: proc(value: Value) -> Value {
+	if value.kind != .Sized do return {type = value.type, ast = value.ast, unbounded = true}
+	return {type = type_int, ast = bits_to_int(value.ast, value.is_signed) if is_bits(value.type) else value.ast, unbounded = true}
+}
+
+same_or_not :: proc(op: tokenizer.Token_Kind, same: Term) -> (value: Value, ok: bool) {
+	return bool_value(same if op == .Cmp_Eq else not(same)), op == .Cmp_Eq || op == .Not_Eq
+}
+
+MOST_BITS :: 1 << 16
+
+// A dynamic shift with an untyped left operand takes its width from the
+// enclosing expression. Keep the operands as well as the default int result:
+// widening that result afterwards has already lost the high bits.
+Pending_Word :: struct {
+	op: tokenizer.Token_Kind,
+	left, right: Value,
+}
+
+word_at_width :: proc(word: ^Pending_Word, type: ^Type) -> (value: Value, ok: bool) {
+	left := convert_number(word.left, type) or_return
+	right := word.right
+	if word.op != .Shl && word.op != .Shr do right = convert_number(right, type) or_return
+	return binary_with_types(word.op, left, right)
+}
+
+binary :: proc(op: tokenizer.Token_Kind, left, right: Value) -> (value: Value, ok: bool) {
+	right, is_untyped := right, left.is_untyped && right.is_untyped
+	if op == .Shl || op == .Shr {
+		if distance := to_zahl(right); is_number(distance.ast) do right = distance // like uint(3)
+		is_untyped = left.is_untyped
+	}
+	_, pending_left := left.special.(^Pending_Word)
+	_, pending_right := right.special.(^Pending_Word)
+	if is_untyped && !pending_left && !pending_right do if known := known_result(op, left.ast, right.ast); known != nil do return untyped(known), true
+	value, ok = binary_with_types(op, left, right)
+	#partial switch op {
+	case .Add, .Sub, .Mul, .Shl, .Shr, .And, .Or, .Xor, .And_Not:
+		value.is_untyped = is_untyped
+		if ok && is_untyped && (op == .Shl || op == .Shr || pending_left || pending_right) do value.special = new_clone(Pending_Word{op, left, right})
+	}
+	return
+}
+
+// 1 + x has the type of x, like x + 1. In a clause an exact number stays exact next to one of a type with limits.
+with_same_type :: proc(left, right: Value) -> (Value, Value) {
+	left, right := left, right
+	if left.kind == .Int && left.unbounded && right.kind == .Sized do right = to_zahl(right)
+	if right.kind == .Int && right.unbounded && left.kind == .Sized do left = to_zahl(left)
+	if without_type(left) || right.kind == .Sized || right.kind == .Bit_Set do left, _ = coerce(left, right.type)
+	if without_type(right) || left.kind == .Sized || left.kind == .Bit_Set do right, _ = coerce(right, left.type)
+	return left, right
+}
+
+binary_with_types :: proc(op: tokenizer.Token_Kind, left, right: Value) -> (value: Value, ok: bool) {
+	left, right := left, right
+	if is_map(right) && right.kind == .Record && (op == .In || op == .Not_In) {
+		if left.kind != .Int do return
+		return bool_value(is_key(right, left.ast) if op == .In else not(is_key(right, left.ast))), true
+	}
+	if left.kind == .Nil && (right.kind == .Pointer || right.kind == .Union) do left, right = right, left
+	if (left.kind == .Pointer || left.kind == .Union) && right.kind == .Nil do if value, ok = same_or_not(op, is_nil(left)); ok do return
+	if is_map(left) || is_map(right) do return
+	if left.kind == .Union && right.kind != .Nil do right, _ = coerce(right, left.type)
+	if right.kind == .Union && left.kind != .Nil do left, _ = coerce(left, right.type)
+	if left.kind == .Member do left, _ = coerce(left, right.type)
+	if right.kind == .Member do right, _ = coerce(right, left.type)
+	if op == .Shl || op == .Shr {
+		if left.kind == .Int && right.kind == .Int do if known := known_result(op, left.ast, right.ast); known != nil {
+			if left.unbounded || is_known_inside(known, limits_of(left.type)) do return {type = left.type, ast = known, unbounded = left.unbounded}, true
+		}
+		if _, bits, are_known := both_known(int_const(0), right.ast); left.kind == .Int && right.kind == .Int && are_known && bits >= 0 && bits <= MOST_BITS {
+			power := z3.mk_numeral(z3_context, fmt.ctprint(doubled(1, int(bits))), int_sort)
+			if op == .Shr {
+				quotient := Value{type = left.type, ast = z3.mk_div(z3_context, left.ast, power), unbounded = left.unbounded}
+				if left.unbounded do return quotient, true
+				// A shift can leave the old interval. Division by a positive power of two preserves the order of its endpoints.
+				bounds := interval_of(left)
+				shift := uint(min(bits, 63))
+				return with_interval(quotient, {bounds.low >> shift, bounds.high >> shift}), true
+			}
+			product := multiply(left.ast, power)
+			if left.unbounded do return {type = left.type, ast = simplified(product), unbounded = true}, true
+			if bits >= 64 do return int_value(int_const(0)), true
+			return fitted(left.type, product, product_of(interval_of(left), {1 << uint(bits), 1 << uint(bits)})), true
+		}
+		return shifted(op, left, right)
+	}
+	if op == .In || op == .Not_In {
+		value = is_member_of(left, right) or_return
+		if op == .Not_In do value.ast = not(value.ast)
+		return value, true
+	}
+	left, right = with_same_type(left, right)
+	if left.kind == .Real || right.kind == .Real do return calculate_reals(op, left, right)
+	if left.kind != right.kind do return
+	if left.kind == .Sized || left.kind == .Bit_Set {
+		if left.type != right.type do return
+		if is_bits(left.type) do return binary_bits(op, left, right)
+		return calculate(op, left, right)
+	}
+	if left.kind == .Int && (op == .And || op == .Or || op == .Xor || op == .And_Not) {
+		if known := known_result(op, left.ast, right.ast); known != nil do return {type = left.type, ast = known, unbounded = left.unbounded || right.unbounded}, true
+		return bits_of_numbers(op, left, right)
+	}
+	if left.kind == .Int do return calculate(op, left, right)
+	if left.kind == .Slice && (op == .Cmp_Eq || op == .Not_Eq) && left.type.element == right.type.element do return same_or_not(op, equal_slices(left, right) or_return)
+	l, r := left.ast, right.ast
+	switch left.kind {
+	case .Array:
+		if left.type != right.type || op != .Cmp_Eq && op != .Not_Eq || left.length > 32 do return
+		same := true_formula
+		for i in 0..<left.length {
+			x, y := left, right
+			index := int_const(i64(i))
+			x.type, x.ast, y.type, y.ast = left.element, element_at(l, index), left.element, element_at(r, index)
+			both := binary(.Cmp_Eq, as_int(x), as_int(y)) or_return
+			same = and(same, both.ast)
+		}
+		return same_or_not(op, same)
+	case .Slice, .Nil, .Member, .Literal, .Sized, .Bit_Set, .Procedure, .Real:
+	case .String:
+		if op == .Add do return concat(left, right), true
+		return same_or_not(op, equal_strings(left, right))
+	case .Record, .Pointer, .Union, .Enum, .Map, .Unknown:
+		if left.type != right.type || has_array(left.type) do return
+		if has_inside(left.type, {.Real}) do note_floats()
+		return same_or_not(op, equal(l, r))
+	case .Bool:
+		if op == .Cmp_And || op == .And do return bool_value(and(l, r)), true
+		if op == .Cmp_Or || op == .Or do return bool_value(or(l, r)), true
+		return same_or_not(op, equal(l, r))
+	case .Int:
+	}
+	return
+}
+
+// Only for clauses, Odin can't compare slices: they are the same if they are as long and have the same in them.
+equal_slices :: proc(left, right: Value) -> (same: Term, ok: bool) {
+	at :: proc(slice: Value, i: Term) -> Value {
+		element := Value{type = slice.type.element, ast = element_at(slice.ast, i)}
+		return as_int(element) if slice.is_loose else element
+	}
+	same = equal(left.len, right.len)
+	if length, is_known := known_number(right.len); is_known {
+		for i in 0..<length do same = and(same, (binary(.Cmp_Eq, at(left, int_const(i)), at(right, int_const(i))) or_return).ast)
+		return same, true
+	}
+	k := fresh_constant("k", int_sort)
+	both := binary(.Cmp_Eq, at(left, k), at(right, k)) or_return
+	patterns: [dynamic]^z3.Pattern
+	for slice in ([2]Value{left, right}) do if read := element_at(slice.ast, k); allowed_in_pattern(read) do append(&patterns, pattern(read))
+	return and(same, for_all({k}, patterns[:], implies(and(at_most(int_const(0), k), less(k, left.len)), both.ast))), true
+}
+
+choose :: proc(condition, x, y: Value) -> (value: Value, ok: bool) {
+	is_untyped := x.is_untyped && y.is_untyped
+	x, y := x, y
+	if condition.kind == .Bool && x.kind == .Member && y.kind == .Member do return {type = x.type, special = new_clone(Choice{condition.ast, x, y})}, true
+	if without_type(x) do x, _ = coerce(x, y.type)
+	if x.kind == .Real || y.kind == .Real do x, y, _ = same_reals(x, y)
+	converted, matches := coerce(y, x.type)
+	if matches do y = converted
+	else if converted, matches = coerce(x, y.type); matches do x = converted // 5 if ... else a Maybe(int)
+	if condition.kind != .Bool || x.type != y.type || without_type(x) || x.kind == .Slice || x.kind == .Procedure do return
+	if condition.ast == true_formula do return x, true
+	if condition.ast == false_formula do return y, true
+	value = {type = x.type, ast = if_then_else(condition.ast, x.ast, y.ast), unbounded = x.unbounded || y.unbounded, is_untyped = is_untyped}
+	if has_numbers(value.type) do value = with_interval(value, union_of(interval_of(x), interval_of(y)))
+	return value, true
+}
+

@@ -1,0 +1,9 @@
+package slashpath
+
+// Path separator on slash-based systems: always '/'.
+@(Verify=core:path/slashpath/path.odin:is_separator#3d668277da84f7dc)
+ensures result == (c == '/')
+
+// A path is absolute when it starts with '/'.
+@(Verify=core:path/slashpath/path.odin:is_abs#17a745db2b79d93a)
+ensures result == (len(path) > 0 && path[0] == '/')

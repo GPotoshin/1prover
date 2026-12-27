@@ -1,0 +1,5 @@
+// Auto-sweep for core:slice/heap
+package heap
+
+@(Verify=core:slice/heap/heap.odin:make#0cf37101a26f84f4)
+ensures true

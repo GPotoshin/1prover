@@ -1,0 +1,14 @@
+package text_match
+
+@(Verify=core:text/match/strlib.odin:is_cont#4b2d03c949341fb2)
+ensures result == ((b & 0xc0) == 0x80)
+
+@(Verify=core:text/match/strlib.odin:utf8_prev#0187bd579958137d)
+requires 0 <= a && a <= b && b <= len(bytes)
+ensures a <= result && result <= b
+ensures a < b ==> result < b
+
+@(Verify=core:text/match/strlib.odin:utf8_next#5dac75ec67dbfbe8)
+requires 0 <= a && a <= len(bytes)
+ensures a <= result && result <= len(bytes)
+ensures a < len(bytes) ==> result > a

@@ -1,0 +1,5 @@
+// Auto-sweep for core:sys/darwin/Foundation
+package darwin_Foundation
+
+@(Verify=core:sys/darwin/Foundation/Foundation.odin:to_odin_string#477c1ca82fad02e9)
+ensures true

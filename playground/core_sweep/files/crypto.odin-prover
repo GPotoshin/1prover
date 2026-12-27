@@ -1,0 +1,5 @@
+// Auto-sweep for core:crypto
+package crypto
+
+@(Verify=core:crypto/crypto.odin:compare_constant_time#064a5b29d72c3a1d)
+ensures true

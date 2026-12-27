@@ -1,0 +1,13 @@
+package runtime
+
+// What base:runtime promises about its own small helpers. Only the contextless helpers are worth targeting: the rest of `base` is
+// foreign declarations, compiler intrinsics, or code that walks pointers, and none of that can be proved yet (see ../FRICTIONS.md).
+
+@(Verify=base:runtime/internal.odin:is_power_of_two_int#77bbe3f3d49b9b42)
+ensures result == (x > 0 && (x & (x - 1)) == 0)
+
+@(Verify=base:runtime/internal.odin:is_power_of_two_uint#669244d867a9246e)
+ensures result == (x != 0 && (x & (x - 1)) == 0)
+
+
+

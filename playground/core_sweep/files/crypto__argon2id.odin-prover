@@ -1,0 +1,5 @@
+// Auto-sweep for core:crypto/argon2id
+package argon2id
+
+@(Verify=core:crypto/argon2id/argon2id.odin:derive#5d859814d2bbee3a)
+ensures true

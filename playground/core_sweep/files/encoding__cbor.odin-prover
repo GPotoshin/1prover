@@ -1,0 +1,5 @@
+// Auto-sweep for core:encoding/cbor
+package encoding_cbor
+
+@(Verify=core:encoding/cbor/cbor.odin:_unsupported#f4ee392a239ececd)
+ensures true

@@ -1,0 +1,19 @@
+/*
+A puzzle by Edsger W. Dijkstra, from "Heuristics for a Calculational Proof", Information Processing Letters 53(3), 1995.
+f is any function on the natural numbers with f(f(n)) < f(n + 1). Then it can only be f(n) = n.
+
+After the version for Why3 by Jean-Christophe Filliâtre, from
+https://toccata.gitlabpages.inria.fr/toccata/gallery/f_puzzle.en.html
+*/
+package f_puzzle
+
+// It has no body, so all that is known about it is that the results are natural numbers.
+f :: pred(n: Nat) -> Nat
+
+f_grows :: axiom(n: Nat) { f(f(n)) < f(n + 1) }
+
+is_at_least :: lemma(k, n: Nat) { requires k <= n ensures k <= f(n) }
+
+is_monotonic :: lemma(n, m: Nat) { requires n <= m ensures f(n) <= f(m) }
+
+f_is_n :: lemma(n: Nat) { f(n) == n }

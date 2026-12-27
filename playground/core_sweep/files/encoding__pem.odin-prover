@@ -1,0 +1,5 @@
+// Auto-sweep for core:encoding/pem
+package pem
+
+@(Verify=core:encoding/pem/pem.odin:decode#991579d0f0a2ed4c)
+ensures true

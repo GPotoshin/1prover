@@ -1,0 +1,5 @@
+---
+triple:          'arm64-apple-darwin'
+binary-path:     '/Users/giorno/projects/odin-prover/playground/mistral/odin-prover-f2'
+relocations:     []
+...

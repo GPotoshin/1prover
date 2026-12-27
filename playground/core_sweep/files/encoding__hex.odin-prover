@@ -1,0 +1,5 @@
+// Auto-sweep for core:encoding/hex
+package encoding_hex
+
+@(Verify=core:encoding/hex/hex.odin:encode#8affd2f09ca186cc)
+ensures true

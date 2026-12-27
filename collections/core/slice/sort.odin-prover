@@ -1,0 +1,19 @@
+package slice
+
+/*
+slice.sort_by is a hybrid of a dozen algorithms with 3000 lines, with SIMD and blocks that are merged in place. That isn't proved here:
+it is trusted that it does what its documentation says.
+*/
+
+@(Verify=core:slice/sort.odin:sort_by_runtime#811197302940b7b2)
+trusted
+requires is_strict_weak_order(less)
+ensures is_permutation(old(data), data)
+ensures is_sorted(data, less)
+
+// It is chosen for a 'less' that is known when it is compiled with -o:speed.
+@(Verify=core:slice/sort.odin:sort_by_constant#ba3d99e255c6fe99)
+trusted
+requires is_strict_weak_order(less)
+ensures is_permutation(old(data), data)
+ensures is_sorted(data, less)

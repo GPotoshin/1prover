@@ -1,0 +1,5 @@
+// Auto-sweep for core:hash/xxhash
+package xxhash
+
+@(Verify=core:hash/xxhash/streaming.odin:XXH3_128_reset#a02a82ab1065ecf1)
+ensures true
