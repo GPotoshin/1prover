@@ -1,0 +1,9 @@
+test/self_formalisation/leave_out_int/leave_out_int.odin   412.2 ms  1 proved
+  leave_out_int  proved         412.2 ms
+
+1 file, 1 procedures and lemmas: 1 proved
+273.9 ms, 412.2 ms of work on 2 processes at once
+slowest one:   412.2 ms  test/self_formalisation/leave_out_int/leave_out_int.odin:10: leave_out_int
+slowest check:  42.6 ms  test/self_formalisation/leave_out_int/leave_out_int.odin:32: leave_out_int, never: the return breaks 'ensures len(next) == 0 || (len(next) >= 1 && len(next) <= len(without) + 1)'
+WALL_TIME 0
+EXIT_CODE 0

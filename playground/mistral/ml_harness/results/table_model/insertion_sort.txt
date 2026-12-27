@@ -1,0 +1,9 @@
+test/toccata/insertion_sort/insertion_sort.odin   201.2 ms  1 proved
+  insertion_sort  proved         201.2 ms
+
+2 files (1 without clauses), 1 procedures and lemmas: 1 proved
+134.9 ms, 201.2 ms of work on 2 processes at once
+slowest one:   201.2 ms  test/toccata/insertion_sort/insertion_sort.odin:12: insertion_sort
+slowest check:   3.3 ms  test/toccata/insertion_sort/insertion_sort.odin:25: insertion_sort, never: the invariant that its condition gets nearer to false gets smaller
+WALL_TIME 0
+EXIT_CODE 0

@@ -1,0 +1,21 @@
+test/toccata/insertion_sort_list/insertion_sort_list.odin     1.21 s  2 not proved
+
+test/toccata/insertion_sort_list/insertion_sort_list.odin:35: NOT PROVED in insert: maybe the return breaks 'ensures sorted_list(result)'
+     35 | return new_clone(List{value = l.value, next = insert(x, l.next)})
+  20000 runs of the code don't break it, so it may be right and only need another clause
+  of the pred 'sorted_list' this isn't proved: 'l.next == nil || l.value <= l.next.value', but the rest is
+
+test/toccata/insertion_sort_list/insertion_sort_list.odin:43: NOT PROVED in insertion_sort: it relies on insert, and that isn't proved
+  insert          not proved       1.18 s
+  insertion_sort  not proved      28.6 ms  without insert
+
+not proved:
+  test/toccata/insertion_sort_list/insertion_sort_list.odin:31: insert
+  test/toccata/insertion_sort_list/insertion_sort_list.odin:43: insertion_sort
+
+2 files (1 without clauses), 2 procedures and lemmas: 2 not proved
+1.08 s, 1.21 s of work on 2 processes at once
+slowest one:     1.18 s  test/toccata/insertion_sort_list/insertion_sort_list.odin:31: insert
+slowest check:   7.8 ms  test/toccata/insertion_sort_list/insertion_sort_list.odin:35: insert, never: the return breaks 'ensures sorted_list(result)'
+WALL_TIME 1
+EXIT_CODE 1

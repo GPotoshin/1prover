@@ -1,0 +1,9 @@
+test/toccata/insertion_sort/insertion_sort.odin   250.5 ms  1 proved
+  insertion_sort  proved         250.5 ms
+
+2 files (1 without clauses), 1 procedures and lemmas: 1 proved
+174.7 ms, 250.5 ms of work on 2 processes at once
+slowest one:   250.5 ms  test/toccata/insertion_sort/insertion_sort.odin:12: insertion_sort
+slowest check:   7.1 ms  test/toccata/insertion_sort/insertion_sort.odin:30: insertion_sort, never: the return breaks 'ensures is_sorted(a)'
+WALL_TIME 0
+EXIT_CODE 0

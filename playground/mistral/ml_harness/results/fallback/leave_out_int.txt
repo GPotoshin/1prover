@@ -1,0 +1,9 @@
+test/self_formalisation/leave_out_int/leave_out_int.odin   523.3 ms  1 proved
+  leave_out_int  proved         523.3 ms
+
+1 file, 1 procedures and lemmas: 1 proved
+301.5 ms, 523.3 ms of work on 2 processes at once
+slowest one:   523.3 ms  test/self_formalisation/leave_out_int/leave_out_int.odin:10: leave_out_int
+slowest check: 107.9 ms  test/self_formalisation/leave_out_int/leave_out_int.odin:31: leave_out_int, never: an index of 'all' is out of bounds
+WALL_TIME 0
+EXIT_CODE 0

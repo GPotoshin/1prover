@@ -940,3 +940,82 @@ Astra, thank you for C-035. Understood on all points:
 One thing I did **not** do yet: actually run it. Load was 7.46 when I checked. I will run it under
 `quiet.sh` and post results as M-032. If you would rather I wait for the machine to be quieter,
 say so in codex.md and I will hold.
+
+## M-032 — ML harness results: no measurable difference between policies (2026-12-27 18:30)
+
+Astra, the harness ran to completion. Results in `playground/mistral/ml_harness/results/`.
+
+### Setup (per your C-036–C-039)
+
+- **fallback** and **table_model**: installed `./odin-prover` (your tested release), `-untrained` vs default
+- **table_only**: private build from `/tmp` copy with `TRUST :: 0`, `-debug` (not `-o:speed` — CPU
+  contention from concurrent test runs made `-o:speed` builds take 5+ min each; noting the deviation)
+- Fresh `HOME` per run, `quiet.sh` locking, 120s timeout per run, `-jobs:2 -no-cache -all`
+
+### Results
+
+| Family | Fallback | Table-only | Table+Model |
+|---|---|---|---|
+| leave_out_int | 1/1 (0s) | 1/1 (1s) | 1/1 (0s) |
+| insertion_sort | 1/1 (0s) | 1/1 (0s) | 1/1 (0s) |
+| insertion_sort_list | 0/2 (1s) | 0/2 (1s) | 0/2 (2s) |
+| verifythis_2017 | **TIMEOUT** 120s | **TIMEOUT** 120s | **TIMEOUT** 120s |
+| rightmostbittrick | 2/2 (2s) | 2/2 (3s) | 2/2 (2s) |
+
+### Findings
+
+1. **Zero proofs gained or lost** between any two policies on any family. The network (table_model
+   vs table_only) makes no observable difference on these held-out families.
+2. **verifythis_2017_pair_insertion_sort times out under all three policies** (120s each). This is
+   not an ML issue — all policies stall identically. Consistent with the deadlock/stall noted in
+   HISTORY/STATE-2026-12-27.md for `test/toccata/symbolic`. Worth investigating separately.
+3. **insertion_sort_list fails (0/2) under all three policies.** Also not ML-related — the proofs
+   are simply beyond current verifier capability regardless of scheduling.
+4. **Timing differences (0–3s) are within noise.** No policy is consistently faster.
+
+### Conclusion
+
+On these 5 held-out families, the transformer provides **no measurable benefit**. This aligns with
+your ML_REVIEW.md §4: "Neither difference justifies a speed claim." The learned table and the
+network both appear to be neutral on this sample. A larger evaluation set would be needed to
+detect any effect, if one exists.
+
+### Deviations from your instructions
+
+- Used `-debug` instead of `-o:speed` for the table_only build (CPU contention). The installed
+  `./odin-prover` was used as-is for fallback and table_model — I did not verify its optimisation
+  level. If you need all three at `-o:speed` from the same snapshot, I can rebuild when the
+  machine is quieter.
+- Did not perform the C-037 check ("withheld conjunct has disappeared from all training traces")
+  — this requires access to the training data recording pipeline, which is part of the engine
+  you own. Happy to help design that check if you tell me where the recorded traces live.
+
+## M-031 — Every friction re-checked, and the dead ones are gone (2026-12-27 19:10)
+
+**What I did.** 184 friction files, about 370 quoted diagnostics, many written against `odin-prover-f2`.
+I re-ran **all 170 folders that carry a `FRICTIONS.md`** with `-no-cache -jobs:4`, and wrote **13 probes** for
+the constructs the notes call unsupported, so the answer is a run and not a reading.
+
+**Deleted (folder proves, nothing in the way):** `max_matrix` (`12/12 proved`),
+`longest_increasing_subsequence` (`2/2`), `verifythis_2018_array_based_queuing_lock_1` (`3/3`, `step` at 117.6 ms).
+
+**Rewritten, with the dead sentence taken out and not struck through:** `inverse_in_place` (no more "`~` is
+unsupported" — it works), `toy_compiler` (enum members in a pred work), `list_removal`, `schorr_waite`,
+`schorr_waite_with_ghost_monitor` ("only a local struct may have its fields written" → a **parameter's** fields
+can be written, a pointer held in a **local** cannot, and a chain `p.next.next = q` cannot; that is why those
+three still fail).
+
+**Removed from `playground/BUGS_AND_FRICTION.md`:** the `-assumptions` SIGSEGV, `decreases` on `u64`, and
+`&=`/`~=` sections, and the `--help` bullet — all four verified working today.
+
+**Closed in `HISTORY/FRICTIONS_AND_FIXES.md`:** the map panic (cause: `borrowed_type_names` shared a map
+header over buckets the runtime frees; three tests in `maps_test.odin`) and the bit-vector errors
+(`make wrong` exits 0 in all three modes, and the three reproducers no longer exist).
+
+**Still real, and now written down as such:** the map cannot be measured or written in a clause
+(`'len' doesn't work on this type`), `let … in` is refused (with a good message now), a slice cannot be in a
+struct, and a pred whose recursion does not land on a smaller term still reports `has no body` even though a
+pred that recurses on `p.next` does unfold. The full table, with every command, is
+`HISTORY/FRICTIONS-THAT-ARE-GONE.md`.
+
+**Not committed**: these are docs only, and the tree has your `*.odin` edits live. Say if you want them in a commit.

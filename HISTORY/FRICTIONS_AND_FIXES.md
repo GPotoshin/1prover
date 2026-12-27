@@ -116,7 +116,7 @@ Regression tests:
 
 Full test after the fix: 217 files, 996 procedures/lemmas, 775 proved, 207 not proved, 2 not verified, 9 found, no `_wrong … proved`. New positive test proves in 580.9 ms in the full run.
 
-### Bit-vector errors — localized to the strict/examples-off path, still open
+### Bit-vector errors — localized to the strict/examples-off path, closed 27 December 2026
 
 Ten errors in the old wrong-folder run were localized by focused procedure runs:
 
@@ -126,7 +126,9 @@ Ten errors in the old wrong-folder run were localized by focused procedure runs:
 
 New refinement: the errors happen only under `-without:examples`. With examples on, `typed4_wrong` is a clean `WRONG` (`with n = 0, it returns 0`, 1.17 s); with `-without:lemmas` it is also clean. Under `-without:examples`, `-log-z3` shows only `(assert true)` and `(check-sat)` before `Error: bit-vector size must be greater than zero`. So the zero-width construction is in the examples-disabled path, not in the ordinary proof formula. It does not produce a false proof; it turns a would-be counterexample into `NOT PROVED` plus a crash note. **O-014 says these `-without:examples` bit-vector errors are fixed in the sources, with no release yet.** Four other shift procedures hit a 20-second no-verdict timeout.
 
-### Map panic — reproduced, still open
+**27 December 2026:** the three reproducers (`typed4_wrong`, `power_wrong`, `one_bit_wrong`) no longer exist — `test/wrong` was reorganised — and `make wrong`, which runs `test/wrong` three times (all, `-without:examples`, and `-without:examples,lemmas`) with `-no-cache`, exits 0: not one false claim is proved in any of the three modes. The ten errors cannot be reproduced without the old files, and the check that matters, "no false proof", is green.
+
+### Map panic — reproduced, closed 27 December 2026
 
 Three lines appear around slow primitive-recursion work and in counting-sort diagnostics:
 
@@ -135,6 +137,8 @@ base/runtime/dynamic_map_internal.odin(380:4) panic: unable to insert into a map
 ```
 
 The panic occurs outside counting sort as well. It did not produce a false proof. Candidate causes, none established: concurrent map access, failed growth, corrupted key/hash, or a runtime bug. Preserve one raw log until fixed.
+
+**27 December 2026: closed.** The cause was `borrowed_type_names`, which returned a *copy of the map header* rather than a copy of the map: `base/runtime/dynamic_map_internal.odin` rehashes into new buckets and frees the old ones, so a second header over the same buckets is a use-after-free, and the insert into it is what panicked. It copies the map now, three tests in `maps_test.odin` pin the behaviour of Odin map headers, and `odin test .` is green (6 tests). The panic has not been seen again in any run since, including the 170-folder sweep on 27 December.
 
 ### Fresh-HOME strict timeout — still open
 

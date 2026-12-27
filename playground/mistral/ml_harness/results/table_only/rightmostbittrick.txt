@@ -1,0 +1,10 @@
+test/toccata/rightmostbittrick/rightmostbittrick.odin     4.30 s  2 proved
+  rightmost_position_set  proved           3.09 s
+  rightmost_bit_trick     proved           1.20 s
+
+2 files (1 without clauses), 2 procedures and lemmas: 2 proved
+2.25 s, 4.30 s of work on 2 processes at once
+slowest one:     3.09 s  test/toccata/rightmostbittrick/rightmostbittrick.odin:29: rightmost_position_set
+slowest check:   2.19 s  test/toccata/rightmostbittrick/rightmostbittrick.odin:36: rightmost_position_set, never: 'invariant zeros_below(a, i)' isn't kept by an iteration
+WALL_TIME 3
+EXIT_CODE 0
