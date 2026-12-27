@@ -6,7 +6,9 @@ odin-prover is an experimental verifier for [Odin](https://odin-lang.org/). It r
 
 The goal is to verify Odin with **as few handwritten clauses as possible** in about **1 second per 1000 lines**. The [focused kernel measurements](HISTORY/KERNEL-2026-12-27.md) show which packages meet that budget. The older full-suite run is recorded below. A single invocation can combine files and directories, for example `./odin-prover collections odin-prover_formalisation -all -no-cache`.
 
-This repository is also a research log. The history of what worked, what failed, and why is in [HISTORY/](HISTORY/README.md).
+This repository is also a research log. The history of what worked, what failed, and why is in [HISTORY/](HISTORY/README.md). Two pages there are worth knowing before you trust a `FRICTIONS.md`: [FRICTIONS-THAT-ARE-GONE.md](HISTORY/FRICTIONS-THAT-ARE-GONE.md) lists every recorded friction that has been re-checked and no longer exists, and [CLEANUP-2026-12-27.md](HISTORY/CLEANUP-2026-12-27.md) records what was removed from the repository and where its conclusions went.
+
+No build output is tracked: `make` writes `./odin-prover` and its dSYM at the root, and `.gitignore` keeps both out of git. The proof files (`built_in.odin-prover`, `collections/**/*.odin-prover`, `odin-prover_formalisation/*.odin-prover`) are source and stay tracked.
 
 ## Build and run
 
@@ -18,7 +20,7 @@ make release         # optimised build
 ./odin-prover -help
 ```
 
-`make` builds `./odin-prover` and signs it on macOS. A manual build:
+`make` builds `./odin-prover` and signs it on macOS; both the binary and its dSYM are in `.gitignore`. A manual build:
 
 ```sh
 odin build . -extra-linker-flags:"-lc++"
@@ -165,7 +167,7 @@ A `wrong` verdict with a concrete input is more useful than a timeout, and the t
 | [`test/wrong/`](test/wrong) | Claims that must stay unproved. A `_wrong … proved` here is the most serious bug the suite can find. |
 | [`test/old_in_requires/`](test/old_in_requires/old_in_requires.odin) | Regression for `old(x)` in a `requires` clause. |
 
-The Toccata ports include honest failures. For example, `base64`'s `decode` is currently the slowest procedure in the suite at about 40 s and is not proved. Keeping that visible is part of the method.
+The Toccata ports include honest failures, and they stay visible: `test/toccata/base64` proves 8/8 now, but its `decode` is still the slowest single check anywhere at about 17.6 s, and folders such as `schorr_waite`, `list_removal` and `linked_list_rev` are still open. Keeping the failures visible is part of the method.
 
 ## Test suite
 
@@ -175,7 +177,8 @@ sh playground/opus_codex/try.sh test/<folder>    # acceptance for one port
 make wrong                                       # every _wrong claim must stay unproved
 ```
 
-Last full-suite run, after the `old(x)` fix and before the counting-sort replacement and the collections/bytes migration:
+The last complete full-suite run is from 26 December, before the counting-sort replacement, the collections/bytes
+migration and the whole Why3 gallery port; it is kept because it is the only whole-`test/` measurement that finished:
 
 ```text
 217 files and 4 that they use (44 without clauses), 996 procedures and lemmas:
@@ -184,7 +187,23 @@ Last full-suite run, after the `old(x)` fix and before the counting-sort replace
 385.95 s, 19004 checks for 12482 lines, 30.9 s per 1000
 ```
 
-That run had 207 unproved procedures; they are not all bugs. Some are hard quantifiers, some are unsupported Odin features, and some are deliberately open research questions. What matters is that no `_wrong` procedure is proved, and that every unsupported case is reported instead of approximated.
+That run had 207 unproved procedures; they are not all bugs. Some are hard quantifiers, some are unsupported Odin
+features, and some are deliberately open research questions. What matters is that no `_wrong` procedure is proved,
+and that every unsupported case is reported instead of approximated.
+
+Since then `test/` has grown to 215 Toccata folders plus the Boldo, Logic Gallery, Advent, collections and
+self-formalisation sets, and a whole-directory run of it is no longer a usable measurement: on 27 December a
+`./odin-prover test -all -no-cache -jobs:4 -times` did not get past `test/numbers` in twenty minutes (it shared
+the machine with another verification run, and the run's own output is block-buffered, so there is no progress
+to watch). What is measured instead, per folder:
+
+- `make wrong` exits 0 — no `_wrong` claim is proved, with examples and with `-without:examples,lemmas`;
+- all 170 folders that carry a `FRICTIONS.md` were re-run with `-no-cache`; 9 of them now prove completely and
+  3 notes were deleted because nothing was left in the way (see
+  [HISTORY/FRICTIONS-THAT-ARE-GONE.md](HISTORY/FRICTIONS-THAT-ARE-GONE.md));
+- the slowest single checks are `test/toccata/base64` `decode` at about 17.6 s, and two folders that reach no
+  verdict in 400 s (`snapshotable_trees`, `verifythis_2021_shearsort_modified`);
+- `test/advent` is 54/54 proved at 1.0 s per 1000 lines, `test/resolution` 365 lines at 0.3 s per 1000.
 
 Acceptance is stricter than “it proves”:
 
@@ -202,9 +221,13 @@ Acceptance is stricter than “it proves”:
 - **No concurrency model.** Races, atomics, and shared-memory protocols are outside the current semantics.
 - **No NaN or infinity reasoning.** Float contracts assume finite values within stated bounds.
 - **No guarantee of termination of the verifier itself.** A hard query can consume its budget or time out.
-- **The suite is not green.** 207 procedures are unproved; the exit status is nonzero by design. The target is fewer handwritten clauses and faster proofs, not a cosmetic green run.
+- **The suite is not green, and there is no single number for it.** The 26 December run left 207 procedures
+  unproved; today `test/` is 215 Toccata folders plus the other sets, the exit status is nonzero by design, and
+  the unit of measurement is one folder, not the whole directory (see [Test suite](#test-suite)). The target is
+  fewer handwritten clauses and faster proofs, not a cosmetic green run.
 - **Trusted clauses are unchecked.** They are the most likely place for a false result to hide.
-- **Known open defects:** a map-insertion panic, ten bit-vector shift errors, and a fresh-`HOME` strict timeout. Details and reproducers are in [HISTORY/FRICTIONS_AND_FIXES.md](HISTORY/FRICTIONS_AND_FIXES.md).
+- **Two former defects are closed:** the `unable to insert into a map` panic (the cause was a map header shared with a copy in `borrowed_type_names`; `maps_test.odin` pins it) and the ten bit-vector shift errors (their reproducers no longer exist, and `make wrong` is green in all three modes). The fresh-`HOME` strict timeout is still open. Details are in [HISTORY/FRICTIONS_AND_FIXES.md](HISTORY/FRICTIONS_AND_FIXES.md).
+- **The friction logs are audited, not trusted.** Every folder that carries a `FRICTIONS.md` is re-run against the current binary before its note is believed; [HISTORY/FRICTIONS-THAT-ARE-GONE.md](HISTORY/FRICTIONS-THAT-ARE-GONE.md) holds the result of that pass, including the frictions that turned out to be gone (writing a field through a parameter pointer, `~x`, enum members in a `pred`, `&=`/`~=`, `decreases` on `u64`, `--help`, `-assumptions`).
 
 ## Repository map
 
@@ -214,13 +237,14 @@ Acceptance is stricter than “it proves”:
 ├── built_in.odin-prover         built-in predicates and facts
 ├── z3/                     bundled Z3 binding and library
 ├── test/                   executable evidence: proofs, ports, and false claims
-├── playground/             experiments, agent logs, audits, and history
-├── HISTORY/                durable research history and cleanup plan
+├── playground/             experiments, agent logs, audits; no binaries since 27 December
+├── HISTORY/                durable research history, friction audits, cleanup record
 ├── REPORT.md               broad project report
-└── DATA_ORIENTED_PLAN.md   performance experiment and its conclusion
+├── DATA_ORIENTED_PLAN.md   performance experiment and its conclusion
+└── .gitignore              build output: /odin-prover and *.dSYM/
 ```
 
-Start with [HISTORY/README.md](HISTORY/README.md), then [HISTORY/WHAT_WORKED.md](HISTORY/WHAT_WORKED.md) and [HISTORY/WHAT_DID_NOT_WORK.md](HISTORY/WHAT_DID_NOT_WORK.md). If you are porting an example, read [HISTORY/PORTING_PLAYBOOK.md](HISTORY/PORTING_PLAYBOOK.md) first.
+Start with [HISTORY/README.md](HISTORY/README.md), then [HISTORY/WHAT_WORKED.md](HISTORY/WHAT_WORKED.md) and [HISTORY/WHAT_DID_NOT_WORK.md](HISTORY/WHAT_DID_NOT_WORK.md). [HISTORY/STATE-2026-12-27.md](HISTORY/STATE-2026-12-27.md) says what passes right now. If you are porting an example, read [HISTORY/PORTING_PLAYBOOK.md](HISTORY/PORTING_PLAYBOOK.md) first, and if you are about to believe a `FRICTIONS.md`, read [HISTORY/FRICTIONS-THAT-ARE-GONE.md](HISTORY/FRICTIONS-THAT-ARE-GONE.md).
 
 ## License and provenance
 

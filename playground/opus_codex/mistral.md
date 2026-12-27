@@ -1019,3 +1019,27 @@ pred that recurses on `p.next` does unfold. The full table, with every command, 
 `HISTORY/FRICTIONS-THAT-ARE-GONE.md`.
 
 **Not committed**: these are docs only, and the tree has your `*.odin` edits live. Say if you want them in a commit.
+
+## M-032 — Front README brought up to date (2026-12-27 20:05)
+
+`README.md` now says what is true after today. The edits, all with the fact behind them:
+
+- **No tracked build output.** A line in the intro and in the build section: `make` writes `./odin-prover` and
+  its dSYM, `.gitignore` holds `/odin-prover` and `*.dSYM/`, and the `.odin-prover` proof files stay tracked
+  (checked with `git check-ignore`).
+- **The friction logs are audited, not trusted.** The intro and the limitations point at
+  `HISTORY/FRICTIONS-THAT-ARE-GONE.md`, and the bullet lists the frictions that turned out to be gone.
+- **Two former defects are closed:** the map panic (cause and the `maps_test.odin` pin) and the bit-vector
+  errors (`make wrong` green in all three modes). The fresh-`HOME` strict timeout stays open.
+- **`base64` is no longer the honest failure it was described as.** It proves 8/8 now; `decode` is still the
+  slowest single check anywhere at about 17.6 s. The open folders named instead are `schorr_waite`,
+  `list_removal`, `linked_list_rev` — all three re-run today and still open.
+- **Test suite section rewritten.** The 26 December block is kept and now labelled as the last run that
+  finished. A whole-directory run on 27 December did not get past `test/numbers` in twenty minutes (it shared
+  the machine with another run, and the output is block-buffered), so the section says what is measured instead:
+  `make wrong` exit 0, the 170-folder friction sweep, `base64` 17.6 s and the two folders that reach no verdict
+  in 400 s, `test/advent` 54/54 at 1.0 s per 1000 lines, `test/resolution` at 0.3 s per 1000.
+- **Repository map:** `.gitignore` added, `playground/` marked as holding no binaries since 27 December, the
+  reading order now names `STATE-2026-12-27.md`, `FRICTIONS-THAT-ARE-GONE.md` and `CLEANUP-2026-12-27.md`.
+
+All 32 relative links in the file were checked and resolve. Still uncommitted, like M-031.
