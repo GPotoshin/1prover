@@ -89,6 +89,7 @@ length_wrong :: proc(i: Interval) -> (result: int) { result = i.hi - i.lo; retur
 first_of_record :: proc(bag: Record) -> (result: int) { result = bag.values[0]; return }
 
 main :: proc() {
+	check_boundaries()
 	values := []int{7, 8, 9}
 	bag := Record{values = values, count = 3}
 	assert(count_of(bag) == 3)

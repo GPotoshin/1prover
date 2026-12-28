@@ -1,9 +1,6 @@
 """Run from the root with python3 playground/opus_codex/review/check_mistral_guards.py [binary].
 
-The guards for slice fields in read-only records and for general interval containment, asked for in
-C-040. Every procedure below is expected to come out exactly as written here, the package also runs
-with `odin run`, and the two refusals have to give their reason. So each guard is executable, not
-only provable.
+Run the Odin examples, then check every verdict and diagnostic against its own procedure.
 """
 
 import json
@@ -24,7 +21,27 @@ EXPECTED = {
     "write_count": "proved",        # the record's slice is not an aliasing peer of the written slice
     "count_of_fixed": "proved",     # a fixed array may be a field
     "first_of_fixed": "proved",     # and it may be read
-    "first_of_record": "not verified",  # reading through a slice field is refused, and says why
+    "first_of_record": "wrong",    # count gives no bound on len(values)
+    "first_checked": "proved",
+    "last_checked": "proved",
+    "has_negative": "proved",
+    "two_lengths": "proved",
+    "second_empty": "wrong",
+    "aliased_field": "not verified",
+    "field_write": "not verified",
+    "field_escape": "not verified",
+    "last_byte": "proved",
+    "tail_bytes": "proved",
+    "dynamic_write": "not verified",
+    "header_length": "proved",
+    "opaque_element": "not verified",
+    # layout, enum lookup and checked arithmetic
+    "packed_size": "proved",
+    "padded_size": "not verified",
+    "middle": "proved",
+    "mutable_table": "not verified",
+    "checked_product": "proved",
+    "wrapped_product": "not proved",
     # general interval containment
     "contains": "proved",
     "within": "proved",
@@ -38,8 +55,17 @@ EXPECTED = {
 }
 
 REASONS = {
-    "first_of_record": "'Record' can't be used, because the type of its field 'values' can't be in a struct: a slice",
-    "length_wrong": "'i.hi - i.lo' on line 85 overflows there",
+    "first_of_record": ("the return breaks", "Bounds check failed"),
+    "second_empty": ("Bounds check failed",),
+    "length_wrong": ("overflows there",),
+    "aliased_field": ("may write its backing array",),
+    "field_write": ("read-only slice 'bag.values'",),
+    "field_escape": ("read-only slice 'bag.values'",),
+    "dynamic_write": ("read-only slice 'p.data'",),
+    "opaque_element": ("only its length is available",),
+    "mutable_table": ("'mutable_names'",),
+    "padded_size": ("without a known layout",),
+    "wrapped_product": ("maybe the return breaks",),
 }
 
 
@@ -74,13 +100,11 @@ def main(binary):
             raise SystemExit(f"{GUARDS} wrong exit code {code} or summary {report['summary']}")
         print(f"{GUARDS.name}: {report['summary']}")
 
-        whole = json.dumps(report)
-        for name, reason in REASONS.items():
-            if verdicts.get(name) not in ("wrong", "not verified"):
-                raise SystemExit(f"{name} came out {verdicts.get(name)}, so there is no refusal to read")
-            if reason not in whole:
-                raise SystemExit(f"{name} does not give its reason, wanted {reason!r}\n{whole}")
-        print("both refusals give their reason")
+        for name, reasons in REASONS.items():
+            items = [item for item in report["messages"] if item.get("theorem") == name]
+            if not any(reason in json.dumps(items) for reason in reasons):
+                raise SystemExit(f"{name} expected one of {reasons!r}, got {items}")
+        print(f"checked diagnostics for {len(REASONS)} procedures")
     print("all mistral guards hold")
 
 

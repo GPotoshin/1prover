@@ -8,7 +8,7 @@ import "core:strings"
 Scope :: struct {
 	theorem: ^Theorem,
 	env, old: []Binding,
-	result: ^Value,
+	result: ^Value, // copied into the proof allocator, as nested scopes may retain it
 	bound: [dynamic]Binding,
 	labels: []Label,
 	pred: ^Pred,
@@ -150,6 +150,12 @@ evaluate_part :: proc(part, whole: ^Ast_Node, scope: ^Scope) -> (value: Value, o
 }
 
 also_known :: proc(scope: ^Scope, condition: Term) -> Term { return and(scope.known, condition) if scope.known != nil else condition }
+
+clause_view_length :: proc(field: ^Ast_Node, scope: ^Scope) -> (length: Value, known: bool) {
+	if field.type != .Field || first(field).type != .Ident || lookup(scope.bound[:], first(field).text) != nil do return
+	if base := lookup(scope.env, first(field).text); base != nil do return view_length(base.value, field.text)
+	return
+}
 
 evaluate_node :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, ok: bool) {
 	if precedence(node.id) == SINGLE do return or_error(unary(operators[node.id].token, evaluate_node(first(node), scope) or_return), node, "'%s' doesn't work on this type", node.text)
@@ -322,6 +328,7 @@ evaluate_node :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, ok: bool
 			if arg := first(node); arg.type == .Ident && lookup(scope.bound[:], arg.text) == nil && lookup(scope.env, arg.text) == nil && arg.text != name_of_result(scope.theorem) {
 				if n, fixed := global_array_length(arg.text); fixed do return int_value(int_const(n)), true
 			}
+			if n, known := clause_view_length(first(node), scope); known do return n, true
 			slice := evaluate_node(first(node), scope) or_return
 			if slice.kind == .Literal do return int_value(int_const(i64(len(slice.special.([]Value))))), true
 			if is_list(slice.type) do return use_built_in("list_length", node, {slice}, scope)

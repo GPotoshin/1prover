@@ -37,6 +37,9 @@ for row in rows:
                  else trusting.get(row["name"], []))
     if row["result"] != verdict or row["from_cache"] or row["notes"] != notes:
         sys.exit(f"{name} returned an unexpected verdict for {row}")
+for message in report["messages"]:
+    if message["kind"] in {"NOT VERIFIED", "NOT PROVED", "WRONG"}:
+        sys.exit(f"{name} emitted an unexpected diagnostic {message}")
 if not report["proved"]:
     sys.exit(f"{name} did not prove")
 print(name, report["summary"])
@@ -50,11 +53,13 @@ samples="number truth"
 witnesses="atoms_in is_atom_in without_atom contains linear_search gcd quotient_of"
 limits="power_modulo size_of_type time_for"
 names="without_file name_in_file odin_name index_byte last_index_byte"
-views="has_only_values is_union is_float is_just_a_name is_exact_type is_proved is_exact gives_int"
+views="has_only_values is_union is_float is_just_a_name is_exact_type is_proved is_exact gives_int name_of_result is_proved_as_before number_of_named_results has_named_results"
+answers="after_answers"
+functions="exact_function_named is_exact_function"
 intervals="limits_of"
 report="note_time"
 predicates="is_inductive is_map_type is_map is_list is_known is_about_code"
-all="$core $more $samples $witnesses $limits $names $views $intervals $report $predicates"
+all="$core $more $samples $witnesses $limits $names $views $intervals $report $predicates $answers $functions"
 check core "$core" "$dir/core.odin-prover"
 check more "$more" "$dir/more.odin-prover"
 check samples "$samples" "$dir/samples.odin-prover"
@@ -65,6 +70,8 @@ check views "$views" "$dir/views.odin-prover"
 check intervals "$intervals" "$dir/intervals.odin-prover"
 check report "$report" "$dir/report.odin-prover"
 check predicates "$predicates" "$dir/predicates.odin-prover"
+check answers "$answers" "$dir/answers.odin-prover"
+check functions "is_float $functions" "$dir/functions.odin-prover"
 check folder "$all" "$dir"
 # Multiple arguments, including aliases for the same file, form a set.
 check mixed "$all" "$dir/more.odin-prover" "$dir" "$PWD/$dir/core.odin-prover"

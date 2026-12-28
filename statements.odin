@@ -483,13 +483,13 @@ execute_return :: proc(state: ^State, results: []^ast.Expr, line: int) -> (ok: b
 }
 
 finish_return :: proc(state: ^State, result: Value, line: int) -> (ok: bool) {
-	theorem, result := verifier.theorem, result
+	theorem := verifier.theorem
 	if verifier.defining != nil || verifier.inlining > 0 {
 		append(&verifier.returned, Returned{state.path, result, state.env[:], state.abstract})
 		return true
 	}
 	env := with_ghosts(state.env[:len(theorem.params)], ghosts_in(state.env[:]))
-	scope := Scope{theorem = theorem, env = env, old = verifier.entry, result = &result, known = state.path}
+	scope := Scope{theorem = theorem, env = env, old = verifier.entry, result = new_clone(result), known = state.path}
 	if verifier.eventual != nil do if is_this, ok := compare(state, .Cmp_Eq, verifier.eventual^, result); ok do assume(state, is_this.ast)
 	for clause in theorem.spec.clauses do if clause.type == .Ensures {
 		condition := evaluate_clause(clause, &scope) or_return
@@ -510,6 +510,16 @@ evaluate_returned :: proc(expression: ^ast.Expr, state: ^State, type: ^Type, may
 	is_whole_map := is_map_type(type) && type.kind == .Record
 	if type.kind != .Slice && !is_text && !is_whole_map do return evaluate_as(expression, state, type, may_write)
 	if is_whole_map && (plain_name(source) == "" || lookup_position(state.env[:], plain_name(source)) < len(verifier.theorem.params)) do must_be_only_one(source, zero(type), is_returned = true) or_return
+	// A read-only record may expose a borrowed range in its own postcondition.
+	// execute_call rejects this result at the ownership boundary.
+	if type.kind == .Slice && !is_text && verifier.theorem.result.type == type {
+		if part, slicing := source.derived_expr.(^ast.Slice_Expr); slicing {
+			if field, selected := strip_parens(part.expr).derived_expr.(^ast.Selector_Expr); selected {
+				param := lookup(state.env[:], plain_name(strip_parens(field.expr)))
+				if param != nil && param.value.record != nil && param.value.record.borrows_slices do return evaluate_as(expression, state, type, may_write)
+			}
+		}
+	}
 	if whole, is_whole := source.derived_expr.(^ast.Slice_Expr); is_whole && whole.low == nil do source = strip_parens(whole.expr) // with a[1:] nobody could delete it
 	name := plain_name(source)
 	_, is_literal := source.derived_expr.(^ast.Comp_Lit)

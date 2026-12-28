@@ -364,7 +364,7 @@ define_procedure :: proc(theorem: ^Theorem) {
 		if len(consts) > 0 do fact = for_all(consts, {pattern}, fact)
 		append(&verifier.result_limits, Procedure_Fact{theorem, fact})
 	}
-	scope.result = &open
+	scope.result = new_clone(open)
 	for clause in theorem.spec.clauses do if clause.type == .Ensures && !mentions_ghost(clause.prop) {
 		if condition, ok := evaluate_clause(clause, &scope); ok && !verifier.clause_has_facts do says = and(says, condition)
 	}

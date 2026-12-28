@@ -105,8 +105,20 @@ execute_range_loop :: proc(statement: ^ast.Range_Stmt, states: [dynamic]State) -
 	for &state in states {
 		low, high := int_value(int_const(0)), int_value(int_const(0))
 		if is_range {
-			low = evaluate_kind(range.left, &state, .Int) or_return
-			high = evaluate_kind(range.right, &state, .Int) or_return
+			// A range between two named members of a dense enum is a
+			// subrange of the existing iteration over all its members.
+			left, first := enum_default(range.left)
+			right, last := enum_default(range.right)
+			if left != nil && left == right && counts_from_zero(left) && lookup(state.env[:], left.name) == nil {
+				members := members_of(left.name, &state) or_return
+				loop.element, loop.index, loop.last = names[0], "#index", nil
+				append(&state.env, Binding{name = "#elements", value = members})
+				low = number_of_member(enum_value(left, first) or_return)
+				high = number_of_member(enum_value(left, last) or_return)
+			} else {
+				low = evaluate_kind(range.left, &state, .Int) or_return
+				high = evaluate_kind(range.right, &state, .Int) or_return
+			}
 			if range.op.kind != .Range_Half do high.ast = add(high.ast, int_const(1))
 		} else {
 			members, is_enum := members_of(loop.elements, &state)

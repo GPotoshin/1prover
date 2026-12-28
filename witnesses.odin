@@ -74,7 +74,7 @@ without_atom :: proc(monomial, atom: u64) -> (rest: u64) {
 // What has to be multiplied with b for a
 quotient_of :: proc(a, b: u64) -> (rest: u64, ok: bool) {
 	rest = a
-	for atom in atoms_in(b) do if atom != 0 {
+	for atom, i in atoms_in(b) do if atom != 0 {
 		if !is_atom_in(rest, atom) do return
 		rest = without_atom(rest, atom)
 	}

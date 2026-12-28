@@ -397,11 +397,14 @@ parameter_type :: proc(theorem: ^Theorem, expr: ^ast.Expr, field: ^ast.Field) ->
 	type, ok = read_type(expr, field.pos)
 	verifier.is_quiet = quiet
 	if ok do return
-	if view := read_only_view(theorem, expr, plain_name(field.names[0])); view != nil do return view, true
+	param := plain_name(field.names[0])
+	blocked: string
+	if view := read_only_view(theorem, expr, param, &blocked); view != nil do return view, true
+	if blocked != "" do return nil, unsupported(field.pos, "writing through or retaining read-only slice '%s.%s'", param, blocked)
 	return read_type(expr, field.pos)
 }
 
-read_only_view :: proc(theorem: ^Theorem, expr: ^ast.Expr, param: string) -> ^Type {
+read_only_view :: proc(theorem: ^Theorem, expr: ^ast.Expr, param: string, blocked: ^string) -> ^Type {
 	lit := theorem.lit
 	base := expr
 	pointer, is_pointer := expr.derived_expr.(^ast.Pointer_Type)
@@ -418,7 +421,7 @@ read_only_view :: proc(theorem: ^Theorem, expr: ^ast.Expr, param: string) -> ^Ty
 	if structure == nil || structure.fields == nil do return nil
 	// An embedded record gets the same one-hop view as a direct
 	// parameter, so a read-only predicate can consume it.
-	depth := 1
+	depth := 1 if is_pointer else 2
 	for member in structure.fields.list do if .Using in member.flags do depth = 2
 	// A slice that never appears in code or a clause stays opaque. In
 	// particular a scalar metadata read needs no separation from a write.
@@ -429,9 +432,13 @@ read_only_view :: proc(theorem: ^Theorem, expr: ^ast.Expr, param: string) -> ^Ty
 	// can only be tested against nil or used for another field read.
 	reads: map[^ast.Ident]bool
 	owners: map[^ast.Selector_Expr]bool
-	// Only direct indexing, length and iteration may borrow a field.
-	// In particular no slice can escape into a local or a mutating call.
+	// Borrow only for an immediate read or a directly returned subslice.
+	// Calls cannot consume borrowed returns as newly owned storage.
 	borrowed: map[^ast.Selector_Expr]bool
+	for ret in find_all(lit.body, ^ast.Return_Stmt) do if len(ret.results) == 1 {
+		part := strip_parens(ret.results[0]).derived_expr.(^ast.Slice_Expr) or_continue
+		if field, ok := strip_parens(part.expr).derived_expr.(^ast.Selector_Expr); ok do borrowed[field] = true
+	}
 	for index in find_all(lit.body, ^ast.Index_Expr) {
 		if field, ok := strip_parens(index.expr).derived_expr.(^ast.Selector_Expr); ok do borrowed[field] = true
 	}
@@ -452,6 +459,7 @@ read_only_view :: proc(theorem: ^Theorem, expr: ^ast.Expr, param: string) -> ^Ty
 			if field, ok := strip_parens(call.args[0]).derived_expr.(^ast.Selector_Expr); ok do borrowed[field] = true
 		}
 	}
+	writes := writes_through(lit, param)
 	selectors := find_all(lit.body, ^ast.Selector_Expr)
 	for selector in selectors {
 		if owner, ok := strip_parens(selector.expr).derived_expr.(^ast.Selector_Expr); ok do owners[owner] = true
@@ -469,9 +477,14 @@ read_only_view :: proc(theorem: ^Theorem, expr: ^ast.Expr, param: string) -> ^Ty
 		if !found || id.name != param do continue
 		i := find_field(record, selector.field.name)
 		if i < 0 {
-			if promoted_by(record, selector.field.name) < 0 do return nil
+			if promoted_by(record, selector.field.name) < 0 {
+				if !borrowed[selector] || !has_view_length(record, selector.field.name) do return nil
+			}
 		} else if record.fields[i].type.kind == .Pointer && !owners[selector] do return nil
-		if i >= 0 && record.fields[i].type.kind == .Slice && !borrowed[selector] do return nil
+		if i >= 0 && record.fields[i].type.kind == .Slice && (!borrowed[selector] || writes) {
+			blocked^ = selector.field.name
+			return nil
+		}
 		reads[id] = true
 	}
 	if len(reads) == 0 do return nil
@@ -479,17 +492,25 @@ read_only_view :: proc(theorem: ^Theorem, expr: ^ast.Expr, param: string) -> ^Ty
 	// another reference to the parameter.
 	for selector in selectors do reads[selector.field] = true
 	for id in find_all(lit.body, ^ast.Ident) do if id.name == param && id not_in reads do return nil
-	if writes_through(lit, param) do return nil
+	if writes do return nil
 	for op in find_all(lit.body, ^ast.Unary_Expr) do if op.op.kind == .And do for id in find_all(op.expr, ^ast.Ident) do if id.name == param do return nil
 	return type_of_pointer(record) if is_pointer else type_of_record(record)
+}
+
+// Only the elements and length are observable through a borrowed view.
+view_slice_element :: proc(expr: ^ast.Expr) -> ^ast.Expr {
+	if expr == nil do return nil
+	#partial switch t in expr.derived_expr {
+	case ^ast.Array_Type: if t.len == nil && t.tag == nil do return t.elem
+	case ^ast.Dynamic_Array_Type: if t.tag == nil do return t.elem
+	}
+	return nil
 }
 
 reads_slice_field :: proc(theorem: ^Theorem, param: string, structure: ^ast.Struct_Type) -> bool {
 	fields: map[string]bool
 	for member in structure.fields.list {
-		if member.type == nil do continue
-		array, ok := member.type.derived_expr.(^ast.Array_Type)
-		if ok && array.len == nil do for id in member.names do fields[plain_name(id)] = true
+		if view_slice_element(member.type) != nil do for id in member.names do fields[plain_name(id)] = true
 	}
 	if len(fields) == 0 do return false
 	for selector in find_all(theorem.lit.body, ^ast.Selector_Expr) {
@@ -522,24 +543,31 @@ read_view :: proc(name: string, depth: int, with_slices := false) -> ^Record {
 		t := plain_name(member.type)
 		field_type := basic_type(t)
 		if field_type == nil do if enumeration := read_enum(t); enumeration != nil do field_type = type_of_enum(enumeration)
-		if with_slices do if array, ok := member.type.derived_expr.(^ast.Array_Type); ok && array.len == nil && array.tag == nil {
+		if with_slices do if element := view_slice_element(member.type); element != nil {
 			// A record element must load completely and cannot itself have
 			// pointers or views. This keeps the borrowed elements immutable.
-			if elem := type_named(plain_name(array.elem)); elem != nil && (elem.kind in (bit_set[Kind]{.Int, .Sized, .Bool, .Real, .Enum, .String}) ||
+			if elem := type_named(plain_name(element)); elem != nil && (elem.kind in (bit_set[Kind]{.Int, .Sized, .Bool, .Real, .Enum, .String}) ||
 			   elem.kind == .Record && elem.record.complete && !elem.record.is_map && !has_inside(elem, {.Pointer, .Slice, .Union, .Map})) {
 				field_type = unique_type({kind = .Slice, element = elem})
 			}
 		}
 		if field_type == nil && depth > 0 {
-			// A pointer ends at a scalar-only view, so recursive records
-			// cannot expand without bound. Keep embedded records by value.
+			// Each hop consumes a level, including ordinary by-value fields.
+			// Recursive pointers therefore end at a scalar-only view.
 			if ptr, ok := member.type.derived_expr.(^ast.Pointer_Type); ok && ptr.tag == nil {
-				if child := read_view(plain_name(ptr.elem), depth-1 if .Using in member.flags else 0); child != nil do field_type = type_of_pointer(child)
-			} else if .Using in member.flags {
+				if child := read_view(plain_name(ptr.elem), depth-1); child != nil do field_type = type_of_pointer(child)
+			} else if t != "" {
 				if child := read_view(t, depth-1); child != nil do field_type = type_of_record(child)
 			}
 		}
-		if field_type == nil do continue
+		if field_type == nil {
+			// A slice header has a length even if its elements contain
+			// pointers or opaque types. Expose no element getter here.
+			if view_slice_element(member.type) != nil do for ident in member.names {
+				append(&fields, Param{length_name(plain_name(ident)), type_int})
+			}
+			continue
+		}
 		for ident in member.names {
 			if .Using in member.flags && (field_type.kind == .Pointer || field_type.kind == .Record) {
 				for child in field_type.record.fields {
@@ -550,13 +578,22 @@ read_view :: proc(name: string, depth: int, with_slices := false) -> ^Record {
 		}
 	}
 	// A direct declaration shadows a promoted name even if it is opaque.
-	for member in structure.fields.list do for ident in member.names do delete_key(&promotions, plain_name(ident))
+	for member in structure.fields.list do for ident in member.names {
+		delete_key(&promotions, plain_name(ident))
+		delete_key(&promotions, length_name(plain_name(ident)))
+	}
 	append(&fields, Param{"#rest", unknown_type(fmt.aprintf("#rest.%s", name))})
 	if with_slices do for field in fields[:] do if field.type.kind == .Slice do append(&fields, Param{length_name(field.name), type_int})
 	view := new_clone(Record{name = key, declared_name = name, borrows_slices = with_slices, fields = fields[:], promotions = promotions, complete = true})
 	verifier.records[key] = view
 	append(&verifier.records_in_order, view)
 	return view
+}
+
+has_view_length :: proc(record: ^Record, field: string) -> bool {
+	if record == nil || record.declared_name == "" || record.has_results do return false
+	key := length_name(field)
+	return find_field(record, key) >= 0 || promoted_by(record, key) >= 0
 }
 
 promoted_by :: proc(record: ^Record, name: string) -> int {

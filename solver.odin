@@ -271,12 +271,14 @@ solve :: proc(formula: Term, strategy: Strategy, milliseconds: u32, seed: u32 = 
 	is_unfolded := strategy in UNFOLDS
 	verifier.strings.are_exact = !is_unfolded
 	whole := formula
-	if len(verifier.signed_words) > 0 && (strategy == .Everything || strategy == .Recursive) && !verifier.is_lean && !verifier.wants_cores {
+	if (verifier.compares_signed_words || len(verifier.signed_words) > 0) && (strategy == .Everything || strategy == .Recursive) && !verifier.is_lean && !verifier.wants_cores {
 		if projected := word_order_formula(revealed(formula)); projected != nil {
 			trial := z3.mk_solver(z3_context)
 			z3.solver_inc_ref(z3_context, trial)
 			z3.solver_set_params(z3_context, trial, make_settings({"timeout", u32(1000) if milliseconds == 0 else min(milliseconds, 150)}))
-			z3.solver_assert(z3_context, trial, projected)
+			// Collapse repeated comparisons and constant branches introduced
+			// by the projection before starting nonlinear search.
+			z3.solver_assert(z3_context, trial, simplified(projected))
 			if options.log_z3 do fmt.eprintfln("(reset) ; signed word order\n%s(check-sat)", z3.solver_to_string(z3_context, trial))
 			if check_in_time(trial, milliseconds) == .L_FALSE do return trial, .L_FALSE
 			delete_solver(trial)

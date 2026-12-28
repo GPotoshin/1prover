@@ -135,6 +135,8 @@ compare_length :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, is_one:
 	count := i64(strconv.parse_int(number.text) or_return)
 	if count >= MOST_WRITTEN_NODES do return
 	before := len(verifier.calculations)
+	// A projected header has no list or element getter to evaluate.
+	if _, known := clause_view_length(first(length), scope); known do return
 	list, ok := evaluate_node(first(length), scope)
 	if !ok || !is_list(list.type) {
 		resize(&verifier.calculations, before)

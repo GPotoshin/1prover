@@ -62,12 +62,16 @@ write_answer :: proc(attempt: Attempt, kind: byte) {
 }
 
 answer_for :: proc(attempt: Attempt, i: int) -> (answer: Answer, is_there: bool) {
-	if (i + 1) * size_of(Answer) > len(attempt.received) do return {kind = UNKNOWN}, false
+	if i < 0 || i >= len(attempt.received) / size_of(Answer) do return {kind = UNKNOWN}, false
 	mem.copy(&answer, &attempt.received[i * size_of(Answer)], size_of(Answer))
 	return answer, true
 }
 
-after_answers :: proc(attempt: Attempt) -> []byte { return attempt.received[min(len(attempt.checks) * size_of(Answer), len(attempt.received)):] }
+after_answers :: proc(attempt: Attempt) -> []byte {
+	// Check the count before converting it to a byte offset.
+	if len(attempt.checks) > len(attempt.received) / size_of(Answer) do return attempt.received[len(attempt.received):]
+	return attempt.received[len(attempt.checks) * size_of(Answer):]
+}
 
 PROVED :: 0x80
 HAS_EXAMPLE :: 'e'

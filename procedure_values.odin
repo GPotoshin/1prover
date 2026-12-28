@@ -101,7 +101,14 @@ instance_of :: proc(callee: ^Theorem, args: []Value) -> (instance: ^Theorem, ok:
 		if i < len(args) do match_type(field.type, args[i].type, &instance.type_names)
 		i += 1
 	}
-	return instance, read_signature(instance)
+	if !read_signature(instance) do return instance, false
+	// A Z3 declaration is monomorphic. A different instantiation can
+	// still use the verified contract, but cannot reuse this function.
+	if instance.declaration != nil {
+		if instance.result.type != callee.result.type do instance.declaration = nil
+		for param, i in instance.params do if param.type != callee.params[i].type do instance.declaration = nil
+	}
+	return instance, true
 }
 
 read_where :: proc(theorem: ^Theorem) -> (ok: bool) {

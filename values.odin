@@ -186,7 +186,7 @@ constant :: proc(expression: ^ast.Expr, depth := 0) -> (value: Value) {
 		name := plain_name(e.expr)
 		if value, ok = limit_of_type(name, plain_name(e.args[0])); ok do break
 		// Local constants can be moved to file scope before verification.
-		if built_in_called(e) == "size_of" do if t := basic_type(plain_name(e.args[0])); t != nil do if size := size_of_type(t); size > 0 do return untyped(int_const(size))
+		if built_in_called(e) == "size_of" do if size := static_size(e.args[0]); size > 0 do return untyped(int_const(size))
 		type := basic_type(name) if find_declaration(name) == nil else distinct_integer(name)
 		if type != nil do value = constant(e.args[0], depth + 1)
 		if value.type != nil do value, ok = with_type(value, type)
@@ -253,6 +253,21 @@ known_result :: proc(op: tokenizer.Token_Kind, a, b: Term) -> Term {
 	case: return nil
 	}
 	return nil if too_big || abs(n) > LARGEST_KNOWN else big_number(n)
+}
+
+// len(p.field) can use the header without asking for the slice contents.
+// Follow the same promoted owner and pointer checks as a field read.
+view_length :: proc(base: Value, field: string, state: ^State = nil, line := 0) -> (length: Value, ok: bool) {
+	if base.type == nil || base.kind != .Record && base.kind != .Pointer || !has_view_length(base.record, field) do return
+	value := base
+	key := length_name(field)
+	if state != nil && value.kind == .Pointer do has_to_hold(state, not(is_nil(value)), line, fmt.tprintf("a pointer is nil at its field '%s'", field))
+	if owner := promoted_by(value.record, key); owner >= 0 {
+		value = get_field(value, owner)
+		if state != nil && value.kind == .Pointer do has_to_hold(state, not(is_nil(value)), line, fmt.tprintf("a pointer is nil at its field '%s'", field))
+	}
+	n := get_field(value, find_field(value.record, key)).ast
+	return length_value(length_if(is_length(n), n)), true
 }
 
 // of a struct or a pointer to one, where it can be anything if the pointer is nil

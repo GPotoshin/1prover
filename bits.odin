@@ -264,6 +264,7 @@ binary_bits :: proc(op: tokenizer.Token_Kind, left, right: Value) -> (value: Val
 				if upper < limit || op == .Lt_Eq && upper == limit do return bool_value(true_formula), true
 			}
 		}
+		if left.is_signed && left.length == 128 do verifier.compares_signed_words = true
 		less_than: Operation = z3.mk_bvslt if left.is_signed else z3.mk_bvult
 		return bool_value(less_than(z3_context, a, b) if op == .Lt else less_than(z3_context, b, a) if op == .Gt else not(less_than(z3_context, b, a)) if op == .Lt_Eq else not(less_than(z3_context, a, b))), true
 	}

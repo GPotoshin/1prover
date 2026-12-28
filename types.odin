@@ -281,6 +281,41 @@ size_of_type :: proc(type: ^Type) -> i64 {
 	return 0
 }
 
+// Byte sizes that follow directly from the declaration. Leave ABI padding,
+// custom alignment and nonliteral array bounds to the compiler.
+static_size :: proc(expr: ^ast.Expr, depth := 0) -> i64 {
+	if expr == nil || depth > 16 do return 0
+	#partial switch t in strip_parens(expr).derived_expr {
+	case ^ast.Ident:
+		if depth == 0 && verifier.theorem != nil && verifier.theorem.lit != nil && is_declared_in(verifier.theorem, t.name) do return 0
+		if basic := basic_type(t.name); basic != nil do return size_of_type(basic)
+		return static_size(find_declaration(t.name), depth+1)
+	case ^ast.Distinct_Type: return static_size(t.type, depth+1)
+	case ^ast.Enum_Type: return static_size(t.base_type, depth+1)
+	case ^ast.Array_Type:
+		if t.tag != nil || t.len == nil do return 0
+		literal := t.len.derived_expr.(^ast.Basic_Lit) or_else nil
+		if literal == nil || literal.tok.kind != .Integer do return 0
+		n, known := known_number(constant(t.len).ast)
+		if !known || n <= 0 do return 0
+		size := static_size(t.elem, depth+1)
+		if size > max(i64)/n do return 0
+		return n * size
+	case ^ast.Struct_Type:
+		if !t.is_packed || t.is_raw_union || t.poly_params != nil || t.fields == nil ||
+		   t.align != nil || t.min_field_align != nil || t.max_field_align != nil { return 0 }
+		total: i64
+		for field in t.fields.list {
+			size := static_size(field.type, depth+1)
+			n := i64(len(field.names))
+			if size == 0 || n == 0 || size > (max(i64)-total)/n do return 0
+			total += n * size
+		}
+		return total
+	}
+	return 0
+}
+
 read_element :: proc(type: ^ast.Expr, pos: tokenizer.Pos) -> (element: ^Type, ok: bool) {
 	element = read_type(type, pos) or_return
 	return element, element.kind != .Slice && element.kind != .Procedure && !is_map_type(element) || unsupported(pos, "'%s' inside of another type", code_of(type))

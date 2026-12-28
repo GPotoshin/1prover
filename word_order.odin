@@ -14,6 +14,7 @@ Checked_Word :: struct {
 }
 
 Word_Order :: struct {
+	compares_signed_words: bool, // wide inequalities need no explicit Zahl cast
 	signed_words: map[Term]Term, // signed BV-to-integer conversions
 	checked_words: map[Term]Checked_Word, // indexed by the overflow flag
 }
@@ -75,6 +76,7 @@ word_order_formula :: proc(formula: Term) -> Term {
 			if is_operation(part, z3.OP_EQ) {
 				swap(&swaps, part, equal(number(&numbers, a), number(&numbers, b)))
 			} else if part == z3.mk_bvslt(z3_context, a, b) {
+				used = true
 				swap(&swaps, part, less(number(&numbers, a), number(&numbers, b)))
 			}
 		}

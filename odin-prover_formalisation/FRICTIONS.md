@@ -1,5 +1,34 @@
 # Self-verification of odin-prover
 
+## 28 December 2026 · Kernel follow-up to M-041
+
+The uncached self-check now has **58 direct kernel proofs, four proved imports and two
+trusted imports**. Run `sh odin-prover_formalisation/check.sh ./odin-prover` to check
+each sidecar, the combined inventory, diagnostics, assumptions and trust notes.
+The earlier entries below describe older builds.
+
+| Target | What changed |
+|---|---|
+| `quotient_of` | On success with a nonzero divisor, `rest < a`. If the remainder still equals the initial value, every visited 16-bit chunk is zero. The loop index suffices. |
+| `without_atom` | Removing a present nonzero atom strictly lowers the monomial. The clause calls `is_atom_in`, exercising the generic slice search that previously crashed Z3. |
+| `name_of_result`, `is_proved_as_before` | A bounded record view follows by-value fields and promoted fields, including the nil checks on pointer owners. |
+| `number_of_named_results`, `has_named_results` | The length of a promoted slice is visible even when the element type contains pointers. No element read follows from knowing that length. |
+| `after_answers` | The proof covers complete and truncated responses. It relates the returned bytes to the original dynamic array and states the length using unbounded integers. The adjacent `answer_for` bounds check has runtime tests. The memory copy remains outside the proof. |
+| `exact_function_named`, `is_exact_function` | A range of dense enum members indexes an explicitly read-only table. The contract identifies all five names and their results. |
+
+The full containment clauses for interval addition, subtraction and multiplication
+quantify over `Zahl`. Lower `min(i128)` and upper `max(i128)` mean unbounded
+endpoints. A finite opposite endpoint may equal the same machine value. These
+contracts allow conservative widening. They do not establish tightness.
+
+**Remaining boundaries.** The checker rejects writes through borrowed fields and
+does not transfer ownership of a returned subslice. Recursive element access in
+`is_polymorphic`, mutable global iteration in `answers_of`, the imported AST
+behind `line_of` and construction of `Theorem_Job` in `quick_job` remain open.
+The exact layout calculation excludes ABI padding and custom alignment.
+`index_byte` and `last_index_byte` remain the only trusted self-check imports.
+`time_of` and `is_provable` still assume finite floating-point values.
+
 ## 27 December 2026 · Late night follow-up
 
 Still **55 proved, 2 trusted** — no new targets this round, but `quotient_of`

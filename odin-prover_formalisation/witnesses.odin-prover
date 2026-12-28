@@ -13,6 +13,7 @@ ensures result == (atom == monomial & 0xffff || atom == (monomial >> 16) & 0xfff
 
 // Remove exactly the first matching chunk, packing the higher chunks down.
 @(Verify=../witnesses.odin:without_atom#84596ca1466495f7)
+ensures atom != 0 && is_atom_in(monomial, atom) ==> rest < monomial
 ensures atom == monomial & 0xffff ==> rest == monomial >> 16
 ensures atom != monomial & 0xffff && atom == (monomial >> 16) & 0xffff ==> rest == (monomial & 0xffff) | ((monomial >> 32) << 16)
 ensures atom != monomial & 0xffff && atom != (monomial >> 16) & 0xffff && atom == (monomial >> 32) & 0xffff ==> rest == (monomial & 0xffffffff) | ((monomial >> 48) << 32)
@@ -30,14 +31,18 @@ decreases b
 
 // Removes each nonzero atom of b from a; ok is set only at the return after the loop.
 // Every without_atom step packs a nonzero chunk out, which strictly lowers the value.
-// The strict form (ok && b != 0 ==> rest < a) stays open: proving it needs a ghost
-// flag recording that a removal happened, which the invariant alone cannot say.
-@(Verify=../witnesses.odin:quotient_of#43ce94563a33d604)
+// If no decrease has occurred, every chunk already visited must be zero.
+@(Verify=../witnesses.odin:quotient_of#a4fc7fdb5fcccbdd)
 ensures ok ==> b != 0 || a == 0
 ensures rest <= a
+ensures ok && b != 0 ==> rest < a
 ensures b == 0 ==> rest == a
 ensures b == 0 && a == 0 ==> ok
 ensures b == 0 && a != 0 ==> !ok
 
-@(Verify=../witnesses.odin:quotient_of:3#d4f6fd71acff2223)
+@(Verify=../witnesses.odin:quotient_of:3#3ed40e5c8de25a00)
 invariant rest <= a
+invariant rest == a && i >= 1 ==> (b >> 0) & 0xffff == 0
+invariant rest == a && i >= 2 ==> (b >> 16) & 0xffff == 0
+invariant rest == a && i >= 3 ==> (b >> 32) & 0xffff == 0
+invariant rest == a && i >= 4 ==> (b >> 48) & 0xffff == 0

@@ -28,3 +28,23 @@ ensures result == (pred.result_type.kind == .Int && pred.result_range == .Int)
 
 @(Verify=../definitions.odin:is_exact_type#7ddb841c7c8dd899)
 ensures result == ((name.name == "Zahl" || name.name == "Nat") && is_just_a_name(name))
+
+@(Verify=../clauses.odin:name_of_result#27e47e72fb02e390)
+requires theorem != nil
+ensures result == (theorem.result.name if theorem.result.name != "" else "result")
+ensures result != ""
+
+@(Verify=../jobs.odin:is_proved_as_before#c9e94b1b57c09497)
+requires job.theorem != nil
+ensures result == (job.result.state == .Proved && job.result.may_not_end == job.theorem.may_not_end)
+
+@(Verify=../ghosts.odin:number_of_named_results#20390c3b17bc59a0)
+requires theorem != nil
+ensures result >= 0
+ensures theorem.has_names ==> result == len(theorem.results)
+ensures !theorem.has_names ==> result == (0 if theorem.result.name == "" else 1)
+
+@(Verify=../ghosts.odin:has_named_results#66f6e5462c1e51b7)
+requires theorem != nil
+ensures result == (number_of_named_results(theorem) > 0)
+ensures result == (len(theorem.results) > 0 if theorem.has_names else theorem.result.name != "")

@@ -106,9 +106,12 @@ execute_call :: proc(call: ^ast.Call_Expr, state: ^State, may_write: bool) -> (r
 	callee, is_supported := instance_of(original, values)
 	if !is_supported || !callee.supported do return {}, unsupported(call.pos, "calling '%s'", name)
 	if len(call.args) != len(callee.params) || call.ellipsis.kind == .Ellipsis do return {}, unsupported(call.pos, "a call with a different number of arguments")
+	if callee.has_result && callee.result.type.kind == .Slice do for param in callee.params {
+		if param.type.record != nil && param.type.record.borrows_slices do return {}, unsupported(call.pos, "using a slice borrowed from '%s' as an owned result", param.name)
+	}
 	if has_array_view {
 		escapes := len(callee.changed) > 0
-		for result in callee.results do escapes ||= has_inside(result.type, {.Slice, .Pointer, .Union})
+		if callee.has_result do escapes ||= has_inside(callee.result.type, {.Slice, .Pointer, .Union})
 		if escapes do return {}, unsupported(call.pos, "a call that can change or retain an array slice")
 	}
 	if len(callee.changed) > 0 && !may_write do return {}, needs_a_name(call)
@@ -178,7 +181,7 @@ execute_call :: proc(call: ^ast.Call_Expr, state: ^State, may_write: bool) -> (r
 	assume(state, type_invariant(result))
 	change_ghosts(state, callee, env)
 	state.abstract = true
-	after := Scope{theorem = callee, env = env, old = args, result = &result, known = state.path}
+	after := Scope{theorem = callee, env = env, old = args, result = new_clone(result), known = state.path}
 	for clause in callee.spec.clauses do if clause.type == .Ensures {
 		assume(state, evaluate_clause(clause, &after) or_return)
 		if clause.prop.type == .Forall && callee.has_result && !verifier.is_small do assume_for_results(state, clause.prop, &after, result)

@@ -40,6 +40,7 @@ evaluate_outer :: proc(expression: ^ast.Expr, state: ^State, may_write: bool) ->
 	switch plain_name(call.expr) {
 	case "len", "new_clone", "": return evaluate(expression, state)
 	case "make": return evaluate_make(call, state)
+	case "size_of": if built_in_called(call) == "size_of" && lookup(state.env[:], "size_of") == nil do return evaluate(expression, state)
 	}
 	if len(call.args) == 1 && (plain_name(call.args[0]) == "int" || read_enum(plain_name(call.expr)) != nil || distinct_integer(plain_name(call.expr)) != nil) || built_in_name(call) != "" do return evaluate(expression, state)
 	value = execute_call(call, state, may_write) or_return
@@ -194,6 +195,7 @@ evaluate :: proc(expression: ^ast.Expr, state: ^State) -> (value: Value, ok: boo
 			}
 			position = find_field(value.record, e.field.name)
 		}
+		if position < 0 && has_view_length(value.record, e.field.name) do return {}, unsupported(e.pos, "reading elements of '%s' when only its length is available", e.field.name)
 		if position < 0 do return {}, unsupported(e.pos, "the field '%s' here", e.field.name)
 		if value.kind == .Pointer do has_to_hold(state, not(is_nil(value)), e.pos.line, fmt.tprintf("a pointer is nil at its field '%s'", e.field.name))
 		value = get_field(value, position)
@@ -233,7 +235,10 @@ evaluate :: proc(expression: ^ast.Expr, state: ^State) -> (value: Value, ok: boo
 	case ^ast.Call_Expr:
 		if len(e.args) == 1 {
 			if limit, is_limit := limit_of_type(plain_name(e.expr), plain_name(e.args[0])); is_limit do return limit, true
-			if built_in_called(e) == "size_of" do if type := basic_type(plain_name(e.args[0])); type != nil do if size := size_of_type(type); size > 0 do return untyped(int_const(size)), true
+			if built_in_called(e) == "size_of" && lookup(state.env[:], "size_of") == nil {
+				if size := static_size(e.args[0]); size > 0 do return untyped(int_const(size)), true
+				return {}, unsupported(e.pos, "computing %s without a known layout", quoted(e))
+			}
 			if name := plain_name(e.expr); name != "" && lookup(state.env[:], name) == nil {
 				if target := distinct_integer(name); target != nil {
 					number := evaluate(e.args[0], state) or_return
@@ -255,6 +260,11 @@ evaluate :: proc(expression: ^ast.Expr, state: ^State) -> (value: Value, ok: boo
 			if built_in_called(e) == "len" && lookup(state.env[:], "len") == nil {
 				if name := plain_name(e.args[0]); name != "" && lookup(state.env[:], name) == nil {
 					if n, fixed := global_array_length(name); fixed do return int_value(int_const(n)), true
+				}
+				if field, ok := strip_parens(e.args[0]).derived_expr.(^ast.Selector_Expr); ok {
+					if base := lookup(state.env[:], plain_name(strip_parens(field.expr))); base != nil && base.ghost_type == nil {
+						if n, known := view_length(base.value, field.field.name, state, field.pos.line); known do return n, true
+					}
 				}
 				length := length_of(evaluate(e.args[0], state) or_return)
 				if length == nil do return {}, unsupported(e.pos, "the length of this")
@@ -501,7 +511,48 @@ must_be_divisible :: proc(state: ^State, op: tokenizer.Token_Kind, left, right: 
 	if limits := limits_of(x.type); limits.low < 0 do must_be_true(state, not(and(is(x, limits.low), is(y, -1))), line, fmt.tprintf("the smallest %s is divided by -1", text_of_type(x.type)))
 }
 
+// Only materialize an explicitly read-only, fully initialized table.
+// Mutable globals with identical literal initializers are not constants.
+read_only_table :: proc(name: string) -> (table: Value, enumeration: ^Enumeration, ok: bool) {
+	for statement in verifier.file.decls {
+		d := statement.derived_stmt.(^ast.Value_Decl) or_continue
+		if !d.is_mutable || len(d.names) != 1 || plain_name(d.names[0]) != name do continue
+		readonly := false
+		for attr in d.attributes do for entry in attr.elems do readonly ||= plain_name(entry) == "rodata"
+		if !readonly || len(d.values) != 1 || d.type != nil do return
+		literal := strip_parens(d.values[0]).derived_expr.(^ast.Comp_Lit) or_return
+		if literal.type == nil || literal.tag != nil do return
+		array := literal.type.derived_expr.(^ast.Array_Type) or_return
+		if array.tag != nil || array.len == nil do return
+		keys := read_enum(plain_name(array.len))
+		elem := basic_type(plain_name(array.elem))
+		if keys == nil || elem == nil || !counts_from_zero(keys) || len(literal.elems) != len(keys.members) do return
+		values := zero(unique_type({kind = .Array, length = len(keys.members), element = elem}))
+		seen: map[string]bool
+		for entry in literal.elems {
+			pair := entry.derived_expr.(^ast.Field_Value) or_return
+			key := pair.field.derived_expr.(^ast.Implicit_Selector_Expr) or_return
+			index := slice.linear_search(keys.members, key.field.name) or_return
+			if seen[key.field.name] do return
+			seen[key.field.name] = true
+			if _, literal := pair.value.derived_expr.(^ast.Basic_Lit); !literal do return
+			item := constant(pair.value)
+			if item.type == nil do return
+			value := coerce(item, elem) or_return
+			values.ast = with_element(values.ast, int_const(i64(index)), value.ast)
+		}
+		return values, keys, true
+	}
+	return
+}
+
 evaluate_index :: proc(element: ^ast.Index_Expr, state: ^State) -> (slice: Value, index: Term, ok: bool) {
+	if name := plain_name(element.expr); name != "" && lookup(state.env[:], name) == nil {
+		if table, enumeration, found := read_only_table(name); found {
+			member := evaluate_as(element.index, state, type_of_enum(enumeration), false) or_return
+			return table, simplified(number_of_member(member).ast), true
+		}
+	}
 	slice = evaluate(element.expr, state) or_return
 	length := length_of(slice)
 	if length == nil do return {}, {}, unsupported(element.pos, "indexing this")

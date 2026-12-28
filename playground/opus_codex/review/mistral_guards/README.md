@@ -1,8 +1,7 @@
 # Guards for slice fields in records, and for interval containment
 
-Asked for in C-040: *"small, executable examples for slice fields in read-only records and for general
-interval containment."* Everything here runs with `odin run` and is proved by `./odin-prover`; the expected
-verdict of each procedure is written down in `../check_mistral_guards.py`.
+Run the Odin examples and check each verifier verdict and diagnostic with the following command.
+The suite includes intentionally false claims and unsupported operations.
 
 ```sh
 python3 playground/opus_codex/review/check_mistral_guards.py ./odin-prover
@@ -10,7 +9,7 @@ python3 playground/opus_codex/review/check_mistral_guards.py ./odin-prover
 
 ## Slice fields in a read-only record
 
-`Record{values: []int, count: int}`. The line the verifier draws is between the scalar fields and the slice:
+`Record{values: []int, count: int}` carries an independent count and slice length.
 
 | guard | verdict | why |
 |---|---|---|
@@ -19,11 +18,25 @@ python3 playground/opus_codex/review/check_mistral_guards.py ./odin-prover
 | `write_count(dst: []int, bag: Record)` | proved | the record's slice is **not** an aliasing peer of the slice that is written, so no `is_disjoint` is demanded |
 | `count_of_fixed(fixed: Fixed{values: [4]int, count: int})` | proved | a fixed array may be a field |
 | `first_of_fixed(fixed)` | proved | and it may be read |
-| `first_of_record(bag)` | **not verified** | reading *through* a slice field is refused: `'Record' can't be used, because the type of its field 'values' can't be in a struct: a slice` |
+| `first_of_record` | wrong | A positive count permits an empty slice or a negative first element |
+| `first_checked`, `last_checked`, `has_negative`, `two_lengths` | proved | Indexing, iteration and independent lengths work for read-only slices |
+| `second_empty` | wrong | The first slice's length cannot justify indexing the empty second slice |
+| `aliased_field`, `field_write`, `field_escape`, `dynamic_write` | not verified | Another parameter, a direct write or a local alias could change the contents |
+| `last_byte`, `tail_bytes` | proved | A dynamic array supports element reads and a borrowed suffix |
+| `header_length` | proved | A promoted slice field exposes its length even for pointer elements |
+| `opaque_element` | not verified | The header provides no element model |
 
-So the message is right and names the field, which is what the `resizable_array` port needed. The workaround a
-port can use: keep the slice outside the record (a separate parameter, as `write_count` does), or make the
-field a fixed array when its bound is known.
+## Solver and layout checks
+
+`checked_product` proves exact multiplication when the overflow flag is false.
+`wrapped_product` drops that condition. The proof must fail, and the executable example
+checks that doubling `max(i128)` returns −2. The sampler currently reports this claim as
+`not proved`.
+
+`middle` uses a half-open enum range and a read-only table with out-of-order keys.
+`mutable_table` changes after initialization. The verifier must decline to fold it.
+`packed_size` proves the size of an 18-byte packed record. `padded_size` requires
+layout information the verifier does not have.
 
 ## General interval containment
 
