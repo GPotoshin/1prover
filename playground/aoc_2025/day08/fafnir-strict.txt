@@ -1,0 +1,8 @@
+playground/aoc_2025/day08/solution.odin   157.6 ms  2 proved
+  squared_distance  proved         143.9 ms
+  find_root         proved          13.7 ms
+
+2 files (1 without clauses), 2 procedures and lemmas: 2 proved
+185.4 ms for 183 lines, 1.0 s per 1000, 157.6 ms of work on 1 processes at once
+slowest one:   143.9 ms  playground/aoc_2025/day08/solution.odin:47: squared_distance
+slowest check:  68.8 ms  playground/aoc_2025/day08/solution.odin:52: squared_distance, never: the return breaks 'ensures Zahl(result) == distance_exact(a, b)'

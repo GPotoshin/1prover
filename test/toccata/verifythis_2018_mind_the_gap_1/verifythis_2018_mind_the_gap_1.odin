@@ -29,9 +29,9 @@ Gap :: struct {
 	growth: int, // K of the problem statement
 }
 
-// @Verif requires gap_ok(data, g^)
+// @Verif requires g != nil && gap_ok(data, g^)
 // @Verif ensures gap_ok(data, g^) && g.l == (old(g.l) - 1 if old(g.l) != 0 else old(g.l))
-// @Verif ensures same_contents(data, g^, data, old(g^))
+// @Verif ensures same_contents(data, g^, old(data), old(g^))
 left :: proc(data: []u8, g: ^Gap) {
 	if g.l != 0 {
 		g.l -= 1
@@ -40,9 +40,9 @@ left :: proc(data: []u8, g: ^Gap) {
 	}
 }
 
-// @Verif requires gap_ok(data, g^)
+// @Verif requires g != nil && gap_ok(data, g^)
 // @Verif ensures gap_ok(data, g^) && g.l == (old(g.l) + 1 if old(g.r) != len(data) else old(g.l))
-// @Verif ensures same_contents(data, g^, data, old(g^))
+// @Verif ensures same_contents(data, g^, old(data), old(g^))
 right :: proc(data: []u8, g: ^Gap) {
 	if g.r != len(data) {
 		data[g.l] = data[g.r]
@@ -51,7 +51,7 @@ right :: proc(data: []u8, g: ^Gap) {
 	}
 }
 
-// @Verif requires gap_ok(data, g^)
+// @Verif requires g != nil && gap_ok(data, g^)
 // @Verif ensures gap_ok(data, g^) && g.l == (old(g.l) - 1 if old(g.l) != 0 else old(g.l))
 // @Verif ensures len_contents(data, g^) == (old(len_contents(data, g^)) - 1 if old(g.l) != 0 else old(len_contents(data, g^)))
 delete_char :: proc(data: []u8, g: ^Gap) {
@@ -61,13 +61,14 @@ delete_char :: proc(data: []u8, g: ^Gap) {
 }
 
 // The capacity increment: a constant in the problem statement, kept here so that the example can choose one.
-// @Verif requires 0 < g.growth
-// @Verif ensures result > 0
+// @Verif requires g != nil && 0 < g.growth
+// @Verif ensures result == g.growth && result > 0
 growth :: proc(g: ^Gap) -> (result: int) {
 	return g.growth
 }
 
-// @Verif requires gap_ok(data, g^) && 0 < g.growth
+// @Verif requires g != nil && gap_ok(data, g^) && 0 < g.growth
+// @Verif requires g.growth <= max(int) - len(data)
 // @Verif ensures gap_ok(result, g^) && g.l == old(g.l) && g.l < g.r
 // @Verif ensures same_contents(result, g^, old(data), old(g^))
 grow :: proc(data: []u8, g: ^Gap) -> (result: []u8) {
@@ -82,7 +83,7 @@ grow :: proc(data: []u8, g: ^Gap) -> (result: []u8) {
 // Why3's insert is `if b.l = b.r then grow (); b.data[b.l] <- x; b.l <- b.l + 1`, which needs the array of the record to
 // change inside the operation. Odin's grow gives back a new array, so the port has the two halves of it: insert writes at
 // the cursor when there is room in the hole, and insert_growing makes room with grow first.
-// @Verif requires gap_ok(data, g^) && g.l < g.r
+// @Verif requires g != nil && gap_ok(data, g^) && g.l < g.r
 // @Verif ensures gap_ok(data, g^) && g.l == old(g.l) + 1 && g.r == old(g.r)
 // @Verif ensures len_contents(data, g^) == old(len_contents(data, g^)) + 1
 // @Verif ensures contents_at(data, g^, old(g.l)) == x
@@ -93,7 +94,8 @@ insert :: proc(data: []u8, g: ^Gap, x: u8) {
 	g.l += 1
 }
 
-// @Verif requires gap_ok(data, g^) && 0 < g.growth
+// @Verif requires g != nil && gap_ok(data, g^) && 0 < g.growth
+// @Verif requires g.growth <= max(int) - len(data)
 // @Verif ensures gap_ok(result, g^) && g.l < g.r
 // @Verif ensures len_contents(result, g^) == old(len_contents(data, old(g^)))
 insert_growing :: proc(data: []u8, g: ^Gap) -> (result: []u8) {

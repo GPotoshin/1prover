@@ -1,5 +1,76 @@
 # Self-verification of odin-prover
 
+## 28 December 2026 · Three more kernel targets, and what actually blocks the rest
+
+`sh odin-prover_formalisation/check.sh ./odin-prover` is green in all fourteen checks:
+**61 direct kernel proofs, four proved imports and two trusted imports — 65 proved, 2 trusted**
+(was 58 and 62). Three targets were added, none of them weakened to fit:
+
+| Target | Contract | What made it possible |
+|---|---|---|
+| `values.odin:without_type` | `result == (value.type != nil && (value.kind == .Nil \|\| value.kind == .Member \|\| value.kind == .Literal))` | A `Value` **parameter** is a readable view; the three kinds that carry no type of their own can be named. |
+| `packages.odin:can_try_again` | `result == (lemma.real == nil && (lemma.state == .Postponed \|\| lemma.state == .Not_Proved) && !lemma.is_wrong && !lemma.is_failure_in_cache)` | `^Theorem` loads for field-wise reads (13 ms). The 27 December note that "`^Theorem` still does not load" is too strong; see below. |
+| `ieee.odin:ieee_predicate` | `result == (name == "fp_is_nan" \|\| name == "fp_is_inf" \|\| name == "fp_is_finite" \|\| name == "fp_is_negative_zero")` | Four string comparisons, no float reasoning. |
+
+The boundary map below comes from about twenty further attempts this round. Each one
+was tried, refused, and left out of the tree; the messages are quoted from the
+09:44 binary.
+
+**A `^T` parameter is a view, a `T` is a value, and that decides everything.** The
+record is not the problem, the position is.
+- `without_type(value: Value)` proves. `to_zahl(value: Value) -> Value` does not:
+  `'Value' can't be used, because the type of its field 'type' can't be in a struct:
+  'Type' has the field 'params', which is an array of structs`.
+- `can_try_again(lemma: ^Theorem)` proves. `quick_job(theorem: ^Theorem) -> Theorem_Job`
+  does not, even with `owner` kept out of the clause: `'Theorem' … field 'owner' …
+  'Package' has the field 'arena', which is not supported`. `needs_others` fails the
+  same way because `lemma.needs[lemma]` needs `^Theorem` as a map key.
+- So `line_of`, `quick_job`, `answers_of` and `is_polymorphic` are blocked by value
+  positions, not by `^Theorem` or `Type_Name` as such.
+
+**`Type_Name` loads only while `length` is untouched.** `is_given` and
+`is_just_a_name` read scalar fields and prove. `is_polymorphic` and
+`is_about_naturals` need `type.arguments[i]`, an element of `[]Type_Name`, and that
+forces the whole record: `'Type_Name' can't be used, because the type of its field
+'length' can't be in a struct: 'Ast_Node' has the field 'type_name', which is not
+supported`. The recursive `inside` dereference is not the blocker; the slice element
+type is.
+
+**Enums cross the boundary in one direction.** `same_or_not(op: tokenizer.Token_Kind)`
+is refused with `the type 'tokenizer.Token_Kind' isn't supported`, while the clause of
+`is_built_in_call` compares `basic_name(name) != .None` and proves. An imported enum
+can be read in a clause but not appear as a parameter type.
+
+**A clause may call a kernel procedure only if that procedure's own contract stays in
+supported types.** `is_map`'s clause calls `is_map_type`, which needs nothing but
+scalars. Three attempts failed in the same shape — `is_any_open` ("its clauses can't
+use 'is_about_code', because it isn't supported"), `has_requires` ("… 'has_type_invariant'"),
+`ieee_float` ("… 'is_float'") — and each of those callees windows a `^T` or a record by
+value in its own contract. This refines the 27 December hazard note: the poisoning is
+not about record parameters as such, it is about the callee's contract needing a value.
+
+**`Term`, which is `^z3.Ast`, is not a type the prover can talk about**:
+`the type '^z3.Ast' isn't supported`. Every helper in `formulas.odin`, and the
+arithmetic half of `bits.odin` (`subtract_known`, `int_to_bits`, `known_bits`,
+`bits_to_int`, `resize_bits`), is out for that reason alone — 54 procedures in
+`formulas.odin`.
+
+**Tried and refused this round, so nobody repeats it:** `same_or_not`, `to_zahl`,
+`quick_job`, `needs_others`, `is_any_open`, `has_requires`, `is_about_naturals`,
+`is_polymorphic`, `coerce` (needs `fitting`), `is_disproved_by`, `has_view_length`,
+`is_chosen` (`strings.split_iterator` has no clauses), `enumerable` helpers over
+`enumeration.aliases` (string-keyed maps), `fields_of` and `circle_of` (allocating),
+`text_of_type_name` (`fmt`), `source_of_theorem` (writes the global `verifier`).
+
+**Where the next proofs are.**
+`python3 odin-prover_formalisation/coverage.py` prints how many of the kernel's
+procedures each sidecar targets (61 of 1596 today) and `--list` prints every
+untargeted one, by file. The largest files with no target at all are `guesses.odin`
+(56 procedures), `products.odin` (54), `formulas.odin` (54, blocked by `Term`),
+`statements.odin` (38) and `runs.odin` (36). The types that load today are `Interval`,
+`Bounds`, `Type_Name` while its scalar fields suffice, `Name`, `Runs`, and
+`Value`/`Theorem`/`Job`/`Check` as parameters with scalar fields only — plus strings.
+
 ## 28 December 2026 · Boundary examples for C-041
 
 No new sidecar targets this round — the four remaining boundaries (`is_polymorphic`,

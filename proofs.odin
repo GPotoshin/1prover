@@ -327,7 +327,7 @@ is_proved_without_others :: proc(kept: []int, work: ^time.Duration) -> bool {
 log_open_checks :: proc(states: []Check_State) {
 	open := 0
 	for check, i in verifier.checks do if check.candidate == 0 && !check.is_about_requires && .Proved not_in states[i].flags && !is_reported_already(states, i) {
-		if open += 1; open <= 3 do log_line("%s: %s in %s, without a proof so far: %s", place(check.line), paint("STOPPED", .Yellow), verifier.theorem.name, check.what)
+		if open += 1; open <= 3 do log_line("%s: %s in %s: unresolved check — %s", place(check.line), paint("STOPPED", .Yellow), verifier.theorem.name, check.what)
 	}
 	if open > 3 do log_line("%s: and %d more like that in %s", place(line_of(verifier.theorem)), open - 3, verifier.theorem.name)
 }
@@ -336,12 +336,15 @@ log_checks :: proc(states: []Check_State) {
 	for check, i in verifier.checks do if .Proved in states[i].flags && !check.is_about_requires {
 		if check.candidate > 0 && !verifier.candidates[check.candidate].is_used do continue
 		how := fmt.tprintf("%v", states[i].strategy) if states[i].time > 0 else "without Z3"
-		log_line("  %8s  %s  %s, never: %s", show_time(states[i].time), place(check.line), how, what_of(check))
+		log_line("  %8s  %s  %s, it had to show: %s", show_time(states[i].time), place(check.line), how, what_of(check))
 	}
 }
 
 what_of :: proc(check: Check) -> string {
 	if check.candidate == 0 do return check.what
+	// 'isn't true before the loop' is about the guessed invariant itself, so it can't be the end of a sentence that begins
+	// with it: that said 'the invariant that root isn't less than before the loop isn't true before the loop'.
+	if check.what == NOT_TRUE_BEFORE do return fmt.tprintf("the guessed invariant '%s' is false at the start of the loop", verifier.candidates[check.candidate].text)
 	return fmt.tprintf("the invariant that %s %s", verifier.candidates[check.candidate].text, check.what)
 }
 

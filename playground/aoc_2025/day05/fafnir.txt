@@ -1,0 +1,10 @@
+playground/aoc_2025/day05/solution.odin    74.1 ms  4 proved
+  range_contains         proved           2.4 ms
+  range_size             proved          13.4 ms
+  is_fresh               proved          13.8 ms
+  count_fresh_available  proved          44.5 ms
+
+2 files (1 without clauses), 4 procedures and lemmas: 4 proved
+129.3 ms for 149 lines, 0.9 s per 1000, 74.1 ms of work on 1 processes at once
+slowest one:    44.5 ms  playground/aoc_2025/day05/solution.odin:71: count_fresh_available
+slowest check:   2.0 ms  playground/aoc_2025/day05/solution.odin:46: range_size, never: the return breaks 'ensures result >= 1'

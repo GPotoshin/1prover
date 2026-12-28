@@ -1,0 +1,9 @@
+playground/aoc_2025/day06/solution.odin     3.64 s  3 proved
+  sum_numbers      proved          35.7 ms
+  product_numbers  proved           3.56 s
+  eval_numbers     proved          43.4 ms
+
+2 files (1 without clauses), 3 procedures and lemmas: 3 proved
+3.70 s for 220 lines, 16.8 s per 1000, 3.64 s of work on 1 processes at once
+slowest one:     3.56 s  playground/aoc_2025/day06/solution.odin:54: product_numbers
+slowest check:   1.21 s  playground/aoc_2025/day06/solution.odin:63: product_numbers, never: 'invariant Zahl(result) == product_prefix(a, i)' isn't kept by an iteration

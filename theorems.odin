@@ -88,7 +88,7 @@ Progress :: struct {
 	time_before, time: time.Duration,
 	known_below: int,
 	is_right_together, was_together: bool,
-	budget_hit: bool,
+	budget_hit, interrupted: bool,
 	is_wrong, is_reliable, may_not_end, has_floats, has_bits, is_second_try, has_failed, was_explored, was_run: bool,
 	unseen: int, // how many clauses no run says anything about, with -try
 }

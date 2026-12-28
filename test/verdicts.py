@@ -1,0 +1,243 @@
+#!/usr/bin/env python3
+"""Check every test unit and require an explanation for each refusal.
+
+A passing audit means complete reporting. Only a counterexample refutes a
+claim. Unchecked assumptions, conditional proofs and unknowns stay visible.
+"""
+import argparse
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor, as_completed
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import time
+
+ROOT = Path(__file__).resolve().parents[1]
+NEGATIVE = "test/wrong"
+REFUSALS = ("wrong", "not proved", "not verified")
+RESULTS = ("proved", "trusted", "supposed", "found") + REFUSALS
+
+
+def units():
+    for path in sorted((ROOT / "test").iterdir()):
+        if path.name == "toccata":
+            yield from (str(p.relative_to(ROOT)) for p in sorted(path.iterdir()) if p.is_dir())
+        elif path.is_dir() or path.suffix in (".odin", ".odin-prover"):
+            yield str(path.relative_to(ROOT))
+
+
+def parse(unit, seconds, code, out, err):
+    try:
+        report = json.loads(out)
+    except ValueError:
+        report = {"error": "missing or invalid JSON. " + err[-220:]}
+    rows = report.get("theorems", [])
+    for row in rows:
+        row["file"] = row["file"].removeprefix(str(ROOT) + "/")
+        if row["result"] in REFUSALS:
+            messages = [m["text"] for m in report["messages"] if m["theorem"] == row["name"]
+                        and m["file"].removeprefix(str(ROOT) + "/") == row["file"]]
+            if not row.get("reason"):
+                row["reason"] = " / ".join(dict.fromkeys(messages or row["notes"]))
+            if "budget" in row["reason"]:
+                unresolved = [m for m in messages if m.startswith("unresolved check") and not m.endswith("::")]
+                if unresolved:
+                    row["reason"] += " — " + unresolved[0].removeprefix("unresolved check — ")
+    error = report.get("error", "")
+    if report.get("interrupted") or code not in (0, 1, 2):
+        error = f"interrupted or abnormal exit {code}. {error}"
+    elif report.get("exit_code", code) != code:
+        error = "inconsistent exit status"
+    elif not rows and not error:
+        error = "empty report"
+    return dict(unit=unit, seconds=round(seconds, 2), exit=code, rows=rows, error=error,
+                lines=report.get("lines", 0), milliseconds=report.get("milliseconds", 0))
+
+
+def run(unit, args, extra=()):
+    start = time.monotonic()
+    command = [args.binary, unit, "-all", "-no-cache", f"-jobs:{args.workers}",
+               f"-budget:{args.budget}", f"-timeout:{args.timeout}", "-json", *extra]
+    try:
+        p = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, timeout=args.timeout + 30)
+        return parse(unit, time.monotonic() - start, p.returncode, p.stdout, p.stderr)
+    except subprocess.TimeoutExpired:
+        return parse(unit, time.monotonic() - start, -9, "", "external timeout")
+
+
+def negative_inventory():
+    # check_status_wrong is an executable test driver with no contract.
+    return Counter((str(p.relative_to(ROOT)), name)
+                   for p in (ROOT / NEGATIVE).rglob("*.odin*") if p.suffix in (".odin", ".odin-prover")
+                   for name in re.findall(r"(?m)^\s*(\w+_wrong)\s*::", p.read_text())
+                   if name != "check_status_wrong")
+
+
+def frictions(unit):
+    p = ROOT / unit
+    return (p if p.is_dir() else p.parent) / "FRICTIONS.md"
+
+
+def audit(result):
+    unit, rows = result["unit"], result["rows"]
+    if not rows and not result["error"]:
+        yield "no proposition rows"
+    if result["error"]:
+        yield result["error"]
+    if unit == NEGATIVE:
+        wanted = negative_inventory()
+        actual = Counter((r["file"], r["name"]) for r in rows if r["name"].endswith("_wrong"))
+        if wanted != actual:
+            yield f"negative inventory mismatch. Missing {wanted - actual}, unexpected {actual - wanted}"
+    path = frictions(unit)
+    doc = path.read_text() if path.exists() else ""
+    for r in rows:
+        name, verdict = r["name"], r["result"]
+        if verdict not in RESULTS or r.get("from_cache"):
+            yield f"{name} returned {verdict} or used cache"
+        if verdict in REFUSALS and not r.get("reason"):
+            yield f"{name} has no diagnostic"
+        if unit == NEGATIVE and name.endswith("_wrong"):
+            if verdict not in REFUSALS:
+                yield f"false claim {name} returned {verdict}"
+            continue
+        if verdict in REFUSALS:
+            if not re.search(r"(?<!\w)" + re.escape(name) + r"(?!\w)", doc):
+                yield f"{name} missing from {path.relative_to(ROOT)}"
+
+
+def declared(results):
+    return [r for s in results for r in s["rows"] if r["file"].startswith("test/") and r["result"] != "found"]
+
+
+def status(results, config, problems):
+    direct = Counter(r["result"] for r in declared(results))
+    counts = Counter(r["result"] for s in results for r in s["rows"])
+    conditional = sum("if it terminates" in r["notes"] for s in results for r in s["rows"])
+    out = ["# Verification results", "",
+           f"{config['date']} · {len(results)} units · **{sum(direct.values())} declared propositions**", "",
+           ", ".join(f"{direct[k]} {k}" for k in RESULTS if direct[k]) + ".", "",
+           f"The table includes {counts['found']} inferred lemmas and "
+           f"{sum(counts.values()) - sum(direct.values()) - counts['found']} imported results "
+           f"for {sum(counts.values())} rows in total. Imports can appear in more than one unit.", "",
+           f"{conditional} proofs assume termination. A proof can also depend on trusted clauses, axioms or finite floats. "
+           "Use the JSON notes for each proof to inspect its assumptions.", "",
+           "A **wrong** clause has a counterexample. **Not proved** means the search was inconclusive. "
+           "**Not verified** means the verifier could not check the code or specification. "
+           "Trusted and supposed statements are assumptions. Found lemmas are inferred.", "",
+           f"Each unit ran with `-all -no-cache -jobs:{config['workers']} -budget:{config['budget']} -timeout:{config['timeout']} -json`. "
+           "A budget limits one search. The timeout covers the proof phase of a unit.", "",
+           "## Incomplete runs and reporting errors", "", *(problems or ["None."]), "",
+           "## Units", "", "| Unit | Rows | Proved | Trusted or supposed | Found | Wrong | Not proved | Not verified | Seconds |",
+           "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
+    for s in results:
+        c = Counter(r["result"] for r in s["rows"])
+        out.append(f"| `{s['unit']}` | {len(s['rows'])} | {c['proved']} | {c['trusted']+c['supposed']} | "
+                   f"{c['found']} | {c['wrong']} | {c['not proved']} | {c['not verified']} | {s['seconds']:.2f} |")
+    out += ["", "## Assumptions and conditional results", ""]
+    for r in declared(results):
+        if r["result"] in ("trusted", "supposed") or r["result"] == "proved" and r["notes"]:
+            notes = ", ".join(r["notes"]) or "assumed by declaration"
+            out.append(f"- `{r['name']}` ({r['file']} {r['line']}) — **{r['result']}** — {notes}")
+    out += ["", "## Refusals", "", "A documented refusal counts toward coverage. It establishes no proof.",
+            "The [negative controls](wrong/FRICTIONS.md) are listed separately below."]
+    for s in results:
+        rows = [r for r in s["rows"] if r["result"] in REFUSALS]
+        if not rows:
+            continue
+        out += ["", f"### `{s['unit']}`", ""]
+        if s["unit"] == NEGATIVE:
+            out += ["<details><summary>Deliberately false contracts and their helpers</summary>", ""]
+        for r in rows:
+            reason = " ".join(r["reason"].split())
+            out.append(f"- `{r['name']}` ({r['file']} {r['line']}) — **{r['result']}** — {reason}")
+        if s["unit"] == NEGATIVE:
+            out += ["", "</details>"]
+    out += ["", "Regenerate with `make verdicts`. For one folder use `python3 test/verdicts.py --only test/toccata/ropes`.", ""]
+    (ROOT / "test/STATUS.md").write_text("\n".join(out))
+
+
+def legacy_results(data, args):
+    # Early handoff dumps keyed everything by name. They cannot certify
+    # coverage when several source files contain the same name.
+    results = []
+    for s in data:
+        rows = [dict(name=name, file=s["unit"], line=0, result=v, notes=s["notes"].get(name, []),
+                     reason=s["reasons"].get(name, "")) for name, v in s["verdicts"].items()]
+        error = s["stopped"] or ("missing JSON" if not s["json"] else "")
+        if s["unit"] in (NEGATIVE, "test/why3", "test/boldo"):
+            error = "legacy dump lost same-named results. Rerun this unit"
+        results.append(dict(unit=s["unit"], seconds=s["seconds"], rows=rows, error=error))
+    return dict(results=results, config={k: getattr(args, k) for k in ("date", "budget", "timeout", "workers")})
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("-j", "--jobs", type=int, default=4, help="concurrent units")
+    parser.add_argument("--workers", type=int, default=1, help="prover jobs per unit")
+    parser.add_argument("-b", "--budget", type=int, default=5000)
+    parser.add_argument("-t", "--timeout", type=int, default=240)
+    parser.add_argument("--only", default="", help="comma separated unit prefixes")
+    parser.add_argument("--binary", default=os.environ.get("ODIN_PROVER", str(ROOT / "odin-prover")))
+    parser.add_argument("--write", action="store_true")
+    parser.add_argument("--dump", type=Path)
+    parser.add_argument("--from", dest="saved", type=Path)
+    parser.add_argument("--date", default=time.strftime("%Y-%m-%d"))
+    parser.add_argument("--negative", action="store_true", help="check the negative inventory in all three modes")
+    args = parser.parse_args()
+    if args.jobs < 1 or args.workers < 1 or args.timeout < 1 or args.budget < 0:
+        parser.error("jobs, workers and timeout must be positive, budget must be nonnegative")
+    if args.negative:
+        errors = []
+        for flags in [(), ("-without:examples",), ("-without:examples,lemmas",)]:
+            result = run(NEGATIVE, args, flags)
+            errors.extend(f"{flags} {e}" for e in audit(result))
+        if errors:
+            sys.exit("\n".join(errors))
+        return
+    chosen = [u for u in units() if u.startswith(tuple(args.only.split(",")))]
+    if not chosen:
+        parser.error("no matching units")
+    if args.write and args.only:
+        parser.error("a partial run cannot replace test/STATUS.md")
+    if args.saved:
+        dump = json.loads(args.saved.read_text())
+        if isinstance(dump, list):
+            dump = legacy_results(dump, args)
+        results, config = dump["results"], dump["config"]
+        if args.only:
+            results = [s for s in results if s["unit"] in chosen]
+    else:
+        config = {k: getattr(args, k) for k in ("date", "budget", "timeout", "workers")}
+        results = []
+        with ThreadPoolExecutor(max_workers=args.jobs) as pool:
+            for i, done in enumerate(as_completed([pool.submit(run, u, args) for u in chosen]), 1):
+                s = done.result()
+                results.append(s)
+                print(f"[{i}/{len(chosen)}] {s['unit']} {s['seconds']}s {len(s['rows'])} rows {s['error']}", flush=True)
+    results.sort(key=lambda s: s["unit"])
+    if args.dump:
+        args.dump.write_text(json.dumps(dict(config=config, results=results), indent=1))
+    problems = [f"{s['unit']} — {e}" for s in results for e in audit(s)]
+    if Counter(s["unit"] for s in results) != Counter(chosen):
+        problems.append("unit inventory does not match the selected suite")
+    if not args.only:
+        # Count independently of solver strategy, imports and inferred lemmas.
+        # The 28 December whole-tree inventory contained 1,822 distinct declarations.
+        identities = {(r["file"], r["line"], r["name"]) for r in declared(results)}
+        if len(identities) < 1822 or len(identities) != len(declared(results)):
+            problems.append(f"declared inventory changed or incomplete ({len(identities)} unique entries)")
+    if args.write and not problems:
+        status(results, config, problems)
+    for problem in problems:
+        print(problem)
+    print(f"{len(results)} units, {len(declared(results))} declarations, "
+          f"{sum(len(s['rows']) for s in results)} rows, {len(problems)} audit errors")
+    sys.exit(int(bool(problems)))
+
+
+if __name__ == "__main__":
+    main()

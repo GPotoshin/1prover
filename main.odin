@@ -17,20 +17,21 @@ Options :: struct {
 	only: string `usage:"Verify only these procedures and lemmas, with commas between them. What they rely on is verified too."`,
 	inferred: bool `usage:"Print the invariants that were found for loops, and not written down."`,
 	hints: bool `usage:"Find the invariants, asserts, uses and labels that the proofs don't need."`,
-	all: bool `usage:"List all procedures and lemmas of a directory, and not only what isn't proved."`,
-	jobs: int `usage:"How many proofs run at the same time, half of the processor's cores without it."`,
+	all: bool `usage:"List individual results, including conditions on proofs."`,
+	jobs: int `usage:"Concurrent solver slots. Default 0 selects half the CPU cores, at least one."`,
 	ieee: bool `usage:"Use IEEE 754 f32/f64 arithmetic with NaNs, infinities and signed zeros. Use the default mode for Real error bounds."`,
-	budget: u32 `usage:"Milliseconds of combined solver work per full proof search (60000 by default, 0 to disable this limit)."`,
-	seed: int `usage:"The proofs begin with other random numbers. One that only works with some of them could be lost by any change."`,
-	no_cache: bool `usage:"Prove everything again, also what ~/.cache/odin-prover says is proved already."`,
-	again: bool `usage:"Prove everything again like -no-cache, but begin with what has worked the last time."`,
+	budget: u32 `usage:"Solver work in ms per full search. A proposition can need several searches. Default 60000, 0 disables the budget."`,
+	timeout: u32 `usage:"Wall-clock seconds for the proof phase, plus worker cleanup. Default 0 disables the deadline. Returns partial results and exit 124."`,
+	seed: int `usage:"Set the proof search seed. Use -stable to repeat with different seeds."`,
+	no_cache: bool `usage:"Ignore cached results and strategies for this run."`,
+	again: bool `usage:"Recheck cached results using the previous proof strategies first."`,
 	checks: bool `usage:"Print everything that had to be checked for the proofs, and how long each of it took."`,
 	mutate: bool `usage:"Make small mistakes in the code, one at a time, and tell which ones nobody would notice because everything is still proved."`,
 	assumptions: bool `usage:"Leave out every part of a requires, one at a time, and tell which ones the proofs don't need."`,
 	states: bool `usage:"For what isn't proved also print a state that the clauses allow. The code may never get there."`,
 	stable: int `usage:"Prove everything this many times with other random numbers, and tell which proofs don't always work or take a lot longer."`,
 	ask: string `usage:"Is something always true at the start of a line? Like -ask:\"12: x > 0\", for one file."`,
-	json: bool `usage:"Write the results as JSON, for an editor or another program."`,
+	json: bool `usage:"Write JSON to stdout and diagnostics to stderr. Check exit_code and interrupted before using the results."`,
 	watch: bool `usage:"Do it again whenever a file changes. What is in the cache isn't listed."`,
 	attempts: bool `usage:"Print which strategies were tried for the checks, and how long that took."`,
 	times: bool `usage:"Print how long each part of the work takes."`,
@@ -41,7 +42,7 @@ Options :: struct {
 	annotate: string `usage:"Write a copy of the code into this directory, with all invariants in it that were found."`,
 	schemas: bool `usage:"Count what each schema for guesses and each strategy has achieved, and prove again without a schema what has used it."`,
 	without: string `usage:"Do without some of the schemas and strategies, with commas between them. -without:? lists them."`,
-	try: bool `usage:"Prove nothing, only run everything with thousands of inputs and show the ones that break a clause."`,
+	try: bool `usage:"Test generated inputs without proof. A counterexample returns exit 1. Exit 0 does not establish correctness."`,
 	record: string `usage:"Try every strategy for all that isn't easy, and write into this directory what each has achieved. For -train."`,
 	train: string `usage:"Learn from what -record has written into this directory, which strategies and guesses are worth a try."`,
 	blind: string `usage:"With -train: hide a part of the formulas from the network, to see what that is worth. It can be tree, names, types or numbers."`,
@@ -59,41 +60,22 @@ main :: proc() {
 	context.allocator = permanent_allocator
 	human_out = os.stdout
 	log_entry = add_log_entry()
-	check_arguments()
-	// -help writes to stdout, which must stay empty for -json. Say it on stderr instead.
-	if asks_for_json() && asks_for_help() {
-		flags.write_usage(os.to_stream(os.stderr), Options, filepath.base(os.args[0]), .Odin, .Never)
-		os.exit(0)
-	}
-	flags.parse_or_exit(&options, os.args, .Odin)
+	parse_arguments()
 	if options.json do human_out = os.stderr
 	if options.without != "" do do_without(options.without)
 	options.no_cache ||= options.without != "" || options.schemas
 	inputs: [dynamic]string
 	append(&inputs, options.file_name)
 	append(&inputs, ..options.overflow[:])
-	if len(inputs) > 1 && (options.ask != "" || options.annotate != "") {
-		message := "-ask and -annotate each need a single input path"
-		fmt.eprintln(message)
-		if options.json do write_error_report(message)
-		os.exit(1)
-	}
+	if len(inputs) > 1 && (options.ask != "" || options.annotate != "") do input_error("-ask and -annotate each need a single input path")
 	for path in inputs do if !os.exists(path) {
 		names: [dynamic]string
 		infos, _ := os.read_all_directory_by_path(directory_of(strings.trim_right(path, "/")), context.allocator)
 		for info in infos do append(&names, info.name)
-		message := fmt.aprintf("there is no file or directory %s%s", path, did_you_mean(filepath.base(strings.trim_right(path, "/")), names[:]))
-		fmt.eprintln(message)
-		// A program that reads JSON should get an answer even when the file isn't there.
-		if options.json { options.file_name = path; write_error_report(message) }
-		os.exit(1)
+		options.file_name = path
+		input_error(fmt.aprintf("there is no file or directory %s%s", path, did_you_mean(filepath.base(strings.trim_right(path, "/")), names[:])))
 	}
-	if !locate_collections(inputs[:]) {
-		message := "the inputs use different collections directories"
-		fmt.eprintln(message)
-		if options.json do write_error_report(message)
-		os.exit(1)
-	}
+	if !locate_collections(inputs[:]) do input_error("the inputs use different collections directories")
 	if options.train != "" {
 		learn_choices()
 		return
@@ -135,15 +117,14 @@ main :: proc() {
 	start_tokens(at_once)
 	if options.ask != "" {
 		answer_question(at_once)
-		if options.json do write_report()
-		delete_runs()
-		if has_failures() do os.exit(1)
+		finish_run()
 		return
 	}
 	need_asked_ones(&jobs)
 	begin_section("prove")
+	began_at = time.tick_now() // -timeout counts from here, also for each round of -watch
 	run_theorem_jobs(&jobs, at_once, finish_job)
-	if is_interrupted do end_after_interrupt(jobs[:])
+	if is_interrupted do end_after_interrupt()
 	tool :: proc(is_wanted: bool, name: string, run: proc(at_once: int), at_once: int) {
 		if !is_wanted do return
 		begin_section(name)
@@ -162,39 +143,52 @@ main :: proc() {
 	log_statistics()
 	if options.times do log_sections()
 	finish_log_entry(log_entry)
+	finish_run()
+}
+
+finish_run :: proc() {
 	if options.json do write_report()
 	delete_runs()
-	if has_failures() do os.exit(1)
+	if code := exit_status(); code != 0 do os.exit(code)
 }
 
-asks_for_json :: proc() -> bool {
-	for arg in os.args[min(1, len(os.args)):] do if arg == "-json" || arg == "--json" || strings.has_prefix(arg, "-json:") do return true
-	return false
+input_error :: proc(message: string) -> ! {
+	fmt.eprintln(message)
+	if options.json do write_error_report(message)
+	os.exit(1)
 }
 
-asks_for_help :: proc() -> bool {
-	for arg in os.args[min(1, len(os.args)):] do if arg == "-h" || arg == "-help" || arg == "--help" do return true
-	return false
-}
-
-// What -help says is enough for most mistakes, but not for these.
-check_arguments :: proc() {
-	flag_names: [dynamic]string
-	for field in reflect.struct_field_names(Options) do append(&flag_names, strings.replace_all(field, "_", "-") or_else field)
-	for &arg in os.args[min(1, len(os.args)):] do if strings.has_prefix(arg, "-") {
-		end := strings.index_any(arg, ":=")
-		name := strings.trim_left(arg[:end] if end >= 0 else arg, "-")
-		arg = "-help" if name == "h" else fmt.aprintf("-%s", strings.trim_left(arg, "-")) // --help
-		field := reflect.struct_field_by_name(Options, strings.replace_all(name, "-", "_") or_else name)
-		if name == "stable" && end < 0 do arg = "-stable:5"
-		else if field.name == "" && name != "help" && name != "h" {
-			fmt.eprintfln("there is no flag -%s%s -help lists all of them", name, did_you_mean(name, flag_names[:]) if did_you_mean(name, flag_names[:]) != "" else ",")
-			os.exit(1)
-		} else if field.type != nil && field.type.id == int && end < 0 {
-			fmt.eprintfln("-%s needs a number, like -%s:4", name, name)
-			os.exit(1)
-		}
+parse_arguments :: proc() {
+	args := os.args[1:]
+	name := filepath.base(os.args[0])
+	help, wants_json := false, false
+	for &arg in args do if strings.has_prefix(arg, "-") {
+		if strings.has_prefix(arg, "--") do arg = arg[1:]
+		if arg == "-h" do arg = "-help"
+		if arg == "-stable" do arg = "-stable:5"
+		help ||= arg == "-help"
+		wants_json ||= arg == "-json" || arg == "-json:true" || arg == "-json=true"
 	}
+	if help || len(args) == 0 {
+		flags.write_usage(os.to_stream(os.stderr if wants_json || !help else os.stdout), Options, name, .Odin, .Never)
+		os.exit(0 if help else 1)
+	}
+	if error := flags.parse(&options, args); error != nil {
+		options.json = wants_json
+		names: [dynamic]string
+		for field in reflect.struct_field_names(Options) do append(&names, strings.replace_all(field, "_", "-") or_else field)
+		for arg in args do if strings.has_prefix(arg, "-") {
+			end := strings.index_any(arg, ":=")
+			key := arg[1:end] if end >= 0 else arg[1:]
+			field := reflect.struct_field_by_name(Options, strings.replace_all(key, "-", "_") or_else key)
+			if end < 0 && field.type != nil && (field.type.id == int || field.type.id == u32) do input_error(fmt.aprintf("-%s needs a number, for example -%s:4", key, key))
+			if !slice.contains(names[:], key) do input_error(fmt.aprintf("unknown flag -%s%s", key, did_you_mean(key, names[:])))
+		}
+		flags.print_errors(Options, error, name)
+		input_error("invalid arguments. Use -help to see accepted values")
+	}
+	if options.jobs < 0 do input_error("-jobs must be positive or 0 for automatic selection")
+	if options.stable < 0 do input_error("-stable needs a positive repetition count or 0 to disable it")
 }
 
 watch :: proc(inputs: []string) {

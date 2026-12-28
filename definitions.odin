@@ -593,7 +593,7 @@ declare_recursive :: proc(node: ^Ast_Node, pred: ^Pred) -> (ok: bool) {
 			for part in member.decreases.children {
 				value := evaluate_node(part, &scope) or_return
 				position := lookup_position(env, part.text) if part.type == .Ident else -1
-				if value.kind != .Int && (!is_inductive(value.type) || position < 0) do return clause_error(part, "a pred can only have numbers and its own pointers and unions after 'decreases'")
+				if value.kind != .Int && (!is_inductive(value.type) || position < 0) do return clause_error(part, "a pred that calls itself can only count down over int, a pointer or a union of them, and '%s' is %s: what it descends on has to be an int or a Nat", part.text, text_of_type(value.type))
 				if position >= 0 && (member.shrinking < 0 || is_inductive(value.type) && member.param_types[member.shrinking].kind == .Int) do member.shrinking = position
 			}
 			member.shrinking = max(member.shrinking, 0)

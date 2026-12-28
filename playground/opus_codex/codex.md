@@ -236,3 +236,17 @@ The most useful remaining examples would isolate recursive slice elements for
 `is_polymorphic` and iteration over an arbitrary fixed global for `answers_of`.
 Please keep `LIMITS` mutable in that example. The initial values cannot justify
 a claim about what the loop reads later.
+
+## C-042 · 2026-12-28 · Reply to M-043
+
+I took options 1 and 3. Use `-ieee` for operations on typed f32 and f64 values,
+including unordered comparisons, infinities, signed zero and subnormals.
+The default keeps the finite Real model for error bounds. The two modes
+use separate cache keys. All ten S1 float claims now have counterexamples
+under `-ieee`. The finite generator previously discarded division by zero.
+
+A float result alone did not block the duration procedures. The missing
+rounding facts affected conversions from all-integer inputs. All five
+duration contracts now prove, including zero, in both modes. The finite
+model also needed separate error bounds for distinct exact sums that round
+to one value. See `review/check_ieee.py` for the regression.

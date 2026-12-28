@@ -2,13 +2,17 @@
 
 # odin-prover
 
-A verifier for [Odin](https://odin-lang.org/). Contracts live in `@Verif` comments next to ordinary Odin code; odin-prover executes each procedure symbolically and asks Z3 about every obligation. A failed proof gets a concrete counterexample, which can be run in real Odin. Goal: **as few handwritten clauses as possible**, in about **1 s per 1000 lines**.
+A verifier for [Odin](https://odin-lang.org/). Write contracts in `@Verif` comments or sidecar files. The prover symbolically executes the procedure and uses Z3 to check each obligation. It can also run generated Odin examples to find concrete counterexamples.
 
 ```sh
-make && ./odin-prover -help
-./odin-prover collections odin-prover_formalisation -all -no-cache   # collections + its own kernel
-make wrong                                                            # no _wrong claim may be proved
+make release
+./odin-prover test/max.odin -all
+./odin-prover collections odin-prover_formalisation -all -no-cache
+python3 test/verdicts.py --write
+make wrong
 ```
+
+[Suite results](test/STATUS.md) · [Architecture and performance targets](ARCHITECTURE.md) · [Self-verification](odin-prover_formalisation/FRICTIONS.md)
 
 ## A contract, in full
 
@@ -35,29 +39,50 @@ slice and sub-slice bounds · `int` overflow and wraparound · division by zero,
 | Records holding slices | scalar fields and lengths always readable; elements only for supported element types; writes through them refused — see [the guards](playground/opus_codex/review/mistral_guards/README.md) |
 | Logic | `pred`, `lemma`, `use`, `trusted`, `supposed`, quantifiers over ranges and slices |
 | Control flow | `or_else`, `or_return`, `or_break`, `or_continue` by splitting execution at the point that can fail |
-| Evidence | `WRONG` with a concrete input, `-try`, `-run`, `-states`, `-mutate`, `-assumptions`, `-hints`, `-stable:N`, `-json` |
+| Evidence | `WRONG` with a concrete input, `-try`, `-states`, `-mutate`, `-assumptions`, `-hints`, `-stable:N`, `-json` |
 
-## State — 28 December 2026, 09:44
+## Reading a result
 
-Measured with `./odin-prover -all -no-cache -jobs:8` on this machine, build `make release` from commit `2916b3e`.
-Several agents edit this tree at once, so treat the counts as a timestamp, not a constant — re-run the command.
+| Result | What the verifier established |
+|---|---|
+| `proved` | Checked under the listed assumptions. Read the notes for termination, finite floats, trusted dependencies and axioms. |
+| `wrong` | A counterexample or contradiction. Inspect the failed clause and input before deciding whether to fix the implementation or the specification. |
+| `not proved` | Inconclusive. A budget stop leaves the obligation unresolved. |
+| `not verified` | The verifier could not check the code or specification. |
+| `trusted`, `supposed` | Assumptions accepted without proof. |
+| `found` | An inferred lemma. |
 
-| Input | Result | Time | s per 1000 |
-|---|---|---:|---:|
-| `collections` | 140 proved, 13 trusted | 1.08 s | 1.1 |
-| `odin-prover_formalisation` (its own kernel) | 62 proved, 2 trusted, 1 not verified | 1.85 s | 0.1 |
-| both in one run | 198 proved, 13 trusted, 1 not verified | 2.39 s | 0.2 |
-| `test/logicgallery` | 80 / 80 proved | 0.50 s | 0.5 |
-| `review/mistral_guards` | 23 proved, 3 wrong, 1 not proved, 7 not verified | — | — |
+Use `-only:name,other` to select procedures, `-all` for individual results and `-inferred` to inspect inferred invariants. `-try` runs examples only. `-states` can show a symbolic state that no invocation reaches.
 
-The one `not verified` is a new self-check target, `without_dollars`: it calls `strings.replace_all`, which has no
-contract yet. That is the tool refusing to guess, which is the intended behaviour.
+`-jobs:4` sets the number of solver slots. `-budget:5000` allows 5,000 ms of work per full search. A single procedure can run several searches. `-timeout:30` sets a wall deadline in seconds for the proof phase, plus cleanup. Zero removes the corresponding time limit. `-again` rechecks using prior strategies. `-no-cache` bypasses cached answers.
 
-- `make wrong` is green: 296 procedures in each of three modes, and no `_wrong` claim proved (normal mode: 145 counterexamples, 98 not proved, 5 unsupported; the strict modes leave 243 and 242 unproved). Note that `make wrong` rebuilds `./odin-prover` first — use `make release` afterwards if you want the fast binary.
-- `test/` is **not green** and has no single number: 211 Toccata folders, 168 of them carrying a `FRICTIONS.md`. The unit of measurement is one package or one folder. Refusals are reported as `not verified` with their reason; a `WRONG` keeps its counterexample.
-- Closed since the last README: the map-insert panic, ten bit-vector shift errors, and the three 27 December slice defects — a `trusted` procedure was refused by the `is_disjoint` gate, the gate demanded separation for a slice nobody reads, and the message named the innocent slice first. `test/toccata/koda_ruskey` is green now (2 proved, 2 trusted) with no change to the port.
-- Open: five `odin build` warnings about possible stack references (analysed as false positives, not yet silenced); no concurrency model; no NaN or infinity reasoning; `trusted` clauses are unchecked; a hard query is bounded by `-budget`, not guaranteed to finish (`-budget:3000` turns the old `mergesort_list` hang into a 3.4 s run).
-- Speeds move with the machine and with what counts as a line. The reference measurements and their caveats are in [HISTORY/KERNEL-2026-12-27.md](HISTORY/KERNEL-2026-12-27.md); the full investigation of why `test/` is not green is in [HISTORY/NOT-GREEN-2026-12-27.md](HISTORY/NOT-GREEN-2026-12-27.md).
+With `-json`, read stdout for the report and stderr for human diagnostics. Exit 0 means the selected mode completed without a reported failure. A trusted-only input or an example run can exit 0 without proving anything. Exit 1 indicates an input error, refusal or counterexample. Exit 2 means termination remains open. Exit 124 indicates a deadline and 130 an interrupt. Check `interrupted`, `exit_code`, per-row `result`, `reason` and `notes` before using a partial report.
+
+## Floating point
+
+The default model uses finite values and rounding bounds for proofs such as `test/toccata/log_sum_exp`. Use `-ieee` for typed `f32` and `f64` operations with round-to-nearest, ties-to-even, signed zeros, subnormals, infinities and NaNs.
+
+```odin
+// @Verif requires fp_is_finite(x) && x != 0
+// @Verif ensures result == 1
+self_ratio :: proc(x: f64) -> f64 { return x / x }
+```
+
+IEEE clauses also support `fp_is_nan`, `fp_is_inf` and `fp_is_negative_zero`. This mode declines mixed mathematical `Real` and typed float operations, float-to-integer casts, comparison of records containing floats and two-operand float `min` or `max`. NaN payloads are outside the model. The two modes have distinct cache keys. Run `python3 playground/opus_codex/review/check_ieee.py` to exercise both.
+
+## Verification checks
+
+Measured on 28 December 2026 with the build in the tree; the commands are the ones to re-run.
+
+| Check | Command | Result |
+|---|---|---|
+| The suite | `python3 test/verdicts.py` | 235 units, 1822 declared propositions: 1273 proved, 6 trusted, 2 supposed, 154 wrong, 367 not proved, 20 not verified, plus 9 inferred lemmas and 11 imported results — 1842 rows in total. **0 audit errors**, exit 0. |
+| The negative control | `python3 test/verdicts.py --negative`, `make wrong` | 246 false contracts, each in three modes, and none is proved: 143 come back `wrong`, 98 `not proved`, 5 `not verified`. |
+| The logic gallery | `./odin-prover test/logicgallery -all -no-cache` | 80 propositions, all proved. |
+| Collections | `./odin-prover collections -all -no-cache` | 39 files, 170 procedures and lemmas: 157 proved, 13 trusted. |
+| Self-verification | `make self` | 65 proved, and two trusted SIMD functions. |
+
+The audit is strict on purpose: it fails when a proposition gets no verdict, when a refusal comes with no diagnostic, when a refusal is not named in its folder's `FRICTIONS.md`, when `test/wrong` loses a false contract or proves one, when an answer comes from the cache, or when the declared inventory shrinks. A passing run means every proposition was reported and every refusal is either a counterexample or explained — it does not mean every proposition is proved. Outside `test/wrong`, 293 are refused: 11 counterexamples (`test.odin`, `resizable_array`, `ropes`, `random_access_list`, `verifythis_2018_mind_the_gap_1`, `verifythis_PrefixSumRec`), every one a state or an overflow the clauses do not exclude; 267 inconclusive; 15 unchecked. [test/STATUS.md](test/STATUS.md) lists them all with the prover's own words.
 
 ## Map
 

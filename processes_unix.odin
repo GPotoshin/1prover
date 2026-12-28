@@ -47,6 +47,11 @@ end_of :: proc(process: Process) -> End_Of_Process {
 stop_process :: proc(process: Process) { if process > 1 do posix.kill(process, .SIGKILL) }
 interrupt_process :: proc(process: Process) { if process > 1 do posix.kill(process, .SIGINT) }
 
+// A job that starts other processes leads them, so that stopping it stops all of them: a stopped job would leave behind the ones that are
+// still looking for an answer, and they hold the pipe that says when the job is over.
+lead_a_group :: proc() { posix.setpgid(0, 0) }
+stop_group :: proc(process: Process) { if process > 1 do posix.kill(-process, .SIGKILL) }
+
 // Without what a normal end of a program does, because that is for the original
 end_now :: proc "contextless" (code: i32 = 0) -> ! { posix._exit(code) }
 
@@ -119,10 +124,12 @@ prepare_for_full_stack :: proc() {
 
 listen_to_crashes :: proc() {
 	prepare_for_full_stack()
-	action := posix.sigaction_t{sa_flags = {.ONSTACK, .RESETHAND}} // after this it crashes as usual
+	action := posix.sigaction_t{sa_flags = {.ONSTACK, .RESETHAND}}
 	action.sa_handler = proc "c" (signal: posix.Signal) {
 		give_all_tokens()
-		if signal == .SIGXCPU do end_now(1)
+		// Returning to a faulting instruction can repeatedly raise SIGTRAP.
+		// The parent treats a nonzero worker exit as a failed attempt.
+		end_now(1)
 	}
 	for signal in ([]posix.Signal{.SIGSEGV, .SIGBUS, .SIGILL, .SIGABRT, .SIGFPE, .SIGTRAP, .SIGXCPU}) do posix.sigaction(signal, &action, nil)
 }

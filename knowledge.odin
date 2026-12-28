@@ -98,6 +98,22 @@ keep_knowledge :: proc() {
 
 WRITTEN_BY :: "// Written by odin-prover -annotate, and written again the next time."
 
+// Does 'stronger' already say what 'weaker' says? Not a proof, only what the text shows: 'best_i <= i' is in
+// '0 <= best_i && best_i <= i', so the second line adds nothing a reader needs.
+text_already_says :: proc(stronger, weaker: string) -> bool {
+	if stronger == weaker do return true
+	if len(weaker) >= len(stronger) do return false
+	for at := 0; at < len(stronger); {
+		i := strings.index(stronger[at:], weaker)
+		if i < 0 do return false
+		start := at + i
+		end := start + len(weaker)
+		if (start == 0 || !is_name_byte(stronger[start-1])) && (end == len(stronger) || !is_name_byte(stronger[end])) do return true
+		at = start + 1
+	}
+	return false
+}
+
 write_annotated :: proc(directory: string) {
 	begin_entry()
 	for pkg in packages {
@@ -116,10 +132,23 @@ write_annotated :: proc(directory: string) {
 						fmt.tprintf(". It relies on %s, without a proof", some_of(trusted[:])) if len(trusted) > 0 else ""))
 				} else if !theorem.trusted && theorem.state != .Not_Needed do add(&lines, line_in_file(theorem.line), "// not proved")
 				others: map[int]int
+				kept: map[int][dynamic]string // by the line of the loop, because two loops can need the same text
 				for fact in theorem.facts {
 					if !fact.is_needed do others[fact.line] += 1
 					if others[fact.line] > MOST_FACTS do continue
-					add(&lines, line_in_file(fact.line), fmt.aprintf("// @Verif invariant %s" if fact.is_needed && fact.is_clause else "// always true: %s", fact.text))
+					if fact.text == "" || fact.text == "true" do continue
+					// What another line already says needs no line of its own: eight facts per loop of which five follow from
+					// the others is how -annotate stops being read. Only what nothing needed is left out this way.
+					is_implied := false
+					for other in kept[fact.line] do is_implied ||= text_already_says(other, fact.text)
+					if is_implied && !fact.is_needed do continue
+					if !is_implied {
+						if fact.line not_in kept do kept[fact.line] = {}
+						append(&kept[fact.line], fact.text)
+					}
+					// A clause it reads back, so that the next run doesn't have to find it again. That is the round trip:
+					// 'always true' is for what can't be written down as one.
+					add(&lines, line_in_file(fact.line), fmt.aprintf("// @Verif invariant %s" if fact.is_clause else "// always true: %s", fact.text))
 				}
 			}
 			if len(lines) == 0 do continue

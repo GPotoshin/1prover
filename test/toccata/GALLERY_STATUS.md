@@ -11,6 +11,10 @@ exit 0), and every folder that is not fully proved says why in its own `FRICTION
 On 2026-12-27 the eight batch sessions ported all 124 entries. The state of each folder — proved, or not proved with the
 reason in `FRICTIONS.md` — is the deliverable; the sections below list what is here and what each unproved folder needs.
 
+The state of every folder, proposition by proposition, is also generated: `python3 test/verdicts.py --write` (or `make
+verdicts`) runs each one and writes [`test/STATUS.md`](../STATUS.md) with the verdict the prover gives every proposition and
+its reason. On 2026-12-28 that is the list to read first; the sections below are the porting notes behind it.
+
 ## How to port one
 
 1. `sh test/toccata/port_helper.sh <name>` — it prints the path of the Why3 source, normally

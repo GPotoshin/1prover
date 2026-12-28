@@ -7,3 +7,13 @@ invariant. The whole folder takes about 5 s of work, at first one of the procedu
   on which side, and `weigh` counts the weighings with a ghost variable.
 - **`for i in 0..<8 do if i in set`** is a loop with a known number of rounds, so it's executed round by round and needs no invariant.
 - A loop like that over a set still takes the most time of all: up to 2 s for `weigh`.
+
+<!-- what the prover says about the propositions of this folder -->
+
+## Earlier sweep on 28 December 2026
+
+Run with `./odin-prover test/toccata/balance -all -no-cache -jobs:1 -budget:20000`
+
+- `solve3_blind` — **not proved** — it relies on weigh, and that isn't proved
+- `solve8_blind` — **not proved** — it relies on solve3_blind, weigh, and that isn't proved
+- `weigh` — **not proved** — maybe the return breaks 'ensures result == (.Left if sum(balls, left) > sum(balls, right) else .Right if sum(balls, left) < sum(balls, right) else .Equal)'

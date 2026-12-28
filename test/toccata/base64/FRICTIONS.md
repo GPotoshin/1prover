@@ -8,3 +8,9 @@ encoded, there is only one encoding, and every encoding is valid. No invariant, 
 - **A counterexample that wasn't one:** `s = "", r = ""` for `s == r`. Two strings with the same bytes are equal, and odin-prover didn't know that. It also didn't know that a byte is in `0..=255`.
 - **`c - 'A'` in a clause** wrapped like a `u8`, though it was compared with an `int`. Now that is exact.
 - **Facts about every third element** (`t[4 * i]` for `s[3 * i]`) needed a helping assert. Now odin-prover tries the group that an element is in.
+
+## Search with a 5,000 ms budget on 28 December
+
+The decoder `decode` must establish `encoding(result, t)`. Until it does,
+`decode_encode` cannot use the decoder’s promised inverse relation. A
+previous successful run does not guarantee success within a shorter budget.

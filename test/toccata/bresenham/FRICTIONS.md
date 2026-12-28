@@ -8,3 +8,12 @@ the rows are returned, and the ensures is about all of them, with the same two i
 - **A pred that is a `forall` about products** was always replaced by its body, and then Z3 has nothing to hold on to. Now the first attempts only know that it's the same pred with the same arguments.
 - The `use` isn't needed, but with it the proof takes 0.3 s and not 4 s.
 - **Two planted mistakes aren't noticed**, rightly: with `error > 0` it also draws a best line, only the ties are different.
+
+<!-- what the prover says about the propositions of this folder -->
+
+## Earlier sweep on 28 December 2026
+
+Run with `./odin-prover test/toccata/bresenham -all -no-cache -jobs:1 -budget:20000`
+
+- `closest` — **not proved** — maybe what it says isn't always true
+- `line` — **not proved** — it relies on closest, and that isn't proved

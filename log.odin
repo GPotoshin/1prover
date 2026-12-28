@@ -15,6 +15,7 @@ sends its log along with the results.
 Log_Entry :: struct {
 	text: strings.Builder,
 	is_finished, is_list: bool,
+	result_index: int, // one-based JSON row owning the diagnostics in this entry
 }
 
 log_entries: [dynamic]^Log_Entry
@@ -182,6 +183,10 @@ paint :: proc(text: string, color: Color) -> string { return fmt.tprintf("\x1b[%
 
 progress_is_shown: bool
 
+// What the progress line said last time, so that saying it again costs nothing.
+last_progress: [200]u8
+last_progress_length: int
+
 show_progress :: proc(running: []Theorem_Job, waiting: int) {
 	if !is_terminal || len(running) == 0 && !progress_is_shown do return
 	line := strings.builder_make(context.temp_allocator)
@@ -200,7 +205,13 @@ show_progress :: proc(running: []Theorem_Job, waiting: int) {
 			fmt.sbprint(&line, job.theorem.name)
 		}
 	}
-	os.write_string(human_out, strings.to_string(line))
+	text := strings.to_string(line)
+	// The scheduler asks on every pass, and the answer is usually the one it got
+	// last time: writing it again is what makes the line flicker.
+	if len(text) <= len(last_progress) && string(last_progress[:last_progress_length]) == text do return
+	last_progress_length = min(len(text), len(last_progress))
+	copy(last_progress[:], text)
+	os.write_string(human_out, text)
 }
 
 // All messages start with path:line: so that an editor can jump there.

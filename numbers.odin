@@ -164,7 +164,11 @@ unary :: proc(op: tokenizer.Token_Kind, value: Value) -> (result: Value, ok: boo
 			return binary(.Sub, minus_one, value)
 		}
 	case .Sub: if ieee_float(value.type) do return {type = value.type, ast = z3.mk_fpa_neg(z3_context, value.ast)}, true
-	else if value.kind == .Real do return {type = value.type, ast = negated(value.ast)}, true
+	else if value.kind == .Real {
+		result = {type = value.type, ast = negated(value.ast)}
+		if options.ieee && value.type == type_written && value.ast == real_zero() do result.negative_zero = !value.negative_zero
+		return result, true
+	}
 	else if value.kind == .Int || value.kind == .Sized {
 		nothing := Value{type = value.type, ast = known_bits(value.type, 0) if is_bits(value.type) else int_const(0)}
 		nothing.is_untyped = value.is_untyped

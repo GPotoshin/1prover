@@ -35,3 +35,16 @@ is only as good as its clauses, so it is worth it to run small examples as well.
 
 - `&c.a` outside of `for &x in a`, `b := a` for a local slice, and loops over the runes of a string aren't supported.
 - Day 9, 11, 13 and 15 need most of the time.
+
+## Search with a 5,000 ms budget on 28 December
+
+The searches for `shortest_way` and `best_seating` left the feasibility predicates
+`is_way` and `is_seating` open at return. For `cookie` the missing equality
+relates the computed result to `score(all, a, b, c)`. The caller `best_cookie`
+depends on that equality.
+
+The release sweep also exhausted the search budget on three quantified
+postconditions. In `deliver`, each entry must equal the house reached after
+that many moves. In `live`, each cell in the new grid must follow the neighbor
+rule on the original grid. In `bring_presents`, every house’s total must
+match the specification `presents(h, len(houses) - 1)`.

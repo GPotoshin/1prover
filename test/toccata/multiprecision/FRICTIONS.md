@@ -46,3 +46,16 @@ now checks that every invariant that was used has a proof. With the mistake put 
 - `mul` needs 13 s of work when it's proved for the first time, 0.3 s after that.
 - `power_of_sum` and `value_of_parts` had to be written. odin-prover finds lemmas about lists, but not about slices with parts.
 - 5 of the 83 small mistakes aren't noticed, and none of them matters: `compare` may return 2 instead of 1, and so may `is_not_zero`, and for a - b with a = b both ways are right.
+
+<!-- what the prover says about the propositions of this folder -->
+
+## Earlier sweep on 28 December 2026
+
+Run with `./odin-prover test/toccata/multiprecision -all -no-cache -jobs:1 -budget:20000`
+
+- `add_mul_limb` — **not proved** — maybe the return breaks 'ensures value(result, len(a)) + carry * power(len(a)) == value(old(result), len(a)) + value(a, len(a)) * x'
+- `div_limb` — **not proved** — maybe 'invariant (value(result, len(a)) - value(result, i + 1)) * x + rest * power(i + 1) + value(a, i + 1) == value(a, len(a))' isn't kept by an iteration
+- `mul` — **not proved** — maybe the return breaks 'ensures value(result, len(result)) == value(a, len(a)) * value(b, len(b))'
+- `mul_limb` — **not proved** — maybe the return breaks 'ensures value(result, len(a)) + carry * power(len(a)) == value(a, len(a)) * x'
+- `mul_signed` — **not proved** — maybe the return breaks 'ensures with_sign(value(result, len(result)), is_negative) == with_sign(value(a, len(a)), a_negative) * with_sign(value(b, len(b)), b_negative)'
+- `sub_mul_limb` — **not proved** — maybe the return breaks 'ensures value(result, len(a)) - borrow * power(len(a)) == value(old(result), len(a)) - value(a, len(a)) * x'

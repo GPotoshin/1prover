@@ -78,3 +78,12 @@ Two more that are worth knowing:
 
 `test/boldo/<name>/<name>.odin` (the code and its clauses), `examples.odin` (runs it), this file, `README.md`.
 Everything else in the repository was left alone.
+
+<!-- what the prover says about the propositions of this folder -->
+
+## Earlier sweep on 28 December 2026
+
+Run with `./odin-prover test/boldo -all -no-cache -jobs:1 -budget:20000`
+
+- `dekker` — **not proved** — maybe the return breaks 'ensures x*y == xy + result'
+- `malcolm1` — **not proved** — maybe the return breaks 'ensures result == 2'

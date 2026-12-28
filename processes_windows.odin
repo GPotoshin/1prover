@@ -104,6 +104,8 @@ end_of :: proc(process: Process) -> End_Of_Process {
 }
 
 stop_process :: proc(process: Process) { if process != 0 do windows.TerminateProcess(as_handle(process), WAS_STOPPED) }
+lead_a_group :: proc() {} // see 'job'
+stop_group :: proc(process: Process) { stop_process(process) }
 interrupt_process :: proc(process: Process) {} // every process with a console gets it by itself, and the others are stopped soon
 
 end_now :: proc "contextless" (code: i32 = 0) -> ! {

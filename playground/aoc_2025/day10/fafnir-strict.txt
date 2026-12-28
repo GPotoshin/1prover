@@ -1,0 +1,8 @@
+playground/aoc_2025/day10/solution.odin     7.98 s  2 proved
+  subset_xor    proved           5.17 s
+  subset_count  proved           2.81 s
+
+2 files (1 without clauses), 2 procedures and lemmas: 2 proved
+8.01 s for 293 lines, 27.3 s per 1000, 7.98 s of work on 1 processes at once
+slowest one:     5.17 s  playground/aoc_2025/day10/solution.odin:53: subset_xor
+slowest check:   2.24 s  playground/aoc_2025/day10/solution.odin:60: subset_xor, never: 'invariant result == subset_xor_exact(masks, subset, i)' isn't kept by an iteration

@@ -60,9 +60,24 @@ counts_since :: proc(before: Statistics) -> string {
 
 has_failures :: proc() -> bool { return len(statistics.failures) > 0 || statistics.not_verified > 0 || statistics.unreadable > 0 || statistics.broken > 0 }
 
+ENDLESS_EXIT :: 2
+
+// One status for the CLI and the machine-readable report.
+exit_status :: proc() -> int {
+	if is_time_up do return TIMEOUT_EXIT
+	if is_interrupted do return 130
+	if has_failures() || report.error != "" do return 1
+	if statistics.unsure_to_end > 0 do return ENDLESS_EXIT
+	return 0
+}
+
+log_endless_exit :: proc() {
+	if exit_status() == ENDLESS_EXIT do log_line("exit 2: termination remains unproved for %d procedure%s", statistics.unsure_to_end, "" if statistics.unsure_to_end == 1 else "s")
+}
+
 log_statistics :: proc() {
 	stats := statistics
-	total := stats.proved + stats.not_proved + stats.not_verified + stats.trusted + stats.unbroken + stats.partly_tried + stats.not_run
+	total := stats.proved + stats.not_proved + stats.not_verified + stats.trusted + stats.supposed + stats.found + stats.unbroken + stats.partly_tried + stats.not_run
 	if stats.print_names {
 		log_line("")
 		if len(stats.failures) > 0 {
@@ -77,6 +92,7 @@ log_statistics :: proc() {
 		log(", %d procedures and lemmas: ", total)
 	} else if total < 2 {
 		if total == 0 && !has_failures() do log_line("%s", counts_since({}))
+		log_endless_exit()
 		return
 	}
 	log_line("%s", counts_since({}))
@@ -89,16 +105,19 @@ log_statistics :: proc() {
 	}
 	if stats.time > 0 do log(", %s of work on %d processes at once", show_time(stats.time), job_count())
 	log_line("")
+	log_endless_exit()
 	if stats.time == 0 || !stats.print_names && !options.times do return
 	slowest := stats.slowest_proc
 	log_line("slowest one:   %8s  %s: %s", show_time(slowest.time), slowest.place, slowest.name)
 	// With -only the slowest check often belongs to what the chosen one calls, and its reason names it. The result is enough.
 	slowest = stats.slowest_check
-	if slowest.time > 0 && options.only == "" do log_line("slowest check: %8s  %s: %s, never: %s", show_time(slowest.time), slowest.place, slowest.name, slowest.what)
+	if slowest.time > 0 && options.only == "" do log_line("slowest check: %8s  %s: %s, what it had to show: %s", show_time(slowest.time), slowest.place, slowest.name, slowest.what)
 }
 
 Report :: struct {
 	proved: bool,
+	exit_code: int,
+	interrupted: bool,
 	summary: string,
 	error: string `json:",omitempty"`, // when nothing could be verified, like a file that isn't there
 	lines: int,
@@ -111,6 +130,7 @@ Reported_Theorem :: struct {
 	name, file: string,
 	line: int,
 	result: string,
+	reason: string `json:",omitempty"`,
 	from_cache: bool,
 	milliseconds: f64,
 	notes: []string,
@@ -153,7 +173,6 @@ messages_in :: proc(log: string, messages: ^[dynamic]Message) {
 
 // Nothing was verified, but a program that reads JSON should still get an answer.
 write_error_report :: proc(message: string) {
-	report.proved = false
 	report.summary = "nothing was verified"
 	report.error = message
 	append(&report.messages, Message{file = options.file_name, kind = "NOT VERIFIED", text = message})
@@ -161,12 +180,27 @@ write_error_report :: proc(message: string) {
 }
 
 write_report :: proc() {
-	report.proved = !has_failures() && !options.try // a run only shows that something is wrong
-	report.summary = counts_since({})
+	report.exit_code = exit_status()
+	report.interrupted = is_interrupted
+	report.proved = report.exit_code == 0 && !options.try && statistics.proved > 0
+	if report.error == "" do report.summary = counts_since({})
 	report.lines = statistics.lines
 	if len(sections) > 0 do report.milliseconds = time.duration_milliseconds(time.tick_since(sections[0].start))
 	report.work_milliseconds = time.duration_milliseconds(statistics.time)
-	for entry in log_entries do messages_in(strings.to_string(entry.text), &report.messages)
+	// Use ownership, not a name lookup. A refusal may originate inside
+	// an inlined callee, and unrelated packages can use the same name.
+	for entry in log_entries {
+		start := len(report.messages)
+		messages_in(strings.to_string(entry.text), &report.messages)
+		if entry.result_index == 0 do continue
+		row := &report.theorems[entry.result_index-1]
+		for message in report.messages[start:] {
+			if message.kind == "" || message.text == "" do continue
+			if row.reason != "" && message.kind != "WRONG" do continue
+			row.reason = message.text
+			if message.theorem != "" && message.theorem != row.name do row.reason = fmt.aprintf("in %s — %s", message.theorem, message.text)
+		}
+	}
 	text, error := json.marshal(report, {pretty = true, use_spaces = true, spaces = 2})
 	if error == nil do os.write_string(os.stdout, fmt.tprintf("%s\n", text))
 }

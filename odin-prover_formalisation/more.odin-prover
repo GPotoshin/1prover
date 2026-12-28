@@ -77,3 +77,8 @@ ensures result == (b == '_' || b >= '0' && b <= '9' || (b | 32) >= 'a' && (b | 3
 // Blocked: without_dollars calls strings.replace_all, which allocates; no clauses.
 // Type metadata, interval bounds and note_time are now covered in views,
 // intervals, core and report.
+
+// The IEEE predicates that the prover treats as exact, spelled out. The last
+// name is a suffix match, not an equality, so the clause keeps the disjunction.
+@(Verify=../ieee.odin:ieee_predicate#76fea805748404a5)
+ensures result == (name == "fp_is_nan" || name == "fp_is_inf" || name == "fp_is_finite" || name == "fp_is_negative_zero")

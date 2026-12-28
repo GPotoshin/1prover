@@ -7,3 +7,11 @@ Notes from porting [topological_sorting](https://toccata.gitlabpages.inria.fr/to
 - `NOT PROVED in dfs`: the return breaks `ensures result.ok ==> m[v] >= 0`, with an Odin type error: `Cannot address value '(ff_behind(result).ok)' as it has not got a determined type yet`. The named return `(ok: bool, after: int)` confuses the clause parser.
 - `NOT PROVED in topological_sort`: both loop invariants (`forall x in 0..<v :: m[x] >= 0` and `partial_sort(len(m), edges, m)`) are not kept by an iteration, because they depend on `dfs` being proved, which it is not.
 - What it would need: a well-founded relation on the graph (e.g. the number of unvisited vertices reachable from `v`), and a restatement of the return type that odin-prover's clause parser can handle.
+
+## Counterexample at entry to DFS
+
+With no edges and `m = [0]`, `topological_sort` starts with `next = 0`.
+The graph precondition holds. The first call of `dfs` requires every
+nonnegative entry to be strictly less than `next`, so it fails at vertex
+zero. Initializing unassigned entries to a negative sentinel would address
+this particular call.

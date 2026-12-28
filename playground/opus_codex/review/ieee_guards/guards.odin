@@ -65,7 +65,11 @@ overflow_wrong :: proc(x: f32) -> f32 { return x * 2 }
 // @Verif ensures result > 0
 underflow_wrong :: proc(x: f64) -> f64 { return x / 2 }
 
+// @Verif ensures fp_is_negative_zero(result)
+negative_literal :: proc() -> f64 { return -0.0 }
+
 main :: proc() {
+	assert(math.sign_bit(negative_literal()))
 	nan := transmute(f64)u64(0x7ff8_0000_0000_0000)
 	negative := transmute(f32)u32(1<<31)
 	assert(unordered(nan) && !ordered(f32(nan), 0))

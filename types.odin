@@ -265,8 +265,8 @@ read_type :: proc(type: ^ast.Expr, pos: tokenizer.Pos) -> (result: ^Type, ok: bo
 	if pointer, is_pointer := (type.derived_expr if type != nil else nil).(^ast.Pointer_Type); is_pointer do inside = pointer.elem
 	if record := verifier.records[plain_name(inside)] if inside != nil else nil; record != nil && record.unsupported_field != "" {
 		// A complete sentence, because the reason is a sentence of its own: unsupported() would end it with "isn't supported".
-		if record.unsupported_why != "" do return {}, not_verified(pos.line, "'%s' can't be used, because the type of its field '%s' can't be in a struct: %s", code_of(inside), record.unsupported_field, record.unsupported_why)
-		return {}, unsupported(pos, "'%s', because it has the field '%s' of a type that can't be in a struct (like a slice),", code_of(inside), record.unsupported_field)
+		if record.unsupported_why != "" do return {}, not_verified(pos.line, "a clause can't use '%s', because the type of its field '%s' can't be in a struct: %s", code_of(inside), record.unsupported_field, record.unsupported_why)
+		return {}, unsupported(pos, "'%s', because its field '%s' is of a type that a clause can't hold, and only numbers, enums, pointers, strings and slices of those can be in one,", code_of(inside), record.unsupported_field)
 	}
 	return {}, unsupported(pos, "the type '%s'", code_of(type) if type != nil else "?")
 }
@@ -565,6 +565,14 @@ read_record :: proc(name: string, arguments: []^Type = nil) -> ^Record {
 			}
 			return nil
 		}
+		// What a slice or an array is of, so that the reason names the element and not the container. '[]T' is an
+		// Array_Type with no length.
+		element_of :: proc(expr: ^ast.Expr) -> ^ast.Expr {
+			#partial switch t in (expr.derived_expr if expr != nil else nil) {
+			case ^ast.Array_Type: return element_of(t.elem)
+			}
+			return expr
+		}
 		for field in type.fields.list {
 			field_type, ok := read_type(field.type, field.pos)
 			if !ok || field_type.kind == .Slice || field_type.kind == .Procedure || field_type.kind == .Array && has_struct(field_type.element) {
@@ -572,6 +580,10 @@ read_record :: proc(name: string, arguments: []^Type = nil) -> ^Record {
 				if len(field.names) > 0 do record.unsupported_field = strings.clone(plain_name(field.names[0]))
 				why := why_of_field(field_type, ok)
 				if why == "" do if inner := record_of(field.type); inner != nil && inner.unsupported_field != "" do why = fmt.aprintf("'%s' has the field '%s', which is %s", inner.name, inner.unsupported_field, inner.unsupported_why if inner.unsupported_why != "" else "not supported")
+				if why == "" do if inner := record_of(element_of(field.type)); inner != nil && inner.unsupported_field != "" {
+					// A slice or an array of a struct: the field that has to change is the one inside, not this one.
+					why = fmt.aprintf("a slice of '%s', which has the field '%s', which is %s", inner.name, inner.unsupported_field, inner.unsupported_why if inner.unsupported_why != "" else "not supported")
+				}
 				record.unsupported_why = strings.clone(why)
 				break
 			}

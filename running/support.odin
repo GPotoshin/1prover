@@ -690,7 +690,10 @@ ff_note :: #force_inline proc(op: rune, a, b: $T, id: int) {
 
 // That there is enough memory is taken for granted. The last argument of a make can be an allocator instead of a length, and then nothing is looked at.
 ff_length :: #force_inline proc(length: $T) -> T {
-	when ff_intrinsics.type_is_integer(T) do if length > 1 << 16 do ff_stop("")
+	when ff_intrinsics.type_is_integer(T) {
+		if length < 0 do ff_stop("make received a negative length or capacity", ff.line)
+		if u128(length) > 1 << 16 do ff_stop("")
+	}
 	return length
 }
 

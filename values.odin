@@ -24,6 +24,7 @@ Value :: struct {
 	len: Term,
 	special: Special,
 	unbounded: bool, // an integer that only exists in clauses and never overflows
+	negative_zero: bool, // sign of an untyped 0.0 before conversion to f32 or f64
 	is_untyped: bool, // like 1 << 7, see untyped()
 	is_loose: bool, // a slice in a struct or in the definition of a pred, so its numbers have to go through as_int()
 }

@@ -51,3 +51,26 @@ ensures 0 <= t._nsec ==> 0 <= nanos && nanos < 1000000000
 ensures 0 <= hour && hour < 24
 ensures 0 <= min && min < 60
 ensures 0 <= sec && sec < 60
+
+// Split whole units from the remainder before rounding. Smaller units
+// rescale the rounded seconds. Both models must preserve zero.
+
+@(Verify=core:time/time.odin:duration_seconds#3e377ea2c4da45a2)
+ensures result == f64(i64(d) / 1000000000) + f64(i64(d) % 1000000000) / 1e9
+ensures i64(d) == 0 ==> result == 0
+
+@(Verify=core:time/time.odin:duration_microseconds#a9add43e52f6a22c)
+ensures result == duration_seconds(d) * 1e6
+ensures i64(d) == 0 ==> result == 0
+
+@(Verify=core:time/time.odin:duration_milliseconds#91e3083857b14082)
+ensures result == duration_seconds(d) * 1e3
+ensures i64(d) == 0 ==> result == 0
+
+@(Verify=core:time/time.odin:duration_minutes#d5138c434e4c893e)
+ensures result == f64(i64(d) / 60000000000) + f64(i64(d) % 60000000000) / 60000000000
+ensures i64(d) == 0 ==> result == 0
+
+@(Verify=core:time/time.odin:duration_hours#7ddc32c2cbe515ac)
+ensures result == f64(i64(d) / 3600000000000) + f64(i64(d) % 3600000000000) / 3600000000000
+ensures i64(d) == 0 ==> result == 0

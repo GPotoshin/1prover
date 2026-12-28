@@ -43,8 +43,11 @@ def main(binary):
         shutil.copy(ROOT / "built_in.odin-prover", copy.parent)
         original = verify(binary, home, source)
         trusted = Counter(name for name, result, _ in original if result == "trusted")
-        if trusted != TRUSTED or Counter(t[1] for t in original) != {"proved": 133, "trusted": 13}:
+        if trusted != TRUSTED or Counter(t[1] for t in original) != {"proved": 157, "trusted": 13}:
             raise SystemExit(f"Review the changed collection inventory and trust set\n{original}")
+        for unit in ("seconds", "milliseconds", "microseconds", "minutes", "hours"):
+            if not any(name == "duration_" + unit and verdict == "proved" for name, verdict, _ in original):
+                raise SystemExit(f"Missing proof for duration_{unit}")
         for folder in (copy, copy / "core" / ".."):
             if verify(binary, home, folder) != original:
                 raise SystemExit(f"Changed verdicts after moving to {folder}")

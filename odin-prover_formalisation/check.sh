@@ -48,7 +48,7 @@ PY
 
 dir=odin-prover_formalisation
 core="is_inside union_of product_of interval_sum interval_difference plus is_source is_part_of_name is_number_type output_for has_suffix"
-more="minus end_of_digits end_of_float part_of_place is_built_in_call basic_name time_of is_provable new_name_of breaks_ensures is_given is_name_byte has_prefix"
+more="minus end_of_digits end_of_float part_of_place is_built_in_call basic_name time_of is_provable new_name_of breaks_ensures is_given is_name_byte has_prefix ieee_predicate"
 samples="number truth"
 witnesses="atoms_in is_atom_in without_atom contains linear_search gcd quotient_of"
 limits="power_modulo size_of_type time_for"
@@ -58,7 +58,7 @@ answers="after_answers"
 functions="exact_function_named is_exact_function"
 intervals="limits_of"
 report="note_time"
-predicates="is_inductive is_map_type is_map is_list is_known is_about_code"
+predicates="is_inductive is_map_type is_map is_list is_known is_about_code without_type can_try_again"
 all="$core $more $samples $witnesses $limits $names $views $intervals $report $predicates $answers $functions"
 check core "$core" "$dir/core.odin-prover"
 check more "$more" "$dir/more.odin-prover"

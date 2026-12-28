@@ -1,0 +1,8 @@
+playground/aoc_2025/day09/solution.odin   253.0 ms  2 proved
+  rectangle_area  proved         106.4 ms
+  largest_part1   proved         146.5 ms
+
+2 files (1 without clauses), 2 procedures and lemmas: 2 proved
+286.3 ms for 272 lines, 1.1 s per 1000, 253.0 ms of work on 1 processes at once
+slowest one:   146.5 ms  playground/aoc_2025/day09/solution.odin:78: largest_part1
+slowest check:  65.2 ms  playground/aoc_2025/day09/solution.odin:65: rectangle_area, never: the return breaks 'ensures Zahl(result) == area_exact(a, b)'

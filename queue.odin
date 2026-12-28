@@ -88,6 +88,10 @@ run :: proc(q: ^Queue) {
 			if q.has_failed && q.effort == .Quick || is_disproved_by(verifier.runs) do return
 			if most < FOR_IDEAS && q.effort == .Full && is_any_open(q) && !q.has_failed && options.record == "" && may_ask_for_ideas() do verifier.asks_for_ideas = true
 			if attempt == nil do break
+			// assume_more() above can end this very attempt: fail(), give_up(), drop_attempts(), end_attempt(). It is then
+			// out of q.attempts, so nothing will ever collect its result: start() would count it as running for ever, and the
+			// token it takes would never come back, which stops every other worker too.
+			if _, is_still_there := slice.linear_search(q.attempts[:], attempt); !is_still_there do continue
 			if q.effort == .Full && !attempt.is_first && !q.has_failed && is_about_code(verifier.checks[attempt.checks[0]]) && look_for_lemmas() do return
 			token := take_token(q.running == 0)
 			if token == nil do break

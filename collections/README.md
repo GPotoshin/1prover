@@ -10,7 +10,7 @@ in the corresponding Odin source file, and the odin-prover prover checks them.
 ./odin-prover collections -no-cache -all
 ```
 
-**Current totals (2026-12-28, latest build):** 39 files, **166 procedures: 152 proved, 13 trusted, 1 not proved**.
+**Current totals (2026-12-28, latest build):** 39 files, **170 procedures, 157 proved and 13 trusted**.
 
 ---
 
@@ -27,7 +27,7 @@ management, allocator internals, OS interfaces, compiler intrinsics. Almost ever
 `rawptr`, `transmute`, generic types, `foreign` declarations, or compiler builtins. See
 [`base/FRICTIONS.md`](base/FRICTIONS.md) for the full file-by-file analysis.
 
-### `core:` — Odin standard library (146 proved, 13 trusted)
+### `core:` — Odin standard library (151 proved, 13 trusted)
 
 | Package | File | Proved | Trusted | Not proved | Key targets |
 |---|---|---|---|---|---|
@@ -61,7 +61,7 @@ management, allocator internals, OS interfaces, compiler intrinsics. Almost ever
 | `core:strconv/decimal` | `decimal.odin` | 3 | 0 | 0 | `trim`, `assign`, `set` |
 | `core:strconv` | `integers.odin` | 1 | 0 | 0 | `is_integer_negative` |
 | `core:strconv` | `strconv.odin` | 1 | 0 | 0 | `_digit_value` |
-| `core:time` | `time.odin` | 7 | 0 | 0 | `diff`, `duration_nanoseconds`, `duration_truncate`, `clock_from_seconds`, `clock_from_duration`, `clock_from_time`, `precise_clock_from_time` |
+| `core:time` | `time.odin` | 12 | 0 | 0 | Five floating-point duration conversions from microseconds to hours, `diff`, `duration_nanoseconds`, `duration_truncate`, `clock_from_seconds`, `clock_from_duration`, `clock_from_time`, `precise_clock_from_time` |
 | `core:time/datetime` | `internal.odin` | 3 | 0 | 0 | `sign`, `interval_mod`, `adjusted_remainder` |
 | `core:time/datetime` | `validation.odin` | 1 | 0 | 0 | `is_leap_year` |
 | `core:strings` | `strings.odin` | 7 | 2 | 0 | `has_prefix`, `has_suffix`, `is_null`, `is_space`, `_trim_cr`, `trim_prefix`, `trim_suffix`; `index_byte`, `last_index_byte` (trusted, SIMD bodies) |

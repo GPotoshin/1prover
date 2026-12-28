@@ -80,3 +80,14 @@ was (apart from points 1, 2 and 3, without which it couldn't go on), the second 
   right when it says "no solution" is trusted, as in the original.
 - Numbers are ints that wrap around, in both interpreters.
 - `run()` is only proved for the case that it comes to an end, as in the original.
+
+<!-- what the prover says about the propositions of this folder -->
+
+## Earlier sweep on 28 December 2026
+
+Run with `./odin-prover test/toccata/symbolic -all -no-cache -jobs:1 -budget:20000`
+
+- `explore` — **not proved** — maybe the return breaks 'ensures is_right(result, s, limit, limit, false, c)'
+- `explore_all` — **not proved** — it relies on explore, and that isn't proved
+- `explore_loop` — **not proved** — maybe the return breaks 'ensures is_right(result, s, limit, left, true, c)'
+- `explore_loop_all` — **not proved** — it relies on explore_loop, and that isn't proved

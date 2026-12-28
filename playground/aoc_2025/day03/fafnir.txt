@@ -1,0 +1,7 @@
+playground/aoc_2025/day03/solution.odin   121.2 ms  1 proved
+  max_joltage_part1  proved         121.2 ms
+
+2 files (1 without clauses), 1 procedures and lemmas: 1 proved
+161.9 ms for 134 lines, 1.2 s per 1000, 121.2 ms of work on 1 processes at once
+slowest one:   121.2 ms  playground/aoc_2025/day03/solution.odin:31: max_joltage_part1
+slowest check:   1.5 ms  playground/aoc_2025/day03/solution.odin:44: max_joltage_part1, never: an iteration makes nothing smaller

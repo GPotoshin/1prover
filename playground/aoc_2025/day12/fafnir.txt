@@ -1,0 +1,8 @@
+playground/aoc_2025/day12/solution.odin    13.6 ms  2 proved
+  present_area  proved           9.9 ms
+  area_fits     proved           3.7 ms
+
+2 files (1 without clauses), 2 procedures and lemmas: 2 proved
+72.0 ms for 416 lines, 0.2 s per 1000, 13.6 ms of work on 1 processes at once
+slowest one:     9.9 ms  playground/aoc_2025/day12/solution.odin:159: present_area
+slowest check:   2.4 ms  playground/aoc_2025/day12/solution.odin:161: present_area, never: the return breaks 'ensures result >= 0'

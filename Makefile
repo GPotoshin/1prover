@@ -50,8 +50,25 @@ release: z3-check
 	odin build . -o:speed -extra-linker-flags:"-lc++" -out:odin-prover
 	codesign -s - -f ./odin-prover
 
-# Everything in test/wrong whose name ends with _wrong is false. So whatever is printed here is a bug in odin-prover. Once with everything that a proof can use,
-# and once without examples: an example that is found early would hide that there is a proof too.
+# The negative controls must all be present and stay unproved, even
+# when the example generator and automatic lemmas are disabled.
 .PHONY: wrong
 wrong: odin-prover
-	@! ( ./odin-prover test/wrong -no-cache -all; ./odin-prover test/wrong -no-cache -all -without:examples; ./odin-prover test/wrong -no-cache -all -without:examples,lemmas ) | grep "_wrong  *proved"
+	@python3 test/verdicts.py --negative --workers 4 -b 60000
+
+# Every proposition in test/, and the verdict the prover gives it: proved, or refused with a
+# reason in its folder's FRICTIONS.md. Writes test/STATUS.md, and fails when a proposition is
+# unexplained, a negative control disappears or a unit fails to report completely.
+# The suite is big and a few units are slow: VERDICTS_ARGS="" for a quiet run, or
+# `make verdicts VERDICTS_ARGS="--only test/toccata/ropes -j 1"` for one of them.
+VERDICTS_ARGS ?= -j 4
+.PHONY: verdicts
+verdicts: odin-prover
+	python3 test/verdicts.py --write $(VERDICTS_ARGS)
+
+# The prover's own source, proved by itself. Every sidecar target must prove, and the two
+# trusted SIMD byte searches are the only ones allowed to say so. Also runs the per-file,
+# combined and overlapping inventories, with the cache disabled.
+.PHONY: self
+self: odin-prover
+	sh odin-prover_formalisation/check.sh ./odin-prover

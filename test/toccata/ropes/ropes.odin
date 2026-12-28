@@ -36,8 +36,8 @@ fib :: pred(n: int) -> Nat { 0 if n <= 0 else (1 if n == 1 else fib(n - 1) + fib
 
 // the invariant of the original: a leaf holds a non-empty substring of its string, an application is two non-empty ropes
 incount :: pred(r: ^Rope) -> bool {
-	r == nil || (r.count >= 0 &&
-		(is_leaf(r) ==> (r.count > 0 && 0 <= r.ofs && r.ofs + r.count <= len(r.text))) &&
+	r == nil || (r.count > 0 && (is_leaf(r) || is_app(r)) &&
+		(is_leaf(r) ==> (r.count > 0 && 0 <= r.ofs && r.count <= len(r.text) - r.ofs)) &&
 		(is_app(r) ==> (incount(r.left) && incount(r.right) && r.count == rope_len(r.left) + rope_len(r.right))))
 }
 */
@@ -78,7 +78,8 @@ get :: proc(r: ^Rope, i: int) -> u8 {
 }
 
 /* @Verif
-requires rope_len(r1) + rope_len(r2) <= 1_000_000_000
+requires 0 <= rope_len(r1) && 0 <= rope_len(r2)
+requires rope_len(r1) + rope_len(r2) <= max(int)
 ensures rope_len(result) == rope_len(r1) + rope_len(r2)
 */
 concat :: proc(r1, r2: ^Rope) -> ^Rope {
@@ -89,7 +90,7 @@ concat :: proc(r1, r2: ^Rope) -> ^Rope {
 
 /* @Verif
 requires incount(r)
-requires 0 <= new_len && 0 <= ofs && ofs + new_len <= rope_len(r)
+requires 0 <= new_len && 0 <= ofs && new_len <= rope_len(r) - ofs
 decreases rope_len(r)
 ensures rope_len(result) == new_len
 */
@@ -127,7 +128,8 @@ insert :: proc(q: []^Rope, i: int, r: ^Rope) {
 }
 
 /* @Verif
-requires 2 < len(q)
+requires incount(r) && 2 < len(q) && len(q) <= MAX + 1
+requires q_len(q, 2, len(q)) + rope_len(r) < fib(len(q))
 decreases count_nodes(r)
 ensures q_len(q, 2, len(q)) == q_len(old(q), 2, len(q)) + rope_len(r)
 */
@@ -143,7 +145,7 @@ insert_leaves :: proc(q: []^Rope, r: ^Rope) {
 
 // Read the queue back from the top: the same text, in fibres of Fibonacci length.
 /* @Verif
-requires rope_len(r) < fib(MAX + 1)
+requires incount(r) && rope_len(r) < fib(MAX + 1)
 ensures rope_len(result) == rope_len(r)
 */
 balance :: proc(r: ^Rope) -> ^Rope {

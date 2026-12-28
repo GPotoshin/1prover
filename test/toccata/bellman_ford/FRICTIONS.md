@@ -12,3 +12,8 @@ so it's also proved that nothing overflows.
 - **`for &x in d do x = FAR`** needed an invariant. Now what a loop writes is a guess: `d[i] == FAR` for what is done.
 - **Two mistakes of mine that took long to find.** `before[a] + e.weight` in a clause wraps as in Odin, which makes the clause false for big numbers. And `abs(d[v]) <= MOST` is true for
   `min(int)`, because Odin's `abs(min(int))` is `min(int)`. odin-prover didn't show an example for that. Now the runs try the limits of `int` too, and what breaks a clause there is shown.
+
+## Search with a 5,000 ms budget on 28 December
+
+The proof of `not_too_long` depends on the lemma `shorter`. The latter
+remained open, so the caller cannot rely on its shortening argument.

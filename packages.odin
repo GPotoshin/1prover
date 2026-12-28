@@ -518,7 +518,9 @@ need_asked_ones :: proc(jobs: ^[dynamic]Theorem_Job) {
 	for pkg in packages do for theorem in pkg.verifier.all do if source_of_theorem(pkg, theorem).is_asked do append(&names, theorem.name)
 	chosen := options.only
 	for part in strings.split_iterator(&chosen, ",") do if name := strings.trim_space(part); !slice.contains(names[:], name) {
-		fmt.eprintfln("-only: there is no procedure or lemma '%s'%s", name, did_you_mean(name, names[:]))
+		message := fmt.aprintf("-only: there is no procedure or lemma '%s'%s", name, did_you_mean(name, names[:]))
+		fmt.eprintln(message)
+		if options.json do append(&report.messages, Message{file = options.file_name, kind = "NOT VERIFIED", theorem = name, text = message})
 		// A name that isn't there is a failure of the run, not a note: otherwise a typo looks like success.
 		statistics.broken += 1
 	}
@@ -566,6 +568,7 @@ real :: proc(theorem: ^Theorem) -> ^Theorem { return theorem if theorem.real == 
 finish_job :: proc(jobs: ^[dynamic]Theorem_Job, job: Theorem_Job) {
 	pkg := job.owner
 	pkg.unfinished -= 1
+	if is_interrupted do return
 	if len(job.result.guesses) > 0 {
 		context.allocator = allocator_of(pkg)
 		guesses := make([]string, len(job.result.guesses))

@@ -67,6 +67,20 @@ Theorem_Result :: struct {
 
 is_interrupted, is_a_part: bool
 
+// -timeout stops the whole run, not only one answer of Z3: see note_time_up().
+began_at: time.Tick
+is_time_up: bool
+TIMEOUT_EXIT :: 124
+
+note_time_up :: proc() {
+	if is_time_up || options.timeout == 0 || began_at == {} do return
+	if time.tick_since(began_at) < time.Duration(options.timeout) * time.Second do return
+	is_time_up = true
+	log_line("")
+	log_line("%s", paint(fmt.tprintf("the %d s of -timeout are over", options.timeout), .Yellow))
+	is_interrupted = true
+}
+
 // With ctrl-c everything ends, but not without telling what is known by then and what took so long. A second one doesn't wait for that.
 note_interrupt :: proc "contextless" () {
 	if is_interrupted && !is_a_part do end_now(130)
@@ -75,14 +89,19 @@ note_interrupt :: proc "contextless" () {
 
 End_Of_Process :: enum { Fine, Failed, Stopped }
 
-end_after_interrupt :: proc(jobs: []Theorem_Job) -> ! {
+end_after_interrupt :: proc() {
+	// Finalize through the same dependency checks as a complete run.
+	// No retry, proof cache or annotation may escape the interrupted phase.
+	for pkg in packages do if !pkg.is_finished do finish_package(pkg)
 	for entry in log_entries do entry.is_finished = true
 	log_entry = add_log_entry()
-	open, proved: [dynamic]string
-	for job in jobs do add_once(&proved if is_proved(job.theorem) else &open, job.theorem.name)
-	log_line("\nstopped: %d proved, and this isn't finished: %s", len(proved), some_of(open[:]))
+	log_line("\n%s. Partial results: %s", stop_reason(), counts_since({}))
 	finish_log_entry(log_entry)
-	os.exit(130)
+	finish_run()
+}
+
+stop_reason :: proc() -> string {
+	return fmt.aprintf("proof phase reached -timeout:%d", options.timeout) if is_time_up else "interrupted by user"
 }
 
 // All that look for an example in a small world have one token together that nobody else gets. Otherwise they would wait until the attempts
@@ -121,6 +140,9 @@ start_process :: proc() -> (process: Process, pipe: Pipe) {
 	process = copy_process()
 	if process == 0 {
 		close_pipe(from)
+		// Nested attempts and helpers must stay in the top-level job's
+		// group so that a deadline can close every inherited result pipe.
+		if !is_a_part do lead_a_group()
 		is_a_part = true
 		tokens.held, helper_tokens.held = 0, 0
 		limit_seconds(MOST_SECONDS)
@@ -137,10 +159,11 @@ run_theorem_jobs :: proc(jobs: ^[dynamic]Theorem_Job, at_once: int, finished: pr
 	interrupted: time.Tick
 	defer show_progress(nil, 0)
 	for (next < len(jobs) && !is_interrupted) || len(running) > 0 {
+		note_time_up()
 		if is_interrupted {
 			if interrupted == {} do for job in running do interrupt_process(job.process)
 			if interrupted == {} do interrupted = time.tick_now()
-			if time.tick_since(interrupted) > 2 * time.Second do for job in running do stop_process(job.process)
+			if time.tick_since(interrupted) > 2 * time.Second do for job in running do stop_group(job.process)
 		}
 		for next < len(jobs) && len(running) < 2 * at_once && !is_interrupted {
 			job := jobs[next]
@@ -158,7 +181,8 @@ run_theorem_jobs :: proc(jobs: ^[dynamic]Theorem_Job, at_once: int, finished: pr
 		#reverse for is_ready, i in wait_for(pipes, 200) {
 			if !is_ready || read_more(running[i].pipe, &running[i].received) do continue
 			job := running[i]
-			unordered_remove(&running, i)
+			// In order, so that the progress line doesn't shuffle as jobs finish.
+			ordered_remove(&running, i)
 			if finish_theorem(&job) {
 				job.received, job.result = {}, {}
 				inject_at(jobs, next, job)
@@ -168,12 +192,20 @@ run_theorem_jobs :: proc(jobs: ^[dynamic]Theorem_Job, at_once: int, finished: pr
 		}
 		free_all(context.temp_allocator)
 	}
+	for job in jobs[next:] do job.theorem.interrupted = true
 }
 
 prove_theorem :: proc(job: Theorem_Job, parent: int) {
 	log_entry = add_log_entry()
 	verifier = &job.owner.verifier
 	verifier.parent = parent
+	// A speculative example can still be compiling or running when a
+	// proof finishes or hits its budget. It holds a copy of the job pipe.
+	defer if child := verifier.runs_job.process; child != 0 {
+		stop_process(child)
+		close_pipe(verifier.runs_job.pipe)
+		end_of(child)
+	}
 	verifier.question = job.question
 	if job.seed != 0 do options.seed = job.seed
 	switched_off += job.switched_off
@@ -183,6 +215,7 @@ prove_theorem :: proc(job: Theorem_Job, parent: int) {
 	theorem := job.theorem
 	if options.try {
 		token := take_token(true)
+		if token == nil do return
 		runs := try_runs(theorem)
 		give_token(token)
 		theorem.state = report_only_runs(theorem, runs)
@@ -247,6 +280,7 @@ finish_theorem :: proc(job: ^Theorem_Job) -> (again: bool) {
 	verifier = &job.owner.verifier
 	is_unknown := cbor.unmarshal(job.received[:], &job.result) != nil
 	if job.result.was_stopped || is_interrupted && is_unknown {
+		job.theorem.interrupted = true
 		job.theorem.state = .Not_Tried
 		if job.entry != nil do strings.write_string(&job.entry.text, job.result.log)
 		return

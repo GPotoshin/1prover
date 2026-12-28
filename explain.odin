@@ -130,18 +130,18 @@ report_open :: proc(states: []Check_State, open: []int, runs: Runs, limits: []st
 	if len(limits) != len(open) do limits = what_overflows(checks, open, start, work)
 	for i, at in open {
 		check := checks[i]
-		log_line("%s: %s in %s: maybe %s", place(check.line), paint("NOT PROVED", .Red), theorem.name, check.what)
+		log_line("%s: %s in %s: maybe %s", place(check.line), paint("NOT PROVED", .Red), theorem.name, what_of(check))
 		log_source_line(check.line)
 		switch {
 		case runs.runs == 0: log_line("  it couldn't be tried: %s", why_never_run(runs))
 		case is_unknown_in(runs, check) != "": log_line("  %d runs of the code can't tell: %s", runs.runs, is_unknown_in(runs, check))
 		case check.what == "an iteration makes nothing smaller" || strings.has_suffix(check.what, " makes nothing smaller"):
-			log_line("  %s", "see below" if len(runs.endless) > 0 else fmt.tprintf("%d runs of the code have ended, so probably a decreases or an invariant is missing", runs.runs))
+			log_line("  %s", "see below" if len(runs.endless) > 0 else fmt.tprintf("%d runs terminated. Check the decreases clause and loop invariants", runs.runs))
 		case times_seen(runs, check) == 0 && times_seen(runs, check, is_lost = true) > 0: log_line("  %d runs of the code get there, but it is about more than what they can try", min(runs.runs, times_seen(runs, check, is_lost = true)))
 		case times_seen(runs, check) == 0: log_line("  none of %d runs of the code gets there", runs.runs)
 		case times_seen(runs, check) < 0 && strings.contains(check.what, "'") && !strings.has_prefix(check.what, "an index") && !strings.has_prefix(check.what, "a pointer"): log_line("  the runs of the code don't look at this")
 		case runs.runs < 1000 && runs.rejected > 10 * runs.runs: log_line("  only %d of %d inputs satisfy the requires, and with these the code doesn't break it", runs.runs, runs.runs + runs.rejected)
-		case: log_line("  %d runs of the code don't break it, so it may be right and only need another clause", min(runs.runs, max(times_seen(runs, check), 1)))
+		case: log_line("  no counterexample in %d runs. The proof remains open", min(runs.runs, max(times_seen(runs, check), 1)))
 		}
 		if limits[at] != "" do log_line("  %s", limits[at])
 		else {

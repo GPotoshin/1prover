@@ -24,3 +24,14 @@ ensures result == is_map_type(value.type)
 
 // is_polymorphic needs recursive slices of Type_Name and pointer traversal.
 // The enum lookup in exact_function_named is covered in functions.odin-prover.
+
+// A Value's kind classification: these are the kinds that carry no type of
+// their own. The contract names all three, so it also rules out the others.
+@(Verify=../values.odin:without_type#e65bf3c3dc18bda6)
+ensures result == (value.type != nil && (value.kind == .Nil || value.kind == .Member || value.kind == .Literal))
+
+// When the scheduler may try a theorem again. Only scalar fields and a nil test
+// on ^Theorem are read, which is why this one stays clear of Package.arena.
+@(Verify=../packages.odin:can_try_again#24df59f69951f9a0)
+requires lemma != nil
+ensures result == (lemma.real == nil && (lemma.state == .Postponed || lemma.state == .Not_Proved) && !lemma.is_wrong && !lemma.is_failure_in_cache)

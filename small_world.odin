@@ -67,6 +67,7 @@ start_helper :: proc(job: Theorem_Job) {
 		for !take_message(&received, &world) do if !read_more(questions, &received) do end_now()
 		if is_first {
 			token := take_token(true)
+			if token == nil do end_now()
 			verifier.deadline = time.tick_add(time.tick_now(), LONG_MILLISECONDS * time.Millisecond)
 			usual.is_ready = execute_theorem(job) && !verifier.needs_bits
 			usual.checks, usual.candidates, usual.entry = verifier.checks, verifier.candidates, verifier.entry

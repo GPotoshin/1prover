@@ -165,6 +165,7 @@ written_result :: proc(op: tokenizer.Token_Kind, left, right: Value) -> Value {
 			// A folded expression must still be a finite untyped literal.
 			a := simplified(z3.mk_fpa_to_real(z3_context, value.ast))
 			if !is_number(a) do return {}
+			value.negative_zero = a == real_zero() && is_true(z3.mk_fpa_is_negative(z3_context, value.ast))
 			value.ast = a
 		}
 		value.type = type_written
@@ -187,7 +188,11 @@ to_real :: proc(value: Value, type: ^Type) -> (converted: Value, ok: bool) {
 	case: return
 	}
 	if type.length > 0 {
-		if ieee_float(type) do return ieee_constant(a, type), true
+		if ieee_float(type) {
+			converted = ieee_constant(a, type)
+			if value.negative_zero do converted.ast = z3.mk_fpa_neg(z3_context, converted.ast)
+			return converted, true
+		}
 		x := nearest_float(a, type.length) or_return
 		return float_value(x, type), true
 	}

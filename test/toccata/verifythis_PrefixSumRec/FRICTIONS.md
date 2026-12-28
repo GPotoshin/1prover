@@ -23,3 +23,13 @@ the upsweep/downsweep parallel prefix sum, with the recursive `upsweep` and `dow
   (`go_left`, `go_right`, `is_power_of_2 x = exists k. x = power 2 k`) is written and does parse.
 - `odin run` on the folder reproduces the source's own `test_harness` assertions (prefix sums `0 3 4 11 11 15 16 22` of
   `3 1 7 0 4 1 6 3`) and checks every power-of-two length from 2 to 32 against a running sum.
+
+## The sweep of 2026-12-28, and what `-try` found
+
+`./odin-prover test/toccata/verifythis_PrefixSumRec -all -no-cache` gives 3 propositions, all **wrong**, and `-try` prints an input for each. All three are overflow of `int`; the clauses are true only while nothing overflows.
+
+- `upsweep` — **wrong**: `the return breaks 'ensures a[right] == sum_range(old(a), left - (right - left) + 1, right + 1)'` with `a = [0, 0, 9223372036854775807, 0, 0, 1], left = 3, right = 5`, where `a[left] + a[right]` on line 55 is `9223372036854775807 + 1`.
+- `downsweep` — **wrong**: `the return breaks 'ensures partial_sum(a0, a, left, right)'` with `a0 = [0], a = [-1, 0, 0, 0, 0, 1], left = 0, right = 1`. Here nothing overflows and the clause is still false: `a[left]` is `-1`, and the missing hypothesis is the one this file already says is missing — the child's value from `phase1`.
+- `compute_sums` — **wrong**: `the return breaks 'ensures forall i in 0..<len(a) :: a[i] == sum_range(old(a), 0, i)'` with `a = [9223372036854775807, 9223372036854775807, 9223372036854775807, 9223372036854775807]`.
+
+`sum_range` sums left to right and the code adds the two halves, so the two disagree exactly when the sum leaves the range of `int`; the file's comment ("it calculates with int and so overflows exactly when the code does") holds for the leaf sums and not for the tree. A `requires` that every value is small enough (or a `pred` that sums in `Zahl`) is what would make these provable.

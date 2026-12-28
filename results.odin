@@ -10,8 +10,10 @@ finish_package :: proc(pkg: ^Package) {
 	context.allocator = allocator_of(pkg)
 	find_reliable(pkg)
 	forget_found_lemmas(pkg)
-	write_proved_places(pkg)
-	save_cache(pkg, true)
+	if !is_interrupted {
+		write_proved_places(pkg)
+		save_cache(pkg, true)
+	}
 	for theorem in verifier.all do finish_log_entry(theorem.entry)
 	for &source in verifier.sources do if source.title != nil {
 		log_to(source.results)
@@ -24,7 +26,7 @@ finish_package :: proc(pkg: ^Package) {
 find_reliable :: proc(pkg: ^Package) {
 	for other in pkg.imports do find_reliable(other)
 	for theorem in pkg.verifier.all {
-		theorem.is_reliable = is_proved(theorem)
+		theorem.is_reliable = is_proved(theorem) && !theorem.interrupted
 		if endless_in_clauses(theorem) != nil do theorem.is_reliable = false
 	}
 	axioms := pkg.verifier.about_axioms
@@ -98,6 +100,16 @@ log_results :: proc(source: ^Source_File) {
 			continue
 		}
 		fail :: proc(theorem: ^Theorem) { append(&statistics.failures, fmt.aprintf("%s: %s", place(line_of(theorem)), theorem.name, allocator = permanent_allocator)) }
+		if theorem.interrupted || is_interrupted && theorem.state == .Postponed {
+			if is_shown {
+				statistics.not_proved += 1
+				fail(theorem)
+				append(&line.notes, stop_reason())
+				log_line("%s: STOPPED in %s: %s", place(line_of(theorem)), theorem.name, line.notes[0])
+			}
+			line.result = "not proved"
+			continue
+		}
 		if options.try && theorem.state != .Not_Proved {
 			ran, is_all := theorem.was_run, theorem.unseen == 0
 			if is_shown do statistics.unbroken += int(ran && is_all)
@@ -132,6 +144,7 @@ log_results :: proc(source: ^Source_File) {
 			is_wrong := options.try || theorem.is_wrong
 			if is_shown do statistics.wrong += int(is_wrong)
 			line.result = "wrong" if is_wrong else "not proved"
+			if theorem.budget_hit && !is_wrong do append(&line.notes, "search budget exhausted")
 			if is_proved(theorem) {
 				others: [dynamic]string
 				for callee in theorem.calls do if !real(callee).is_reliable do add_once(&others, callee.name)
@@ -171,12 +184,16 @@ log_results :: proc(source: ^Source_File) {
 		is_listed = is_shown && (!options.watch || theorem.state != .In_Cache)
 	}
 	for axiom in verifier.axioms do if (options.only == "" || len(lines) > 0) && source_of(axiom.place.line) == source && (source.is_asked || len(lines) > 0) {
-		if options.only == "" do statistics.supposed += 1
+		statistics.supposed += 1
 		append(&lines, Line{name = axiom.name, result = "supposed"})
 	}
 	if options.json do for line in lines {
 		one := Reported_Theorem{name = line.name, file = source.path, result = line.result, notes = slice.clone(line.notes[:], permanent_allocator)}
-		if line.theorem != nil do one.line, one.from_cache, one.milliseconds = line_in_file(line_of(line.theorem)), line.theorem.state == .In_Cache, time.duration_milliseconds(line.theorem.time)
+		if line.theorem != nil do one.line, one.from_cache, one.milliseconds = line_in_file(line_of(line.theorem)), line.theorem.state == .In_Cache || line.theorem.is_failure_in_cache, time.duration_milliseconds(line.theorem.time)
+		if one.result == "not proved" || one.result == "not verified" || one.result == "wrong" {
+			line.theorem.entry.result_index = len(report.theorems) + 1
+			if len(one.notes) > 0 do one.reason = one.notes[0]
+		}
 		append(&report.theorems, one)
 	}
 	if (statistics.print_names || !source.is_asked) && (options.only == "" || len(lines) > 0) {

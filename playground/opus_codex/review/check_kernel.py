@@ -15,13 +15,15 @@ GUARDS = HERE / "kernel_guards"
 
 def check(binary, home, path, expected, *flags, cache=False, message=""):
     good = all(result in ("proved", "trusted") for result in expected.values())
+    # A trusted-only input is accepted but establishes no proof.
+    proved = good and "proved" in expected.values()
     run = subprocess.run(
         [binary, path, "-all", "-json", "-jobs:4", *flags, *([] if cache else ["-no-cache"])],
         env=dict(os.environ, HOME=str(home)), cwd=ROOT, capture_output=True, text=True, timeout=30,
     )
     report = json.loads(run.stdout)
     rows = report["theorems"]
-    if (run.returncode != int(not good) or report["proved"] != good
+    if (run.returncode != int(not good) or report["proved"] != proved or report["exit_code"] != run.returncode
             or sorted((t["name"], t["result"]) for t in rows) != sorted(expected.items())
             or any(t["from_cache"] for t in rows)
             or message and not any(message in item["text"] for item in report["messages"])):

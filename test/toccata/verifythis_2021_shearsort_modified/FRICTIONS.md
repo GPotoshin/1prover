@@ -18,3 +18,17 @@ the same shearsort with the fixed number of rounds replaced by "stop when a roun
   `shearsort` needs.
 - `odin run` on the folder sorts the same 4 by 4 matrix and asserts the same snake order and permutation, so the code is
   the source's algorithm; only the proof is missing.
+
+<!-- what the prover says about the propositions of this folder -->
+
+## Earlier sweep on 28 December 2026
+
+Run with `./odin-prover test/toccata/verifythis_2021_shearsort_modified -all -no-cache -jobs:1 -budget:20000`
+
+- `shear_sort` — **not proved** — maybe an iteration makes nothing smaller; maybe the return breaks 'ensures snake_order(m, n)'
+- `sort_all_columns` — **not proved** — proof search reached the 20000 ms work budget; 'invariant forall j in 0..<tid :: column_sorted(m, n, n, j)' isn't kept by an iteration; 'invariant nochange ==> forall i in 0..<n, j in 0..<n :: m[i * n + j] == old(m[i * n + j])' isn't kept by an iteration
+- `sort_all_rows` — **not proved** — maybe 'invariant forall i in 0..<tid :: row_sorted(m, n, i, i % 2 == 0)' isn't kept by an iteration
+- `sort_column` — **not proved** — proof search reached the 20000 ms work budget; an index of 'm' is out of bounds; 'invariant forall k in 0..<i, l in 0..<n :: l != col ==> m[k * n + l] == old(m[k * n + l])' isn't kept by an iteration; 'invariant forall k in 0..<i :: m[k * n + col] == a[k]' isn't kept by an iteration
+- `sort_row` — **not proved** — proof search reached the 20000 ms work budget; an index of 'm' is out of bounds; 'invariant forall i in 0..<n, k in 0..<j :: i != row ==> m[i * n + k] == old(m[i * n + k])' isn't kept by an iteration
+- `sort_slice` — **not proved** — maybe 'invariant forall i1 in 0..<i, k in i1..<i :: a[i1] <= a[k]' isn't kept by an iteration
+- `transpose` — **not proved** — proof search reached the 20000 ms work budget; 'invariant forall j in l..<n :: m[k * n + j] == old(m[k * n + j]) && m[j * n + k] == old(m[j * n + k])' doesn't hold before the loop; an index of 'm' is out of bounds
