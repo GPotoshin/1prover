@@ -425,7 +425,7 @@ collect_sources :: proc() {
 		return strings.to_string(builder)
 	}
 	base := strings.builder_make()
-	fmt.sbprintf(&base, "%d %d\n", ODIN_COMPILE_TIMESTAMP, CACHE_FORMAT)
+	fmt.sbprintf(&base, "%d %d ieee=%t\n", ODIN_COMPILE_TIMESTAMP, CACHE_FORMAT, options.ieee)
 	for declaration in verifier.file.decls {
 		start := declaration.pos.offset
 		if d, ok := declaration.derived_stmt.(^ast.Value_Decl); ok do for attr in d.attributes do start = min(start, attr.pos.offset)

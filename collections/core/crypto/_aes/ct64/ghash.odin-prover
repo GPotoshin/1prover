@@ -1,0 +1,18 @@
+package ct64
+
+/*
+Formalisation of core:crypto/_aes/ct64/ghash.odin.
+rev64 reverses the bits of a u64 using mask-and-shift swaps.
+*/
+
+// Zero maps to zero.
+@(Verify=core:crypto/_aes/ct64/ghash.odin:rev64#f702f1ef1ca17d51)
+ensures x == 0 ==> result == 0
+
+// All-ones maps to all-ones.
+@(Verify=core:crypto/_aes/ct64/ghash.odin:rev64#f702f1ef1ca17d51)
+ensures x == max(u64) ==> result == max(u64)
+
+// The lowest bit of x becomes the highest bit of result.
+@(Verify=core:crypto/_aes/ct64/ghash.odin:rev64#f702f1ef1ca17d51)
+ensures x == 1 ==> result == (1 << 63)

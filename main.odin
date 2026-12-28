@@ -19,6 +19,7 @@ Options :: struct {
 	hints: bool `usage:"Find the invariants, asserts, uses and labels that the proofs don't need."`,
 	all: bool `usage:"List all procedures and lemmas of a directory, and not only what isn't proved."`,
 	jobs: int `usage:"How many proofs run at the same time, half of the processor's cores without it."`,
+	ieee: bool `usage:"Use IEEE 754 f32/f64 arithmetic with NaNs, infinities and signed zeros. Use the default mode for Real error bounds."`,
 	budget: u32 `usage:"Milliseconds of combined solver work per full proof search (60000 by default, 0 to disable this limit)."`,
 	seed: int `usage:"The proofs begin with other random numbers. One that only works with some of them could be lost by any change."`,
 	no_cache: bool `usage:"Prove everything again, also what ~/.cache/odin-prover says is proved already."`,

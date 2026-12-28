@@ -710,6 +710,7 @@ make_sort :: proc(type: ^Type) -> ^z3.Sort {
 	case .Int:  return int_sort if type != type_stored_nat else z3.mk_uninterpreted_sort(z3_context, symbol("Nat!"))
 	case .Bool: return bool_sort
 	case .Real:
+		if ieee_float(type) do return z3.mk_fpa_sort(z3_context, 8, 24) if type.length == 32 else z3.mk_fpa_sort(z3_context, 11, 53)
 		verifier.has_reals = true
 		return real_sort
 	case .String: return z3.mk_string_sort(z3_context)

@@ -287,7 +287,11 @@ code_of_operator :: proc(g: ^Generator, node: ^Ast_Node, exactly: bool) -> (text
 		if is_truth(g, first(node)) && is_truth(g, last(node)) do return fmt.aprintf("(bool(%s) %s bool(%s))", left, "!=" if node.id == .Neq else "==", right), true
 		return fmt.aprintf("%sff_same(%s, %s)", "!" if node.id == .Neq else "", left, right), true
 	case .Less, .Leq, .Gtr, .Geq:
-		if !is_loose do return fmt.aprintf("(ff_compare(%s, %s) %s 0)", code_of_node(g, first(node)) or_return, code_of_node(g, last(node)) or_return, op), true
+		if !is_loose {
+			a, b := code_of_node(g, first(node)) or_return, code_of_node(g, last(node)) or_return
+			if node.id == .Gtr || node.id == .Geq do a, b = b, a
+			return fmt.aprintf("ff_less(%s, %s, %t)", a, b, node.id == .Leq || node.id == .Geq), true
+		}
 		return fmt.aprintf("(%s %s %s)", code_of_node(g, first(node), is_exact) or_return, op, code_of_node(g, last(node), is_exact) or_return), true
 	}
 	is_exact ||= exactly
@@ -435,6 +439,9 @@ is_number_in :: proc(body: ^Ast_Node, name: string) -> bool {
 
 code_of_call :: proc(g: ^Generator, node: ^Ast_Node, exactly: bool) -> (text: string, ok: bool) {
 	name := node.text
+	if options.ieee && ieee_predicate(name) && len(node.meanings) == 0 && find_declaration(name) == nil && len(node.children) == 1 {
+		return fmt.aprintf("ff_%s(%s)", name, code_of_node(g, first(node)) or_return), true
+	}
 	switch name {
 	case "old":
 		if g.in_requires || g.is_at_entry do return code_of_node(g, first(node), exactly && is_exact_node(g, first(node)))

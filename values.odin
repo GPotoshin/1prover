@@ -56,7 +56,7 @@ fitting :: proc(value: Value, type: ^Type) -> (result: Value, ok: bool) {
 	if value.kind == .Literal && is_list(type) do return list_of_values(type, value.special.([]Value))
 	if type.kind == .Union && value.type != type do return to_union(value, type)
 	has_same_elements := value.kind == .Slice || value.kind == .Array
-	if has_same_elements && type.kind == .Map do has_same_elements = value.type.element == type.element || is_float(value.type.element) && type.element == type_real
+	if has_same_elements && type.kind == .Map do has_same_elements = value.type.element == type.element || !options.ieee && is_float(value.type.element) && type.element == type_real
 	if type.kind == .Real do return to_real(value, type)
 	if type.kind == .Map && has_same_elements do return {type = type, ast = value.ast}, true
 	if value.kind == .Member && type.kind == .Enum {
@@ -418,6 +418,12 @@ fields_of :: proc(value: Value) -> []Value {
 
 limit_of_type :: proc(name, type_name: string) -> (value: Value, ok: bool) {
 	type := basic_type(type_name) if name == "min" || name == "max" else nil
+	if type != nil && is_float(type) {
+		x := f64(max(f32)) if type.length == 32 else max(f64)
+		if name == "min" do x = -x
+		if ieee_float(type) do return ieee_constant(float_number(x), type), true
+		return float_value(x, type), true
+	}
 	if type == nil || type.range != .Int || type.kind != .Int && type.kind != .Sized do return
 	if type.length == 128 && !type.is_signed && name == "max" do return bits_value(type, z3.mk_bvnot(z3_context, known_bits(type, 0))), true
 	limit := limits_of(type).low if name == "min" else limits_of(type).high
@@ -433,7 +439,7 @@ zero :: proc(type: ^Type) -> (value: Value) {
 	value.type = type
 	switch type.kind {
 	case .Int:  value.ast = int_const(0) if type != type_stored_nat else stored(type, int_value(int_const(0)))
-	case .Real: value.ast = real_zero()
+	case .Real: value.ast = ieee_constant(real_zero(), type).ast if ieee_float(type) else real_zero()
 	case .Bool: value.ast = false_formula
 	case .String: value, _ = string_literal(`""`)
 	case .Array, .Map: value.ast = z3.mk_const_array(z3_context, int_sort, zero(type.element).ast)
@@ -682,7 +688,10 @@ binary_with_types :: proc(op: tokenizer.Token_Kind, left, right: Value) -> (valu
 		if op == .Lt || op == .Lt_Eq || op == .Gt || op == .Gt_Eq do return calculate(op, number_of_member(left), number_of_member(right))
 	case .Record, .Pointer, .Union, .Map, .Unknown:
 		if left.type != right.type || has_array(left.type) do return
-		if has_inside(left.type, {.Real}) do note_floats()
+		if has_inside(left.type, {.Real}) {
+			if options.ieee do return // structural equality is not FP equality
+			note_floats()
+		}
 		return same_or_not(op, equal(l, r))
 	case .Bool:
 		if op == .Cmp_And || op == .And do return bool_value(and(l, r)), true
@@ -716,7 +725,7 @@ choose :: proc(condition, x, y: Value) -> (value: Value, ok: bool) {
 	x, y := x, y
 	if condition.kind == .Bool && x.kind == .Member && y.kind == .Member do return {type = x.type, special = new_clone(Choice{condition.ast, x, y})}, true
 	if without_type(x) do x, _ = coerce(x, y.type)
-	if x.kind == .Real || y.kind == .Real do x, y, _ = same_reals(x, y)
+	if x.kind == .Real || y.kind == .Real do x, y = same_reals(x, y) or_return
 	converted, matches := coerce(y, x.type)
 	if matches do y = converted
 	else if converted, matches = coerce(x, y.type); matches do x = converted // 5 if ... else a Maybe(int)

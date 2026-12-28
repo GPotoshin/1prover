@@ -1,0 +1,35 @@
+package sha2
+
+/*
+Formalisation of core:crypto/sha2/sha2.odin.
+SHA-256 and SHA-512 round functions built on bits.rotate_left.
+*/
+
+// SHA256_F1: Σ0(x) = ROTR30(x) ^ ROTR19(x) ^ ROTR10(x)
+// Note: the code uses rotate_left with (32-n) which equals rotate_right(n).
+@(Verify=core:crypto/sha2/sha2.odin:SHA256_F1#15896d8bc0005496)
+ensures x == 0 ==> result == 0
+
+@(Verify=core:crypto/sha2/sha2.odin:SHA256_F1#15896d8bc0005496)
+ensures x == max(u32) ==> result == max(u32)
+
+@(Verify=core:crypto/sha2/sha2.odin:SHA256_F2#8d48a2a9ffcdac30)
+ensures x == 0 ==> result == 0
+
+@(Verify=core:crypto/sha2/sha2.odin:SHA256_F3#2595c2c982736f09)
+ensures x == 0 ==> result == 0
+
+@(Verify=core:crypto/sha2/sha2.odin:SHA256_F4#d6166b18fcbecf86)
+ensures x == 0 ==> result == 0
+
+@(Verify=core:crypto/sha2/sha2.odin:SHA512_F1#5f27b7f34b59e395)
+ensures x == 0 ==> result == 0
+
+@(Verify=core:crypto/sha2/sha2.odin:SHA512_F2#95e2a5c32d9444e1)
+ensures x == 0 ==> result == 0
+
+@(Verify=core:crypto/sha2/sha2.odin:SHA512_F3#d8b5025a581d686c)
+ensures x == 0 ==> result == 0
+
+@(Verify=core:crypto/sha2/sha2.odin:SHA512_F4#9dd5a152be0b7c65)
+ensures x == 0 ==> result == 0

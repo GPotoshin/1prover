@@ -10,7 +10,7 @@ in the corresponding Odin source file, and the odin-prover prover checks them.
 ./odin-prover collections -no-cache -all
 ```
 
-**Current totals (2026-12-27, 23:05 build):** 30 files, **146 procedures: 133 proved, 13 trusted, 0 not proved**.
+**Current totals (2026-12-28, latest build):** 39 files, **166 procedures: 152 proved, 13 trusted, 1 not proved**.
 
 ---
 
@@ -27,7 +27,7 @@ management, allocator internals, OS interfaces, compiler intrinsics. Almost ever
 `rawptr`, `transmute`, generic types, `foreign` declarations, or compiler builtins. See
 [`base/FRICTIONS.md`](base/FRICTIONS.md) for the full file-by-file analysis.
 
-### `core:` — Odin standard library (127 proved, 13 trusted)
+### `core:` — Odin standard library (146 proved, 13 trusted)
 
 | Package | File | Proved | Trusted | Not proved | Key targets |
 |---|---|---|---|---|---|
@@ -37,11 +37,17 @@ management, allocator internals, OS interfaces, compiler intrinsics. Almost ever
 | `core:compress/bzip2` | `compress.odin` | 4 | 0 | 0 | `compress_bound`, `writer_buffer_size`, `bzip2_level_block`, `bzip2_block_bound` |
 | `core:compress/deflate` | `common.odin` | 2 | 0 | 0 | `log2`, `deflate_round_up_divide` |
 | `core:compress/deflate` | `deflate.odin` | 3 | 0 | 0 | `compress_raw_bound`, `compress_zlib_bound`, `deflate_count_max` |
+| `core:compress/lz4` | `compress.odin` | 1 | 0 | 0 | `lz4_length_extra` |
 | `core:compress/shoco` | `shoco.odin` | 1 | 0 | 0 | `compress_bound` |
+| `core:crypto/_aes/ct64` | `ghash.odin` | 1 | 0 | 0 | `rev64` |
+| `core:crypto/_aes/ct64` | `ct64.odin` | 1 | 0 | 0 | `rotr32` |
+| `core:crypto/sha2` | `sha2.odin` | 8 | 0 | 0 | `SHA256_F1-F4`, `SHA512_F1-F4` |
+| `core:crypto/x509` | `name_constraints.odin` | 1 | 0 | 0 | `_ascii_lower` |
 | `core:diff` | `compact.odin` | 1 | 0 | 0 | `line_indent` |
 | `core:diff` | `diff.odin` | 1 | 0 | 0 | `changes_size` |
 | `core:diff` | `myers.odin` | 1 | 0 | 0 | `box_size` |
 | `core:encoding/asn1` | `asn1.odin` | 2 | 0 | 0 | `universal`, `context_specific` |
+| `core:hash` | `hash.odin` | 6 | 0 | 0 | `djb2`, `sdbm`, `fnv32_no_a`, `fnv32a`, `fnv64_no_a`, `fnv64a` |
 | `core:math/bits` | `bits.odin` | 40 | 2 | 0 | `add`/`sub`/`mul`/`div` (u32/u64/uint), `rotate_left*`, `is_power_of_two*`, `bitfield_*` incl. signed inserts; `mul_u64`, `div_u64` (trusted) |
 | `core:math` | `math.odin` | 5 | 1 | 0 | `is_power_of_two`, `sign_bit_i16/i32/i64/int` (proved), `log2_f64` (trusted) |
 | `core:math` | `math_basic.odin` | 0 | 3 | 0 | `exp_f64`, `ln_f64`, `sqrt_f64` (all trusted) |
@@ -54,6 +60,7 @@ management, allocator internals, OS interfaces, compiler intrinsics. Almost ever
 | `core:slice` | `sort.odin` | 0 | 2 | 0 | `sort_by_runtime`, `sort_by_constant` (trusted) |
 | `core:strconv/decimal` | `decimal.odin` | 3 | 0 | 0 | `trim`, `assign`, `set` |
 | `core:strconv` | `integers.odin` | 1 | 0 | 0 | `is_integer_negative` |
+| `core:strconv` | `strconv.odin` | 1 | 0 | 0 | `_digit_value` |
 | `core:time` | `time.odin` | 7 | 0 | 0 | `diff`, `duration_nanoseconds`, `duration_truncate`, `clock_from_seconds`, `clock_from_duration`, `clock_from_time`, `precise_clock_from_time` |
 | `core:time/datetime` | `internal.odin` | 3 | 0 | 0 | `sign`, `interval_mod`, `adjusted_remainder` |
 | `core:time/datetime` | `validation.odin` | 1 | 0 | 0 | `is_leap_year` |

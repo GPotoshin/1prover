@@ -271,6 +271,7 @@ write_library :: proc(folder: string, source: ^Source_File, files: []^Odin_File,
 	letters: [dynamic]string
 	for file in files do for token in code_tokens(file.tree) do if len(letters) < 24 && len(token.text) > 2 && token.text[0] == '\'' do add_once(&letters, token.text)
 	fmt.sbprintf(&text, "@(rodata)\nff_letters := [?]rune{{%s}}\n", strings.join(letters[:] if len(letters) > 0 else {"'0'"}, ", "))
+	fmt.sbprintf(&text, "FF_IEEE :: %t\n", options.ieee)
 	fmt.sbprintf(&text, "FF_CLAUSES :: %d\n@(rodata)\nff_tests := [?]proc() -> bool{{\n", len(g.pieces))
 	for piece, i in g.pieces do if piece.kind == .Test && !g.pieces[i].is_off && (piece.theorem.lemma == nil || piece.theorem.lemma.body != nil) do fmt.sbprintf(&text, "%d = ff_test_%d,\n", i, i)
 	fmt.sbprintf(&text, "%d = nil,\n}}\n", len(g.pieces))

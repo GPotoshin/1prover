@@ -24,6 +24,7 @@ real_sort: ^z3.Sort
 type_real, type_f32, type_f64, type_written: ^Type // the last one is a number like 0.5, it takes the type of whatever it is used with
 
 Reals :: struct {
+	ieee_classes: map[Term]IEEE_Class,
 	has_reals, has_crash: bool,
 	real_functions: [Real_Function][2]^z3.Func_Decl,
 }
@@ -32,7 +33,7 @@ WRITTEN :: -1
 
 is_float :: proc(type: ^Type) -> bool { return type.kind == .Real && type.length > 0 }
 
-note_floats :: proc() { if verifier.defining == nil && verifier.theorem != nil do verifier.theorem.has_floats = true }
+note_floats :: proc() { if !options.ieee && verifier.defining == nil && verifier.theorem != nil do verifier.theorem.has_floats = true }
 
 Real_Function :: enum {
 	Sum, // the nearest float to x + y, for two floats
@@ -159,7 +160,15 @@ written_result :: proc(op: tokenizer.Token_Kind, left, right: Value) -> Value {
 	y, y_ok := to_real(right, type_f64)
 	if !x_ok || !y_ok || left.kind == .Real && left.type != type_written || right.kind == .Real && right.type != type_written do return {}
 	value, ok := calculate_reals(op, x, y)
-	if ok && value.kind == .Real do value.type = type_written
+	if ok && value.kind == .Real {
+		if ieee_float(value.type) {
+			// A folded expression must still be a finite untyped literal.
+			a := simplified(z3.mk_fpa_to_real(z3_context, value.ast))
+			if !is_number(a) do return {}
+			value.ast = a
+		}
+		value.type = type_written
+	}
 	return value if ok else {}
 }
 
@@ -168,6 +177,7 @@ to_real :: proc(value: Value, type: ^Type) -> (converted: Value, ok: bool) {
 	a: Term
 	#partial switch value.kind {
 	case .Real:
+		if ieee_float(value.type) do return
 		if type.length > 0 && value.length != WRITTEN || type.length == WRITTEN do return
 		a = value.ast
 	case .Int, .Sized:
@@ -177,6 +187,7 @@ to_real :: proc(value: Value, type: ^Type) -> (converted: Value, ok: bool) {
 	case: return
 	}
 	if type.length > 0 {
+		if ieee_float(type) do return ieee_constant(a, type), true
 		x := nearest_float(a, type.length) or_return
 		return float_value(x, type), true
 	}
@@ -215,6 +226,7 @@ calculate_reals :: proc(op: tokenizer.Token_Kind, left, right: Value) -> (value:
 		x = to_real(left, type_real) or_return
 		y = to_real(right, type_real) or_return
 	}
+	if ieee_float(x.type) do return ieee_binary(op, x, y)
 	a, b := x.ast, y.ast
 	if formula := compared(op, a, b, real_less, real_at_most); formula != nil do return bool_value(formula), true
 	if op != .Add && op != .Sub && op != .Mul && op != .Quo do return
@@ -287,6 +299,7 @@ convert_real :: proc(value: Value, type: ^Type) -> (converted: Value, ok: bool) 
 	if value.type == type do return value, true
 	if type.kind == .Real {
 		if converted, ok = to_real(value, type); ok do return
+		if ieee_float(value.type) || ieee_float(type) do return ieee_conversion(value, type)
 		if value.kind == .Sized && is_bits(value.type) do return
 		#partial switch value.kind {
 		case .Int, .Sized:
@@ -300,7 +313,7 @@ convert_real :: proc(value: Value, type: ^Type) -> (converted: Value, ok: bool) 
 		}
 		return
 	}
-	if type.kind != .Int && type.kind != .Sized || is_bits(type) || value.kind != .Real do return
+	if ieee_float(value.type) || type.kind != .Int && type.kind != .Sized || is_bits(type) || value.kind != .Real do return
 	is_negative := real_less(value.ast, real_zero())
 	down :: proc(a: Term) -> Term { return z3.mk_real2int(z3_context, a) }
 	whole := if_then_else(is_negative, sub(int_const(0), down(negated(value.ast))), down(value.ast))
@@ -316,7 +329,7 @@ built_in_of_reals :: proc(name: string, arguments: []Value) -> (value: Value, kn
 		value = arguments[0]
 		for other in arguments[1:] {
 			x, y, are_same := same_reals(value, other)
-			if !are_same do return {}, true, false
+			if !are_same || ieee_float(x.type) do return {}, true, false
 			value = x
 			is_less := real_less(y.ast, x.ast)
 			value.ast = if_then_else(is_less, x.ast, y.ast) if name == "max" else if_then_else(is_less, y.ast, x.ast)
@@ -325,7 +338,8 @@ built_in_of_reals :: proc(name: string, arguments: []Value) -> (value: Value, kn
 	case "abs":
 		if len(arguments) != 1 do return
 		value = arguments[0]
-		if is_number(value.ast) do value.ast = value.ast if is_true(real_at_most(real_zero(), value.ast)) else negated(value.ast)
+		if ieee_float(value.type) do value.ast = z3.mk_fpa_abs(z3_context, value.ast)
+		else if is_number(value.ast) do value.ast = value.ast if is_true(real_at_most(real_zero(), value.ast)) else negated(value.ast)
 		else do value.ast = apply(real_function(.Abs), value.ast)
 		return value, true, true
 	}
@@ -348,11 +362,14 @@ exact_function :: proc(name: string, arguments: []Value) -> (value: Value, known
 }
 
 real_function :: proc(which: Real_Function, bits := 0) -> ^z3.Func_Decl {
+	// A procedure with only integer parameters may still round its result.
+	// In that case no parameter has requested a Real sort yet.
+	verifier.has_reals = true
 	known := &verifier.real_functions[which][1 if bits == 32 else 0]
 	if known^ == nil {
 		name := fmt.tprintf("%s!", FUNCTION_NAMES[which]) if bits == 0 else fmt.tprintf("%s%d!", FUNCTION_NAMES[which], bits)
 		argument := int_sort if which == .Of_Int else real_sort
-		known^ = function(name, {argument, argument} if which == .Sum else {argument}, int_sort if which == .Truncated else real_sort)
+		known^ = function(name, {argument, argument} if which == .Sum || which == .Error else {argument}, int_sort if which == .Truncated else real_sort)
 	}
 	return known^
 }
@@ -362,7 +379,7 @@ real_term :: proc(a: Term) -> (term: Real_Term, ok: bool) {
 	declaration := function_of(a)
 	for functions, function in verifier.real_functions do for other, i in functions do if other == declaration {
 		term = {function, 0 if function >= FIRST_EXACT else 32 if i == 1 else 64, a, argument(a, 0), nil}
-		if function == .Sum do term.y = argument(a, 1)
+		if function == .Sum || function == .Error do term.y = argument(a, 1)
 		return term, true
 	}
 	return
@@ -388,7 +405,9 @@ facts_of_real :: proc(term: Real_Term) -> (basic, more, lines: Term) {
 	tiny := tiny_number(smallest)
 	is_at_most_size :: proc(error, x: Term) -> Term { return or(real_at_most(error, x), real_at_most(error, negated(x))) }
 	rounded :: proc(t, exact, relative, absolute: Term) -> Term {
-		zero, error := real_zero(), apply(real_function(.Error), t)
+		// Different exact results can round to the same t. An error bound
+		// for t alone would let an exact addition force both errors to zero.
+		zero, error := real_zero(), apply(real_function(.Error), t, exact)
 		all := is_near(t, exact, error)
 		if relative == nil do all = and(all, real_at_most(error, absolute))
 		else if absolute == nil do return and(all, is_at_most_size(error, multiply(relative, exact)))
@@ -399,7 +418,7 @@ facts_of_real :: proc(term: Real_Term) -> (basic, more, lines: Term) {
 	case .Sum:
 		exact := add(x, term.y)
 		basic = rounded(t, exact, epsilon, nil) // a sum is never too small for a float
-		error := apply(real_function(.Error), t)
+		error := apply(real_function(.Error), t, exact)
 		// Sterbenz: x - y has no error if neither of them is more than twice as big as the other one.
 		is_near :: proc(x, y: Term) -> Term {
 			opposite := negated(y)
@@ -614,7 +633,7 @@ facts_of_reals_in :: proc(formula: Term, only_ground := false, has_more := true)
 		declaration := real_function(function, 0 if function >= FIRST_EXACT else 32 if i == 1 else 64)
 		variable :: proc(declaration: ^z3.Func_Decl, function: Real_Function, bits: int) -> Real_Term {
 			term := Real_Term{function = function, bits = bits, x = fresh_constant("x", int_sort if function == .Of_Int else real_sort)}
-			if function == .Sum {
+			if function == .Sum || function == .Error {
 				term.y = fresh_constant("y", real_sort)
 				term.ast = apply(declaration, term.x, term.y)
 			} else do term.ast = apply(declaration, term.x)
@@ -631,6 +650,7 @@ facts_of_reals_in :: proc(formula: Term, only_ground := false, has_more := true)
 
 print_real :: proc(model: ^z3.Model, value: Value) {
 	a := value_in(model, value.ast)
+	if ieee_float(value.type) { print_ieee(a, value.length); return }
 	if x, is_known := nearest_float(a, 32 if value.length == 32 else 64); is_known {
 		if value.length == 32 do log("%v", f32(x))
 		else do log("%v", x)

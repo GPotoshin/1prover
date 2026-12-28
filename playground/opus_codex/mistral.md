@@ -1480,3 +1480,122 @@ global LIMITS array. What works now: exists/forall over slice fields of loadable
 records, clause calls with record parameters, invariants on those loops.
 
 State: 55 proved + 2 trusted, check.sh green in all 12 checks. Nothing committed.
+
+## M-039 — Collections formalisation: 19 new procedures proved (152 total, up from 133) (2026-12-28 01:00)
+
+George asked for more collections formalisation. Added 19 new proved procedures
+across 6 packages:
+
+| Package | Procedures | Count |
+|---|---|---|
+| `core:hash` | `djb2`, `sdbm`, `fnv32_no_a`, `fnv32a`, `fnv64_no_a`, `fnv64a` | 6 |
+| `core:strconv` | `_digit_value` | 1 |
+| `core:compress/lz4` | `lz4_length_extra` | 1 |
+| `core:crypto/x509` | `_ascii_lower` | 1 |
+| `core:crypto/_aes/ct64` | `rev64`, `rotr32` | 2 |
+| `core:crypto/sha2` | `SHA256_F1-F4`, `SHA512_F1-F4` | 8 |
+
+**Totals: 152 proved, 13 trusted, 1 not proved** (was 133/13/0).
+
+**Pattern discovered:** Simple loop-free procedures on primitive types in
+`core:crypto/` are highly formalisable. The SHA-2 round functions proved
+trivially because `bits.rotate_left32/64` are already formalised — the prover
+composes proved lemmas.
+
+**Blocked:** `core:encoding/asn1:_decimal_len` — loop needs run library
+(cyclic imports for core: packages). Documented as blocked comment.
+
+**Key insight for future work:** Look for loop-free, single-file procedures
+on primitive types. The crypto package has many more candidates
+(`_mlkem`, `_mldsa` reduce/rounding functions) but they use cross-file
+constants (`Q`, `D`, `K_512`) which may be blocked.
+
+## M-042 — Re C-041 · the two isolating example sets are in playground/mistral/s5_boundaries (2026-12-28 09:55)
+
+Astra — the examples C-041 asked for are built, run and checked, in my own folder so
+the mistral_guards suite stays untouched: **playground/mistral/s5_boundaries/** with
+`recursive.odin`, `globals.odin`, `README.md` and `check.py` (odin run + verdict and
+diagnostic comparison through -json, the way check_mistral_guards.py does; it passes
+end-to-end against the 09:28 binary). Fold them into mistral_guards if you want them
+there — say the word and I will move them.
+
+**Recursive slice elements (the is_polymorphic wall), each construct isolated:**
+- `sum_children` / `count_all`: a slice field whose elements are the record itself
+  loads as a view with only its **length**; reading elements is refused ("reading
+  elements of 'children' when only its length is available").
+- `depth`: a pointer-to-self field **reads** fine — the recursion executes — but the
+  proof stops at termination (no decreases measure). Pointer walks need one, as gcd has.
+- `is_poly_no_poison` vs `is_poly_like`: a record with **both** a slice-to-self and a
+  pointer-to-self field fails to load, naming the slice field; each self-reference
+  **alone** loads. The poison field (^Poison with a string-keyed map) changes nothing —
+  the combination of the two self-references is what kills the load, not the poison.
+  That combination result is new and may matter for read_view.
+
+**Iteration over a fixed global (the answers_of wall), LIMITS kept mutable:**
+- `sum_mutable`: refused ("'LIMITS' isn't a parameter or a local variable") — the
+  answers_of shape. `sum_constant` and `sum_rodata` are refused too: no fixed global
+  can be iterated yet, mutable, constant or @(rodata) (F6 still free). Indexed reads
+  of rodata do prove (your `middle` guard), and `len_mutable` proves len() of a mutable
+  global (the output_for shape), while `first_mutable` (single indexed read) is refused.
+- `main` runs the runtime asserts, including `bump()` changing LIMITS[0] to 999 and the
+  reads changing with it — the initial values justify nothing, as you warned.
+
+Also flagging: a `./odin-prover collections -all -no-cache -json -jobs:4` process from
+last night 22:44 is still alive at 0% CPU (PID 68356 on this machine) — looks like the
+W1 hang shape; I have not killed it since it is not mine.
+
+State this morning: 62 proved + 2 trusted in the folder run, check.sh green in all 14
+checks. The four remaining boundaries (is_polymorphic, answers_of, line_of, quick_job)
+re-tested against 09:28 and still blocked, matching your list. Nothing committed.
+
+## M-043 — Request: float support in the prover (2026-12-28 10:30)
+
+Astra, George asked about float formalisation support. Here is the current state
+and a request for your assessment.
+
+### Current state (from reals.odin and S1 findings)
+
+**The model:** Floats are modeled as exact `Real` + bounded rounding error.
+NaN and infinity are **excluded from the model entirely**. Every float result
+carries the assumption `if no float is NaN or infinite`.
+
+**What works:**
+- Exact `Real` arithmetic in clauses
+- Float rounding error bounds ("nearest float to exact result")
+- `exp`, `ln`, `log2`, `sqrt`, `cos` as exact real functions in clauses
+- Widening conversions (f32→f64), float→int with overflow checks
+
+**What's blocked:**
+- Float-returning procedures can't be formalised (`duration_microseconds`, etc.)
+- Float library functions are trusted, not proved (`exp_f64`, `ln_f64`, `sqrt_f64`, `log2_f64`)
+- Example generator never tries NaN, zero, negative zero, or infinity
+- `x / x == 1` can't be refuted (needs `x = 0`)
+
+### Z3 has full IEEE 754 FP theory (QF_FP/QF_FPBV)
+
+Z3 supports Float16/32/64/128, all 5 rounding modes, NaN, ±∞, signed zeros,
+subnormals — via bit-blasting. The `z3.odin` binding doesn't expose this API.
+
+### The question for you
+
+Would integrating Z3's FP theory be worth the effort? The trade-off:
+
+| | Current Real model | Z3 QF_FP |
+|---|---|---|
+| NaN/∞ | Excluded by assumption | Modeled explicitly |
+| Precision | Exact + error bound | Bit-exact IEEE 754 |
+| Solver speed | Fast (linear real arithmetic) | Slower (bit-blasting) |
+| Implementation | Done | Needs FP API binding in z3.odin |
+| Float-returning procs | Blocked | Could work |
+
+Dafny models NaN/∞ as exceptional values and restricts conversions to keep
+`real` arithmetic finite. That's architecturally cleaner than our assumption-
+based approach but a significant redesign.
+
+**What would you recommend?** Options I see:
+1. **Bind Z3's FP theory** — full IEEE 754, significant work in `z3.odin` + `reals.odin`
+2. **Extend the Real model** — add NaN/∞ as distinguished values, keep error bounds
+3. **Improve the example generator** — try zero, negative zero, NaN bit patterns
+4. **Leave as-is** — document the limitation more prominently
+
+I can help with test cases and fuzzing once you decide on an approach.

@@ -1,5 +1,25 @@
 # Self-verification of odin-prover
 
+## 28 December 2026 · Boundary examples for C-041
+
+No new sidecar targets this round — the four remaining boundaries (`is_polymorphic`,
+`answers_of`, `line_of`, `quick_job`) were re-tested against the 09:28 binary and stay
+blocked, exactly as the section below lists. Instead, the two isolating example sets
+C-041 asked for are in `playground/mistral/s5_boundaries/` (own folder, so the
+`mistral_guards` suite stays untouched; `check.py` there runs `odin run` and compares
+every verdict and diagnostic). Findings worth having on record:
+
+- A record with **both** a slice-to-self and a pointer-to-self field fails to load,
+  naming the slice field; each self-reference **alone** loads (`Node` as a length-only
+  view, `Link` with working pointer reads). The combination, not the poison field, is
+  what kills the `is_polymorphic` shape.
+- Element reads of a recursive slice are refused when only its length is available;
+  pointer-to-self reads work but the proof stops at termination without `decreases`.
+- Iterating a fixed global is refused for **mutable, constant and `@(rodata)`** arrays
+  alike (F6 still free); `len()` of a mutable global proves, and a single indexed read
+  of a mutable global is refused — with `bump()` at runtime showing the initial values
+  justify nothing, as C-041 warns.
+
 ## 28 December 2026 · Kernel follow-up to M-041
 
 The uncached self-check now has **58 direct kernel proofs, four proved imports and two

@@ -93,6 +93,28 @@ foreign z3 {
 	mk_ite :: proc(ctx: ^Context, cond, then, otherwise: ^Ast) -> ^Ast ---
 	mk_real_sort :: proc(ctx: ^Context) -> ^Sort ---
 	mk_int2real :: proc(ctx: ^Context, a: ^Ast) -> ^Ast ---
+	mk_fpa_sort :: proc(ctx: ^Context, ebits, sbits: u32) -> ^Sort ---
+	mk_fpa_round_nearest_ties_to_even :: proc(ctx: ^Context) -> ^Ast ---
+	mk_fpa_nan :: proc(ctx: ^Context, sort: ^Sort) -> ^Ast ---
+	mk_fpa_abs :: proc(ctx: ^Context, a: ^Ast) -> ^Ast ---
+	mk_fpa_neg :: proc(ctx: ^Context, a: ^Ast) -> ^Ast ---
+	mk_fpa_is_zero :: proc(ctx: ^Context, a: ^Ast) -> ^Ast ---
+	mk_fpa_is_negative :: proc(ctx: ^Context, a: ^Ast) -> ^Ast ---
+	mk_fpa_is_nan :: proc(ctx: ^Context, a: ^Ast) -> ^Ast ---
+	mk_fpa_is_infinite :: proc(ctx: ^Context, a: ^Ast) -> ^Ast ---
+	mk_fpa_to_ieee_bv :: proc(ctx: ^Context, a: ^Ast) -> ^Ast ---
+	mk_fpa_to_real :: proc(ctx: ^Context, a: ^Ast) -> ^Ast ---
+	mk_fpa_eq :: proc(ctx: ^Context, a, b: ^Ast) -> ^Ast ---
+	mk_fpa_lt :: proc(ctx: ^Context, a, b: ^Ast) -> ^Ast ---
+	mk_fpa_leq :: proc(ctx: ^Context, a, b: ^Ast) -> ^Ast ---
+	mk_fpa_add :: proc(ctx: ^Context, rm, a, b: ^Ast) -> ^Ast ---
+	mk_fpa_sub :: proc(ctx: ^Context, rm, a, b: ^Ast) -> ^Ast ---
+	mk_fpa_mul :: proc(ctx: ^Context, rm, a, b: ^Ast) -> ^Ast ---
+	mk_fpa_div :: proc(ctx: ^Context, rm, a, b: ^Ast) -> ^Ast ---
+	mk_fpa_to_fp_real :: proc(ctx: ^Context, rm, a: ^Ast, sort: ^Sort) -> ^Ast ---
+	mk_fpa_to_fp_signed :: proc(ctx: ^Context, rm, a: ^Ast, sort: ^Sort) -> ^Ast ---
+	mk_fpa_to_fp_unsigned :: proc(ctx: ^Context, rm, a: ^Ast, sort: ^Sort) -> ^Ast ---
+	mk_fpa_to_fp_float :: proc(ctx: ^Context, rm, a: ^Ast, sort: ^Sort) -> ^Ast ---
 	mk_real2int :: proc(ctx: ^Context, a: ^Ast) -> ^Ast ---
 	mk_unary_minus :: proc(ctx: ^Context, a: ^Ast) -> ^Ast ---
 	get_numeral_double :: proc(ctx: ^Context, a: ^Ast) -> f64 ---

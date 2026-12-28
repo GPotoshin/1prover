@@ -69,7 +69,7 @@ FF_Broken_Report :: struct {
 	input, detail, result, stopped, stopped_file, overflow_text: string,
 }
 
-// A proof about floats says "if no float is NaN or infinite". So nothing that comes after such a number is an example.
+// Only the default model discards examples that leave the finite domain.
 when ODIN_OS == .Windows {
 	foreign import ff_ucrt "system:ucrt.lib"
 	@(default_calling_convention = "c")
@@ -78,7 +78,7 @@ when ODIN_OS == .Windows {
 		_statusfp :: proc() -> u32 ---
 	}
 	ff_forget_floats :: proc() { _clearfp() }
-	ff_has_no_number :: proc() -> bool { return _statusfp() & 0x1c != 0 }
+	ff_has_no_number :: proc() -> bool { return !FF_IEEE && _statusfp() & 0x1c != 0 }
 } else {
 	foreign import ff_libm "system:m"
 	@(default_calling_convention = "c")
@@ -88,7 +88,7 @@ when ODIN_OS == .Windows {
 	}
 	FF_NO_NUMBER :: 1 | 4 | 8 when ODIN_ARCH == .amd64 || ODIN_ARCH == .i386 else 1 | 2 | 4 // invalid, divided by zero, too large
 	ff_forget_floats :: proc() { feclearexcept(FF_NO_NUMBER) }
-	ff_has_no_number :: proc() -> bool { return fetestexcept(FF_NO_NUMBER) != 0 }
+	ff_has_no_number :: proc() -> bool { return !FF_IEEE && fetestexcept(FF_NO_NUMBER) != 0 }
 }
 
 ff_stop :: proc(why: string, line := 0) -> ! {
@@ -170,7 +170,24 @@ ff_number :: proc(low, high: i128) -> (n: i128) {
 }
 
 // Small whole numbers, eighths, and the ones where something is rounded: 1e17 + 1 is 1e17.
-ff_float :: proc() -> (x: f64) {
+ff_float :: proc(size: int) -> (x: f64) {
+	// Keep edge cases in the replayable choice stream. In particular,
+	// shrinking a failing division may reach either sign of zero.
+	when FF_IEEE {
+		if ff_choose(4) == 0 {
+			switch ff_choose(9) {
+			case 0: return 0
+			case 1: return transmute(f64)u64(1<<63)
+			case 2: return transmute(f64)u64(0x7ff8_0000_0000_0000)
+			case 3: return transmute(f64)u64(0x7ff0_0000_0000_0000)
+			case 4: return transmute(f64)u64(0xfff0_0000_0000_0000)
+			case 5: return f64(max(f32)) if size == 4 else max(f64)
+			case 6: return f64(min(f32)) if size == 4 else min(f64)
+			case 7: return f64(transmute(f32)u32(1)) if size == 4 else transmute(f64)u64(1)
+			case 8: return f64(transmute(f32)u32(1<<23)) if size == 4 else transmute(f64)u64(1<<52)
+			}
+		}
+	}
 	ROUNDED := [?]f64{0.1, 0.2, 0.3, 0.7, 1.0 / 3, 1e16, 1 << 53, 1 << 24, 1e17, 1e-17, 1e-200}
 	switch kind := ff_choose(16); kind {
 	case 0..=5:   x = f64(ff_choose(9))
@@ -276,7 +293,7 @@ ff_fill :: proc(data: rawptr, info: ^ff_runtime.Type_Info, depth: int, natural :
 		ff_runtime.mem_copy(data, &n, info.size)
 	case ^ff_runtime.Type_Info_Boolean: (^b8)(data)^ = ff_choose(2) == 1
 	case ^ff_runtime.Type_Info_Float:
-		switch x := ff_float(); info.size {
+		switch x := ff_float(info.size); info.size {
 		case 2: (^f16)(data)^ = f16(x)
 		case 4: (^f32)(data)^ = f32(x)
 		case 8: (^f64)(data)^ = x
@@ -365,7 +382,14 @@ ff_fit_dynamic :: proc(place: ^$T/[dynamic]$E, length: $L) {
 }
 ff_fit_number :: proc(place: ^$T, number: $N) where ff_intrinsics.type_is_integer(T), ff_intrinsics.type_is_integer(N) { if !ff.is_lost do place^ = T(number) }
 
-ff_fit_float :: proc(place: ^$T, number: $N) where ff_intrinsics.type_is_float(T) { if !ff.is_lost do place^ = T(number) }
+ff_fit_float :: proc(place: ^$T, number: $N) where ff_intrinsics.type_is_float(T) {
+	if ff.is_lost do return
+	place^ = T(number)
+	// Equality constrains the magnitude of zero, but leaves its sign free.
+	when FF_IEEE {
+		if place^ == 0 && ff_choose(2) != 0 do place^ = -place^
+	}
+}
 
 ff_make_map :: proc(place: ^map[$K]$V) {
 	for _ in 0..<ff_choose(5) {
@@ -386,9 +410,15 @@ ff_same :: proc{ff_same_simple, ff_same_any, ff_same_mixed}
 ff_same_mixed :: proc(a: $A, b: $B) -> bool where A != B, ff_intrinsics.type_is_integer(A), ff_intrinsics.type_is_integer(B) { return i128(a) == i128(b) }
 
 // A u8 and an int in the same clause are calculated exactly.
-ff_compare :: proc{ff_compare_same, ff_compare_mixed}
-ff_compare_same :: proc(a, b: $T) -> int where ff_builtin.size_of(T) > 0 { return -1 if a < b else 1 if a > b else 0 }
-ff_compare_mixed :: proc(a: $A, b: $B) -> int where A != B, ff_intrinsics.type_is_integer(A), ff_intrinsics.type_is_integer(B) { return ff_compare_same(i128(a), i128(b)) }
+// A three-way comparison would mistake unordered operands for equality.
+ff_less :: proc{ff_less_same, ff_less_mixed}
+ff_less_same :: proc(a, b: $T, inclusive: bool) -> bool where ff_builtin.size_of(T) > 0 { return a <= b if inclusive else a < b }
+ff_less_mixed :: proc(a: $A, b: $B, inclusive: bool) -> bool where A != B, ff_intrinsics.type_is_integer(A), ff_intrinsics.type_is_integer(B) { return ff_less_same(i128(a), i128(b), inclusive) }
+
+ff_fp_is_nan :: proc(x: $T) -> bool where ff_intrinsics.type_is_float(T) { return ff_math.is_nan(x) }
+ff_fp_is_inf :: proc(x: $T) -> bool where ff_intrinsics.type_is_float(T) { return ff_math.is_inf(x) }
+ff_fp_is_finite :: proc(x: $T) -> bool where ff_intrinsics.type_is_float(T) { return !ff_math.is_nan(x) && !ff_math.is_inf(x) }
+ff_fp_is_negative_zero :: proc(x: $T) -> bool where ff_intrinsics.type_is_float(T) { return x == 0 && ff_math.sign_bit(x) }
 
 ff_sum :: proc{ff_sum_same, ff_sum_strings, ff_sum_mixed}
 ff_sum_same :: proc(a, b: $T) -> T where !ff_intrinsics.type_is_string(T) { when T == i128 do return ff_plus(a, b); else do return a + b }
@@ -428,6 +458,9 @@ ff_same_data :: proc(a, b: rawptr, info: ^ff_runtime.Type_Info, depth: int) -> b
 	ff_step()
 	if depth > 200 do ff_stop("")
 	#partial switch v in ff_runtime.type_info_base(info).variant {
+	case ^ff_runtime.Type_Info_Float:
+		if info.size == 4 do return (^f32)(a)^ == (^f32)(b)^
+		if info.size == 8 do return (^f64)(a)^ == (^f64)(b)^
 	case ^ff_runtime.Type_Info_String: return (^string)(a)^ == (^string)(b)^
 	case ^ff_runtime.Type_Info_Array: return list(a, b, v.count, v.elem, depth)
 	case ^ff_runtime.Type_Info_Enumerated_Array: return list(a, b, v.count, v.elem, depth)
@@ -623,6 +656,7 @@ ff_minus :: proc(a, b: i128) -> i128 { n, is_too_large := ff_intrinsics.overflow
 ff_times :: proc(a, b: i128) -> i128 { n, is_too_large := ff_intrinsics.overflow_mul(a, b); if is_too_large do ff_lose(); return n }
 
 ff_not_zero :: proc(a: $T) -> T {
+	when FF_IEEE && ff_intrinsics.type_is_float(T) do return a
 	if a != 0 do return a
 	ff_lose()
 	return 1
@@ -943,6 +977,7 @@ ff_once :: proc(test: proc() -> bool, watched: int, is_told: bool) -> (next: FF_
 }
 
 // FF-ONLY-HERE: the library has the real ones of these two.
+FF_IEEE :: false
 FF_CLAUSES :: 1
 ff_tests := []proc() -> bool{}
 ff_letters := []rune{}

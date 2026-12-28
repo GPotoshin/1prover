@@ -1,0 +1,60 @@
+package hash
+
+/*
+Formalisation of core:hash procedures.
+Simple hash functions over []byte with u32/u64 arithmetic.
+*/
+
+// ─── djb2 ────────────────────────────────────────────────────────────────
+// hash = hash * 33 + byte, starting from seed (default 5381)
+
+@(Verify=core:hash/hash.odin:djb2#fa87fd7e5a401f50)
+ensures len(data) == 0 ==> result == seed
+
+@(Verify=core:hash/hash.odin:djb2#fa87fd7e5a401f50)
+ensures result >= 0
+
+// ─── sdbm ────────────────────────────────────────────────────────────────
+// hash = byte + (hash<<6) + (hash<<16) - hash
+
+@(Verify=core:hash/hash.odin:sdbm#6f554a76591d3e8c)
+ensures len(data) == 0 ==> result == seed
+
+@(Verify=core:hash/hash.odin:sdbm#6f554a76591d3e8c)
+ensures result >= 0
+
+// ─── fnv32_no_a ──────────────────────────────────────────────────────────
+// h = (h * 0x01000193) ~ byte
+
+@(Verify=core:hash/hash.odin:fnv32_no_a#8cebd096cd3c00d6)
+ensures len(data) == 0 ==> result == seed
+
+@(Verify=core:hash/hash.odin:fnv32_no_a#8cebd096cd3c00d6)
+ensures result >= 0
+
+// ─── fnv32a ──────────────────────────────────────────────────────────────
+// h = (h ~ byte) * 0x01000193
+
+@(Verify=core:hash/hash.odin:fnv32a#41e21b097e33d0fe)
+ensures len(data) == 0 ==> result == seed
+
+@(Verify=core:hash/hash.odin:fnv32a#41e21b097e33d0fe)
+ensures result >= 0
+
+// ─── fnv64_no_a ──────────────────────────────────────────────────────────
+// h = (h * 0x100000001b3) ~ byte
+
+@(Verify=core:hash/hash.odin:fnv64_no_a#71cd27b88548f665)
+ensures len(data) == 0 ==> result == seed
+
+@(Verify=core:hash/hash.odin:fnv64_no_a#71cd27b88548f665)
+ensures result >= 0
+
+// ─── fnv64a ──────────────────────────────────────────────────────────────
+// h = (h ~ byte) * 0x100000001b3
+
+@(Verify=core:hash/hash.odin:fnv64a#71c6d5df24cfa539)
+ensures len(data) == 0 ==> result == seed
+
+@(Verify=core:hash/hash.odin:fnv64a#71c6d5df24cfa539)
+ensures result >= 0

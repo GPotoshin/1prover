@@ -496,6 +496,7 @@ evaluate_overflow :: proc(call: ^ast.Call_Expr, state: ^State, op: tokenizer.Tok
 
 must_be_divisible :: proc(state: ^State, op: tokenizer.Token_Kind, left, right: Value, line: int) {
 	if op != .Quo && op != .Mod && op != .Mod_Mod do return
+	if ieee_float(left.type) || ieee_float(right.type) do return // IEEE division by zero produces an infinity or NaN
 	if left.kind == .Real || right.kind == .Real {
 		if divisor, is_real := to_real(right, type_real); is_real do has_to_hold(state, not(equal(divisor.ast, real_zero())), line, "there is a division by zero")
 		return

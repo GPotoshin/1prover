@@ -368,7 +368,18 @@ evaluate_node :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, ok: bool
 			}
 			return {}, clause_error(node, "'int' only works on a number, a bool and an enum")
 		}
-		if node.text == "Real" && len(node.children) == 1 do return or_error(to_real(evaluate_node(first(node), scope) or_return, type_real), node, "'Real' only works on a number")
+		if node.text == "Real" && len(node.children) == 1 {
+			x := evaluate_node(first(node), scope) or_return
+			if ieee_float(x.type) do return {}, clause_error(node, "Real(x) needs the default float model, since NaN and infinity have no real value")
+			return or_error(to_real(x, type_real), node, "'Real' only works on a number")
+		}
+		if ieee_predicate(node.text) && len(node.meanings) == 0 && find_declaration(node.text) == nil {
+			if !options.ieee do return {}, clause_error(node, "'%s' needs -ieee", node.text)
+			if len(node.children) != 1 do return {}, clause_error(node, "'%s' needs one float", node.text)
+			x := evaluate_node(first(node), scope) or_return
+			if !ieee_float(x.type) do return {}, clause_error(node, "'%s' needs f32 or f64", node.text)
+			return ieee_test(node.text, x.ast), true
+		}
 		if len(node.children) == 1 && first(node).type == .Ident do if limit, is_limit := limit_of_type(node.text, first(node).text); is_limit do return limit, true
 		for env in ([2][]Binding{scope.bound[:], scope.env}) do if binding := lookup(env, node.text); binding != nil && binding.value.type != nil && binding.value.kind == .Procedure {
 			return evaluate_value_use(node, binding.value, scope)

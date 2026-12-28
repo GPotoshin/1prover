@@ -550,7 +550,7 @@ read_pred_types :: proc(pred: ^Pred) -> (sorts: []^z3.Sort, ok: bool) {
 		sorts[i] = sort_of(pred.param_types[i])
 	}
 	pred.result_type = named_type(pred.place, pred.result) or_return
-	pred.is_natural = pred.result_type.range == .Nat && pred.result_type.kind == .Int || pred.recursive && pred.body != nil && (pred.result_type.kind == .Real || pred.result_type.kind == .Int)
+	pred.is_natural = pred.result_type.range == .Nat && pred.result_type.kind == .Int || pred.recursive && pred.body != nil && !ieee_float(pred.result_type) && (pred.result_type.kind == .Real || pred.result_type.kind == .Int)
 	pred.result_range = pred.result_type.range
 	if pred.result_type.kind == .Int do pred.result_type = type_int
 	return sorts, true
@@ -655,7 +655,7 @@ declare_recursive :: proc(node: ^Ast_Node, pred: ^Pred) -> (ok: bool) {
 		if !only_hoped || !prove_natural(pred.group[:], bodies[:], all_args[:], false) do prove_natural(pred.group[:], bodies[:], all_args[:], true)
 	}
 	if len(pred.group) == 1 && pred.group[0].recursive && pred.group[0].result_type.kind == .Int do find_what_a_change_does(pred.group[0], all_args[0], bodies[0])
-	for member, i in pred.group do if member.result_type.kind == .Real || member.recursive && member.is_natural {
+	for member, i in pred.group do if member.result_type.kind == .Real && !ieee_float(member.result_type) || member.recursive && member.is_natural {
 		member.parameters, member.formula = all_args[i], bodies[i]
 		compare_with_others(member)
 		if member.result_type.kind == .Int do find_what_grows(member)
