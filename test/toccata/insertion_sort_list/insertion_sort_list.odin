@@ -26,6 +26,7 @@ permut :: pred(a, b: ^List) -> bool { forall x: int :: count_in(x, a) == count_i
 requires sorted_list(l)
 ensures sorted_list(result)
 ensures permut(result, cons(x, l))
+ensures result != nil && result.value == (x if l == nil || x <= l.value else l.value)
 decreases l
 */
 insert :: proc(x: int, l: ^List) -> ^List {

@@ -195,6 +195,7 @@ check_procedures_in_clauses :: proc() {
 	takes_procedure :: proc(param: Param) -> bool { return param.type.kind == .Procedure }
 	for theorem in verifier.procs do if theorem.in_clauses {
 		switch {
+		case len(verifier.heap_columns) > 0: theorem.why_not = "a procedure in a clause cannot capture the heap"
 		case !theorem.supported:       theorem.why_not = "it isn't supported"
 		case theorem.spec.broken:      theorem.why_not = "some of its own clauses are broken"
 		case theorem.is_outdated:      theorem.why_not = "its code has changed since its clauses were written"

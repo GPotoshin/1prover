@@ -1,3 +1,7 @@
+# Recheck on 29 December 2026
+
+All eight declarations prove. Split decreases the number of nodes. A child can have the same byte length as its parent when the sibling is empty. Concatenation only stores the left length as an integer, so only that length has to fit. The native examples exercise two descents past empty siblings.
+
 # What was in the way
 
 Notes from porting [verifythis_2024_challenge0](https://toccata.gitlabpages.inria.fr/toccata/gallery/verifythis_2024_challenge0.en.html):

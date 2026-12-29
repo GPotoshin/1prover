@@ -1,3 +1,7 @@
+# Recheck on 29 December 2026
+
+All three declarations prove. The `step` contract now describes the transitions and the frame for previously marked nodes. The recursive monitor starts in the running state, preserves the incoming cursor and decreases the number of unmarked locations on each descent. The public contract guarantees a marked root.
+
 # What was in the way
 
 [schorr_waite_with_ghost_monitor](https://toccata.gitlabpages.inria.fr/toccata/gallery/schorr_waite_with_ghost_monitor.en.html): the loop as a `step` state machine, driven by a recursive monitor.

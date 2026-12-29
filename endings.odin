@@ -28,14 +28,6 @@ Call_Of_Other :: struct {
 	smaller, no_larger: int, // the candidates that say so
 }
 
-surely_ends :: proc(statement: ^ast.Stmt) -> bool {
-	#partial switch loop in statement.derived_stmt {
-	case ^ast.Range_Stmt: return true
-	case ^ast.For_Stmt: return read_header(loop).is_known
-	}
-	return false
-}
-
 // Like body := run(now); now = body.variables. Then it isn't a walk like m = m.next, or n := m.next; m = n
 comes_from_call :: proc(body: ^ast.Node, name: string) -> bool {
 	source_of :: proc(expression: ^ast.Expr) -> ^ast.Expr {

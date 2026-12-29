@@ -84,6 +84,14 @@ Nothing is committed. The tree also has unrelated pre-existing changes (`fafnir.
    sheet", pointing at `test/STATUS.md`) and say what changed since the report was written.
 7. Commit only if the user asks.
 
+## Debugging notes
+
+[DEBUGGER.md](DEBUGGER.md) has the lldb recipe, the debug-build command, and the five findings from
+debugging the suite on this machine: the timeout path writes its JSON (with the line-level stacks), a unit is
+a tree of 5–18 processes at `-jobs:1`, the heat is inside Z3's congruence closure, wall time is refusals ×
+budget, and the budget is CPU time while `-timeout` is wall time — which is why the same flags proved 1227,
+1262 and 1273 on the same box.
+
 ## Observations — the findings worth keeping
 
 ### 1. Twenty units never ended in the 09:44 build — the 13:54 build fixed it

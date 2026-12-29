@@ -64,4 +64,10 @@ main :: proc() {
 	fmt.println("queue left", q.count)
 	assert(q.count == 1)
 	assert(len(to_slice(rt_get(r.h, nil, cons(1, cons(2, nil)), r))) == 2)
+
+	// On rollover the new ys must include the previous xs.
+	rt_add_full(6, &c, &q)
+	got = to_slice(rt_get(c.ch, c.xs, c.ys, c.b))
+	assert(len(got) == 3 && got[0] == 6 && got[1] == 5 && got[2] == 4)
+	delete(got)
 }

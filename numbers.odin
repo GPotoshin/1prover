@@ -183,6 +183,21 @@ towards_zero :: proc(operation: type_of(z3.mk_div), a, b: Term) -> Term {
 	return if_then_else(at_most(int_const(0), a), operation(z3_context, a, b), sub(int_const(0), operation(z3_context, sub(int_const(0), a), b)))
 }
 
+// A sentinel is an open end, not a finite numerator to divide or a
+// finite modulus to subtract one from. Zero divisors are checked separately.
+nonnegative_quotient :: proc(x, y: Interval) -> Interval {
+	if y.high <= 0 do return ANYTHING
+	lo := 0 if y.high == max(i128) else x.low / y.high
+	hi := max(i128) if x.high == max(i128) else x.high / max(y.low, 1)
+	return {lo, hi}
+}
+
+nonnegative_remainder :: proc(x, y: Interval) -> Interval {
+	if y.high <= 0 do return ANYTHING
+	if x.high < y.low do return x
+	return {0, x.high if y.high == max(i128) else min(x.high, y.high - 1)}
+}
+
 calculate :: proc(op: tokenizer.Token_Kind, left, right: Value) -> (value: Value, ok: bool) {
 	a, b := left.ast, right.ast
 	if formula := compared(op, a, b, less, at_most); formula != nil do return bool_value(formula), true
@@ -210,16 +225,18 @@ calculate :: proc(op: tokenizer.Token_Kind, left, right: Value) -> (value: Value
 		exact = operation(z3_context, a, b)
 		if op == .Mod_Mod && !is_positive { // Odin rounds down there, so the result is never on the other side of 0 than b
 			if y.low < 0 do exact = if_then_else(and(less(b, int_const(0)), not(equal(exact, int_const(0)))), add(exact, b), exact)
-			if y != ANYTHING do interval = {min(y.low + 1, 0), max(y.high - 1, 0)}
+			interval = {min(plus(y.low, 1), 0), max(minus(y.high, 1), 0)}
 			break
 		}
 		if is_positive {
-			interval = {0, x.high / max(y.low, 1) if op == .Quo else min(x.high, max(y.high, 1) - 1)}
+			interval = nonnegative_quotient(x, y) if op == .Quo else nonnegative_remainder(x, y)
 			break
 		}
 		exact = towards_zero(operation, a, b)
-		if x == ANYTHING || y == ANYTHING do break
-		most := max(abs(x.low), abs(x.high)) if op == .Quo else max(abs(y.low), abs(y.high)) - 1
+		magnitude := x if op == .Quo else y
+		if magnitude.low == min(i128) || magnitude.high == max(i128) do break
+		most := max(abs(magnitude.low), abs(magnitude.high)) - i128(op == .Mod)
+		if most < 0 do break
 		interval = {0 if op == .Mod && x.low >= 0 else -most, most}
 	case: return
 	}

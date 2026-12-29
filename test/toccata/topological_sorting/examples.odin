@@ -13,7 +13,7 @@ main :: proc() {
 	}
 	n := 4
 	m := make([]int, n)
-	for i in 0 ..< n do m[i] = -1
+	defer delete(m)
 
 	ok := topological_sort(edges[:], m)
 	fmt.println("topological_sort ok:", ok, "places:", m)
@@ -24,6 +24,11 @@ main :: proc() {
 		assert(m[e.from] < m[e.to])
 	}
 
+	// The predecessor of 0 has a higher index. Reuse an occupied output.
+	backwards := []Edge{{2, 0}, {3, 2}, {3, 1}}
+	assert(topological_sort(backwards, m))
+	for e in backwards do assert(m[e.from] < m[e.to])
+
 	// A cycle: 0 -> 1 -> 2 -> 0 must fail
 	cyc := [?]Edge {
 		{from = 0, to = 1},
@@ -31,7 +36,7 @@ main :: proc() {
 		{from = 2, to = 0},
 	}
 	m2 := make([]int, 3)
-	for i in 0 ..< 3 do m2[i] = -1
+	defer delete(m2)
 	ok2 := topological_sort(cyc[:], m2)
 	fmt.println("cyclic graph ok:", ok2)
 	assert(!ok2)

@@ -36,10 +36,42 @@ slice and sub-slice bounds · `int` overflow and wraparound · division by zero,
 |---|---|
 | Numbers | `int` with Odin wraparound; exact `Nat`, `Zahl`, `Real`; float error bounds (`sterbenz`, `log_sum_exp`) |
 | Data | slices, arrays, `[dynamic]`, maps, bit sets and vectors, strings, pointers, structs, unions, recursive records |
-| Records holding slices | scalar fields and lengths always readable; elements only for supported element types; writes through them refused — see [the guards](playground/opus_codex/review/mistral_guards/README.md) |
+| Ordinary records holding slices | Borrowed lengths and supported elements are read-only. See [the guards](playground/opus_codex/review/mistral_guards/README.md). |
+| Mutable recursive records | [Tagged nodes](ARCHITECTURE.md#mutable-recursive-records) support aliased links, cycles, scalar stores and indexed child writes. |
 | Logic | `pred`, `lemma`, `use`, `trusted`, `supposed`, quantifiers over ranges and slices |
 | Control flow | `or_else`, `or_return`, `or_break`, `or_continue` by splitting execution at the point that can fail |
 | Evidence | `WRONG` with a concrete input, `-try`, `-states`, `-mutate`, `-assumptions`, `-hints`, `-stable:N`, `-json` |
+
+### Verifying a splice through an alias
+
+Put the Odin field tag `verif:"heap"` on one field to select the heap model for the entire record. For example, two pointers to the same node see the same update.
+
+```odin
+Node :: struct {
+    next: ^Node `verif:"heap"`,
+    kids: []^Node,
+}
+
+/* @Verif
+requires a != nil && a == b && len(a.kids) > 0
+ensures b.next == old(a.kids[0]) && b.kids[0] == nil
+*/
+take_child :: proc(a, b: ^Node) {
+    p := a
+    p.next = p.kids[0]
+    p.kids[0] = nil
+}
+```
+
+Fields can be `int`, `bool`, pointers to the same type, or slices and dynamic arrays of those pointers. Use nodes through pointers. Keep child headers fixed and access children by index. See [list removal](test/toccata/list_removal/list_removal.odin) for a finite chain witness and [graph marking](test/toccata/schorr_waite/schorr_waite.odin) for a termination measure on cycles.
+
+### Calling Odin library procedures
+
+For a single unnamed return use `result`. For multiple unnamed returns use `result0`, `result1` and so on. See [hex_digit](collections/core/encoding/hex/hex.odin-prover) for an example. The diagnostic for an unknown result name lists the available names.
+
+A direct call can infer the type of a named record literal from the parameter. A fixed array slice such as `buf[1:end]` can be a temporary read-only argument or the source of `copy`. The prover checks its bounds. A call that might retain or change that slice is refused.
+
+For `string16` parameters the supported operations are `len(s)` and indexed code-unit reads. An index counts UTF-16 code units. [The UTF-16 contracts](collections/core/unicode/utf16/utf16.odin-prover) show how to handle surrogate pairs.
 
 ## Reading a result
 
@@ -54,7 +86,7 @@ slice and sub-slice bounds · `int` overflow and wraparound · division by zero,
 
 Use `-only:name,other` to select procedures, `-all` for individual results and `-inferred` to inspect inferred invariants. `-try` runs examples only. `-states` can show a symbolic state that no invocation reaches.
 
-`-jobs:4` sets the number of solver slots. `-budget:5000` allows 5,000 ms of work per full search. A single procedure can run several searches. `-timeout:30` sets a wall deadline in seconds for the proof phase, plus cleanup. Zero removes the corresponding time limit. `-again` rechecks using prior strategies. `-no-cache` bypasses cached answers.
+`-jobs:4` sets the number of solver slots. `-budget:5000` allows 5,000 ms per full search, summed across active solver attempts. This uses elapsed time, so concurrent jobs and other load can affect the result. A single procedure can run several searches. `-timeout:30` sets a wall deadline in seconds for the proof phase, plus cleanup. Zero removes the corresponding time limit. `-again` rechecks using prior strategies. `-no-cache` bypasses cached answers.
 
 With `-json`, read stdout for the report and stderr for human diagnostics. Exit 0 means the selected mode completed without a reported failure. A trusted-only input or an example run can exit 0 without proving anything. Exit 1 indicates an input error, refusal or counterexample. Exit 2 means termination remains open. Exit 124 indicates a deadline and 130 an interrupt. Check `interrupted`, `exit_code`, per-row `result`, `reason` and `notes` before using a partial report.
 
@@ -72,17 +104,21 @@ IEEE clauses also support `fp_is_nan`, `fp_is_inf` and `fp_is_negative_zero`. Th
 
 ## Verification checks
 
-Measured on 28 December 2026 with the build in the tree; the commands are the ones to re-run.
+Measured on 29 December 2026. The suite report records the release build hash and the units rerun after interruptions or changes. Build with `make release` before rerunning these commands.
 
 | Check | Command | Result |
 |---|---|---|
-| The suite | `python3 test/verdicts.py` | 235 units, 1822 declared propositions: 1273 proved, 6 trusted, 2 supposed, 154 wrong, 367 not proved, 20 not verified, plus 9 inferred lemmas and 11 imported results — 1842 rows in total. **0 audit errors**, exit 0. |
-| The negative control | `python3 test/verdicts.py --negative`, `make wrong` | 246 false contracts, each in three modes, and none is proved: 143 come back `wrong`, 98 `not proved`, 5 `not verified`. |
+| The suite | `python3 test/verdicts.py` | 235 units, 1,839 declarations, 1,416 proved, 6 trusted, 2 supposed, 144 wrong, 266 not proved and 5 not verified. The 9 inferred lemmas and 13 imported results bring the total to 1,861 rows. **0 audit errors**. |
+| The negative control | `python3 test/verdicts.py --negative`, `make wrong` | All 246 false contracts refused in all three modes. The full suite recorded 143 counterexamples, 98 inconclusive searches and 5 unchecked contracts among those controls. |
+| Sequence proofs | `python3 -B playground/opus_codex/review/check_sequences.py` | All 44 proofs and native examples passed across eight packages. Five mutations failed their native checks and none received a proof. |
+| Heap checks | `python3 -B playground/opus_codex/review/check_heap.py` | 12 gallery declarations proved. All 17 alias and safety checks returned their expected verdicts. The three damaged programs lost their proofs. |
 | The logic gallery | `./odin-prover test/logicgallery -all -no-cache` | 80 propositions, all proved. |
-| Collections | `./odin-prover collections -all -no-cache` | 39 files, 170 procedures and lemmas: 157 proved, 13 trusted. |
+| Collections | `./odin-prover collections -all -no-cache` | 40 files, 177 procedures and lemmas, 164 proved and 13 trusted. |
 | Self-verification | `make self` | 65 proved, and two trusted SIMD functions. |
 
-The audit is strict on purpose: it fails when a proposition gets no verdict, when a refusal comes with no diagnostic, when a refusal is not named in its folder's `FRICTIONS.md`, when `test/wrong` loses a false contract or proves one, when an answer comes from the cache, or when the declared inventory shrinks. A passing run means every proposition was reported and every refusal is either a counterexample or explained — it does not mean every proposition is proved. Outside `test/wrong`, 293 are refused: 11 counterexamples (`test.odin`, `resizable_array`, `ropes`, `random_access_list`, `verifythis_2018_mind_the_gap_1`, `verifythis_PrefixSumRec`), every one a state or an overflow the clauses do not exclude; 267 inconclusive; 15 unchecked. [test/STATUS.md](test/STATUS.md) lists them all with the prover's own words.
+The audit checks the unit inventory, declaration count, diagnostics, refusal notes and all named negative controls. It rejects cached results and interrupted runs. A passing audit measures reporting coverage.
+
+Outside `test/wrong`, 1,368 declarations proved, 8 were assumed and 166 were inconclusive. The remaining counterexample is the false claim in `test/test.odin` that the maximum always equals the first argument. Toccata accounts for 954 proofs, 7 assumptions and 163 inconclusive searches. [test/STATUS.md](test/STATUS.md) lists the results, conditional proofs and diagnostics.
 
 ## Map
 

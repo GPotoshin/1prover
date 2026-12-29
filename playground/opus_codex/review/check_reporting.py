@@ -28,7 +28,28 @@ def main(binary):
         assert check(1, "test/max.odin", "-budget")["error"]
         assert check(1, "test/max.odin", "-only:missing")["messages"]
         assert check(1, work + "/missing.odin")["error"]
-        assert check(1, "test/test.odin")["theorems"][0]["result"] == "wrong"
+        assert check(0, "test/test.odin")["proved"]
+        # Keep the original false maximum claim as a negative reporting fixture.
+        wrong = Path(work) / "max_wrong.odin"
+        correct = (ROOT / "test/test.odin").read_text()
+        contract = "ensures result >= a && result >= b\nensures result == a || result == b"
+        assert correct.count(contract) == 1
+        wrong.write_text(correct.replace(contract, "ensures max(a, b) == a"))
+        assert check(1, wrong)["theorems"][0]["result"] == "wrong"
+        # Explaining the three conjuncts must preserve the single original check.
+        parts = Path(work) / "parts.odin"
+        parts.write_text("""package parts
+Node :: struct { left, right: ^Node, value: int }
+/* @Verif
+positive :: pred(t: ^Node) -> bool {
+    t == nil || (t.value > 0 && positive(t.left) && positive(t.right))
+}
+unjustified :: lemma(t: ^Node) { ensures positive(t) }
+*/
+""")
+        report = check(1, parts, "-without:examples")
+        assert report["theorems"][0]["result"] == "not proved"
+        assert "t.value > 0" in json.dumps(report["messages"])
         row = check(1, "test/wrong", "-only:own_delete_wrong")["theorems"][0]
         assert "delete" in row["reason"] and "loop" in row["reason"]
         report = check(2, "test/prover", "-only:resolve")

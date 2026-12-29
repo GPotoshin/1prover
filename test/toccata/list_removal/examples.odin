@@ -39,6 +39,15 @@ main :: proc() {
 	fmt.println(values(c))
 	assert(len(values(c)) == 2 && first(c) == 2)
 
+	// Equal payloads still have distinct addresses. An alias sees the splice.
+	removers := []proc(^Node, ^Node) -> ^Node{remove1, remove2}
+	for remove in removers {
+		list := chain([]int{7, 7, 7, 7})
+		prev, victim, tail := list.next, list.next.next, list.next.next.next
+		assert(remove(list, victim) == list)
+		assert(list.next == prev && prev.next == tail && victim.next == tail)
+	}
+
 	// the last one
 	d := chain([]int{1, 2})
 	d = remove1(d, d.next)

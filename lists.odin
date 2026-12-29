@@ -55,8 +55,6 @@ make_lists_in_code :: proc(declaration: ^ast.Stmt) {
 	}
 }
 
-list_type :: proc(element: ^Type) -> ^Type { return type_of_pointer(read_record(LIST, {element})) }
-
 // {a, b} and {a, ..x}. The last ones can be a list already.
 list_of_values :: proc(type: ^Type, elements: []Value, end: Value = {}) -> (list: Value, ok: bool) {
 	list = end if end.type != nil else zero(type)
@@ -136,6 +134,7 @@ compare_length :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, is_one:
 	if count >= MOST_WRITTEN_NODES do return
 	before := len(verifier.calculations)
 	// A projected header has no list or element getter to evaluate.
+	if len(verifier.heap_columns) > 0 && first(length).type == .Field && heap_slice_name(first(length).text) do return
 	if _, known := clause_view_length(first(length), scope); known do return
 	list, ok := evaluate_node(first(length), scope)
 	if !ok || !is_list(list.type) {

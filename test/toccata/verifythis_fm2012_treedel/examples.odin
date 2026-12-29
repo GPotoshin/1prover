@@ -50,5 +50,12 @@ main :: proc() {
 	in_order(root3, &keys)
 	assert(len(keys) == 4 && keys[0] == 8 && keys[1] == 9 && keys[2] == 10 && keys[3] == 20)
 	fmt.println("took out", m3, "and left the keys", keys[:])
+	// The removed node's right subtree becomes its parent's left child.
+	replacement := node(4, node(3, nil, nil), nil)
+	parent := node(5, node(2, nil, replacement), nil)
+	outer := node(8, parent, nil)
+	root4, m4 := search_tree_delete_min(outer)
+	assert(root4 == outer && m4 == 2 && root4.left == parent && parent.left == replacement)
+
 	fmt.println("verifythis_fm2012_treedel: all assertions hold")
 }

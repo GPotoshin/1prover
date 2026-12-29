@@ -36,6 +36,12 @@ main :: proc() {
 	got := pokethenpeek(0, 8, stream, 0xAB)
 	assert(got == 0xAB)
 
+	full: [9]u8
+	assert(pokethenpeek(3, 64, full[:], max(u64)) == max(u64))
+	assert(poke(3, 0, full[:], 1) == -2)
+	assert(poke(3, 0, full[:], 0) == 0)
+	assert(peek(3, 64, full[:]) == max(u64))
+
 	// past the end: poke returns -1
 	code2 := poke(100, 8, stream, 0)
 	assert(code2 == -1)

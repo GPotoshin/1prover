@@ -43,6 +43,19 @@ end_of :: proc(process: Process) -> End_Of_Process {
 	return .Failed if posix.WIFEXITED(status) && posix.WEXITSTATUS(status) != 0 else .Fine
 }
 
+// The address space for the types, see arena.odin. It is asked for once and only the pages that are written cost anything, so a
+// gigabyte of it is nothing: nothing is committed until it is used.
+reserve_address_space :: proc(bytes: int) -> [^]byte {
+	address := posix.mmap(nil, c.size_t(bytes), {.READ, .WRITE}, {.ANONYMOUS, .PRIVATE})
+	if address == posix.MAP_FAILED do return nil
+	return cast([^]byte)address
+}
+
+// Nothing has to be done for the rest of a reservation here: the pages come when they are written.
+commit_address_space :: proc(data: [^]byte, bytes: int) -> bool { return true }
+
+release_address_space :: proc(data: [^]byte, bytes: int) { if data != nil do posix.munmap(rawptr(data), c.size_t(bytes)) }
+
 // For kill() 0 are all processes of the terminal's job, also those that aren't from here, and -1 are all of the user's.
 stop_process :: proc(process: Process) { if process > 1 do posix.kill(process, .SIGKILL) }
 interrupt_process :: proc(process: Process) { if process > 1 do posix.kill(process, .SIGINT) }

@@ -82,7 +82,7 @@ read_variant :: proc(e: ^ast.Type_Assertion, state: ^State) -> (value: Value, is
 }
 
 pointer_to :: proc(value: Value) -> (pointer: Value, ok: bool) {
-	if value.kind == .Record do return make_struct(type_of_pointer(value.record), fields_of(value)), true
+	if value.kind == .Record && len(value.record.heap_fields) == 0 do return make_struct(type_of_pointer(value.record), fields_of(value)), true
 	if value.kind == .Union do return make_struct(type_of_pointer(value.record), {value}), true
 	return
 }

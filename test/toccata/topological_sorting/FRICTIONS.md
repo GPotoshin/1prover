@@ -1,5 +1,11 @@
 # What was in the way
 
+## Recheck on 28 December 2026
+
+All three declarations prove. The public operation initializes every position to −1. DFS checks for completed vertices before detecting a cycle, preserves all assigned predecessors and decreases the number of unvisited vertices. Native checks include a backward edge and a cycle. See [the audit](../../STATUS.md) for individual verdicts.
+
+## Earlier observations
+
 Notes from porting [topological_sorting](https://toccata.gitlabpages.inria.fr/toccata/gallery/topological_sorting.en.html): topological sort by depth-first search. The code and the clauses are here; the proof is not.
 
 - `NOT PROVED in dfs`: the recursive call `dfs(edges, m, edges[i].from, place, seen)` breaks its own `requires is_inv(edges, m, next)`. The invariant `is_inv` is about the map `m` and the counter `next`; the recursive call passes `place` (a local) as `next`, and the proof cannot show `is_inv` holds for that intermediate state.

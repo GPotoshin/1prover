@@ -1,3 +1,7 @@
+# Recheck on 29 December 2026
+
+All three declarations prove. Both branches of the specification consume a byte from the second string, so its remaining length suffices for termination. The new `drop_first` lemma shows why matching an equal byte immediately cannot lose an existing match. The specification still allows skipping the byte.
+
 # What was in the way
 
 Notes from porting [subsequence](https://toccata.gitlabpages.inria.fr/toccata/gallery/subsequence.en.html): is one string a subsequence of another. The code and the clauses are here; the proof is not.

@@ -19,6 +19,11 @@ main :: proc() {
 	assert(str_len(abcd) == 4)
 	assert(abcd.weight == 2, "the weight of a node is the length of its left child")
 
+	// Descending into a child of the same byte length must still terminate.
+	empty_leaf := new_clone(Rope{})
+	prefix, suffix := split(concat(empty_leaf, concat(abcd, empty_leaf)), 1)
+	assert(str_len(prefix) == 1 && str_len(suffix) == 3)
+
 	// Cutting the tree in the middle of its left leaf, and at the node's own boundary.
 	left, right := split(abcd, 1)
 	assert(str_len(left) == 1 && str_len(right) == 3)

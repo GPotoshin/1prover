@@ -6,7 +6,7 @@ package schorr_waite_via_recursion
 // is the descent, and `stop` is the original's `Stop` exception.
 
 Node :: struct {
-	kids:  [dynamic]^Node,
+	kids:  [dynamic]^Node `verif:"heap"`,
 	black: bool,
 	pos:   int, // the child being walked, -1 for Black None such as White is never black
 }
@@ -16,15 +16,6 @@ Marking :: struct {
 	p:    ^Node,
 	stop: bool,
 }
-
-/* @Verif
-black :: pred(x: ^Node) -> bool { x != nil && x.black }
-size :: pred(x: ^Node) -> Nat { 0 if x == nil else 1 + child_size(x, 0) }
-child_size :: pred(x: ^Node, i: int) -> Nat {
-	decreases len(x.kids) - i
-	0 if x == nil || i >= len(x.kids) else size(x.kids[i]) + child_size(x, i + 1)
-}
-*/
 
 block_size :: proc(x: ^Node) -> int {
 	return len(x.kids)
@@ -41,7 +32,17 @@ set_acc :: proc(x: ^Node, i: int, v: ^Node) {
 // One move of the loop: mark and continue, push, swing or pop.
 /* @Verif
 requires m != nil
-ensures true
+requires !m.stop && (m.p == nil || (m.t != nil && !m.t.black) ||
+	(m.p.black && 0 <= m.p.pos && m.p.pos < len(m.p.kids)))
+ensures old(m.t) != nil && !old(m.t.black) ==>
+	!m.stop && old(m.t).black && heap_false_count(m.t.black) < old(heap_false_count(m.t.black)) &&
+	(len(old(m.t).kids) > 0 ==> m.p == old(m.t) && m.p.pos == 0) &&
+	(len(old(m.t).kids) == 0 ==> m.t == old(m.t) && m.p == old(m.p))
+ensures (old(m.t) == nil || old(m.t.black)) && old(m.p) != nil ==>
+	!m.stop && (old(m.p.pos) + 1 == len(old(m.p).kids) ==> m.t == old(m.p)) &&
+	(old(m.p.pos) + 1 < len(old(m.p).kids) ==> m.p == old(m.p) && m.p.pos == old(m.p.pos) + 1)
+ensures forall v: ^Node :: v != nil && old(v.black) ==> v.black && ((v != old(m.p) || (old(m.t) != nil && !old(m.t.black))) ==> v.pos == old(v.pos))
+ensures heap_false_count(m.t.black) <= old(heap_false_count(m.t.black))
 */
 body :: proc(m: ^Marking) {
 	if m.stop do return
@@ -88,19 +89,32 @@ body :: proc(m: ^Marking) {
 // The descent: mark the top node, walk the children of it, come back up.
 /* @Verif
 requires m != nil
-decreases size(m.t)
+requires !m.stop
+decreases heap_false_count(m.t.black)
+ensures m.t == old(m.t) && m.p == old(m.p) && !m.stop
 ensures m.t == nil || m.t.black
+ensures forall v: ^Node :: v != nil && old(v.black) ==> v.black && v.pos == old(v.pos)
+ensures heap_false_count(m.t.black) <= old(heap_false_count(m.t.black))
 */
 aux :: proc(m: ^Marking) {
-	if m.t == nil || m.t.black || m.stop do return
-	s := block_size(m.t)
-	body(m) // mark, and push when it has children
-	if s != 0 {
-		aux(m) // the first child
-		body(m) // swing
-		aux(m) // the next child
-		body(m) // pop, which goes back to where the descent came from
+	if m.t == nil || m.t.black do return
+	node, parent := m.t, m.p
+	s := block_size(node)
+	body(m)
+	// Every child needs a swing or a pop, including for nonbinary nodes.
+	/* @Verif
+	invariant !m.stop && node.black
+	invariant i < s ==> m.p == node && node.pos == i
+	invariant i == s ==> m.t == node
+	invariant heap_false_count(node.black) < old(heap_false_count(node.black))
+	invariant forall v: ^Node :: v != nil && old(v.black) ==> v.black && v.pos == old(v.pos)
+	*/
+	for i in 0..<s {
+		aux(m)
+		body(m)
 	}
+	// A second view of a child array may overlap the saved parent slot.
+	m.p = parent
 }
 
 /* @Verif

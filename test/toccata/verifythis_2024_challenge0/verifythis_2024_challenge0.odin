@@ -30,6 +30,9 @@ rope_len :: pred(r: ^Rope) -> Nat {
 	0 if r == nil else (len(r.text) if r.left == nil && r.right == nil else rope_len(r.left) + rope_len(r.right))
 }
 
+// An empty leaf adds no bytes, but a descent still removes a node.
+nodes :: pred(r: ^Rope) -> Nat { 0 if r == nil else 1 + nodes(r.left) + nodes(r.right) }
+
 is_leaf :: pred(r: ^Rope) -> bool { r != nil && r.left == nil && r.right == nil }
 
 // Why3's `valid`: every node's weight is the length of what its left child stands for. Why3's rope is a sum type with an
@@ -56,7 +59,8 @@ str_len :: proc(r: ^Rope) -> int {
 
 /* @Verif
 requires valid(left) && valid(right)
-requires rope_len(left) + rope_len(right) <= max(int)
+// Only the left weight is stored in a machine integer.
+requires rope_len(left) <= max(int)
 ensures valid(result)
 ensures rope_len(result) == rope_len(left) + rope_len(right)
 */
@@ -69,7 +73,7 @@ concat :: proc(left, right: ^Rope) -> ^Rope {
 requires valid(rope)
 requires 0 <= i && i <= rope_len(rope)
 requires rope_len(rope) <= max(int)
-decreases rope_len(rope)
+decreases nodes(rope)
 ensures valid(left) && valid(right)
 ensures rope_len(left) == i
 ensures rope_len(right) == rope_len(rope) - i

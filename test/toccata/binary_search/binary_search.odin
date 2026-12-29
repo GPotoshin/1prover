@@ -108,10 +108,14 @@ ensures steps <= old(steps) + 1 + log2(len(a))
 */
 search_fast :: proc(a: []int, x: int) -> (at: int, found: bool) {
 	low, high := 0, len(a)
+	// @Verif invariant 0 <= low && low <= high && high <= len(a)
+	// @Verif invariant forall i in 0..<low :: a[i] < x
+	// @Verif invariant forall i in high..<len(a) :: a[i] > x
 	// @Verif invariant steps + (1 + log2(high - low) if low < high else 0) <= old(steps) + 1 + log2(len(a))
 	for low < high {
 		// @Verif ghost steps += 1
 		middle := low + (high - low) / 2
+		// @Verif use log2_grows(high - middle - 1, (high - low) / 2)
 		if a[middle] < x do low = middle + 1
 		else if a[middle] > x do high = middle
 		else do return middle, true

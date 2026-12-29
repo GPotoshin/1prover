@@ -400,29 +400,29 @@ of §1.4 and the type-model limits of §2.3 are unchanged.
 
 ## The suite’s own verdict sheet
 
-[`test/STATUS.md`](../test/STATUS.md) is the sheet: 235 units — the Advent days, the 124 gallery
-ports under `test/toccata/`, the formalisation, and `test/wrong` as the negative control — one row
-per unit and then every refusal with the prover's own words. `make verdicts` regenerates it;
-`python3 test/verdicts.py --from <dump>` rebuilds it without running anything, and exits 0 only
-when every refusal is named in its folder's `FRICTIONS.md`.
+`test/STATUS.md` is the sheet for the whole suite: 235 units, one row each, then
+every refusal in the prover's own words. `make verdicts` regenerates it; `--from
+<dump>` rebuilds it without running anything, and exits 0 only when every
+refusal is named in a folder's `FRICTIONS.md`.
 
-The run behind the sheet — four units at once, one solver slot each, `-budget:5000 -timeout:240`
-— finished all of them: **1,822 declared propositions** (1,842 rows with the 9 inferred lemmas and
-11 imported results). 1,273 proved, 36 of those only if they terminate; 6 trusted and 2 supposed;
-154 `wrong`, 367 `not proved`, 20 `not verified` — 541 refused, 293 of them outside the negative
-control, where 143 refutations are deliberate and every refusal has its line in a folder's notes.
+The run behind it — sources of 14:09, the 13:54 build (`8e5ef4c3`),
+`-budget:5000 -timeout:240` — finished all 235: 1,822 declared propositions in
+1,842 rows. 1,273 proved, 6 trusted, 2 supposed; 154 `wrong`, 367 `not proved`,
+20 `not verified` — 541 refused, 143 deliberate in `test/wrong`.
 
-The audit matches by file, line and name, which the handoff's name-indexed dump (1,750 rows) could
-not: five of its units were cut short by `-timeout:150`, and same-named procedures in different
-files collided. Two limits remain. `-json` writes nothing at all when `-timeout` fires, so a
-stopped run looks like no output — a 150 s stop of `test/advent` lost all 54 of its propositions
-that way — and a `not verified` row carried no `reason` in the build of 09:44, which the build in
-the tree now supplies. Answers also move with the machine: the same flags proved 1,227 and left
-413 inconclusive on a box busy with other work, and `fact`'s two obligations came back proved in
-7.4 s idle after a loaded sweep had left them open.
+Two numbers need care: `search budget exhausted` is an unknown, not an
+obstruction — across two runs of these flags that no deadline cut, 23 verdicts
+moved, each carrying that prefix where it lost — and `-budget` counts per
+search: `power`'s five refusals spend 34 s under a 5 s budget.
 
-What changed since this report was written: the suite grew from twelve Advent days to 235 units,
-and §1.3's first two leaks are closed — a conditional proof exits 2, and `-timeout` ends a run.
+`-jobs` buys about 3× wall time (`advent` 32.4 s → 10.5 s) but proved 51 of 54
+at `-jobs:4` against 53 at `-jobs:1`; one unit is already 5 to 18 processes, so
+never raise `-j` and `--workers` together.
+
+What changed: the suite grew from twelve Advent days to 235 units, §1.3's first
+two leaks are closed, and a deadline keeps the report — `-timeout:30 -json` on
+`test/advent` exits 124 with 18,396 bytes of valid JSON, where the 09:44 build
+(`681935e1`) wrote an empty file.
 
 ## Release-build guards and throughput
 
@@ -450,12 +450,7 @@ difference between them is not a measured optimization.
 The [architecture decisions](../ARCHITECTURE.md) describe the worker
 lifetime, proof conditions, float models, size baseline and remaining work.
 
-Regenerate the sheet with `make verdicts` (`python3 test/verdicts.py --write`);
-`python3 test/verdicts.py --from <dump>` rebuilds it without running anything,
-and exits 0 only when every refusal is documented. What changed since the
-measurement above: the suite grew from twelve Advent days to 235 units; a
-conditional proof now exits 2 and `-timeout` ends a run (§1.3); but `-json`
-still writes nothing at all when `-timeout` fires, so a stopped run looks like
-no output — a 150 s stop of `test/advent` lost all 54 of its propositions that
-way — and a `not verified` row carried no `reason` in the build of 09:44, which
-the build in the tree now supplies.
+What changed since the measurement above: the suite grew from twelve Advent days
+to 235 units, a conditional proof now exits 2, and `-timeout` ends a run (§1.3).
+The release numbers in this section and in *The suite's own verdict sheet* are
+from the build of 13:54 (`8e5ef4c3`).

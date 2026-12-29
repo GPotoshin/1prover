@@ -8,9 +8,7 @@ LeftistHeap.
 Why3's `type tree 'a = E | N int (tree 'a) 'a (tree 'a)` is a node with the rank that the constructor
 stores, its two subtrees and the value; `E` is `nil`. `elt` with an abstract `le` is `int` with `<=`.
 
-The two `let rec lemma`s of the Why3 file — `root_is_miminum` — is the one implicitly needed by
-`find_min`; it is not written as a lemma here, because odin-prover unfolds `is_minimum` over the tree itself
-through `is_heap`. The `minimum` function with its axiom `minimum_def` is the `value` of a node, so it
+The root_minimum lemma carries the heap order down both branches for find_min. The `minimum` function with its axiom `minimum_def` is the `value` of a node, so it
 disappears into the field access.
 */
 
@@ -48,6 +46,12 @@ leftist :: pred(t: ^Tree) -> bool {
 	|| (t.rank == rank_of(t) && leftist(t.left) && leftist(t.right) && rank_of(t.left) >= rank_of(t.right))
 }
 
+root_minimum :: lemma(h: ^Tree, x: Zahl) {
+	requires h != nil && is_heap(h) && mem(x, h)
+	ensures h.value <= x
+	decreases h
+}
+
 leftist_heap :: pred(t: ^Tree) -> bool { is_heap(t) && leftist(t) }
 */
 
@@ -75,7 +79,7 @@ rank :: proc(h: ^Tree) -> (result: int) {
 requires leftist_heap(l) && leftist_heap(r)
 requires le_root(x, l) && le_root(x, r)
 ensures leftist_heap(result)
-ensures result.value == x
+ensures result != nil && result.value == x
 ensures size(result) == 1 + size(l) + size(r)
 ensures occ(x, result) == 1 + occ(x, l) + occ(x, r)
 ensures forall y: Zahl :: y != x ==> occ(y, result) == occ(y, l) + occ(y, r)
@@ -91,6 +95,9 @@ make_n :: proc(x: int, l, r: ^Tree) -> (result: ^Tree) {
 requires leftist_heap(h1) && leftist_heap(h2)
 decreases size(h1) + size(h2)
 ensures size(result) == size(h1) + size(h2)
+ensures h1 == nil ==> result == h2
+ensures h2 == nil ==> result == h1
+ensures h1 != nil && h2 != nil ==> result != nil && result.value == min(h1.value, h2.value)
 ensures forall x: Zahl :: occ(x, result) == occ(x, h1) + occ(x, h2)
 ensures leftist_heap(result)
 */
@@ -119,6 +126,7 @@ requires leftist_heap(h) && 0 < size(h)
 ensures is_minimum(result, h)
 */
 find_min :: proc(h: ^Tree) -> (result: int) {
+	// @Verif use forall x: Zahl :: root_minimum(h, x)
 	return h.value
 }
 

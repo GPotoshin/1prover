@@ -1,3 +1,7 @@
+# Recheck on 29 December 2026
+
+All four declarations prove. Two assertions relate each tail enumeration at index i to the original at i + 1. This separates the check on the first element from the recursive comparison and preserves the original equality contract.
+
 # What was in the way
 
 [same_fringe](https://toccata.gitlabpages.inria.fr/toccata/gallery/same_fringe.en.html): the same fringe, decided without building the lists.

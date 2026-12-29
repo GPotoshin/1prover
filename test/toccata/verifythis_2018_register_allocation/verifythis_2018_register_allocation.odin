@@ -9,35 +9,39 @@ package verifythis_2018_register_allocation
 // all_from, available, init, and irc, whose recursion walks the domain.
 
 /* @Verif
-// irreflexive: no variable interferes with itself.
+// Use the mathematical size of the adjacency matrix even when n * n would wrap.
+square :: pred(n: Zahl) -> Zahl { n * n }
+
+// No variable interferes with itself.
 irrefl :: pred(g: []bool, n: Zahl) -> bool {
-	n * n == len(g) && forall v in 0..<n :: !g[v * n + v]
+	square(n) == len(g) && forall v in 0..<n :: !g[v * n + v]
 }
 
 // symmetric: interference is a symmetric relation.
 sym :: pred(g: []bool, n: Zahl) -> bool {
-	n * n == len(g) &&
+	square(n) == len(g) &&
 	forall u in 0..<n, v in 0..<n :: g[u * n + v] == g[v * n + u]
 }
 
 // no two interfering variables get the same register.
 no_collision :: pred(g: []bool, a: []int, n: Zahl) -> bool {
-	n * n == len(g) && n == len(a) &&
+	square(n) == len(g) && n == len(a) &&
 	forall u in 0..<n, v in 0..<n :: g[u * n + v] ==> a[u] != a[v]
 }
 
 // the domain of the graph, which shrinks as variables are removed.
 dom_ok :: pred(dom: []bool, g: []bool, n: Zahl) -> bool {
-	n == len(dom) && n * n == len(g) &&
+	n == len(dom) && square(n) == len(g) &&
 	forall v in 0..<n :: !dom[v] ==> forall u in 0..<n :: !g[v * n + u] && !g[u * n + v]
 }
 */
 
 // rem: take one variable out of the graph, with all its edges.
-// @Verif requires n * n == len(g) && n == len(dom) && is_disjoint(g, dom) && 0 <= v && v < n
+// @Verif requires square(n) == len(g) && n == len(dom) && is_disjoint(g, dom) && 0 <= v && v < n
 // @Verif ensures !dom[v]
 // @Verif ensures forall u in 0..<n :: !g[v * n + u] && !g[u * n + v]
 rem :: proc(g: []bool, dom: []bool, v: int, n: int) {
+	// @Verif invariant forall i in 0..<u :: !g[v * n + i] && !g[i * n + v]
 	for u in 0..<n {
 		g[v * n + u] = false
 		g[u * n + v] = false
@@ -125,12 +129,13 @@ init :: proc(r: []bool, a: []int, n: int) {
 
 // irc: the coloring of the interference graph. Why3 recurses with pick and coalesce; the same recursion over the
 // domain, as a loop: every variable takes the first register of r that none of its neighbours already has.
-// @Verif requires n * n == len(g) && n == len(dom) && n == len(a) && n <= len(r) && n <= len(used) && n <= len(free)
+// @Verif requires square(n) == len(g) && n == len(dom) && n == len(a) && n <= len(r) && n <= len(used) && n <= len(free)
 // @Verif requires is_disjoint(g, used) && is_disjoint(g, free) && is_disjoint(used, free)
 // @Verif requires is_disjoint(dom, used) && is_disjoint(dom, free) && is_disjoint(a, used) && is_disjoint(a, free)
 // @Verif requires is_disjoint(r, used) && is_disjoint(r, free) && is_disjoint(dom, a)
 // @Verif ensures forall u in 0..<n :: dom[u] ==> 0 <= a[u] && a[u] < n
 irc :: proc(g: []bool, dom: []bool, r: []bool, a: []int, used: []bool, free: []bool, n: int) {
+	// @Verif invariant forall u in 0..<v :: dom[u] ==> 0 <= a[u] && a[u] < n
 	for v in 0..<n {
 		if dom[v] {
 			// the registers of the neighbours
@@ -144,6 +149,7 @@ irc :: proc(g: []bool, dom: []bool, r: []bool, a: []int, used: []bool, free: []b
 			}
 			// a free one from r, or v itself if the registers of r are taken
 			chosen := v
+			// @Verif invariant 0 <= chosen && chosen < n
 			for w in 0..<n {
 				if free[w] && r[w] && !used[w] {
 					chosen = w

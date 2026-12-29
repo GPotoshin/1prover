@@ -7,14 +7,20 @@ import "core:slice"
 import "core:strings"
 import "z3"
 
+/*
+Thats the type system for the prover language. New types are registerted, form a tree and compared.
+We are referencing to the same type by a pointer and system guarantees to reference to the same entry
+*/
+
+// gp: yee, sharing memory is hard. I should work on types.
 Kind :: enum {
 	Int, // an unbounded integer for Z3, wrap() makes it overflow the same way as in Odin
-	Real,
-	Bool,
+	Real, // gp: ok
+	Bool, // gp: ok
 	String, // compared by what is in it
 	Sized, // u8 to u128, i8 to i128 and rune. Use bits when their representation matters.
 	Bit_Set,
-	Array,
+	Array, // gp: ok
 	Slice, // only a parameter or a new one from make, so that it is known which of them share memory
 	Record,
 	// A pointer to a struct that never changes, so it is the same as the struct itself or nil, and can't be a part of itself.
@@ -34,7 +40,10 @@ Type :: struct {
 	kind: Kind,
 	range: Range,
 	element: ^Type, // .Slice, .Array, .Map, .Procedure: what it returns
-	params: [MAX_PARAMS]^Type,
+	// What a procedure takes, in the arena from its end, see arena.odin. Out of line so that the types stay one array, and
+	// nothing in it ever changes. Two of them are the same when what is in them is, which is same_type() says, because '=='
+	// is not defined for a slice.
+	params: []^Type,
 	length: int, // .Array: the elements, .Sized, .Bit_Set, .Real: the bits, .Procedure: the parameters
 	lowest: int, // .Bit_Set: the value of the first bit
 	record: ^Record,
@@ -45,25 +54,35 @@ Type :: struct {
 	is_dynamic, is_signed: bool,
 }
 
-unique_types: [dynamic]^Type
+// What makes two of them the same. The sort and the limited declaration are caches, not part of it, and the parameters have
+// to be looked at, because '==' doesn't know what to do with a slice.
+same_type :: proc(a, b: Type) -> bool {
+	if a.kind != b.kind || a.range != b.range || a.element != b.element || a.length != b.length || a.lowest != b.lowest ||
+	   a.record != b.record || a.enumeration != b.enumeration || a.unknown != b.unknown || a.is_dynamic != b.is_dynamic ||
+	   a.is_signed != b.is_signed {
+		return false
+	}
+	return slice.equal(a.params, b.params)
+}
 
+// The one type for what is given: there is only one of each, so two types are the same if the pointers are. What it is made of
+// goes into the arena of the types, which is a contiguous array of them and never gives anything back during a run, see arena.odin.
 unique_type :: proc(type: Type) -> ^Type {
 	type := type
 	type.sort, type.limited = nil, nil
-	for other in unique_types {
-		same := other^
-		same.sort, same.limited = nil, nil
-		if same == type do return other
+	for &other in types_in_arena() do if same_type(other, type) do return &other
+	if len(type.params) > 0 {
+		// The parameters of a procedure type are few, and they stay out of the arena so that the types keep being one array.
+		parameters := make([]^Type, len(type.params), permanent_allocator)
+		copy(parameters, type.params)
+		type.params = parameters
 	}
-	added := new_clone(type, permanent_allocator)
-	append(&unique_types, added)
-	return added
+	return add_type_to_arena(type)
 }
 
 type_int, type_nat, type_stored_nat, type_zahl, type_bool, type_string, type_nil, type_member, type_literal: ^Type
 
 start_types :: proc() {
-	unique_types = make([dynamic]^Type, permanent_allocator)
 	type_int = unique_type({kind = .Int})
 	type_nat = unique_type({kind = .Int, range = .Nat})
 	type_stored_nat = unique_type({kind = .Int, range = .Stored_Nat})
@@ -82,10 +101,15 @@ start_types :: proc() {
 type_of_record :: proc(record: ^Record) -> ^Type { return unique_type({kind = .Union if record.is_union else .Record, record = record}) }
 type_of_pointer :: proc(record: ^Record) -> ^Type { return unique_type({kind = .Pointer, record = holder_of(record) if record.is_union else record}) }
 type_of_enum :: proc(enumeration: ^Enumeration) -> ^Type { return unique_type({kind = .Enum, enumeration = enumeration}) }
-type_of_sized :: proc(bits: int, is_signed := false) -> ^Type { return unique_type({kind = .Sized, length = bits, is_signed = is_signed}) }
+
+// gp: seemsed alright
+type_of_sized :: proc(bits: int, is_signed := false) -> ^Type {
+	return unique_type({kind = .Sized, length = bits, is_signed = is_signed})
+}
 
 Basic :: enum { None, Int, Bool, String, U8, U16, U32, U64, U128, I8, I16, I32, I64, I128, F32, F64 }
 
+// gp: if it is used for parsing seems alright
 // Recognizing a name requires neither a type table nor a solver context.
 basic_name :: proc(name: string) -> Basic {
 	switch name {
@@ -100,7 +124,7 @@ basic_name :: proc(name: string) -> Basic {
 	case "u128":         return .U128
 	case "i8":           return .I8
 	case "i16":          return .I16
-	case "i32", "rune":  return .I32
+	case "i32", "rune":  return .I32 // gp: rune is signed 32 bit integer representing a Unicode code point and a distinct type to `i32`
 	case "i64":          return .I64
 	case "i128":         return .I128
 	case "f32":          return .F32
@@ -137,9 +161,10 @@ is_bits :: proc(type: ^Type) -> bool { return type.kind == .Bit_Set || type.kind
 has_numbers :: proc(type: ^Type) -> bool { return type.kind == .Int || type.kind == .Sized && !is_bits(type) }
 
 Range :: enum {
-	Int,
-	Nat,
-	Zahl, Stored_Nat,
+	Int, // Odins int, i.e. 64
+	Nat, // >= 0
+	Zahl, // all
+	Stored_Nat,
 }
 
 Enumeration :: struct {
@@ -173,6 +198,7 @@ Known_Types :: struct {
 	says_elements_fit: map[Term]Elements,
 	elements_fit: map[Elements]Term, // and the other way round
 	ghost_types: []^Type,
+	heap_columns: [dynamic]Heap_Column,
 	reading: int,
 }
 
@@ -186,6 +212,7 @@ Record :: struct {
 	type_names: map[string]^Type,
 	arguments: []^Type,
 	fields: []Param,
+	heap_fields: []Param,
 	promotions: map[string]int, // owning field for a using selector in a read-only view
 	complete: bool,
 	unsupported_field: string,
@@ -216,7 +243,7 @@ read_type :: proc(type: ^ast.Expr, pos: tokenizer.Pos) -> (result: ^Type, ok: bo
 		#partial switch t in type.derived_expr {
 		case ^ast.Ident:
 			if t.pos.file == IN_CLAUSE do if number := number_in_clause(t.name); number != nil do return in_another(number), true
-			if known := type_named(t.name); known != nil && (known.record == nil || known.kind == .Pointer || known.record.complete || (known.record.is_union || t.pos.file == IN_CLAUSE) && verifier.reading > 0) do return known, true
+			if known := type_named(t.name); known != nil && !(known.kind == .Record && len(known.record.heap_fields) > 0) && (known.record == nil || known.kind == .Pointer || known.record.complete || (known.record.is_union || t.pos.file == IN_CLAUSE) && verifier.reading > 0) do return known, true
 		case ^ast.Distinct_Type: return read_type(t.type, pos)
 		case ^ast.Ellipsis: if t.expr != nil do return unique_type({kind = .Slice, element = read_element(t.expr, pos) or_return}), true
 		case ^ast.Poly_Type:
@@ -340,17 +367,17 @@ type_named :: proc(name: string) -> ^Type {
 
 // Retain the width and signedness of the underlying integer. Looking up
 // the declaration avoids treating a procedure with a similar name as a cast.
-distinct_integer :: proc(name: string) -> ^Type {
+declared_integer :: proc(name: string) -> ^Type {
 	decl := find_declaration(name)
 	if decl == nil do return nil
-	distinct_type := decl.derived_expr.(^ast.Distinct_Type) or_else nil
-	if distinct_type == nil do return nil
-	t := basic_type(plain_name(distinct_type.type))
+	if d, distinct_type := decl.derived_expr.(^ast.Distinct_Type); distinct_type do decl = d.type
+	t := basic_type(plain_name(decl))
 	return t if t != nil && (t.kind == .Sized || t.kind == .Int) else nil
 }
 
 names_a_type :: proc(expression: ^ast.Expr) -> bool {
 	#partial switch _ in expression.derived_expr {
+	case ^ast.Ident: return basic_type(plain_name(expression)) != nil
 	case ^ast.Distinct_Type, ^ast.Bit_Set_Type, ^ast.Array_Type, ^ast.Pointer_Type: return true
 	}
 	return false
@@ -544,6 +571,8 @@ read_record :: proc(name: string, arguments: []^Type = nil) -> ^Record {
 	verifier.reading += 1
 	if type, is_struct := (value.derived_expr if value != nil else nil).(^ast.Struct_Type); is_struct {
 		fields: [dynamic]Param
+		heap := false
+		for field in type.fields.list do heap ||= field.tag.text == "`verif:\"heap\"`"
 		// What is wrong with one field, said the way a message can use it: 'a slice', or "'Node' has the field
 		// 'kids', which is a slice". Without the second half the blame lands on the outer field, and a port that
 		// only holds a ^Node is told that its field "is a type that can't be in a struct (like a slice)".
@@ -575,7 +604,7 @@ read_record :: proc(name: string, arguments: []^Type = nil) -> ^Record {
 		}
 		for field in type.fields.list {
 			field_type, ok := read_type(field.type, field.pos)
-			if !ok || field_type.kind == .Slice || field_type.kind == .Procedure || field_type.kind == .Array && has_struct(field_type.element) {
+			if !ok || !heap && field_type.kind == .Slice || field_type.kind == .Procedure || field_type.kind == .Array && has_struct(field_type.element) {
 				record.failed = true
 				if len(field.names) > 0 do record.unsupported_field = strings.clone(plain_name(field.names[0]))
 				why := why_of_field(field_type, ok)
@@ -590,6 +619,7 @@ read_record :: proc(name: string, arguments: []^Type = nil) -> ^Record {
 			for field_name in field.names do append(&fields, Param{plain_name(field_name), field_type})
 		}
 		record.fields = fields[:]
+		if heap && !record.failed do record.failed = !register_heap(record)
 	} else {
 		fields_ok: bool
 		if is_maybe {
@@ -664,7 +694,15 @@ named_type :: proc(node: ^Ast_Node, name: Type_Name, depth := 0, allow_slice := 
 	if name.is_procedure {
 		made := Type{kind = .Procedure, length = len(name.arguments) - 1}
 		if made.length > MAX_PARAMS || !allow_slice do return {}, clause_error(node, "a procedure can't be used here")
-		for argument, i in name.arguments do (&made.element if i == made.length else &made.params[i])^ = named_type(node, argument, depth + 1) or_return
+		given: [MAX_PARAMS]^Type
+		for argument, i in name.arguments {
+			if i == made.length {
+				made.element = named_type(node, argument, depth + 1) or_return
+				continue
+			}
+			given[i] = named_type(node, argument, depth + 1) or_return
+		}
+		made.params = given[:made.length]
 		return unique_type(made), true
 	}
 	if name.name == "" do return {}, clause_error(node, "'%s' needs the types of its parameters", node.text)
@@ -699,7 +737,7 @@ named_type :: proc(node: ^Ast_Node, name: Type_Name, depth := 0, allow_slice := 
 	if name.is_pointer {
 		if type.kind != .Record && type.kind != .Union do return {}, clause_error(node, "'^%s' isn't a type that can be used here", name.name)
 		type = type_of_pointer(type.record)
-	}
+	} else if type.kind == .Record && len(type.record.heap_fields) > 0 do return {}, clause_error(node, "a heap record must be used through a pointer")
 	switch {
 	case name.length != nil:
 		length := evaluate_node(name.length, &Scope{theorem = new(Theorem)}) or_return

@@ -14,7 +14,7 @@ package verifythis_2018_array_based_queuing_lock_2
 consecutive :: pred(l: []int) -> bool { forall i in 1..<len(l) :: l[i] == l[i - 1] + 1 }
 
 // Strictly increasing.
-increasing_ticks :: pred(l: []int) -> bool { forall i in 0..<len(l), j in i..<len(l) :: l[i] < l[j] }
+increasing_ticks :: pred(l: []int) -> bool { forall i in 0..<len(l), j in i + 1..<len(l) :: l[i] < l[j] }
 
 // Why3's consecutive_implies_sorted: consecutive tickets are in increasing order. (Left as a comment: with the
 // wrapping of an int it is false, and odin-prover finds the input. The original's tickets are unbounded.)
@@ -54,6 +54,7 @@ Ring :: struct {
 }
 
 // @Verif requires 0 < n && n <= len(t) && 0 <= r.first && r.first < n && r.count < n
+// @Verif ensures r.count == old(r.count) + 1
 enqueue :: proc(t: []int, r: ^Ring, ticket: int, n: int) {
 	i := r.first + r.count
 	j := i
@@ -68,6 +69,7 @@ enqueue :: proc(t: []int, r: ^Ring, ticket: int, n: int) {
 }
 
 // @Verif requires 0 < n && n <= len(t) && 0 <= r.first && r.first < n && r.count > 0
+// @Verif ensures r.count == old(r.count) - 1
 dequeue :: proc(t: []int, r: ^Ring, n: int) -> (result: int) {
 	if n <= 0 {
 		return 0

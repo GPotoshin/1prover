@@ -9,6 +9,11 @@ package verifythis_2021_dll_to_bst
 /* @Verif
 // dll next head lo hi, with the nodes at their own positions: from lo to hi-1 the next links go forward, and head is the
 // node lo, or null (-1) when the segment is empty.
+// The index order is a topological order for the forward links.
+forward :: pred(next: []int) -> bool {
+	forall i in 0..<len(next) :: next[i] == -1 || (i < next[i] && next[i] < len(next))
+}
+
 dll :: pred(next: []int, hd: int, first: Zahl, last: Zahl) -> bool {
 	0 <= first && first <= last && last <= len(next) &&
 	hd == (first if first < last else -1) &&
@@ -17,13 +22,16 @@ dll :: pred(next: []int, hd: int, first: Zahl, last: Zahl) -> bool {
 */
 
 // The number of nodes of the list, one step at a time.
-// @Verif requires 0 <= head && head < len(next) && forall i in 0..<len(next) :: -1 <= next[i] && next[i] < len(next)
+// @Verif requires 0 <= head && head < len(next) && forward(next)
 // @Verif ensures 0 < result
 size_alt :: proc(next: []int, head: int) -> (result: int) {
 	p := head
 	length := 0
 	/* @Verif
-	invariant 0 <= length
+	invariant 0 <= length && length <= len(next) - head
+	invariant p == -1 || (head <= p && p < len(next) && length <= p - head)
+	invariant length > 0 || p == head
+	decreases len(next) - p if p >= 0 else 0
 	*/
 	for p != -1 {
 		p = next[p]
@@ -33,8 +41,9 @@ size_alt :: proc(next: []int, head: int) -> (result: int) {
 }
 
 // The same by recursion, which is the original `size`.
-// @Verif requires 0 <= head && head < len(next) && forall i in 0..<len(next) :: -1 <= next[i] && next[i] < len(next)
-// @Verif ensures 0 <= result
+// @Verif requires 0 <= head && head < len(next) && forward(next)
+// @Verif ensures 0 < result && result <= len(next) - head
+// @Verif decreases len(next) - head
 size :: proc(next: []int, head: int) -> (result: int) {
 	if head < 0 {
 		return 0

@@ -28,8 +28,9 @@ Itree :: struct {
 /* @Verif
 size :: pred(t: ^Tree) -> Nat { 0 if t == nil else 1 + size(t.left) + size(t.right) }
 mem :: pred(x: int, t: ^Tree) -> bool { t != nil && (mem(x, t.left) || x == t.value || mem(x, t.right)) }
-lt_tree :: pred(x: int, t: ^Tree) -> bool { t == nil || (lt_tree(x, t.left) && t.value < x && lt_tree(x, t.right)) }
-gt_tree :: pred(x: int, t: ^Tree) -> bool { t == nil || (gt_tree(x, t.left) && x < t.value && gt_tree(x, t.right)) }
+// Compare against every member so insertion's membership contract can be used directly.
+lt_tree :: pred(x: int, t: ^Tree) -> bool { forall y: int :: mem(y, t) ==> y < x }
+gt_tree :: pred(x: int, t: ^Tree) -> bool { forall y: int :: mem(y, t) ==> x < y }
 bst :: pred(t: ^Tree) -> bool { t == nil || (bst(t.left) && bst(t.right) && lt_tree(t.value, t.left) && gt_tree(t.value, t.right)) }
 
 enum_length :: pred(e: ^Enum) -> Nat { 0 if e == nil else 1 + size(e.right) + enum_length(e.next) }

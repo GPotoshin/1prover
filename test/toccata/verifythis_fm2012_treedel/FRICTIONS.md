@@ -1,3 +1,7 @@
+# Recheck on 29 December 2026
+
+The deletion proof passes. An in-order address map and subtree intervals witness a finite, strictly ordered search tree. The proof removes index zero, keeps every remaining key and verifies the new tree by clipping those intervals. The native examples also check that the minimum's right subtree replaces it through the original parent address.
+
 # What was in the way
 
 Notes from porting [verifythis_fm2012_treedel](https://toccata.gitlabpages.inria.fr/toccata/gallery/verifythis_fm2012_treedel.en.html):

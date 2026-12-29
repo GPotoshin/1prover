@@ -1,5 +1,11 @@
 # What was in the way
 
+## Recheck on 28 December 2026
+
+All four declarations prove. The two passes now take the original input, a separate workspace, a start index and a half-width. The recursive invariant records the left sums needed in the second pass. The input must fit the machine additions in both traversals. The postcondition still checks every exclusive prefix against the original input. See [the audit](../../STATUS.md) for individual verdicts.
+
+## Earlier observations
+
 Notes from porting [verifythis_PrefixSumRec](https://toccata.gitlabpages.inria.fr/toccata/gallery/verifythis_PrefixSumRec.en.html):
 the upsweep/downsweep parallel prefix sum, with the recursive `upsweep` and `downsweep` and their contracts.
 

@@ -1,98 +1,115 @@
 package verifythis_PrefixSumRec
 
-/*
-Parallel prefix sum (upsweep and downsweep), from the Toccata gallery (Why3), module PrefixSumRec.
-
-https://toccata.gitlabpages.inria.fr/toccata/gallery/verifythis_PrefixSumRec.en.html
-
-`compute_sums` turns an array of a power-of-two length into the array of prefix sums: `upsweep` walks the implicit
-binary tree of the array upwards, so that every node holds the sum of its segment, and `downsweep` walks back down,
-putting the sum of everything before each node's segment in the root of that segment. Afterwards `a[i]` is the sum of
-`a0[0 .. i]`.
-
-Why3 states the tree with the inductive predicate `phase1` and writes each call's contract with `sum (old a) l u`. The
-port writes the same sums with the recursive `sum_range`, and the tree shape with `go_left`/`go_right` as Why3 does.
-*/
+// VerifyThis parallel prefix sum, Toccata PrefixSumRec. The exclusive scan uses
+// the same two tree traversals as Why3. Keep the input immutable until the last
+// copy so both phases can refer to the same sequence, even during recursion.
 
 /* @Verif
-// The sum a[lo] + ... + a[hi - 1]. It calculates with int and so overflows exactly when the code does.
+prefix :: pred(a: []int, hi: Zahl) -> Zahl {
+	decreases hi
+	0 if hi <= 0 else prefix(a, hi - 1) + a[hi - 1]
+}
+
 sum_range :: pred(a: []int, lo, hi: Zahl) -> Zahl {
-	0 if lo >= hi else sum_range(a, lo, hi - 1) + a[hi - 1]
+	0 if hi <= lo else prefix(a, hi) - prefix(a, lo)
 }
 
-// 2^k, for the lengths that are powers of two.
-pow2 :: pred(k: Zahl) -> Zahl { decreases k  1 if k <= 0 else 2 * pow2(k - 1) }
+is_power_of_2 :: pred(n: Zahl) -> bool {
+	decreases n
+	n == 1 || (n > 1 && n % 2 == 0 && is_power_of_2(n / 2))
+}
 
-// Why3's `is_power_of_2`: some k has 2^k = x. An int has at most 63 of them.
-is_power_of_2 :: pred(x: Zahl) -> bool { exists k in 0..=62 :: x == pow2(k) }
+fits :: pred(x: Zahl) -> bool { min(int) <= x && x <= max(int) }
 
-// Why3's `go_left` and `go_right`: the middles of the two halves.
-go_left :: pred(left, right: Zahl) -> Zahl { left - (right - left) / 2 }
-go_right :: pred(left, right: Zahl) -> Zahl { right - (right - left) / 2 }
+// Each internal node combines two blocks of width w. These are precisely
+// the two values written by its additions in the up and down passes.
+fits_tree :: pred(a: []int, lo, w: Zahl) -> bool {
+	decreases w
+	fits(sum_range(a, lo, lo + 2 * w)) && fits(prefix(a, lo + w)) &&
+	(w <= 1 || (fits_tree(a, lo, w / 2) && fits_tree(a, lo + w, w / 2)))
+}
 
-// Why3's `partial_sum`: every index of the segment holds the sum of everything before it.
-partial_sum :: pred(a0, a: []int, left, right: Zahl) -> bool {
-	forall i in left - (right - left) + 1..<right + 1 :: a[i] == sum_range(a0, 0, i)
+// The last cell is reserved for the parent. Every other cell is the
+// root of a left child and still holds that child's original sum.
+phase1 :: pred(a0, a: []int, lo, w: Zahl) -> bool {
+	decreases w
+	a[lo + w - 1] == sum_range(a0, lo, lo + w) &&
+	(w <= 1 || (phase1(a0, a, lo, w / 2) && phase1(a0, a, lo + w, w / 2)))
+}
+
+phase_kept :: lemma(a0, before, after: []int, lo, w: Zahl) {
+	requires 0 <= lo && 0 < w && lo + 2 * w <= len(before) && len(before) == len(after)
+	requires phase1(a0, before, lo, w)
+	requires forall i in lo..<lo + 2 * w - 1 :: after[i] == before[i]
+	ensures phase1(a0, after, lo, w)
+	decreases w
 }
 */
 
 /* @Verif
-// Why3's `upsweep`: the segment (left, right) is summed into its root, by recursion on the two halves.
-requires 0 <= left && left < right && right < len(a)
-requires -1 <= left - (right - left)
-requires is_power_of_2(right - left)
-decreases right - left
-ensures a[right] == sum_range(old(a), left - (right - left) + 1, right + 1)
-ensures forall i in 0..<left - (right - left) + 1 :: a[i] == old(a[i])
-ensures forall i in right + 1..<len(a) :: a[i] == old(a[i])
+requires len(a0) == len(a) && is_disjoint(a0, a)
+requires 0 <= lo && 0 < w && lo + 2 * Zahl(w) <= len(a)
+requires is_power_of_2(w) && fits_tree(a0, lo, w)
+decreases w
+ensures a[lo + 2 * w - 1] == sum_range(a0, lo, lo + 2 * w)
+ensures phase1(a0, a, lo, w)
+ensures forall i in 0..<lo :: a[i] == old(a[i])
+ensures forall i in lo + 2 * w..<len(a) :: a[i] == old(a[i])
 */
-upsweep :: proc(a: []int, left, right: int) {
-	space := right - left
-	if right > left + 1 {
-		upsweep(a, left - space / 2, left)
-		upsweep(a, right - space / 2, right)
+upsweep :: proc(a0, a: []int, lo, w: int) {
+	mid := lo + w
+	end := mid + w
+	if w == 1 {
+		a[lo] = a0[lo]
+		a[mid] = a0[lo] + a0[mid]
+		return
 	}
-	a[right] = a[left] + a[right]
+	upsweep(a0, a, lo, w / 2)
+	// @Verif label left_done
+	upsweep(a0, a, mid, w / 2)
+	// @Verif label right_done
+	a[end - 1] += a[mid - 1]
+	// @Verif use phase_kept(a0, at(a, left_done), a, lo, w / 2)
+	// @Verif use phase_kept(a0, at(a, right_done), a, mid, w / 2)
 }
 
 /* @Verif
-// Why3's `downsweep`: the prefix sums are pushed back down into the leaves.
-requires 0 <= left && left < right && right < len(a)
-requires -1 <= left - (right - left)
-requires is_power_of_2(right - left)
-requires a[right] == sum_range(a0, 0, left - (right - left) + 1)
-requires is_disjoint(a0, a)
-// Why3 also gets the two children's values from `phase1` (`a[left] = sum a0 (left-(right-left)+1) (left+1)` of the Node
-// case). odin-prover cannot state that inductive, so the port leaves it out; the proof below runs out of hypotheses there.
-decreases right - left
-ensures partial_sum(a0, a, left, right)
-ensures forall i in right + 1..<len(a) :: a[i] == old(a[i])
+requires len(a0) == len(a) && is_disjoint(a0, a)
+requires 0 <= lo && 0 < w && lo + 2 * Zahl(w) <= len(a)
+requires is_power_of_2(w) && fits_tree(a0, lo, w)
+requires phase1(a0, a, lo, w) && a[lo + 2 * w - 1] == prefix(a0, lo)
+decreases w
+ensures forall i in lo..<lo + 2 * w :: a[i] == sum_range(a0, 0, i)
+ensures forall i in 0..<lo :: a[i] == old(a[i])
+ensures forall i in lo + 2 * w..<len(a) :: a[i] == old(a[i])
 */
-downsweep :: proc(a0, a: []int, left, right: int) {
-	tmp := a[right]
-	a[right] = a[right] + a[left]
-	a[left] = tmp
-	if right > left + 1 {
-		space := right - left
-		downsweep(a0, a, left - space / 2, left)
-		downsweep(a0, a, right - space / 2, right)
+downsweep :: proc(a0, a: []int, lo, w: int) {
+	mid := lo + w
+	end := mid + w
+	tmp := a[end - 1]
+	a[end - 1] += a[mid - 1]
+	a[mid - 1] = tmp
+	if w > 1 {
+		// @Verif use phase_kept(a0, old(a), a, lo, w / 2)
+		downsweep(a0, a, lo, w / 2)
+		// @Verif use phase_kept(a0, old(a), a, mid, w / 2)
+		downsweep(a0, a, mid, w / 2)
 	}
 }
 
 /* @Verif
-// Why3's `compute_sums`: after the two walks, a[i] is the sum of a0[0 .. i].
-requires len(a) >= 2
-requires is_power_of_2(len(a))
+requires len(a) >= 2 && is_power_of_2(len(a))
+requires fits_tree(a, 0, len(a) / 2)
 ensures forall i in 0..<len(a) :: a[i] == sum_range(old(a), 0, i)
 */
 compute_sums :: proc(a: []int) {
-	a0 := make([]int, len(a))
-	defer delete(a0)
-	copy(a0, a)
-	l := len(a)
-	left := l / 2 - 1
-	right := l - 1
-	upsweep(a, left, right)
-	a[right] = 0
-	downsweep(a0, a, left, right)
+	work := make([]int, len(a))
+	defer delete(work)
+	half := len(a) / 2
+	upsweep(a, work, 0, half)
+	// @Verif label summed
+	work[len(a) - 1] = 0
+	// @Verif use phase_kept(a, at(work, summed), work, 0, half)
+	downsweep(a, work, 0, half)
+	copy(a, work)
 }

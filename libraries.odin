@@ -570,6 +570,8 @@ why_never_run :: proc(runs: Runs) -> string {
 
 // Running it must not do anything else than calculating.
 why_not_run :: proc(theorem: ^Theorem) -> string {
+	if theorem.has_utf16 do return "the example generator does not construct string16 values"
+	if len(verifier.heap_columns) > 0 do return "the example generator does not construct aliased heaps"
 	if theorem.is_about_axioms do return "it is about the axioms"
 	if without_examples do return "examples are switched off"
 	if (theorem.owner.is_collection || real(theorem).owner.is_collection) && !(options.try && source_of(line_of(theorem)).is_asked) do return "it is in a library"

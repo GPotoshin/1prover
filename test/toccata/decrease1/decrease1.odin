@@ -35,6 +35,7 @@ search :: proc(a: []int) -> int {
 // The same search from i on, recursively.
 // @Verif requires decrease1(a) && 0 <= i && forall k in 0..<len(a) :: a[k] <= max(int) - len(a)
 // @Verif ensures result == -1 && (forall j in i..<len(a) :: a[j] != 0) || i <= result && result < len(a) && a[result] == 0 && forall j in i..<result :: a[j] != 0
+// @Verif decreases max(0, len(a) - i)
 search_rec :: proc(a: []int, i: int) -> int {
 	if i < len(a) {
 		if a[i] == 0 do return i

@@ -1,5 +1,11 @@
 # What was in the way
 
+## Recheck on 28 December 2026
+
+The insertion sort and row sort now prove. The sorted suffix includes the insertion cursor. Sorting a half-open range directly in the matrix preserves the other entries and the permutation of the whole matrix. The column, transpose, two outer passes and final snake order remain open. See [the audit](../../STATUS.md) for individual verdicts.
+
+## Earlier observations
+
 Notes from porting
 [verifythis_2021_shearsort_modified](https://toccata.gitlabpages.inria.fr/toccata/gallery/verifythis_2021_shearsort_modified.en.html):
 the same shearsort with the fixed number of rounds replaced by "stop when a round changes no column".

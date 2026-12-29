@@ -26,6 +26,9 @@ read_ghosts :: proc() -> (ok: bool) {
 }
 
 find_changed_ghosts :: proc(theorem: ^Theorem, changes: Changes) -> (is_new: bool) {
+	for c in verifier.heap_columns do if c.field != "" && (theorem.trusted || changes.names[c.name]) && !theorem.changed_ghosts[c.name] {
+		theorem.changed_ghosts[c.name], is_new = true, true
+	}
 	for ghost in verifier.ghosts {
 		is_changed := changes.names[ghost.name]
 		if theorem.trusted do for clause in theorem.spec.clauses do is_changed ||= clause.type == .Ensures && mentions(clause.prop, ghost.name)
@@ -37,8 +40,9 @@ find_changed_ghosts :: proc(theorem: ^Theorem, changes: Changes) -> (is_new: boo
 }
 
 fresh_ghosts :: proc(state: ^State) -> []Binding {
-	ghosts := make([]Binding, len(verifier.ghosts))
-	for &ghost, i in ghosts do ghost = {verifier.ghosts[i].name, fresh(state, verifier.ghosts[i].name, verifier.ghost_types[i]), verifier.ghost_types[i]}
+	ghosts := make([]Binding, len(verifier.ghosts) + len(verifier.heap_columns))
+	for c, i in verifier.heap_columns do ghosts[len(verifier.ghosts)+i] = {c.name, fresh(state, c.name, c.type), c.type}
+	for &ghost, i in ghosts[:len(verifier.ghosts)] do ghost = {verifier.ghosts[i].name, fresh(state, verifier.ghosts[i].name, verifier.ghost_types[i]), verifier.ghost_types[i]}
 	return ghosts
 }
 
@@ -47,6 +51,7 @@ with_ghosts :: proc(params, ghosts: []Binding) -> []Binding { return slice.conca
 ghosts_in :: proc(env: []Binding) -> []Binding {
 	ghosts: [dynamic]Binding
 	for ghost in verifier.ghosts do if found := find_ghost(env, ghost.name); found != nil do append(&ghosts, found^)
+	for c in verifier.heap_columns do if found := find_ghost(env, c.name); found != nil do append(&ghosts, found^)
 	return ghosts[:]
 }
 
@@ -78,6 +83,11 @@ assign_ghost :: proc(clause: Clause, state: ^State) -> (ok: bool) {
 }
 
 change_ghosts :: proc(state: ^State, callee: ^Theorem, env: []Binding) {
+	for c in verifier.heap_columns do if callee.changed_ghosts[c.name] && verifier.defining == nil {
+		value := fresh(state, c.name, c.type)
+		find_ghost(state.env[:], c.name).value = value
+		find_ghost(env, c.name).value = value
+	}
 	for ghost, i in verifier.ghosts do if callee.changed_ghosts[ghost.name] && verifier.defining == nil {
 		value := fresh(state, ghost.name, verifier.ghost_types[i])
 		find_ghost(state.env[:], ghost.name).value = value

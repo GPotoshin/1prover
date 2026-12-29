@@ -160,7 +160,9 @@ even :: lemma(m: Zahl) { requires m > 2 && m % 2 == 0 ensures !is_prime(m) }
 between :: lemma(p, next: int, m: Zahl) {
 	requires 1 <= p && 2 * Zahl(p) + 1 < m && m <= 2 * Zahl(next) && next < MOST && forall i in p+1..<next :: !is_odd_prime(i)
 	ensures !is_prime(m)
-	assert m % 2 == 1 ==> m == 2 * (m / 2) + 1 && !is_prime(2 * (m / 2) + 1)
+	use even(m)
+	assert m % 2 == 1 ==> p < m / 2 && m / 2 < next
+	assert m % 2 == 1 ==> m == 2 * (m / 2) + 1 && !is_odd_prime(int(m / 2))
 }
 */
 

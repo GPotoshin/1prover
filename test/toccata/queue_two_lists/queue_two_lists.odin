@@ -63,7 +63,7 @@ push :: proc(q: ^Queue($T), x: T) {
 	}
 }
 
-// @Verif requires size(q) > 0 && q.rear != nil
+// @Verif requires q != nil && size(q) > 0 && q.rear != nil
 // @Verif ensures result == item(q, 0)
 peek :: proc(q: ^Queue($T)) -> (x: T) {
 	return q.rear.first
@@ -101,6 +101,7 @@ is_empty :: proc(q: Queue($T)) -> bool {
 	return q.front == nil && q.rear == nil
 }
 
+// @Verif requires size(q) <= max(int)
 // @Verif ensures result == size(q)
 length_of :: proc(q: Queue($T)) -> int {
 	return count(q.front) + count(q.rear)
@@ -119,6 +120,8 @@ reverse :: proc(l: ^List($T)) -> (result: ^List(T)) {
 	k := 0
 	/* @Verif
 	invariant k <= n && rev_prefix(old(l), k, result)
+	invariant k + length(node) == n
+	invariant forall j in 0..<length(node) :: head(node, j) == head(l, k + j)
 	*/
 	for node := l; node != nil; node = node.rest {
 		result = new_clone(List(T){node.first, result})

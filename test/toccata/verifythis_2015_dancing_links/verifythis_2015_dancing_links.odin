@@ -32,8 +32,8 @@ valid_out :: pred(prev, next: []int, i: int) -> bool {
 is_list :: pred(prev, next: []int, s: []int) -> bool {
 	same_size(prev, next) &&
 	(forall k in 0..<len(s) :: 0 <= s[k] && s[k] < len(prev)) &&
-	(forall k in 0..<len(s) :: prev[s[k]] == s[(k + len(s) - 1) % len(s)]) &&
-	(forall k in 0..<len(s) :: next[s[k]] == s[(k + 1) % len(s)]) &&
+	(forall k in 0..<len(s) :: prev[s[k]] == s[len(s) - 1 if k == 0 else k - 1]) &&
+	(forall k in 0..<len(s) :: next[s[k]] == s[0 if k + 1 == len(s) else k + 1]) &&
 	(forall k in 0..<len(s), k2 in 0..<len(s) :: k != k2 ==> s[k] != s[k2])
 }
 // `is_list l (S.cons i s)`: the circle is i, then s[0], s[1], ... and back to i
@@ -70,6 +70,8 @@ remove :: proc(prev, next: []int, i: int, s: []int) {
 // @Verif ensures valid_in(prev, next, i)
 // @Verif ensures is_list_cons(prev, next, i, s)
 put_back :: proc(prev, next: []int, i: int, s: []int) {
+	// @Verif assert prev[i] == s[len(s) - 1]
+	// @Verif assert forall k in 0..<len(s) :: s[k] != i
 	prev[next[i]] = i
 	next[prev[i]] = i
 }

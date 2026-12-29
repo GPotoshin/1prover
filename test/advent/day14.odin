@@ -26,7 +26,9 @@ way_step_by_step :: proc(r: Reindeer, seconds: int) -> int {
 // @Verif requires len(all) > 0 && 0 <= seconds && seconds <= 1_000_000_000 && forall i in 0..<len(all) :: is_usual(all[i])
 // @Verif ensures (exists i in 0..<len(all) :: result == way(all[i], seconds)) && forall i in 0..<len(all) :: way(all[i], seconds) <= result
 winning_way :: proc(all: []Reindeer, seconds: int) -> int {
-	best := 0
-	for r in all do best = max(best, way_step_by_step(r, seconds))
+	best := way_step_by_step(all[0], seconds)
+	// @Verif invariant exists j in 0..<i :: best == way(all[j], seconds)
+	// @Verif invariant forall j in 0..<i :: way(all[j], seconds) <= best
+	for i in 1..<len(all) do best = max(best, way_step_by_step(all[i], seconds))
 	return best
 }

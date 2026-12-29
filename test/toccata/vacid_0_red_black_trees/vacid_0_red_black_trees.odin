@@ -17,7 +17,7 @@ source has no deletion of a node, and the port does not add one.
 Why3's trees are values that share their subtrees; a node is made with new_clone here, which is the same thing with
 mutable pointers. Nothing is ever written into a node that is already there.
 
-Most of the proofs are too hard for odin-prover: see FRICTIONS.md.
+The proof tracks key bounds through rotations and uses the left spine to witness black height.
 */
 
 Color :: enum {
@@ -46,8 +46,8 @@ memt :: pred(t: ^Node, k: Zahl, v: Zahl) -> bool {
 }
 
 // Everything in the tree is less than x, or greater than x
-lt_tree :: pred(x: Zahl, t: ^Node) -> bool { forall k, v: Zahl :: memt(t, k, v) ==> k < x }
-gt_tree :: pred(x: Zahl, t: ^Node) -> bool { forall k, v: Zahl :: memt(t, k, v) ==> x < k }
+lt_tree :: pred(x: Zahl, t: ^Node) -> bool { t == nil || (t.key < x && lt_tree(x, t.left) && lt_tree(x, t.right)) }
+gt_tree :: pred(x: Zahl, t: ^Node) -> bool { t == nil || (x < t.key && gt_tree(x, t.left) && gt_tree(x, t.right)) }
 
 // A binary search tree: the keys on the left are smaller and the keys on the right are greater
 bst :: pred(t: ^Node) -> bool {
@@ -71,6 +71,21 @@ almost_rbtree :: pred(n: Zahl, t: ^Node) -> bool {
 		 else (rbtree(n - 1, t.left) && rbtree(n - 1, t.right)))
 }
 
+// Choose a concrete witness for the existential black height, following the left spine.
+depth :: pred(t: ^Node) -> Zahl {
+	0 if t == nil else depth(t.left) + (1 if t.color == .Black else 0)
+}
+height_unique :: lemma(t: ^Node, n: Zahl) {
+	requires rbtree(n, t)
+	decreases t
+	ensures n == depth(t)
+}
+blacken :: lemma(t, u: ^Node, n: Zahl) {
+	requires t != nil && u != nil && u.color == .Black && u.left == t.left && u.right == t.right
+	requires almost_rbtree(n, t)
+	ensures rbtree(n + (1 if t.color == .Red else 0), u)
+}
+
 // What the VACID-0 map promises: a red-black search tree, and a key reads as the default only if it is not in it
 inv :: pred(r: Rbt) -> bool { bst(r.tree) && exists n: Zahl :: rbtree(n, r.tree) }
 
@@ -79,6 +94,26 @@ mem :: pred(r: Rbt, k: Zahl, v: Zahl) -> bool {
 }
 
 // THE LEMMAS OF THE SOURCE, as many of them as say something about a tree that is already there
+lt_key :: lemma(x, k, v: Zahl, t: ^Node) {
+	requires lt_tree(x, t) && memt(t, k, v)
+	decreases t
+	ensures k < x
+}
+gt_key :: lemma(x, k, v: Zahl, t: ^Node) {
+	requires gt_tree(x, t) && memt(t, k, v)
+	decreases t
+	ensures x < k
+}
+lift_lt :: lemma(t: ^Node, x, y: Zahl) {
+	requires lt_tree(x, t) && x <= y
+	decreases t
+	ensures lt_tree(y, t)
+}
+lift_gt :: lemma(t: ^Node, x, y: Zahl) {
+	requires gt_tree(x, t) && y <= x
+	decreases t
+	ensures gt_tree(y, t)
+}
 lt_tree_node :: lemma(x: Zahl, t: ^Node) {
 	requires t != nil && lt_tree(x, t.left) && lt_tree(x, t.right) && t.key < x
 	ensures lt_tree(x, t)
@@ -110,6 +145,8 @@ node :: proc(color: Color, left: ^Node, key: int, value: int, right: ^Node) -> ^
 /* @Verif
 requires lt_tree(key, l) && gt_tree(key, r) && bst(l) && bst(r)
 ensures bst(result)
+ensures forall z: Zahl :: key < z && lt_tree(z, l) && lt_tree(z, r) ==> lt_tree(z, result)
+ensures forall z: Zahl :: z < key && gt_tree(z, l) && gt_tree(z, r) ==> gt_tree(z, result)
 ensures forall n: Zahl :: almost_rbtree(n, l) && rbtree(n, r) ==> rbtree(n + 1, result)
 ensures forall k2, v2: Zahl :: memt(result, k2, v2) == (v2 == value if k2 == key else (memt(l, k2, v2) || memt(r, k2, v2)))
 */
@@ -117,10 +154,13 @@ lbalance :: proc(l: ^Node, key: int, value: int, r: ^Node) -> ^Node {
 	if l != nil && l.color == .Red {
 		if l.left != nil && l.left.color == .Red {
 			inner := l.left
+			// @Verif use lift_gt(r, key, l.key)
 			return node(.Red, node(.Black, inner.left, inner.key, inner.value, inner.right), l.key, l.value, node(.Black, l.right, key, value, r))
 		}
 		if l.right != nil && l.right.color == .Red {
 			inner := l.right
+			// @Verif use lift_gt(r, key, inner.key)
+			// @Verif use lift_lt(l.left, l.key, inner.key)
 			return node(.Red, node(.Black, l.left, l.key, l.value, inner.left), inner.key, inner.value, node(.Black, inner.right, key, value, r))
 		}
 	}
@@ -130,6 +170,8 @@ lbalance :: proc(l: ^Node, key: int, value: int, r: ^Node) -> ^Node {
 /* @Verif
 requires lt_tree(key, l) && gt_tree(key, r) && bst(l) && bst(r)
 ensures bst(result)
+ensures forall z: Zahl :: key < z && lt_tree(z, l) && lt_tree(z, r) ==> lt_tree(z, result)
+ensures forall z: Zahl :: z < key && gt_tree(z, l) && gt_tree(z, r) ==> gt_tree(z, result)
 ensures forall n: Zahl :: almost_rbtree(n, r) && rbtree(n, l) ==> rbtree(n + 1, result)
 ensures forall k2, v2: Zahl :: memt(result, k2, v2) == (v2 == value if k2 == key else (memt(l, k2, v2) || memt(r, k2, v2)))
 */
@@ -137,10 +179,13 @@ rbalance :: proc(l: ^Node, key: int, value: int, r: ^Node) -> ^Node {
 	if r != nil && r.color == .Red {
 		if r.left != nil && r.left.color == .Red {
 			inner := r.left
+			// @Verif use lift_lt(l, key, inner.key)
+			// @Verif use lift_gt(r.right, r.key, inner.key)
 			return node(.Red, node(.Black, l, key, value, inner.left), inner.key, inner.value, node(.Black, inner.right, r.key, r.value, r.right))
 		}
 		if r.right != nil && r.right.color == .Red {
 			inner := r.right
+			// @Verif use lift_lt(l, key, r.key)
 			return node(.Red, node(.Black, l, key, value, r.left), r.key, r.value, node(.Black, inner.left, inner.key, inner.value, inner.right))
 		}
 	}
@@ -164,7 +209,9 @@ find :: proc(t: ^Node, k: int) -> (value: int, found: bool) {
 // `insert` puts the pair in, with a red-red pair at the top if the tree was black at the root; `add` makes the root black
 /* @Verif
 requires bst(t) && exists n: Zahl :: rbtree(n, t)
-ensures bst(result)
+ensures result != nil && bst(result)
+ensures forall z: Zahl :: k < z && lt_tree(z, t) ==> lt_tree(z, result)
+ensures forall z: Zahl :: z < k && gt_tree(z, t) ==> gt_tree(z, result)
 ensures forall n: Zahl :: rbtree(n, t) ==> almost_rbtree(n, result) && (is_not_red(t) ==> rbtree(n, result))
 ensures memt(result, k, v)
 ensures forall k2, v2: Zahl :: memt(result, k2, v2) == (v2 == v if k2 == k else memt(t, k2, v2))
@@ -190,7 +237,10 @@ ensures forall k2, v2: Zahl :: memt(result, k2, v2) == (v2 == v if k2 == k else 
 add :: proc(t: ^Node, k: int, v: int) -> ^Node {
 	inserted := insert(t, k, v)
 	if inserted == nil do return nil
-	return node(.Black, inserted.left, inserted.key, inserted.value, inserted.right)
+	// @Verif assert rbtree(depth(t), t)
+	root := node(.Black, inserted.left, inserted.key, inserted.value, inserted.right)
+	// @Verif use blacken(inserted, root, depth(t))
+	return root
 }
 
 // THE VACID-0 MAP

@@ -65,9 +65,10 @@ initnext :: proc(p: []u8) -> []int {
 		i := 1
 		j := 0
 		/* @Verif
-		invariant 0 <= j && j < i && i <= m
+		invariant 0 <= j && j < i && i < m
 		invariant matches(p, i - j, p, 0, j)
-		invariant forall z in j + 1..<i + 1 :: !matches(p, i + 1 - z, p, 0, z)
+		// A fallback keeps i fixed. Longer borders have already failed to extend.
+		invariant forall z in j + 2..<i + 1 :: !matches(p, i + 1 - z, p, 0, z)
 		invariant forall k in 1..=i :: is_next(p, k, next[k])
 		decreases m - i, j
 		*/

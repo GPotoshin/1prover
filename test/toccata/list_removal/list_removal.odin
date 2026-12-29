@@ -7,33 +7,46 @@ package list_removal
 
 Node :: struct {
 	value: int,
-	next:  ^Node,
+	next:  ^Node `verif:"heap"`,
 }
 
+// A ghost enumeration witnesses a finite, acyclic chain. Its final
+// sentinel is nil. Nodes are identified by address even with equal values.
+// The postcondition gives the entire chain of n-1 nodes, with only the
+// selected address omitted. No other node may change its successor.
 /* @Verif
-length :: pred(l: ^Node) -> Nat { 0 if l == nil else 1 + length(l.next) }
-contains :: pred(l: ^Node, e: ^Node) -> bool { l != nil && (l == e || contains(l.next, e)) }
+ghost nodes: map[int]^Node
+ghost n: Nat
+ghost cut: Nat
+
+chain :: pred(head, entry: ^Node, nodes: map[int]^Node, n, cut: Zahl) -> bool {
+	0 <= cut && cut < n && nodes[n] == nil && head == nodes[0] && entry == nodes[cut] &&
+	(forall i in 0..<n :: nodes[i] != nil && nodes[i].next == nodes[i + 1]) &&
+	(forall i in 0..<n, j in 0..<n :: nodes[i] == nodes[j] ==> i == j)
+}
 */
 
 // Code 1 of the original: walk with a `prev` and a `curr` until `curr` is the entry.
 /* @Verif
-requires contains(head, entry)
-ensures !contains(result, entry)
-ensures length(result) == length(head) - 1
-decreases length(head)
+requires chain(head, entry, nodes, n, cut)
+ensures result == (nodes[1] if cut == 0 else head)
+ensures forall j in 0..<n :: j != cut ==> nodes[j] != entry && nodes[j].next == (nodes[cut + 1] if j + 1 == cut else nodes[j + 1])
+ensures forall v: ^Node :: v != nil && (cut == 0 || v != nodes[cut - 1]) ==> v.next == old(v.next)
 */
 remove1 :: proc(head, entry: ^Node) -> ^Node {
 	if head == entry do return head.next
 	prev := head
 	curr := head.next
+	// @Verif ghost pos := Zahl(1)
 	/* @Verif
-	invariant length(curr) + 1 < length(head)
-	invariant contains(curr, entry)
-	decreases length(curr)
+	invariant 1 <= pos && pos <= cut
+	invariant prev == nodes[pos - 1] && curr == nodes[pos]
+	decreases cut - pos
 	*/
 	for curr != entry {
 		prev = curr
 		curr = curr.next
+		// @Verif ghost pos += 1
 	}
 	prev.next = curr.next
 	return head
@@ -41,20 +54,22 @@ remove1 :: proc(head, entry: ^Node) -> ^Node {
 
 // Code 2 of the original: keep the index itself, so nothing has to be remembered but it.
 /* @Verif
-requires contains(head, entry) && head != entry
-ensures !contains(result, entry)
-ensures length(result) == length(head) - 1
-decreases length(head)
+requires chain(head, entry, nodes, n, cut)
+requires head != entry
+ensures result == (nodes[1] if cut == 0 else head)
+ensures forall j in 0..<n :: j != cut ==> nodes[j] != entry && nodes[j].next == (nodes[cut + 1] if j + 1 == cut else nodes[j + 1])
+ensures forall v: ^Node :: v != nil && (cut == 0 || v != nodes[cut - 1]) ==> v.next == old(v.next)
 */
 remove2 :: proc(head, entry: ^Node) -> ^Node {
 	ind := head
+	// @Verif ghost pos := Zahl(0)
 	/* @Verif
-	invariant contains(ind, entry) && ind != entry
-	invariant length(ind) < length(head)
-	decreases length(ind.next)
+	invariant 0 <= pos && pos < cut && ind == nodes[pos]
+	decreases cut - pos
 	*/
 	for ind.next != entry {
 		ind = ind.next
+		// @Verif ghost pos += 1
 	}
 	ind.next = entry.next
 	return head

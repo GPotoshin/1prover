@@ -9,7 +9,7 @@ import subprocess
 import sys
 import tempfile
 
-ROOT = Path(__file__).resolve().parents[3]
+from check_kernel import HERE, ROOT, check
 # The two byte searches use SIMD. core:time.diff now verifies through Duration.
 TRUSTED = Counter("""mul_u64 div_u64 exp_f64 sqrt_f64 ln_f64 log2_f64 int_max int_range
                      swap sort_by_runtime sort_by_constant index_byte last_index_byte""".split())
@@ -43,8 +43,12 @@ def main(binary):
         shutil.copy(ROOT / "built_in.odin-prover", copy.parent)
         original = verify(binary, home, source)
         trusted = Counter(name for name, result, _ in original if result == "trusted")
-        if trusted != TRUSTED or Counter(t[1] for t in original) != {"proved": 157, "trusted": 13}:
+        if trusted != TRUSTED or Counter(t[1] for t in original) != {"proved": 164, "trusted": 13}:
             raise SystemExit(f"Review the changed collection inventory and trust set\n{original}")
+        for name in ("hex_digit", "encode_rune", "decode_rune_in_string", "rune_count_in_string",
+                     "decode_to_utf8", "day_of_week", "precise_clock_from_duration"):
+            if (name, "proved", ()) not in original:
+                raise SystemExit(f"Missing unconditional proof for {name}")
         for unit in ("seconds", "milliseconds", "microseconds", "minutes", "hours"):
             if not any(name == "duration_" + unit and verdict == "proved" for name, verdict, _ in original):
                 raise SystemExit(f"Missing proof for duration_{unit}")
@@ -55,6 +59,17 @@ def main(binary):
         if len(bits) != 42 or Counter(bits) - Counter(original):
             raise SystemExit("The standalone bits inventory differs from the full run")
         verify(binary, home, source, copy, mixed=True)
+
+        guards = HERE / "collection_guards"
+        subprocess.run(["odin", "run", guards, f"-out:{home / 'guards'}"], check=True, timeout=30)
+        report = check(binary, home, guards, {
+            **dict.fromkeys(("unpack", "partial", "window", "measure", "read_part", "write", "unit"), "proved"),
+            "omitted_wrong": "wrong", "bad_window": "wrong", "empty_read": "not proved",
+            "no_write_through_snapshot": "not verified", "misspelled": "not verified",
+        }, "-budget:5000", message="The results are result0, result1")
+        reasons = {t["name"]: t.get("reason", "") for t in report["theorems"]}
+        if "out of bounds" not in reasons["empty_read"] or "retain an array slice" not in reasons["no_write_through_snapshot"]:
+            raise SystemExit(f"Unexpected refusals {reasons}")
 
 
 if __name__ == "__main__":

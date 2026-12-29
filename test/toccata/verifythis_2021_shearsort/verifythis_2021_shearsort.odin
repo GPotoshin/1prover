@@ -39,26 +39,29 @@ snake_order :: pred(m: []int, n: Zahl) -> bool {
 
 /* @Verif
 // Why3's `val sort (a: array int)`: the sorting routine the rows and columns are sorted with.
-ensures forall i in 0..<len(a), k in i..<len(a) :: a[i] <= a[k]
+requires 0 <= start && start <= end && end <= len(a)
+ensures forall i in start..<end, k in i..<end :: (a[i] <= a[k] if ascending else a[k] <= a[i])
+ensures forall t in 0..<len(a) :: (t < start || t >= end) ==> a[t] == old(a[t])
 ensures is_permutation(old(a), a)
 */
-sort_slice :: proc(a: []int) {
-	n := len(a)
+sort_slice :: proc(a: []int, ascending: bool, start, end: int) {
 	/* @Verif
+	invariant forall t in 0..<len(a) :: (t < start || t >= end) ==> a[t] == old(a[t])
 	invariant is_permutation(old(a), a)
-	invariant forall i1 in 0..<i, k in i1..<i :: a[i1] <= a[k]
+	invariant forall i1 in start..<i, k in i1..<i :: (a[i1] <= a[k] if ascending else a[k] <= a[i1])
 	*/
-	for i in 0..<n {
+	for i in start..<end {
 		j := i
 		/* @Verif
-		invariant 0 <= j && j <= i
+		invariant start <= j && j <= i
+		invariant forall t in 0..<len(a) :: (t < start || t >= end) ==> a[t] == old(a[t])
 		invariant is_permutation(old(a), a)
-		invariant forall k1 in 0..<j, k2 in k1..<j :: a[k1] <= a[k2]
-		invariant forall k1 in j + 1..<i + 1, k2 in k1..<i + 1 :: a[k1] <= a[k2]
-		invariant forall k1 in 0..<j, k2 in j + 1..<i + 1 :: a[k1] <= a[k2]
+		invariant forall k1 in start..<j, k2 in k1..<j :: (a[k1] <= a[k2] if ascending else a[k2] <= a[k1])
+		invariant forall k1 in j..<i + 1, k2 in k1..<i + 1 :: (a[k1] <= a[k2] if ascending else a[k2] <= a[k1])
+		invariant forall k1 in start..<j, k2 in j + 1..<i + 1 :: (a[k1] <= a[k2] if ascending else a[k2] <= a[k1])
 		decreases j
 		*/
-		for j > 0 && a[j - 1] > a[j] {
+		for j > start && (a[j - 1] > a[j] if ascending else a[j] > a[j - 1]) {
 			a[j], a[j - 1] = a[j - 1], a[j]
 			j -= 1
 		}
@@ -74,36 +77,8 @@ ensures row_sorted(m, n, row, ascending)
 ensures is_permutation(old(m), m)
 */
 sort_row :: proc(m: []int, n, row: int, ascending: bool) {
-	a := make([]int, n)
-	defer delete(a)
-	/* @Verif
-	invariant forall k in 0..<j :: a[k] == m[row * n + k]
-	*/
-	for j in 0..<n {
-		a[j] = m[row * n + j]
-	}
-	sort_slice(a)
-	if !ascending {
-		u := 0
-		v := n - 1
-		/* @Verif
-		invariant 0 <= u && u <= v + 1 && v + 1 <= n
-		invariant u + v == n - 1
-		decreases v - u
-		*/
-		for u < v {
-			a[u], a[v] = a[v], a[u]
-			u += 1
-			v -= 1
-		}
-	}
-	/* @Verif
-	invariant forall i in 0..<n, k in 0..<j :: i != row ==> m[i * n + k] == old(m[i * n + k])
-	invariant forall k in 0..<j :: m[row * n + k] == a[k]
-	*/
-	for j in 0..<n {
-		m[row * n + j] = a[j]
-	}
+	start := row * n
+	sort_slice(m, ascending, start, start + n)
 }
 
 /* @Verif
@@ -123,7 +98,7 @@ sort_column :: proc(m: []int, n, col: int) {
 	for i in 0..<n {
 		a[i] = m[i * n + col]
 	}
-	sort_slice(a)
+	sort_slice(a, true, 0, n)
 	/* @Verif
 	invariant forall k in 0..<i, l in 0..<n :: l != col ==> m[k * n + l] == old(m[k * n + l])
 	invariant forall k in 0..<i :: m[k * n + col] == a[k]

@@ -11,12 +11,9 @@ count_8 :: proc(n: u8) -> u8 {
 
 // @Verif ensures result == intrinsics.count_ones(n)
 count_32 :: proc(n: u32) -> u32 {
-	x := n - (n >> 1 & 0x55555555)
-	x = (x & 0x33333333) + (x >> 2 & 0x33333333)
-	x = (x + x >> 4) & 0x0f0f0f0f
-	x += x >> 8
-	x += x >> 16
-	return x & 0x3f
+	lo := u32(count_8(u8(n))) + u32(count_8(u8(n >> 8)))
+	hi := u32(count_8(u8(n >> 16))) + u32(count_8(u8(n >> 24)))
+	return lo + hi
 }
 
 // How many bits are different

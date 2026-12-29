@@ -1,5 +1,11 @@
 # What was in the way
 
+## Recheck on 28 December 2026
+
+All five contracts prove. The constructor returns a header and a dynamic array. Callers pass both to the operations, keeping length, initialized storage and the dummy suffix visible to the prover. This changes the example API. Nested mutable slice fields still need kernel support. See [the audit](../../STATUS.md) for individual verdicts.
+
+## Earlier observations
+
 [resizable_array](https://toccata.gitlabpages.inria.fr/toccata/gallery/resizable_array.en.html): a record with `dummy`, `length` and room that doubles.
 - Every procedure: `NOT VERIFIED in make_rarray: 'RArray', because it has the field 'data' of a type that can't be in a struct (like a slice), isn't supported`. The original's `rarray` *is* a record with its array inside, which is the point of the example.
 - What it needs: a slice or `[dynamic]int` as a struct field, with `old(r.data)` and store facts about it — odin-prover has both for a slice parameter, and `binary_heaps` proves heapsort over a local `[dynamic]int`. The clauses are written and would then be checked.

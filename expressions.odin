@@ -42,7 +42,7 @@ evaluate_outer :: proc(expression: ^ast.Expr, state: ^State, may_write: bool) ->
 	case "make": return evaluate_make(call, state)
 	case "size_of": if built_in_called(call) == "size_of" && lookup(state.env[:], "size_of") == nil do return evaluate(expression, state)
 	}
-	if len(call.args) == 1 && (plain_name(call.args[0]) == "int" || read_enum(plain_name(call.expr)) != nil || distinct_integer(plain_name(call.expr)) != nil) || built_in_name(call) != "" do return evaluate(expression, state)
+	if len(call.args) == 1 && (plain_name(call.args[0]) == "int" || read_enum(plain_name(call.expr)) != nil || declared_integer(plain_name(call.expr)) != nil) || built_in_name(call) != "" do return evaluate(expression, state)
 	value = execute_call(call, state, may_write) or_return
 	if value.ast == nil do return {}, unsupported(expression.pos, "using a call without a result")
 	return value, true
@@ -67,6 +67,9 @@ only_call_in :: proc(expression: ^ast.Expr, state: ^State) -> ^ast.Call_Expr {
 }
 
 evaluate_as :: proc(expression: ^ast.Expr, state: ^State, type: ^Type, may_write: bool) -> (value: Value, ok: bool) {
+	if type != nil && type.kind == .Record do if lit, ok := strip_parens(expression).derived_expr.(^ast.Comp_Lit); ok && lit.type == nil && len(lit.elems) > 0 {
+		return record_literal(lit, type, state)
+	}
 	return or_unsupported(coerce(evaluate_outer(expression, state, may_write) or_return, type), expression.pos, "a value of another type")
 }
 
@@ -89,13 +92,13 @@ evaluate_make :: proc(call: ^ast.Call_Expr, state: ^State) -> (slice: Value, ok:
 	return slice, true
 }
 
-evaluate_fields :: proc(expression: ^ast.Expr, state: ^State) -> (record: ^Record, fields: []Value, ok: bool) {
-	lit, is_lit := strip_parens(expression).derived_expr.(^ast.Comp_Lit)
-	if !is_lit || lit.type == nil || lit.tag != nil do return {}, {}, unsupported(expression.pos, "anything but a struct T{...} here")
-	type := read_type(lit.type, lit.pos) or_return
-	if type.kind != .Record do return {}, {}, unsupported(expression.pos, "anything but a struct T{...} here")
-	record = type.record
-	fields = make([]Value, len(record.fields))
+record_literal :: proc(lit: ^ast.Comp_Lit, type: ^Type, state: ^State) -> (value: Value, ok: bool) {
+	if type.kind != .Record || lit.tag != nil || type.record.is_map || find_field(type.record, "#rest") >= 0 do return {}, unsupported(lit.pos, "a literal of this type")
+	record := type.record
+	if len(lit.elems) > 0 {
+		if _, named := lit.elems[0].derived_expr.(^ast.Field_Value); !named && len(lit.elems) != len(record.fields) do return {}, unsupported(lit.pos, "a partial positional struct literal")
+	}
+	fields := make([]Value, len(record.fields))
 	for &field, i in fields do field = zero(record.fields[i].type)
 	for elem, i in lit.elems {
 		value := elem
@@ -104,10 +107,10 @@ evaluate_fields :: proc(expression: ^ast.Expr, state: ^State) -> (record: ^Recor
 			value = named.value
 			position = find_field(record, plain_name(named.field))
 		}
-		if position < 0 || position >= len(fields) do return {}, {}, unsupported(elem.pos, "this field")
+		if position < 0 || position >= len(fields) do return {}, unsupported(elem.pos, "this field")
 		fields[position] = evaluate_as(value, state, record.fields[position].type, false) or_return
 	}
-	return record, fields, true
+	return make_struct(type, fields), true
 }
 
 evaluate_kind :: proc(expression: ^ast.Expr, state: ^State, kind: Kind) -> (value: Value, ok: bool) {
@@ -162,6 +165,10 @@ evaluate :: proc(expression: ^ast.Expr, state: ^State) -> (value: Value, ok: boo
 		if value.ast == nil do return {}, unsupported(e.pos, "'%s'", e.tok.text)
 		return value, true
 	case ^ast.Index_Expr:
+		if span, found := heap_span_in_code(e.expr, state); found {
+			slot := checked_index(e, span.len, state) or_return
+			return {type = span.element, ast = element_at(span.ast, heap_slot(span, slot))}, true
+		}
 		if whole, is_one := map_in_code(e.expr, state) or_return; is_one do return element_of_map(whole, key_in_code(e.index, state) or_return), true
 		slice, index := evaluate_index(e, state) or_return
 		if slice.kind == .String do return known_byte_at(slice, index) or_else {type = type_of_sized(8), ast = element_at(bytes_of(slice).ast, index)}, true
@@ -174,13 +181,7 @@ evaluate :: proc(expression: ^ast.Expr, state: ^State) -> (value: Value, ok: boo
 		if is_text do value = bytes_of(value)
 		if value.kind != .Slice do break
 		value.type = unique_type({kind = .Slice, element = value.type.element})
-		if e.low == nil && e.high == nil do return value, true
-		low, high := int_const(0), value.len
-		if e.low != nil do low = (evaluate_kind(e.low, state, .Int) or_return).ast
-		if e.high != nil do high = (evaluate_kind(e.high, state, .Int) or_return).ast
-		in_bounds := and(at_most(int_const(0), low), and(at_most(low, high), at_most(high, value.len)))
-		has_to_hold(state, in_bounds, e.pos.line, fmt.tprintf("the bounds of %s aren't right", quoted(e)))
-		part := part_of_slice(value, low, high)
+		part := checked_slice(e, value, state) or_return
 		return text_from(part) if is_text else part, true
 	case ^ast.Selector_Expr:
 		if name := plain_name(e.expr); name != "" && lookup(state.env[:], name) == nil {
@@ -194,6 +195,13 @@ evaluate :: proc(expression: ^ast.Expr, state: ^State) -> (value: Value, ok: boo
 				value = get_field(value, owner)
 			}
 			position = find_field(value.record, e.field.name)
+		}
+		if heap_pointer(value.type) {
+			has_to_hold(state, not(is_nil(value)), e.pos.line, fmt.tprintf("a pointer is nil at its field '%s'", e.field.name))
+			if t := heap_member(value, e.field.name); t != nil && t.kind != .Slice {
+				if field, available := heap_read(state.env[:], value, e.field.name); available do return field, true
+			}
+			return {}, unsupported(e.pos, "a whole heap slice or an unavailable heap field")
 		}
 		if position < 0 && has_view_length(value.record, e.field.name) do return {}, unsupported(e.pos, "reading elements of '%s' when only its length is available", e.field.name)
 		if position < 0 do return {}, unsupported(e.pos, "the field '%s' here", e.field.name)
@@ -229,9 +237,9 @@ evaluate :: proc(expression: ^ast.Expr, state: ^State) -> (value: Value, ok: boo
 			}
 			return value, true
 		}
-		if type := read_type(e.type, e.pos) or_return; is_map_type(type) do return make_map(e, type, state)
-		record, fields := evaluate_fields(e, state) or_return
-		return make_struct(type_of_record(record), fields), true
+		type := read_type(e.type, e.pos) or_return
+		if is_map_type(type) do return make_map(e, type, state)
+		return record_literal(e, type, state)
 	case ^ast.Call_Expr:
 		if len(e.args) == 1 {
 			if limit, is_limit := limit_of_type(plain_name(e.expr), plain_name(e.args[0])); is_limit do return limit, true
@@ -240,9 +248,9 @@ evaluate :: proc(expression: ^ast.Expr, state: ^State) -> (value: Value, ok: boo
 				return {}, unsupported(e.pos, "computing %s without a known layout", quoted(e))
 			}
 			if name := plain_name(e.expr); name != "" && lookup(state.env[:], name) == nil {
-				if target := distinct_integer(name); target != nil {
+				if target := declared_integer(name); target != nil {
 					number := evaluate(e.args[0], state) or_return
-					return or_unsupported(convert_number(number, target), e.pos, "this distinct integer conversion")
+					return or_unsupported(convert_number(number, target), e.pos, "this integer conversion")
 				}
 			}
 			if enumeration := read_enum(plain_name(e.expr)); enumeration != nil {
@@ -266,6 +274,7 @@ evaluate :: proc(expression: ^ast.Expr, state: ^State) -> (value: Value, ok: boo
 						if n, known := view_length(base.value, field.field.name, state, field.pos.line); known do return n, true
 					}
 				}
+				if span, found := heap_span_in_code(e.args[0], state); found do return length_value(span.len), true
 				length := length_of(evaluate(e.args[0], state) or_return)
 				if length == nil do return {}, unsupported(e.pos, "the length of this")
 				return length_value(length), true
@@ -292,7 +301,7 @@ evaluate :: proc(expression: ^ast.Expr, state: ^State) -> (value: Value, ok: boo
 	case ^ast.Deref_Expr:
 		pointer := evaluate(e.expr, state) or_return
 		if pointer.kind == .Slice && pointer.type.is_dynamic || is_variable_of_caller(plain_name(e.expr), state) do return pointer, true
-		if pointer.kind != .Pointer do break
+		if pointer.kind != .Pointer || heap_pointer(pointer.type) do break
 		has_to_hold(state, not(is_nil(pointer)), e.pos.line, "a pointer is nil at its '^'")
 		return behind(pointer), true
 	case ^ast.Type_Assertion:
@@ -434,7 +443,7 @@ length_of :: proc(value: Value, sure: ^Bounds = nil) -> Term {
 // The addresses aren't known: the same one has the same struct behind it, but nothing is known about different ones.
 compare :: proc(state: ^State, op: tokenizer.Token_Kind, left, right: Value) -> (value: Value, ok: bool) {
 	if op != .Cmp_Eq && op != .Not_Eq || (left.kind == .Record || left.kind == .Union && right.kind != .Nil) && has_pointer(left.type) do return
-	if left.kind != .Pointer || right.kind != .Pointer do return binary(op, left, right)
+	if left.kind != .Pointer || right.kind != .Pointer || heap_pointer(left.type) do return binary(op, left, right)
 	equal := binary(.Cmp_Eq, left, right) or_return
 	same := fresh(state, "same", type_bool)
 	assume(state, implies(same.ast, equal.ast))
@@ -557,12 +566,17 @@ evaluate_index :: proc(element: ^ast.Index_Expr, state: ^State) -> (slice: Value
 	slice = evaluate(element.expr, state) or_return
 	length := length_of(slice)
 	if length == nil do return {}, {}, unsupported(element.pos, "indexing this")
+	index = checked_index(element, length, state) or_return
+	return slice, index, true
+}
+
+checked_index :: proc(element: ^ast.Index_Expr, length: Term, state: ^State) -> (index: Term, ok: bool) {
 	number, fits := convert_number(evaluate(element.index, state) or_return, type_int)
-	if !fits do return {}, {}, unsupported(element.index.pos, "%s as an index", quoted(element.index))
+	if !fits do return nil, unsupported(element.index.pos, "%s as an index", quoted(element.index))
 	index = number.ast
 	in_bounds := and(at_most(int_const(0), index), less(index, length))
 	has_to_hold(state, in_bounds, element.pos.line, fmt.tprintf("an index of %s is out of bounds", quoted(element.expr)))
-	return slice, index, true
+	return index, true
 }
 
 built_in_name :: proc(call: ^ast.Call_Expr) -> string {

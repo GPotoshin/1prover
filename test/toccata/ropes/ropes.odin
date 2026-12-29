@@ -12,12 +12,16 @@ Rope :: struct {
 	right: ^Rope,
 }
 
-MAX :: 41 // fib(41) is the largest Fibonacci number that fits in 64 bits
+MAX :: 41 // queue size parameter, with room for ropes shorter than fib(MAX + 1)
 
 // The Fibonacci numbers of the original's int.Fibonacci, which the code needs as numbers and the clauses as `fib`.
+// @Verif requires 0 <= n && fib(Zahl(n) + 1) <= max(int)
+// @Verif ensures result == fib(n)
 fibonacci :: proc(n: int) -> int {
 	a, b := 0, 1
+	// @Verif invariant a == fib(i) && b == fib(i + 1)
 	for i := 0; i < n; i += 1 {
+		// @Verif use grows(i + 2, Zahl(n) + 1)
 		a, b = b, a + b
 	}
 	return a
@@ -28,11 +32,33 @@ rope_len :: pred(r: ^Rope) -> Nat { 0 if r == nil else r.count }
 is_leaf :: pred(r: ^Rope) -> bool { r != nil && r.left == nil && r.right == nil }
 is_app :: pred(r: ^Rope) -> bool { r != nil && r.left != nil && r.right != nil }
 count_nodes :: pred(r: ^Rope) -> Nat { 0 if r == nil else 1 + count_nodes(r.left) + count_nodes(r.right) }
-q_len :: pred(q: []^Rope, lo, hi: int) -> Nat {
+q_len :: pred(q: []^Rope, lo, hi: Zahl) -> Zahl {
 	decreases hi - lo
 	0 if hi <= lo else rope_len(q[lo]) + q_len(q, lo + 1, hi)
 }
-fib :: pred(n: int) -> Nat { 0 if n <= 0 else (1 if n == 1 else fib(n - 1) + fib(n - 2)) }
+fib :: pred(n: Zahl) -> Nat { 0 if n <= 0 else (1 if n == 1 else fib(n - 1) + fib(n - 2)) }
+
+grows :: lemma(k, n: Zahl) { requires k <= n ensures fib(k) <= fib(n) }
+
+queue_ok :: pred(q: []^Rope) -> bool { forall j in 2..<len(q) :: 0 <= rope_len(q[j]) }
+
+nonnegative :: lemma(q: []^Rope, i: Zahl) {
+	requires queue_ok(q) && 2 <= i && i <= len(q)
+	ensures 0 <= q_len(q, i, len(q))
+	decreases len(q) - i
+}
+
+suffix :: lemma(q: []^Rope, i, j: Zahl) {
+	requires queue_ok(q) && 2 <= i && i <= j && j <= len(q)
+	ensures q_len(q, j, len(q)) <= q_len(q, i, len(q))
+	decreases j - i
+}
+
+empty_queue :: lemma(q: []^Rope, i: Zahl) {
+	requires 2 <= i && i <= len(q) && forall j in i..<len(q) :: q[j] == nil
+	ensures q_len(q, i, len(q)) == 0
+	decreases len(q) - i
+}
 
 // the invariant of the original: a leaf holds a non-empty substring of its string, an application is two non-empty ropes
 incount :: pred(r: ^Rope) -> bool {
@@ -111,13 +137,18 @@ sub :: proc(r: ^Rope, ofs, new_len: int) -> ^Rope {
 // fib(i+1) characters, so no queue holds more than logarithmically many ropes and a leaf goes to the smallest free slot.
 
 /* @Verif
-requires 2 <= i && i < len(q)
+requires 2 <= i && i < len(q) && len(q) <= MAX + 1
+requires queue_ok(q) && 0 < rope_len(r)
 requires q_len(q, i, len(q)) + rope_len(r) < fib(len(q))
+ensures queue_ok(q)
 decreases len(q) - i
 ensures forall j in 2..<i :: q[j] == old(q)[j]
 ensures q_len(q, i, len(q)) == q_len(old(q), i, len(q)) + rope_len(r)
 */
 insert :: proc(q: []^Rope, i: int, r: ^Rope) {
+	// @Verif use nonnegative(q, i + 1)
+	// @Verif use grows(i + 2, MAX + 2)
+	// @Verif use grows(len(q), MAX + 2)
 	r2 := concat(q[i], r)
 	if r2.count < fibonacci(i + 1) {
 		q[i] = r2
@@ -128,8 +159,10 @@ insert :: proc(q: []^Rope, i: int, r: ^Rope) {
 }
 
 /* @Verif
+requires queue_ok(q)
 requires incount(r) && 2 < len(q) && len(q) <= MAX + 1
 requires q_len(q, 2, len(q)) + rope_len(r) < fib(len(q))
+ensures queue_ok(q)
 decreases count_nodes(r)
 ensures q_len(q, 2, len(q)) == q_len(old(q), 2, len(q)) + rope_len(r)
 */
@@ -150,13 +183,16 @@ ensures rope_len(result) == rope_len(r)
 */
 balance :: proc(r: ^Rope) -> ^Rope {
 	q := make([]^Rope, MAX + 1)
+	// @Verif use empty_queue(q, 2)
 	insert_leaves(q, r)
 	out: ^Rope
 	/* @Verif
+	invariant 1 <= i && i <= MAX && 0 <= rope_len(out)
 	invariant rope_len(out) == q_len(q, i + 1, MAX + 1)
 	*/
 	for i := MAX; i >= 2; i -= 1 {
-		out = concat(q[i], out)
+		// @Verif use suffix(q, 2, i)
+		out = concat(out, q[i])
 	}
 	return out
 }

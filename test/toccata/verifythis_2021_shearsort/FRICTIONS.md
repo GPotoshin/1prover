@@ -1,5 +1,11 @@
 # What was in the way
 
+## Recheck on 28 December 2026
+
+The insertion sort and row sort now prove. The sorted suffix includes the insertion cursor. Sorting a half-open range directly in the matrix preserves the other entries and the permutation of the whole matrix. The column, transpose, two outer passes and final snake order remain open. See [the audit](../../STATUS.md) for individual verdicts.
+
+## Earlier observations
+
 Notes from porting [verifythis_2021_shearsort](https://toccata.gitlabpages.inria.fr/toccata/gallery/verifythis_2021_shearsort.en.html):
 snake-order sort of an n by n matrix, the sequential form of the Why3 parallel development.
 

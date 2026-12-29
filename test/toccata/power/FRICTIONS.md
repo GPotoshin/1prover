@@ -1,5 +1,11 @@
 # What was in the way
 
+## Recheck on 28 December 2026
+
+All six declarations prove in this run. The loop tracks the exponent with an unbounded ghost value. The `factor_bound` lemma isolates the nonlinear inequality needed before squaring. Integer product inspection no longer enables the real-number solver path. See [the audit](../../STATUS.md) for individual verdicts.
+
+## Earlier observations
+
 Notes from porting [power](https://toccata.gitlabpages.inria.fr/toccata/gallery/power.en.html): x to the n, by squaring: by recursion, with an accumulator, and with a loop. @RESULT@
 
 - **Every type had its own product.** `int` times `int` and `Zahl` times `Zahl` were different functions for Z3, so nothing that was known about one helped with the other. Now there is one.

@@ -83,15 +83,22 @@ count_into :: proc(a: []int, c: []int, k: int) {
 // @Verif ensures k_values(a, k)
 // @Verif ensures forall f in 0..<k :: count_equal(a, f, 0, len(a)) == count_equal(old(a), f, 0, len(a))
 emit_counts :: proc(a: []int, c: []int, k: int) {
+	// @Verif use count_below_none(a, 0, len(a))
 	j := 0
 	/* @Verif
+	invariant 0 <= j && j <= len(a)
 	invariant j == count_below(old(a), v, len(a))
 	invariant is_sorted(a, 0, j)
 	invariant forall e in 0..<j :: 0 <= a[e] && a[e] < v
 	invariant forall f in 0..<k :: count_equal(a, f, 0, j) == (c[f] if f < v else 0)
 	*/
 	for v in 0..<k {
+		// @Verif use count_below_step(old(a), v, len(a))
+		// @Verif use count_below_le(old(a), v + 1, len(a))
 		/* @Verif
+		invariant j == count_below(old(a), v, len(a)) + i
+		invariant 0 <= j && j <= len(a)
+		invariant is_sorted(a, 0, j)
 		invariant forall e in 0..<j :: 0 <= a[e] && a[e] <= v
 		invariant forall f in 0..<k :: count_equal(a, f, 0, j) == (c[f] if f < v else (i if f == v else 0))
 		*/
@@ -100,6 +107,7 @@ emit_counts :: proc(a: []int, c: []int, k: int) {
 			j += 1
 		}
 	}
+	// @Verif use count_below_all(old(a), k, len(a))
 	assert(j == len(a))
 }
 
@@ -120,15 +128,22 @@ in_place_counting_sort :: proc(a: []int, k: int) {
 // @Verif ensures k_values(b, k)
 // @Verif ensures forall f in 0..<k :: count_equal(b, f, 0, len(b)) == count_equal(a, f, 0, len(a))
 emit_counts_out :: proc(a, b: []int, c: []int, k: int) {
+	// @Verif use count_below_none(a, 0, len(a))
 	j := 0
 	/* @Verif
+	invariant 0 <= j && j <= len(b)
 	invariant j == count_below(a, v, len(a))
 	invariant is_sorted(b, 0, j)
 	invariant forall e in 0..<j :: 0 <= b[e] && b[e] < v
 	invariant forall f in 0..<k :: count_equal(b, f, 0, j) == (c[f] if f < v else 0)
 	*/
 	for v in 0..<k {
+		// @Verif use count_below_step(a, v, len(a))
+		// @Verif use count_below_le(a, v + 1, len(a))
 		/* @Verif
+		invariant j == count_below(a, v, len(a)) + i
+		invariant 0 <= j && j <= len(b)
+		invariant is_sorted(b, 0, j)
 		invariant forall e in 0..<j :: 0 <= b[e] && b[e] <= v
 		invariant forall f in 0..<k :: count_equal(b, f, 0, j) == (c[f] if f < v else (i if f == v else 0))
 		*/
@@ -137,6 +152,7 @@ emit_counts_out :: proc(a, b: []int, c: []int, k: int) {
 			j += 1
 		}
 	}
+	// @Verif use count_below_all(a, k, len(a))
 	assert(j == len(b))
 }
 

@@ -65,20 +65,16 @@ execute_call :: proc(call: ^ast.Call_Expr, state: ^State, may_write: bool) -> (r
 	values := make([]Value, len(call.args))
 	has_array_view := false
 	for arg, i in call.args {
-		// A full array slice is safe as a temporary argument to a read-only
-		// call. Keep it out of the environment, where it could become stale.
-		if part, slicing := strip_parens(arg).derived_expr.(^ast.Slice_Expr); slicing && part.low == nil && part.high == nil && original != nil {
-			if binding := lookup(state.env[:], plain_name(part.expr)); binding != nil && binding.value.kind == .Array {
-				a := binding.value
-				if a.length > MOST_ROUNDS do return {}, unsupported(arg.pos, "a slice of a large fixed array")
-				view := zero(unique_type({kind = .Slice, element = a.element}))
-				view.len = int_const(i64(a.length))
-				for j in 0..<a.length {
-					k := int_const(i64(j))
-					item := as_int({type = a.element, ast = element_at(a.ast, k)})
-					view.ast = with_element(view.ast, k, item.ast)
-				}
+		if original != nil {
+			if view, found := temporary_array_view(arg, state) or_return; found {
 				values[i], has_array_view = view, true
+				continue
+			}
+		}
+		if lit, literal := strip_parens(arg).derived_expr.(^ast.Comp_Lit); literal && lit.type == nil && variable == nil {
+			callee := original if original != nil else find_helper(name)
+			if callee != nil && callee.supported && i < len(callee.params) && callee.params[i].type.kind == .Record {
+				values[i] = evaluate_as(arg, state, callee.params[i].type, false) or_return
 				continue
 			}
 		}
@@ -114,7 +110,8 @@ execute_call :: proc(call: ^ast.Call_Expr, state: ^State, may_write: bool) -> (r
 		if callee.has_result do escapes ||= has_inside(callee.result.type, {.Slice, .Pointer, .Union})
 		if escapes do return {}, unsupported(call.pos, "a call that can change or retain an array slice")
 	}
-	if len(callee.changed) > 0 && !may_write do return {}, needs_a_name(call)
+	if (len(callee.changed) > 0 || len(callee.changed_ghosts) > 0 && len(verifier.heap_columns) > 0) && !may_write do return {}, needs_a_name(call)
+	check_heap_call(callee, find_procedure(name), call) or_return
 	pass_variables(callee, call, values, state) or_return
 	args := make([]Binding, len(call.args))
 	for arg, i in call.args {
@@ -295,9 +292,10 @@ execute_helper :: proc(original: ^Theorem, call: ^ast.Call_Expr, values: []Value
 	case !fits || !helper.supported: reason = "whose parameters aren't supported,"
 	case helper.runs[helper] || helper.runs[theorem] || verifier.inlining > 8: reason = "which has no clauses and calls itself again,"
 	case len(helper.params) != len(call.args) || call.ellipsis.kind == .Ellipsis: reason = "with a different number of arguments,"
-	case len(helper.changed) > 0 && !may_write: return {}, needs_a_name(call)
+	case (len(helper.changed) > 0 || len(helper.changed_ghosts) > 0 && len(verifier.heap_columns) > 0) && !may_write: return {}, needs_a_name(call)
 	}
 	if reason != "" do return {}, unsupported(call.pos, "calling '%s', %s", helper.name, reason)
+	check_heap_call(helper, find_helper(plain_name(call.expr)), call) or_return
 	pass_variables(helper, call, values, state) or_return
 	inside := State{path = state.path, abstract = state.abstract}
 	for argument, i in call.args {
@@ -314,7 +312,7 @@ execute_helper :: proc(original: ^Theorem, call: ^ast.Call_Expr, values: []Value
 	append(&inside.env, ..ghosts_in(state.env[:]))
 	outer := verifier.running
 	verifier.running = {
-		theorem = helper, type_names = helper.type_names, inlining = outer.inlining + 1, entry = slice.clone(inside.env[:len(helper.params)]),
+		theorem = helper, type_names = helper.type_names, inlining = outer.inlining + 1, entry = with_ghosts(inside.env[:len(helper.params)], ghosts_in(inside.env[:])),
 		called_from = outer.called_from if outer.called_from != "" else fmt.tprintf("line %d", line_in_file(call.pos.line)),
 	}
 	body := helper.lit.body.derived_stmt.(^ast.Block_Stmt)

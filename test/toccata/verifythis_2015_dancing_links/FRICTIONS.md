@@ -1,3 +1,7 @@
+# Recheck on 29 December 2026
+
+Both procedures prove. Explicit wraparound at the first and last indices avoids modular arithmetic. Before restoring the links the proof checks that the saved predecessor is last and the removed element is absent from the circle.
+
 # What was in the way
 
 Notes from porting [verifythis_2015_dancing_links](https://toccata.gitlabpages.inria.fr/toccata/gallery/verifythis_2015_dancing_links.en.html). 1 proved (`remove`), 1 not proved. The two arrays `prev` and `next` are Why3's `type dll = { prev: array int; next: array int; ghost n: int }`.

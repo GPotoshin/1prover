@@ -50,5 +50,14 @@ main :: proc() {
 	schorr_waite(solo)
 	assert(solo.black && solo.pos == -1)
 
+	// Three children, a shared descendant and a back edge.
+	wide, shared, last := Node{mk(3), false, -1}, Node{mk(1), false, -1}, Node{mk(1), false, -1}
+	wide.kids[0], wide.kids[1], wide.kids[2] = &shared, nil, &last
+	shared.kids[0], last.kids[0] = &wide, &shared
+	schorr_waite(&wide)
+	assert(wide.black && shared.black && last.black)
+	assert(wide.kids[0] == &shared && wide.kids[1] == nil && wide.kids[2] == &last)
+	assert(shared.kids[0] == &wide && last.kids[0] == &shared)
+
 	fmt.println("ok")
 }

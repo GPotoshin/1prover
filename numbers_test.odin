@@ -1,6 +1,34 @@
 package main
 
 import "core:testing"
+import "z3"
+
+@(test)
+test_product_inspection_preserves_integer_mode :: proc(t: ^testing.T) {
+	// Each theorem normally owns a fresh process and its own Z3 context.
+	old_verifier, old_context := verifier, z3_context
+	old_int, old_bool, old_real := int_sort, bool_sort, real_sort
+	old_true, old_false := true_formula, false_formula
+	verifier = &Verifier{}
+	start_z3()
+	defer {
+		z3.del_context(z3_context)
+		verifier, z3_context = old_verifier, old_context
+		int_sort, bool_sort, real_sort = old_int, old_bool, old_real
+		true_formula, false_formula = old_true, old_false
+	}
+	context.allocator = context.temp_allocator
+	x := apply(function("x", nil, int_sort))
+	p: Products
+	append(&p.bounds, Bound{polynomial = x})
+	testing.expect(t, len(sizes_from_above(&p)) == 0)
+	testing.expect(t, !is_needless_choice(or(equal(x, int_const(1)), equal(x, int_const(2))), nil))
+	testing.expect(t, !verifier.has_reals && verifier.real_functions[.Abs][0] == nil)
+
+	size := apply(real_function(.Abs), real_zero())
+	p.bounds[0].polynomial = size
+	testing.expect(t, sizes_from_above(&p)[size])
+}
 
 @(test)
 test_numeric_limits :: proc(t: ^testing.T) {
@@ -64,5 +92,24 @@ test_partial_record_metadata :: proc(t: ^testing.T) {
 	for kind in ([]Kind{.Pointer, .Record}) {
 		incomplete := Type{kind = kind}
 		testing.expect(t, !is_map_type(&incomplete) && !is_list(&incomplete))
+	}
+}
+
+@(test)
+test_nonnegative_division :: proc(t: ^testing.T) {
+	naturals := Interval{0, max(i128)}
+	testing.expect(t, nonnegative_quotient(naturals, {2, 2}) == naturals)
+	testing.expect(t, nonnegative_remainder(naturals, naturals) == naturals)
+	testing.expect(t, nonnegative_quotient({9, 21}, {2, 3}) == Interval{3, 10})
+	testing.expect(t, nonnegative_remainder({3, 7}, {8, max(i128)}) == Interval{3, 7})
+	for a in i128(0)..=6 do for b in a..=6 {
+		for c in i128(0)..=6 do for d in max(c, 1)..=6 {
+			q := nonnegative_quotient({a, b}, {c, d})
+			r := nonnegative_remainder({a, b}, {c, d})
+			for x in a..=b do for y in max(c, 1)..=d {
+				testing.expect(t, q.low <= x / y && x / y <= q.high)
+				testing.expect(t, r.low <= x % y && x % y <= r.high)
+			}
+		}
 	}
 }

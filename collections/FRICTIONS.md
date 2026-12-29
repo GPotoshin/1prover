@@ -1,6 +1,18 @@
 # `collections/` Frictions & Recent Formalisation Failures
 
-## Status board (2026-12-27 23:10) — read this first
+## 29 December 2026 recheck
+
+The 40 files now have **164 proofs and 13 trusted declarations**. The seven additions passed without assumptions. The same results hold in a relocated copy.
+
+- `string16` parameters support length and indexed code-unit reads. This proves `decode_rune_in_string` on empty, ordinary, paired and unpaired inputs, and bounds the result of `rune_count_in_string`. Range iteration, slicing and retained views remain unsupported.
+- `hex_digit` and `encode_rune` use the existing zero-based result names. A misspelling in a postcondition now lists the names. The UTF-8 contract covers widths, ASCII and replacement bytes. It does not specify every byte of a valid multibyte encoding.
+- `decode_to_utf8` proves that its output count stays in bounds. A fixed-array slice such as `b[:w]` is available as a temporary source of `copy` or to a read-only procedure. Bounds are checked before the snapshot is used.
+- `Ordinal :: i64` and the explicitly backed `Weekday` enum work in `day_of_week`. The prover resolves simple primitive aliases across files of a package.
+- `precise_clock_from_duration` proves the clock ranges. Record literals in direct calls use the declared parameter type.
+
+Run [check_collections.py](../playground/opus_codex/review/check_collections.py) against the current build to check those contracts, native examples, relocation, negative guards and the trust inventory.
+
+## Historical status board (2026-12-27 23:10)
 
 **Suite:** `./odin-prover collections -no-cache -all` → **30 files, 146 procedures: 133 proved, 13 trusted, 0 failures**.
 **Review:** `python3 playground/opus_codex/review/check_collections.py ./odin-prover` passes (inventory 133/13, standalone bits 42).

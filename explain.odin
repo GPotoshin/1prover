@@ -275,6 +275,10 @@ missing_parts :: proc(check: Check, work: ^time.Duration) -> string {
 		env := make([]Binding, len(pred.params))
 		for &binding, i in env do binding = {name = pred.params[i], value = {type = pred.param_types[i], ast = argument(check.condition, i)} if pred.param_types[i].kind != .Procedure else pred.procedures[i]}
 		search.scope.env = env
+		// Subchecks have their own states. The caller still needs the original
+		// checks in exactly the order of its proof results, even on early return.
+		original := verifier.checks
+		defer verifier.checks = original
 		verifier.checks = {}
 		add_parts(&search, pred.body, check.path)
 		if len(search.parts) < 2 do return ""

@@ -6,7 +6,7 @@ package schorr_waite_with_ghost_monitor
 // `gray`) and the `fset` reasoning of the original cannot be said here; the code is the original's.
 
 Node :: struct {
-	left:  ^Node,
+	left:  ^Node `verif:"heap"`,
 	right: ^Node,
 	mark:  bool,
 	color: bool,
@@ -19,14 +19,20 @@ Marking :: struct {
 	p:  ^Node,
 }
 
-/* @Verif
-size :: pred(t: ^Node) -> Nat { 0 if t == nil else 1 + size(t.left) + size(t.right) }
-*/
-
 // One move of the loop: initialize, then pop, swing or push.
 /* @Verif
 requires m != nil && root != nil
-ensures true
+ensures old(m.pc) == 0 ==> m.pc == 1 && m.t == root && m.p == nil
+ensures old(m.pc) == 1 && old(m.t) != nil && !old(m.t.mark) ==>
+	m.pc == 1 && m.p == old(m.t) && m.p.mark && !m.p.color && m.p.left == old(m.p) &&
+	heap_false_count(root.mark) < old(heap_false_count(root.mark))
+ensures old(m.pc) == 1 && (old(m.t) == nil || old(m.t.mark)) && old(m.p) != nil && !old(m.p.color) ==>
+	m.pc == 1 && m.p == old(m.p) && m.p.color && m.p.right == old(m.p.left)
+ensures old(m.pc) == 1 && (old(m.t) == nil || old(m.t.mark)) && old(m.p) != nil && old(m.p.color) ==>
+	m.pc == 1 && m.t == old(m.p) && m.p == old(m.p.right)
+ensures heap_false_count(root.mark) <= old(heap_false_count(root.mark))
+ensures forall v: ^Node :: v != nil && old(v.mark) ==> v.mark &&
+	((v != old(m.p) || old(m.pc) != 1 || (old(m.t) != nil && !old(m.t.mark))) ==> v.color == old(v.color) && v.left == old(v.left) && v.right == old(v.right))
 */
 step :: proc(m: ^Marking, root: ^Node) {
 	if m.pc == 0 {
@@ -69,8 +75,13 @@ step :: proc(m: ^Marking, root: ^Node) {
 // The recursive monitor of the original: mark the top node, go down the left subtree, swing, go down the right one, pop.
 /* @Verif
 requires m != nil && root != nil
-decreases size(m.t)
+requires m.pc == 1
+decreases heap_false_count(root.mark)
+ensures m.pc == 1 && m.t == old(m.t) && m.p == old(m.p)
 ensures m.t == nil || m.t.mark
+ensures heap_false_count(root.mark) <= old(heap_false_count(root.mark))
+ensures forall v: ^Node :: v != nil && old(v.mark) ==> v.mark &&
+	v.color == old(v.color) && v.left == old(v.left) && v.right == old(v.right)
 */
 monitor :: proc(m: ^Marking, root: ^Node) {
 	if m.t == nil || m.t.mark do return

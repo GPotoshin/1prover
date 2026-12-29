@@ -5,10 +5,10 @@ Mergesort over linked lists, Why3 gallery entry `mergesort_list`
 (https://toccata.gitlabpages.inria.fr/toccata/gallery/mergesort_list.en.html).
 
 The Why3 file is Elt / Merge / EfficientMerge / Mergesort / OCamlMergesort. The programs of all five are
-here. What is not is the proof scaffolding: `let rec lemma prefix_length`, `prefix_append`,
-`permut_prefix` and the axiomatic `function prefix int (list 'a)` with `prefix_def1`/`prefix_def2`.
-`prefix` is not left uninterpreted — `take` below defines it — and the two `let rec lemma`s are the
-inductions that `take`'s own recursion already is.
+here. The recursive predicate `take` defines the prefix and `take_all` handles the full length.
+The merge contracts add occurrence counts for the two inputs. The lemma `count_append` connects
+these sums to the permutation of the concatenation. The reverse accumulator has its own order
+lemma so the proof can follow the recursion on list tails.
 
 Why3's `list elt` is `^List(int)` here, `permut l1 l2` is "the same count of every value", and
 `sorted` is "every element is at most the next one".
@@ -27,7 +27,7 @@ append :: pred(l1, l2: ^List(int)) -> ^List(int) {
 }
 
 reverse :: pred(l: ^List(int)) -> ^List(int) {
-	nil if l == nil else append(reverse(l.next), &List(int){l.value, nil})
+	rev_append(l, nil)
 }
 
 rev_append :: pred(l1, l2: ^List(int)) -> ^List(int) {
@@ -44,22 +44,53 @@ sorted :: pred(l: ^List(int)) -> bool {
 	l == nil || l.next == nil || (l.value <= l.next.value && sorted(l.next))
 }
 
-permut :: pred(l1, l2: ^List(int)) -> bool { forall x: Zahl :: count_of(x, l1) == count_of(x, l2) }
+// Read a descending run in place. Only the two heads have to be
+// compared to extend the accumulator by another node.
+descending :: pred(l: ^List(int)) -> bool {
+	l == nil || l.next == nil || (l.value >= l.next.value && descending(l.next))
+}
+before :: pred(l, r: ^List(int)) -> bool { l == nil || r == nil || l.value <= r.value }
+
+reverse_order :: lemma(l, r: ^List(int)) {
+	requires descending(l) && sorted(r) && before(l, r)
+	ensures sorted(rev_append(l, r))
+	decreases l
+}
+
+// Counting the two inputs separately avoids constructing a ghost list
+// at every merge and split. This lemma proves equivalence to append.
+count_append :: lemma(x: int, l1, l2: ^List(int)) {
+	ensures count_of(x, append(l1, l2)) == count_of(x, l1) + count_of(x, l2)
+	decreases l1
+}
+
+permut :: pred(l1, l2: ^List(int)) -> bool { forall x: int :: count_of(x, l1) == count_of(x, l2) }
 
 // the first n elements, which Why3 leaves as an axiomatic `prefix`
 take :: pred(n: Zahl, l: ^List(int)) -> ^List(int) {
+	decreases n
 	nil if n <= 0 || l == nil else &List(int){l.value, take(n - 1, l.next)}
 }
+take_all :: lemma(l: ^List(int)) { ensures take(length(l), l) == l decreases l }
 */
 
-// The pred `length` is what clauses talk about; the body needs a real procedure.
+/* @Verif
+decreases l1
+ensures descending(l1) && sorted(l2) && before(l1, l2) ==> sorted(result)
+ensures sorted(l1) && descending(l2) && before(l2, l1) ==> descending(result)
+ensures forall x: int :: count_of(x, result) == count_of(x, l1) + count_of(x, l2)
+*/
 rev_append_list :: proc(l1, l2: ^List(int)) -> ^List(int) {
 	if l1 == nil do return l2
 	return rev_append_list(l1.next, new_clone(List(int){l1.value, l2}))
 }
 
+// @Verif requires length(l) <= max(int)
+// @Verif ensures result == length(l)
 list_length :: proc(l: ^List(int)) -> int {
 	n := 0
+	// @Verif invariant 0 <= n && n + length(p) == length(l)
+	// @Verif decreases length(p)
 	for p := l; p != nil; p = p.next do n += 1
 	return n
 }
@@ -70,7 +101,10 @@ list_length :: proc(l: ^List(int)) -> int {
 requires sorted(l1) && sorted(l2)
 decreases length(l1) + length(l2)
 ensures sorted(result)
-ensures permut(result, append(l1, l2))
+ensures forall x: int :: count_of(x, result) == count_of(x, l1) + count_of(x, l2)
+ensures l1 == nil ==> result == l2
+ensures l2 == nil ==> result == l1
+ensures l1 != nil && l2 != nil ==> result != nil && result.value == min(l1.value, l2.value)
 */
 merge :: proc(l1, l2: ^List(int)) -> ^List(int) {
 	if l1 == nil do return l2
@@ -84,12 +118,12 @@ merge :: proc(l1, l2: ^List(int)) -> ^List(int) {
 // -------------------------------------------------------- module EfficientMerge
 
 /* @Verif
-requires sorted(reverse(acc)) && sorted(l1) && sorted(l2)
-requires forall x: Zahl, y: Zahl :: mem(x, acc) && mem(y, l1) ==> x <= y
-requires forall x: Zahl, y: Zahl :: mem(x, acc) && mem(y, l2) ==> x <= y
+requires descending(acc) && sorted(l1) && sorted(l2)
+requires before(acc, l1)
+requires before(acc, l2)
 decreases length(l1) + length(l2)
 ensures sorted(result)
-ensures permut(result, append(append(acc, l1), l2))
+ensures forall x: int :: count_of(x, result) == count_of(x, acc) + count_of(x, l1) + count_of(x, l2)
 */
 merge_aux :: proc(acc, l1, l2: ^List(int)) -> ^List(int) {
 	if l1 == nil do return rev_append_list(acc, l2)
@@ -102,7 +136,8 @@ merge_aux :: proc(acc, l1, l2: ^List(int)) -> ^List(int) {
 
 /* @Verif
 requires sorted(l1) && sorted(l2)
-ensures sorted(result) && permut(result, append(l1, l2))
+ensures sorted(result)
+ensures forall x: int :: count_of(x, result) == count_of(x, l1) + count_of(x, l2)
 */
 merge_eff :: proc(l1, l2: ^List(int)) -> ^List(int) {
 	return merge_aux(nil, l1, l2)
@@ -112,7 +147,8 @@ merge_eff :: proc(l1, l2: ^List(int)) -> ^List(int) {
 
 /* @Verif
 requires length(l0) >= 2
-ensures 1 <= length(r1) && 1 <= length(r2) && permut(l0, append(r1, r2)) && length(r1) + length(r2) == length(l0)
+ensures 1 <= length(r1) && 1 <= length(r2) && length(r1) + length(r2) == length(l0)
+ensures forall x: int :: count_of(x, l0) == count_of(x, r1) + count_of(x, r2)
 */
 split :: proc(l0: ^List(int)) -> (r1: ^List(int), r2: ^List(int)) {
 	return split_aux(nil, nil, l0)
@@ -121,8 +157,9 @@ split :: proc(l0: ^List(int)) -> (r1: ^List(int), r2: ^List(int)) {
 /* @Verif
 requires length(l2) == length(l1) || length(l2) == length(l1) + 1
 decreases length(l)
+ensures length(r1) + length(r2) == length(l1) + length(l2) + length(l)
 ensures (length(r2) == length(r1) || length(r2) == length(r1) + 1)
-ensures permut(append(r1, r2), append(l1, append(l2, l)))
+ensures forall x: int :: count_of(x, r1) + count_of(x, r2) == count_of(x, l1) + count_of(x, l2) + count_of(x, l)
 */
 split_aux :: proc(l1, l2, l: ^List(int)) -> (r1: ^List(int), r2: ^List(int)) {
 	if l == nil do return l1, l2
@@ -136,18 +173,20 @@ ensures sorted(result) && permut(result, l)
 mergesort :: proc(l: ^List(int)) -> ^List(int) {
 	if l == nil || l.next == nil do return l
 	l1, l2 := split(l)
-	return merge(mergesort(l1), mergesort(l2))
+	a, b := mergesort(l1), mergesort(l2)
+	return merge(a, b)
 }
 
 // ----------------------------------------------------- module OCamlMergesort
 
 /* @Verif
-requires sorted(reverse(accu)) && sorted(l1) && sorted(l2)
-requires forall x: Zahl, y: Zahl :: mem(x, accu) && mem(y, l1) ==> x <= y
-requires forall x: Zahl, y: Zahl :: mem(x, accu) && mem(y, l2) ==> x <= y
+requires descending(accu) && sorted(l1) && sorted(l2)
+requires before(accu, l1)
+requires before(accu, l2)
 decreases length(l1) + length(l2)
+ensures descending(result)
 ensures sorted(reverse(result))
-ensures permut(result, append(append(accu, l1), l2))
+ensures forall x: int :: count_of(x, result) == count_of(x, accu) + count_of(x, l1) + count_of(x, l2)
 */
 rev_merge :: proc(l1, l2, accu: ^List(int)) -> ^List(int) {
 	if l1 == nil do return rev_append_list(l2, accu)
@@ -159,12 +198,12 @@ rev_merge :: proc(l1, l2, accu: ^List(int)) -> ^List(int) {
 }
 
 /* @Verif
-requires sorted(accu) && sorted(reverse(l1)) && sorted(reverse(l2))
-requires forall x: Zahl, y: Zahl :: mem(x, accu) && mem(y, l1) ==> y <= x
-requires forall x: Zahl, y: Zahl :: mem(x, accu) && mem(y, l2) ==> y <= x
+requires sorted(accu) && descending(l1) && descending(l2)
+requires before(l1, accu)
+requires before(l2, accu)
 decreases length(l1) + length(l2)
 ensures sorted(result)
-ensures permut(result, append(append(accu, l1), l2))
+ensures forall x: int :: count_of(x, result) == count_of(x, accu) + count_of(x, l1) + count_of(x, l2)
 */
 rev_merge_rev :: proc(l1, l2, accu: ^List(int)) -> ^List(int) {
 	if l1 == nil do return rev_append_list(l2, accu)
@@ -180,6 +219,8 @@ rev_merge_rev :: proc(l1, l2, accu: ^List(int)) -> ^List(int) {
 requires 0 <= n && n <= length(l)
 decreases n
 ensures l == append(take(n, l), result)
+ensures length(result) == length(l) - n
+ensures forall k in n..=length(l), x: int :: count_of(x, take(k, l)) == count_of(x, take(n, l)) + count_of(x, take(k - n, result))
 */
 chop :: proc(n: int, l: ^List(int)) -> (result: ^List(int)) {
 	if n == 0 do return l
@@ -208,12 +249,14 @@ sort :: proc(n: int, l: ^List(int)) -> ^List(int) {
 	n1 := n / 2
 	n2 := n - n1
 	l2 := chop(n1, l)
+	// @Verif assert forall x: int :: count_of(x, take(n, l)) == count_of(x, take(n1, l)) + count_of(x, take(n2, l2))
 	return rev_merge_rev(rev_sort(n1, l), rev_sort(n2, l2), nil)
 }
 
 /* @Verif
 requires 0 <= n && n <= length(l)
 decreases n
+ensures descending(result)
 ensures sorted(reverse(result))
 ensures permut(result, take(n, l))
 */
@@ -229,14 +272,17 @@ rev_sort :: proc(n: int, l: ^List(int)) -> ^List(int) {
 	n1 := n / 2
 	n2 := n - n1
 	l2 := chop(n1, l)
+	// @Verif assert forall x: int :: count_of(x, take(n, l)) == count_of(x, take(n1, l)) + count_of(x, take(n2, l2))
 	return rev_merge(sort(n1, l), sort(n2, l2), nil)
 }
 
 /* @Verif
+requires length(l) <= max(int)
 ensures sorted(result) && permut(result, l)
 */
 mergesort_ocaml :: proc(l: ^List(int)) -> ^List(int) {
 	n := list_length(l)
+	// @Verif use take_all(l)
 	if n < 2 do return l
 	return sort(n, l)
 }

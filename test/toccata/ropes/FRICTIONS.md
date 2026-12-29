@@ -1,5 +1,11 @@
 # What was in the way
 
+## Recheck on 28 December 2026
+
+All 14 declarations prove. The input predicate checks positive node lengths and valid leaf ranges. The queue proof bounds the total length by the Fibonacci capacity. Balancing now reads the older buckets first. Its formal postcondition covers length, while the native mixed-leaf test checks text order. See [the audit](../../STATUS.md) for individual verdicts.
+
+## Earlier observations
+
 [ropes](https://toccata.gitlabpages.inria.fr/toccata/gallery/ropes.en.html): a tree of string slices with concat, sub and the Fibonacci queue.
 - The original stands on an axiomatic `char_string` (`app`, `sub`, extensionality) and proves its lemmas by induction over it; odin-prover has no axiomatic constants, so only lengths are stated. `NOT VERIFIED in fibonacci: a loop in a procedure without clauses isn't supported` is the helper that gives the code its Fibonacci numbers.
 - `WRONG in concat: the return breaks 'ensures rope_len(result) == rope_len(r1) + rope_len(r2)'` and `WRONG in get: it stops in the statement that begins here, a pointer is nil`, `Bounds check failed: ... is out of range 0..<0`. The clause that makes these true is the original's `incount` (a leaf is a non-empty substring of its string, an application is two non-empty ropes), which needs `==>` over a sum type `Emp | Str | App`.

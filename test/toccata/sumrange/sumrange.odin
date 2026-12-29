@@ -21,6 +21,41 @@ sum_right :: lemma(a: []int, i, j: Zahl) {
 	ensures sum(a, i, j) == sum(a, i, j - 1) + a[j - 1]
 }
 
+sum_split :: lemma(a: []int, i, j, k: Zahl) {
+	requires 0 <= i && i <= j && j <= k && k <= len(a)
+	decreases j - i
+	ensures sum(a, i, k) == sum(a, i, j) + sum(a, j, k)
+}
+nonnegative :: lemma(a: []int, i, j: Zahl) {
+	requires 0 <= i && i <= j && j <= len(a)
+	requires forall k in 0..<len(a) :: a[k] >= 0
+	decreases j - i
+	ensures sum(a, i, j) >= 0
+}
+fits :: lemma(a: []int, i, j: Zahl) {
+	requires 0 <= i && i <= j && j <= len(a)
+	requires forall k in 0..<len(a) :: a[k] >= 0
+	use sum_split(a, 0, i, j)
+	use sum_split(a, 0, j, len(a))
+	use nonnegative(a, 0, i)
+	use nonnegative(a, j, len(a))
+	use nonnegative(a, i, j)
+	ensures 0 <= sum(a, i, j) && sum(a, i, j) <= sum(a, 0, len(a))
+}
+same_prefix :: lemma(a, b: []int, i: Zahl) {
+	requires len(a) == len(b) && 0 <= i && i <= len(a)
+	requires forall k in 0..<i :: a[k] == b[k]
+	decreases i
+	ensures forall k in 0..=i :: sum(a, 0, k) == sum(b, 0, k)
+}
+changed :: lemma(a, b: []int, i, j: Zahl) {
+	requires len(a) == len(b) && 0 <= i && i < len(a) && 0 <= j && j <= len(a)
+	requires 0 <= a[i] && 0 <= b[i]
+	requires forall k in 0..<len(a) :: k != i ==> a[k] == b[k]
+	decreases j
+	ensures sum(b, 0, j) == sum(a, 0, j) + (b[i] - a[i] if i < j else 0)
+}
+
 // is_cumulative_array_for c a: c[i] is the sum of the first i cells of a
 is_cumulative_array_for :: pred(c, a: []int) -> bool {
 	len(c) == len(a) + 1 && forall i in 0..<len(c) :: c[i] == sum(a, 0, i)
@@ -36,6 +71,8 @@ query :: proc(a: []int, i, j: int) -> int {
 	invariant s == sum(a, i, k)
 	*/
 	for k in i..<j {
+		// @Verif use sum_right(a, i, k + 1)
+		// @Verif use fits(a, i, k + 1)
 		s += a[k]
 	}
 	return s
@@ -53,6 +90,8 @@ create :: proc(a: []int) -> []int {
 	invariant forall k in 0..<i :: s[k] == sum(a, 0, k)
 	*/
 	for i in 1..<l + 1 {
+		// @Verif use sum_right(a, 0, i)
+		// @Verif use fits(a, 0, i)
 		s[i] = s[i - 1] + a[i - 1]
 	}
 	return s
@@ -64,6 +103,8 @@ requires is_cumulative_array_for(c, a) && 0 <= i && i <= j && j < len(c) && fora
 ensures result == sum(a, i, j)
 */
 query_cumulative :: proc(c, a: []int, i, j: int) -> int {
+	// @Verif use sum_split(a, 0, i, j)
+	// @Verif use fits(a, i, j)
 	return c[j] - c[i]
 }
 
@@ -75,13 +116,17 @@ ensures a[i] == v
 ensures forall k in 0..<len(a) :: k != i ==> a[k] == old(a)[k]
 */
 update :: proc(c: []int, i: int, v: int, a: []int) {
-	incr := v - c[i + 1] + c[i]
+	incr := v - a[i]
 	a[i] = v
+	// @Verif use same_prefix(old(a), a, i)
+	// @Verif use changed(old(a), a, i, len(a))
 	/* @Verif
-	invariant forall k in j..<len(c) :: c[k] == sum(a, 0, k) - incr
+	invariant forall k in j..<len(c) :: c[k] == old(c[k])
 	invariant forall k in 0..<j :: c[k] == sum(a, 0, k)
 	*/
 	for j in i + 1..<len(c) {
+		// @Verif use changed(old(a), a, i, j)
+		// @Verif use fits(a, 0, j)
 		c[j] += incr
 	}
 }

@@ -22,6 +22,13 @@ main :: proc() {
 	one := [?]int{-1}
 	assert(in_place_reverse(one[:], 0) == 0)
 
+	// Reverse a noncontiguous chain and preserve unrelated links.
+	sparse := [?]int{4, 3, 0, -1, 1}
+	assert(in_place_reverse(sparse[:], 4) == 3)
+	assert(sparse == [5]int{4, 4, 0, 1, -1})
+	assert(app(sparse[:], -1, 3) == 3)
+	assert(app(sparse[:], 3, -1) == 3)
+
 	// app: two lists one after the other, then the whole thing reversed.
 	two := [?]int{1, 2, -1, 4, 5, -1}
 	joined := app(two[:], 0, 3)

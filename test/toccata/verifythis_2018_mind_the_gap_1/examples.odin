@@ -40,5 +40,11 @@ main :: proc() {
 	fmt.println("content xyz ->", string(data[:g.l]))
 	assert(string(data[:g.l]) == "xyz")
 
+	// Force growth with text on both sides of the cursor.
+	left(data, &g)
+	bigger := insert_growing(data, &g)
+	assert(string(bigger[:g.l]) == "xy" && string(bigger[g.r:]) == "zbc")
+	delete(bigger)
+
 	delete(data)
 }

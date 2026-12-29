@@ -1,16 +1,22 @@
 # Verification results
 
-2026-12-28 · 235 units · **1822 declared propositions**
+2026-12-29 · 235 units · **1880 declared propositions**
 
-1273 proved, 6 trusted, 2 supposed, 154 wrong, 367 not proved, 20 not verified.
+1521 proved, 4 trusted, 2 supposed, 143 wrong, 205 not proved, 5 not verified.
 
-The table includes 9 inferred lemmas and 11 imported results for 1842 rows in total. Imports can appear in more than one unit.
+The table includes 9 inferred lemmas and 13 imported results for 1902 rows in total. Imports can appear in more than one unit.
 
-36 proofs assume termination. A proof can also depend on trusted clauses, axioms or finite floats. Use the JSON notes for each proof to inspect its assumptions.
+34 proofs assume termination. A proof can also depend on trusted clauses, axioms or finite floats. Use the JSON notes for each proof to inspect its assumptions.
 
 A **wrong** clause has a counterexample. **Not proved** means the search was inconclusive. **Not verified** means the verifier could not check the code or specification. Trusted and supposed statements are assumptions. Found lemmas are inferred.
 
-Each unit ran with `-all -no-cache -jobs:1 -budget:5000 -timeout:240 -json`. A budget limits one search. The timeout covers the proof phase of a unit.
+Each unit ran with `-all -no-cache -jobs:1 -budget:5000 -timeout:240 -json`. Each search counts elapsed time summed across active solver attempts. The timeout covers the proof phase of a unit.
+
+Prover SHA-256 `00a6288433f805fc9fcd4aa641bd8e3c7a7bce2c261cfe7c74bd3bec90bfd133`. Up to 4 units ran concurrently.
+
+The audit includes whole-unit reruns for 22 units with the same flags and binary. The following units were rechecked after interruptions, source edits or changes in verdicts.
+
+`test/toccata/avl`, `test/toccata/counting_sort`, `test/toccata/fenwick`, `test/toccata/just_join`, `test/toccata/koda_ruskey`, `test/toccata/mergesort_array`, `test/toccata/mex`, `test/toccata/pancake_sorting`, `test/toccata/pigeonhole`, `test/toccata/power`, `test/toccata/sudoku`, `test/toccata/sumrange`, `test/toccata/vacid_0_red_black_trees`, `test/toccata/verifythis_2017_odd_even_sort_rearranging`, `test/toccata/verifythis_2017_odd_even_transposition_sort`, `test/toccata/verifythis_2017_pair_insertion_sort`, `test/toccata/verifythis_2017_tree_buffer`, `test/toccata/verifythis_2018_array_based_queuing_lock_2`, `test/toccata/verifythis_2018_register_allocation`, `test/toccata/verifythis_2019_cartesian_trees`, `test/toccata/verifythis_2021_lexicographic_permutations_1`, `test/toccata/vstte10_inverting`.
 
 ## Incomplete runs and reporting errors
 
@@ -20,241 +26,241 @@ None.
 
 | Unit | Rows | Proved | Trusted or supposed | Found | Wrong | Not proved | Not verified | Seconds |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `test/advent` | 54 | 51 | 0 | 0 | 0 | 3 | 0 | 43.74 |
-| `test/binary_search.odin` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.38 |
-| `test/boldo` | 13 | 11 | 0 | 0 | 0 | 2 | 0 | 4.04 |
-| `test/collections` | 10 | 10 | 0 | 0 | 0 | 0 | 0 | 0.48 |
+| `test/advent` | 54 | 53 | 0 | 0 | 0 | 1 | 0 | 34.79 |
+| `test/binary_search.odin` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.31 |
+| `test/boldo` | 13 | 11 | 0 | 0 | 0 | 2 | 0 | 3.95 |
+| `test/collections` | 10 | 10 | 0 | 0 | 0 | 0 | 0 | 0.41 |
 | `test/constants` | 24 | 24 | 0 | 0 | 0 | 0 | 0 | 0.19 |
 | `test/control_flow` | 34 | 34 | 0 | 0 | 0 | 0 | 0 | 0.30 |
-| `test/lists` | 14 | 14 | 0 | 0 | 0 | 0 | 0 | 0.18 |
-| `test/logicgallery` | 80 | 80 | 0 | 0 | 0 | 0 | 0 | 2.75 |
+| `test/lists` | 14 | 14 | 0 | 0 | 0 | 0 | 0 | 0.17 |
+| `test/logicgallery` | 80 | 80 | 0 | 0 | 0 | 0 | 0 | 2.49 |
 | `test/max.odin` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.02 |
-| `test/numbers` | 15 | 15 | 0 | 0 | 0 | 0 | 0 | 0.20 |
-| `test/old_in_requires` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.23 |
+| `test/numbers` | 15 | 15 | 0 | 0 | 0 | 0 | 0 | 0.17 |
+| `test/old_in_requires` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.22 |
 | `test/outside` | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0.10 |
-| `test/primitive_recursion` | 22 | 22 | 0 | 0 | 0 | 0 | 0 | 3.90 |
-| `test/prover` | 39 | 38 | 1 | 0 | 0 | 0 | 0 | 11.16 |
+| `test/primitive_recursion` | 22 | 22 | 0 | 0 | 0 | 0 | 0 | 3.61 |
+| `test/prover` | 39 | 38 | 1 | 0 | 0 | 0 | 0 | 10.68 |
 | `test/recursion` | 9 | 9 | 0 | 0 | 0 | 0 | 0 | 0.30 |
-| `test/resolution` | 39 | 39 | 0 | 0 | 0 | 0 | 0 | 0.75 |
+| `test/resolution` | 39 | 39 | 0 | 0 | 0 | 0 | 0 | 0.76 |
 | `test/selection_sort.odin` | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0.35 |
-| `test/selection_sort_permut.odin` | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0.18 |
-| `test/self_formalisation` | 19 | 19 | 0 | 0 | 0 | 0 | 0 | 0.95 |
-| `test/test.odin` | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0.72 |
-| `test/toccata/WP_revisited` | 6 | 5 | 1 | 0 | 0 | 0 | 0 | 1.64 |
-| `test/toccata/add_list` | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0.11 |
-| `test/toccata/algo63` | 3 | 2 | 1 | 0 | 0 | 0 | 0 | 1.22 |
-| `test/toccata/algo64` | 5 | 4 | 1 | 0 | 0 | 0 | 0 | 1.54 |
-| `test/toccata/algo65` | 4 | 3 | 1 | 0 | 0 | 0 | 0 | 1.47 |
-| `test/toccata/all_distinct` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.11 |
-| `test/toccata/alpha_beta` | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 0.52 |
-| `test/toccata/amortization` | 14 | 12 | 0 | 2 | 0 | 0 | 0 | 3.33 |
-| `test/toccata/anagrammi` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.16 |
-| `test/toccata/aqueue` | 12 | 5 | 0 | 7 | 0 | 0 | 0 | 3.41 |
-| `test/toccata/arm` | 6 | 6 | 0 | 0 | 0 | 0 | 0 | 0.80 |
-| `test/toccata/array_max` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.20 |
-| `test/toccata/array_most_frequent` | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 5.01 |
-| `test/toccata/array_of_list` | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0.16 |
-| `test/toccata/assigning_meanings_to_programs` | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0.60 |
-| `test/toccata/avl` | 21 | 21 | 0 | 0 | 0 | 0 | 0 | 12.49 |
-| `test/toccata/balance` | 7 | 4 | 0 | 0 | 0 | 3 | 0 | 9.41 |
-| `test/toccata/base64` | 8 | 6 | 0 | 0 | 0 | 2 | 0 | 7.10 |
-| `test/toccata/bellman_ford` | 14 | 14 | 0 | 0 | 0 | 0 | 0 | 4.12 |
-| `test/toccata/bfs` | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 2.00 |
-| `test/toccata/bignum` | 6 | 3 | 0 | 0 | 0 | 3 | 0 | 10.06 |
-| `test/toccata/binary_heaps` | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 3.37 |
-| `test/toccata/binary_multiplication` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 2.64 |
-| `test/toccata/binary_search` | 9 | 8 | 0 | 0 | 0 | 1 | 0 | 10.92 |
-| `test/toccata/binary_sort` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.55 |
-| `test/toccata/binary_sqrt` | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 1.46 |
-| `test/toccata/binomial` | 8 | 8 | 0 | 0 | 0 | 0 | 0 | 8.91 |
-| `test/toccata/binomial_heap` | 14 | 14 | 0 | 0 | 0 | 0 | 0 | 5.94 |
-| `test/toccata/bit_fields` | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 1.29 |
-| `test/toccata/bitcount` | 8 | 5 | 0 | 0 | 0 | 3 | 0 | 5.47 |
-| `test/toccata/bitwalker` | 10 | 6 | 0 | 0 | 0 | 4 | 0 | 18.67 |
-| `test/toccata/braun_trees` | 10 | 10 | 0 | 0 | 0 | 0 | 0 | 3.42 |
-| `test/toccata/bresenham` | 2 | 0 | 0 | 0 | 0 | 2 | 0 | 4.80 |
+| `test/selection_sort_permut.odin` | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0.17 |
+| `test/self_formalisation` | 19 | 19 | 0 | 0 | 0 | 0 | 0 | 0.68 |
+| `test/test.odin` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.02 |
+| `test/toccata/WP_revisited` | 6 | 5 | 1 | 0 | 0 | 0 | 0 | 1.39 |
+| `test/toccata/add_list` | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0.08 |
+| `test/toccata/algo63` | 3 | 2 | 1 | 0 | 0 | 0 | 0 | 1.05 |
+| `test/toccata/algo64` | 5 | 4 | 1 | 0 | 0 | 0 | 0 | 1.41 |
+| `test/toccata/algo65` | 4 | 3 | 1 | 0 | 0 | 0 | 0 | 1.48 |
+| `test/toccata/all_distinct` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.13 |
+| `test/toccata/alpha_beta` | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 0.54 |
+| `test/toccata/amortization` | 14 | 12 | 0 | 2 | 0 | 0 | 0 | 3.19 |
+| `test/toccata/anagrammi` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.15 |
+| `test/toccata/aqueue` | 12 | 5 | 0 | 7 | 0 | 0 | 0 | 3.30 |
+| `test/toccata/arm` | 6 | 6 | 0 | 0 | 0 | 0 | 0 | 0.72 |
+| `test/toccata/array_max` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.18 |
+| `test/toccata/array_most_frequent` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.09 |
+| `test/toccata/array_of_list` | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0.15 |
+| `test/toccata/assigning_meanings_to_programs` | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0.62 |
+| `test/toccata/avl` | 21 | 21 | 0 | 0 | 0 | 0 | 0 | 9.08 |
+| `test/toccata/balance` | 7 | 4 | 0 | 0 | 0 | 3 | 0 | 9.15 |
+| `test/toccata/base64` | 8 | 6 | 0 | 0 | 0 | 2 | 0 | 7.07 |
+| `test/toccata/bellman_ford` | 14 | 14 | 0 | 0 | 0 | 0 | 0 | 3.98 |
+| `test/toccata/bfs` | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 1.86 |
+| `test/toccata/bignum` | 6 | 6 | 0 | 0 | 0 | 0 | 0 | 2.03 |
+| `test/toccata/binary_heaps` | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 2.71 |
+| `test/toccata/binary_multiplication` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 2.24 |
+| `test/toccata/binary_search` | 9 | 9 | 0 | 0 | 0 | 0 | 0 | 1.86 |
+| `test/toccata/binary_sort` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.43 |
+| `test/toccata/binary_sqrt` | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 1.09 |
+| `test/toccata/binomial` | 8 | 8 | 0 | 0 | 0 | 0 | 0 | 8.60 |
+| `test/toccata/binomial_heap` | 14 | 14 | 0 | 0 | 0 | 0 | 0 | 6.10 |
+| `test/toccata/bit_fields` | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 1.33 |
+| `test/toccata/bitcount` | 8 | 8 | 0 | 0 | 0 | 0 | 0 | 2.20 |
+| `test/toccata/bitwalker` | 10 | 7 | 0 | 0 | 0 | 3 | 0 | 16.53 |
+| `test/toccata/braun_trees` | 10 | 10 | 0 | 0 | 0 | 0 | 0 | 2.74 |
+| `test/toccata/bresenham` | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 1.86 |
 | `test/toccata/bubble_sort` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.09 |
-| `test/toccata/checking_a_large_routine` | 2 | 0 | 0 | 0 | 0 | 2 | 0 | 9.79 |
-| `test/toccata/coincidence_count` | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 2.20 |
-| `test/toccata/coincidence_count_list` | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0.43 |
-| `test/toccata/colis` | 54 | 48 | 2 | 0 | 0 | 4 | 0 | 34.36 |
-| `test/toccata/combinators` | 11 | 11 | 0 | 0 | 0 | 0 | 0 | 0.68 |
-| `test/toccata/conjugate` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.48 |
-| `test/toccata/counting_sort` | 11 | 7 | 0 | 0 | 0 | 4 | 0 | 10.41 |
-| `test/toccata/cubic_root` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.98 |
-| `test/toccata/cursor_examples` | 9 | 9 | 0 | 0 | 0 | 0 | 0 | 0.89 |
-| `test/toccata/decrease1` | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 1.87 |
-| `test/toccata/defunctionalization` | 9 | 9 | 0 | 0 | 0 | 0 | 0 | 0.48 |
-| `test/toccata/dfa_example` | 7 | 7 | 0 | 0 | 0 | 0 | 0 | 0.09 |
-| `test/toccata/dfs` | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0.41 |
-| `test/toccata/dijkstra` | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 2.65 |
-| `test/toccata/disamb` | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0.57 |
-| `test/toccata/division` | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 1.70 |
-| `test/toccata/double_wp` | 8 | 3 | 0 | 0 | 0 | 5 | 0 | 18.19 |
-| `test/toccata/duplets` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.15 |
-| `test/toccata/dyck` | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0.21 |
-| `test/toccata/edit_distance` | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 9.57 |
-| `test/toccata/equality_up_to_spaces` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 1.02 |
-| `test/toccata/esterel` | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0.57 |
-| `test/toccata/euler001` | 3 | 1 | 0 | 0 | 0 | 2 | 0 | 16.40 |
-| `test/toccata/euler002` | 2 | 0 | 0 | 0 | 0 | 2 | 0 | 6.30 |
-| `test/toccata/euler011` | 7 | 7 | 0 | 0 | 0 | 0 | 0 | 1.54 |
-| `test/toccata/euler_sieve` | 25 | 23 | 0 | 0 | 0 | 2 | 0 | 12.26 |
-| `test/toccata/ewd673` | 2 | 1 | 1 | 0 | 0 | 0 | 0 | 0.12 |
-| `test/toccata/f_puzzle` | 4 | 3 | 1 | 0 | 0 | 0 | 0 | 0.92 |
-| `test/toccata/fact` | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 7.21 |
-| `test/toccata/fenwick` | 6 | 5 | 0 | 0 | 0 | 1 | 0 | 6.10 |
-| `test/toccata/fib_memo` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.12 |
-| `test/toccata/fibonacci` | 15 | 14 | 0 | 0 | 0 | 1 | 0 | 14.56 |
+| `test/toccata/checking_a_large_routine` | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 3.16 |
+| `test/toccata/coincidence_count` | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 2.18 |
+| `test/toccata/coincidence_count_list` | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0.26 |
+| `test/toccata/colis` | 54 | 52 | 2 | 0 | 0 | 0 | 0 | 20.23 |
+| `test/toccata/combinators` | 11 | 11 | 0 | 0 | 0 | 0 | 0 | 0.63 |
+| `test/toccata/conjugate` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.37 |
+| `test/toccata/counting_sort` | 11 | 11 | 0 | 0 | 0 | 0 | 0 | 4.91 |
+| `test/toccata/cubic_root` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.94 |
+| `test/toccata/cursor_examples` | 9 | 9 | 0 | 0 | 0 | 0 | 0 | 0.83 |
+| `test/toccata/decrease1` | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 1.72 |
+| `test/toccata/defunctionalization` | 9 | 9 | 0 | 0 | 0 | 0 | 0 | 0.38 |
+| `test/toccata/dfa_example` | 7 | 7 | 0 | 0 | 0 | 0 | 0 | 0.08 |
+| `test/toccata/dfs` | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0.37 |
+| `test/toccata/dijkstra` | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 2.20 |
+| `test/toccata/disamb` | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0.46 |
+| `test/toccata/division` | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 1.74 |
+| `test/toccata/double_wp` | 8 | 5 | 0 | 0 | 0 | 3 | 0 | 13.33 |
+| `test/toccata/duplets` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.11 |
+| `test/toccata/dyck` | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0.13 |
+| `test/toccata/edit_distance` | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 9.08 |
+| `test/toccata/equality_up_to_spaces` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 1.21 |
+| `test/toccata/esterel` | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0.60 |
+| `test/toccata/euler001` | 3 | 1 | 0 | 0 | 0 | 2 | 0 | 17.89 |
+| `test/toccata/euler002` | 2 | 0 | 0 | 0 | 0 | 2 | 0 | 6.23 |
+| `test/toccata/euler011` | 7 | 7 | 0 | 0 | 0 | 0 | 0 | 1.61 |
+| `test/toccata/euler_sieve` | 25 | 23 | 0 | 0 | 0 | 2 | 0 | 11.77 |
+| `test/toccata/ewd673` | 2 | 1 | 1 | 0 | 0 | 0 | 0 | 0.07 |
+| `test/toccata/f_puzzle` | 4 | 3 | 1 | 0 | 0 | 0 | 0 | 0.59 |
+| `test/toccata/fact` | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 2.58 |
+| `test/toccata/fenwick` | 6 | 6 | 0 | 0 | 0 | 0 | 0 | 0.83 |
+| `test/toccata/fib_memo` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.07 |
+| `test/toccata/fibonacci` | 15 | 14 | 0 | 0 | 0 | 1 | 0 | 9.28 |
 | `test/toccata/fill` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.07 |
-| `test/toccata/find` | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 5.11 |
-| `test/toccata/finite_tarski` | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0.12 |
-| `test/toccata/flag` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 1.99 |
-| `test/toccata/flag2` | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 3.50 |
-| `test/toccata/flexible_arrays` | 7 | 7 | 0 | 0 | 0 | 0 | 0 | 1.19 |
-| `test/toccata/foveoos11_challenge1` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.07 |
+| `test/toccata/find` | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 5.09 |
+| `test/toccata/finite_tarski` | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0.13 |
+| `test/toccata/flag` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 2.28 |
+| `test/toccata/flag2` | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 2.95 |
+| `test/toccata/flexible_arrays` | 7 | 7 | 0 | 0 | 0 | 0 | 0 | 1.09 |
+| `test/toccata/foveoos11_challenge1` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.06 |
 | `test/toccata/foveoos11_challenge2` | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0.09 |
-| `test/toccata/foveoos11_challenge3` | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 15.66 |
-| `test/toccata/gcd` | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 2.49 |
-| `test/toccata/gcd_bezout` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.14 |
-| `test/toccata/generate_all_trees` | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0.75 |
-| `test/toccata/gnome_sort` | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 2.73 |
-| `test/toccata/hash_table` | 8 | 8 | 0 | 0 | 0 | 0 | 0 | 0.48 |
-| `test/toccata/hoare` | 4 | 3 | 1 | 0 | 0 | 0 | 0 | 2.96 |
-| `test/toccata/huffman_with_two_queues` | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 5.29 |
+| `test/toccata/foveoos11_challenge3` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.17 |
+| `test/toccata/gcd` | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 1.79 |
+| `test/toccata/gcd_bezout` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.11 |
+| `test/toccata/generate_all_trees` | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0.56 |
+| `test/toccata/gnome_sort` | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 2.58 |
+| `test/toccata/hash_table` | 8 | 8 | 0 | 0 | 0 | 0 | 0 | 0.37 |
+| `test/toccata/hoare` | 4 | 3 | 1 | 0 | 0 | 0 | 0 | 2.87 |
+| `test/toccata/huffman_with_two_queues` | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 5.27 |
 | `test/toccata/i_cant_believe_it_can_sort` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.12 |
 | `test/toccata/induction` | 11 | 11 | 0 | 0 | 0 | 0 | 0 | 0.17 |
-| `test/toccata/infinity_of_primes` | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 35.93 |
-| `test/toccata/insertion_sort` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.34 |
-| `test/toccata/insertion_sort_list` | 2 | 0 | 0 | 0 | 0 | 2 | 0 | 0.95 |
-| `test/toccata/inverse_in_place` | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 19.02 |
-| `test/toccata/isqrt` | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 2.62 |
-| `test/toccata/isqrt_von_neumann` | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 5.11 |
-| `test/toccata/just_join` | 12 | 2 | 0 | 0 | 0 | 10 | 0 | 24.92 |
-| `test/toccata/kleene_algebra` | 25 | 18 | 0 | 0 | 0 | 7 | 0 | 41.84 |
-| `test/toccata/kmp` | 6 | 4 | 0 | 0 | 0 | 2 | 0 | 13.69 |
-| `test/toccata/knuth_prime_numbers` | 4 | 1 | 0 | 0 | 0 | 3 | 0 | 18.25 |
-| `test/toccata/koda_ruskey` | 4 | 2 | 2 | 0 | 0 | 0 | 0 | 0.28 |
-| `test/toccata/largest_prime_factor` | 2 | 0 | 0 | 0 | 0 | 2 | 0 | 6.88 |
-| `test/toccata/leftist_heap` | 7 | 3 | 0 | 0 | 0 | 4 | 0 | 4.32 |
-| `test/toccata/linked_list_rev` | 2 | 0 | 0 | 0 | 0 | 2 | 0 | 1.77 |
-| `test/toccata/list_removal` | 3 | 1 | 0 | 0 | 0 | 0 | 2 | 0.04 |
-| `test/toccata/log_sum_exp` | 10 | 7 | 3 | 0 | 0 | 0 | 0 | 4.19 |
-| `test/toccata/longest_increasing_subsequence` | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0.05 |
-| `test/toccata/max_matrix` | 12 | 12 | 0 | 0 | 0 | 0 | 0 | 6.26 |
-| `test/toccata/maximum_subarray` | 7 | 2 | 0 | 0 | 0 | 5 | 0 | 23.07 |
-| `test/toccata/mccarthy` | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0.49 |
-| `test/toccata/mergesort_array` | 8 | 2 | 0 | 0 | 0 | 6 | 0 | 24.08 |
-| `test/toccata/mergesort_list` | 13 | 2 | 0 | 0 | 0 | 10 | 1 | 30.42 |
-| `test/toccata/mergesort_queue` | 11 | 11 | 0 | 0 | 0 | 0 | 0 | 0.93 |
-| `test/toccata/mex` | 2 | 0 | 0 | 0 | 0 | 2 | 0 | 19.65 |
-| `test/toccata/min_max` | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 0.51 |
-| `test/toccata/mjrty` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.84 |
-| `test/toccata/muller` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.51 |
-| `test/toccata/multiprecision` | 23 | 17 | 0 | 0 | 0 | 6 | 0 | 53.88 |
-| `test/toccata/mutual_recursion` | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0.07 |
-| `test/toccata/my_cosine` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.08 |
-| `test/toccata/nistonacci` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.10 |
-| `test/toccata/optimal_replay` | 2 | 0 | 0 | 0 | 0 | 2 | 0 | 5.52 |
-| `test/toccata/pairing_heap` | 12 | 12 | 0 | 0 | 0 | 0 | 0 | 0.78 |
-| `test/toccata/pairing_heap_bin` | 14 | 14 | 0 | 0 | 0 | 0 | 0 | 0.80 |
-| `test/toccata/pancake_sorting` | 2 | 0 | 0 | 0 | 0 | 2 | 0 | 10.72 |
-| `test/toccata/path_resolution` | 17 | 17 | 0 | 0 | 0 | 0 | 0 | 5.20 |
-| `test/toccata/patience` | 5 | 4 | 0 | 0 | 0 | 1 | 0 | 4.16 |
-| `test/toccata/pigeonhole` | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 15.05 |
-| `test/toccata/power` | 5 | 0 | 0 | 0 | 0 | 5 | 0 | 44.81 |
-| `test/toccata/proper_cuts` | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 2.96 |
-| `test/toccata/queens` | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 3.98 |
-| `test/toccata/queens_bv` | 2 | 0 | 0 | 0 | 0 | 2 | 0 | 9.14 |
-| `test/toccata/queue_two_lists` | 11 | 6 | 0 | 0 | 0 | 5 | 0 | 5.30 |
-| `test/toccata/quicksort` | 8 | 8 | 0 | 0 | 0 | 0 | 0 | 5.44 |
-| `test/toccata/random_access_list` | 17 | 5 | 0 | 0 | 1 | 11 | 0 | 43.19 |
-| `test/toccata/registers` | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 3.48 |
-| `test/toccata/relabel` | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0.17 |
-| `test/toccata/remove_duplicate` | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 1.65 |
-| `test/toccata/remove_duplicate_hash` | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 9.14 |
-| `test/toccata/residual` | 9 | 6 | 0 | 0 | 0 | 3 | 0 | 3.79 |
-| `test/toccata/resizable_array` | 5 | 0 | 0 | 0 | 1 | 0 | 4 | 0.82 |
-| `test/toccata/rightmostbittrick` | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 1.46 |
-| `test/toccata/ring_buffer` | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0.16 |
-| `test/toccata/ropes` | 9 | 3 | 0 | 0 | 4 | 1 | 1 | 5.76 |
-| `test/toccata/same_fringe` | 4 | 2 | 0 | 0 | 0 | 2 | 0 | 1.14 |
-| `test/toccata/schorr_waite` | 2 | 1 | 0 | 0 | 0 | 0 | 1 | 0.03 |
-| `test/toccata/schorr_waite_via_recursion` | 3 | 0 | 0 | 0 | 0 | 0 | 3 | 0.02 |
-| `test/toccata/schorr_waite_with_ghost_monitor` | 3 | 0 | 0 | 0 | 0 | 2 | 1 | 1.10 |
-| `test/toccata/selection_sort` | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0.23 |
-| `test/toccata/sf` | 11 | 11 | 0 | 0 | 0 | 0 | 0 | 5.13 |
-| `test/toccata/sieve` | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 5.10 |
-| `test/toccata/skew_heaps` | 7 | 7 | 0 | 0 | 0 | 0 | 0 | 2.27 |
-| `test/toccata/snapshotable_trees` | 9 | 5 | 0 | 0 | 0 | 4 | 0 | 5.17 |
-| `test/toccata/sorted_list` | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0.11 |
-| `test/toccata/space_saving` | 4 | 3 | 0 | 0 | 0 | 1 | 0 | 12.14 |
-| `test/toccata/split_string` | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0.13 |
+| `test/toccata/infinity_of_primes` | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 5.17 |
+| `test/toccata/insertion_sort` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.27 |
+| `test/toccata/insertion_sort_list` | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0.11 |
+| `test/toccata/inverse_in_place` | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 17.95 |
+| `test/toccata/isqrt` | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 2.46 |
+| `test/toccata/isqrt_von_neumann` | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 5.10 |
+| `test/toccata/just_join` | 17 | 17 | 0 | 0 | 0 | 0 | 0 | 1.77 |
+| `test/toccata/kleene_algebra` | 25 | 19 | 0 | 0 | 0 | 6 | 0 | 24.73 |
+| `test/toccata/kmp` | 6 | 4 | 0 | 0 | 0 | 2 | 0 | 35.42 |
+| `test/toccata/knuth_prime_numbers` | 4 | 1 | 0 | 0 | 0 | 3 | 0 | 17.27 |
+| `test/toccata/koda_ruskey` | 6 | 6 | 0 | 0 | 0 | 0 | 0 | 0.55 |
+| `test/toccata/largest_prime_factor` | 2 | 0 | 0 | 0 | 0 | 2 | 0 | 7.40 |
+| `test/toccata/leftist_heap` | 8 | 8 | 0 | 0 | 0 | 0 | 0 | 0.96 |
+| `test/toccata/linked_list_rev` | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0.18 |
+| `test/toccata/list_removal` | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0.20 |
+| `test/toccata/log_sum_exp` | 10 | 7 | 3 | 0 | 0 | 0 | 0 | 4.14 |
+| `test/toccata/longest_increasing_subsequence` | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0.06 |
+| `test/toccata/max_matrix` | 12 | 12 | 0 | 0 | 0 | 0 | 0 | 6.01 |
+| `test/toccata/maximum_subarray` | 7 | 2 | 0 | 0 | 0 | 5 | 0 | 21.72 |
+| `test/toccata/mccarthy` | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0.27 |
+| `test/toccata/mergesort_array` | 14 | 14 | 0 | 0 | 0 | 0 | 0 | 2.73 |
+| `test/toccata/mergesort_list` | 17 | 17 | 0 | 0 | 0 | 0 | 0 | 4.27 |
+| `test/toccata/mergesort_queue` | 11 | 11 | 0 | 0 | 0 | 0 | 0 | 1.13 |
+| `test/toccata/mex` | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 1.09 |
+| `test/toccata/min_max` | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 0.54 |
+| `test/toccata/mjrty` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.82 |
+| `test/toccata/muller` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.54 |
+| `test/toccata/multiprecision` | 25 | 23 | 2 | 0 | 0 | 0 | 0 | 15.23 |
+| `test/toccata/mutual_recursion` | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0.06 |
+| `test/toccata/my_cosine` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.07 |
+| `test/toccata/nistonacci` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.08 |
+| `test/toccata/optimal_replay` | 2 | 0 | 0 | 0 | 0 | 2 | 0 | 5.39 |
+| `test/toccata/pairing_heap` | 12 | 12 | 0 | 0 | 0 | 0 | 0 | 0.75 |
+| `test/toccata/pairing_heap_bin` | 14 | 14 | 0 | 0 | 0 | 0 | 0 | 0.85 |
+| `test/toccata/pancake_sorting` | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0.14 |
+| `test/toccata/path_resolution` | 17 | 17 | 0 | 0 | 0 | 0 | 0 | 3.57 |
+| `test/toccata/patience` | 5 | 4 | 0 | 0 | 0 | 1 | 0 | 4.91 |
+| `test/toccata/pigeonhole` | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0.15 |
+| `test/toccata/power` | 6 | 6 | 0 | 0 | 0 | 0 | 0 | 6.80 |
+| `test/toccata/proper_cuts` | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 2.53 |
+| `test/toccata/queens` | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 4.44 |
+| `test/toccata/queens_bv` | 2 | 0 | 0 | 0 | 0 | 2 | 0 | 8.60 |
+| `test/toccata/queue_two_lists` | 11 | 11 | 0 | 0 | 0 | 0 | 0 | 0.46 |
+| `test/toccata/quicksort` | 8 | 8 | 0 | 0 | 0 | 0 | 0 | 5.01 |
+| `test/toccata/random_access_list` | 18 | 12 | 0 | 0 | 0 | 6 | 0 | 32.98 |
+| `test/toccata/registers` | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 3.46 |
+| `test/toccata/relabel` | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0.20 |
+| `test/toccata/remove_duplicate` | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 1.57 |
+| `test/toccata/remove_duplicate_hash` | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 9.40 |
+| `test/toccata/residual` | 9 | 6 | 0 | 0 | 0 | 3 | 0 | 3.80 |
+| `test/toccata/resizable_array` | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 0.21 |
+| `test/toccata/rightmostbittrick` | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 1.90 |
+| `test/toccata/ring_buffer` | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0.20 |
+| `test/toccata/ropes` | 14 | 14 | 0 | 0 | 0 | 0 | 0 | 1.06 |
+| `test/toccata/same_fringe` | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0.16 |
+| `test/toccata/schorr_waite` | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0.09 |
+| `test/toccata/schorr_waite_via_recursion` | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0.15 |
+| `test/toccata/schorr_waite_with_ghost_monitor` | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0.12 |
+| `test/toccata/selection_sort` | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0.25 |
+| `test/toccata/sf` | 12 | 12 | 0 | 0 | 0 | 0 | 0 | 3.36 |
+| `test/toccata/sieve` | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 5.09 |
+| `test/toccata/skew_heaps` | 7 | 7 | 0 | 0 | 0 | 0 | 0 | 2.23 |
+| `test/toccata/snapshotable_trees` | 9 | 9 | 0 | 0 | 0 | 0 | 0 | 0.47 |
+| `test/toccata/sorted_list` | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0.13 |
+| `test/toccata/space_saving` | 4 | 3 | 0 | 0 | 0 | 1 | 0 | 13.41 |
+| `test/toccata/split_string` | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0.15 |
 | `test/toccata/sterbenz` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.02 |
-| `test/toccata/string_hex_encoding` | 6 | 6 | 0 | 0 | 0 | 0 | 0 | 0.35 |
-| `test/toccata/string_search` | 5 | 3 | 0 | 0 | 0 | 2 | 0 | 17.19 |
-| `test/toccata/subsequence` | 2 | 0 | 0 | 0 | 0 | 2 | 0 | 6.25 |
-| `test/toccata/sudoku` | 12 | 8 | 0 | 0 | 0 | 4 | 0 | 21.94 |
-| `test/toccata/sudoku2` | 7 | 7 | 0 | 0 | 0 | 0 | 0 | 0.49 |
-| `test/toccata/sumrange` | 5 | 1 | 0 | 0 | 0 | 4 | 0 | 24.39 |
-| `test/toccata/symbolic` | 28 | 23 | 1 | 0 | 0 | 4 | 0 | 16.49 |
-| `test/toccata/there_and_back_again` | 3 | 1 | 0 | 0 | 0 | 2 | 0 | 9.61 |
-| `test/toccata/three_idem_ring` | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0.87 |
-| `test/toccata/topological_sorting` | 2 | 0 | 0 | 0 | 0 | 2 | 0 | 7.54 |
-| `test/toccata/tortoise_and_hare` | 3 | 1 | 0 | 0 | 0 | 2 | 0 | 23.55 |
-| `test/toccata/tower_of_hanoi` | 3 | 1 | 0 | 0 | 0 | 2 | 0 | 8.52 |
-| `test/toccata/toy_compiler` | 6 | 3 | 0 | 0 | 0 | 3 | 0 | 29.12 |
-| `test/toccata/tree_height` | 7 | 7 | 0 | 0 | 0 | 0 | 0 | 0.92 |
-| `test/toccata/tree_max` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.08 |
-| `test/toccata/tree_of_array` | 2 | 0 | 0 | 0 | 0 | 2 | 0 | 5.35 |
-| `test/toccata/tree_of_list` | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0.29 |
-| `test/toccata/unraveling_a_card_trick` | 4 | 2 | 0 | 0 | 0 | 2 | 0 | 13.40 |
-| `test/toccata/vacid_0_binary_heaps` | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 2.95 |
-| `test/toccata/vacid_0_build_maze` | 6 | 5 | 1 | 0 | 0 | 0 | 0 | 0.82 |
-| `test/toccata/vacid_0_red_black_trees` | 20 | 10 | 0 | 0 | 0 | 10 | 0 | 53.41 |
-| `test/toccata/vacid_0_sparse_array` | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0.19 |
-| `test/toccata/verifythis_2015_dancing_links` | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 5.62 |
-| `test/toccata/verifythis_2015_parallel_gcd` | 3 | 0 | 0 | 0 | 0 | 3 | 0 | 20.88 |
-| `test/toccata/verifythis_2015_relaxed_prefix` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 2.40 |
-| `test/toccata/verifythis_2016_matrix_multiplication` | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 5.18 |
-| `test/toccata/verifythis_2016_tree_traversal` | 5 | 3 | 0 | 0 | 0 | 2 | 0 | 25.36 |
-| `test/toccata/verifythis_2017_maximum_sum_submatrix` | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 5.36 |
-| `test/toccata/verifythis_2017_odd_even_sort_rearranging` | 4 | 3 | 0 | 0 | 0 | 1 | 0 | 23.93 |
-| `test/toccata/verifythis_2017_odd_even_transposition_sort` | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 5.68 |
-| `test/toccata/verifythis_2017_pair_insertion_sort` | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 5.11 |
-| `test/toccata/verifythis_2017_tree_buffer` | 13 | 8 | 0 | 0 | 0 | 5 | 0 | 13.85 |
-| `test/toccata/verifythis_2018_array_based_queuing_lock_1` | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0.21 |
-| `test/toccata/verifythis_2018_array_based_queuing_lock_2` | 6 | 4 | 0 | 0 | 0 | 2 | 0 | 8.00 |
-| `test/toccata/verifythis_2018_le_rouge_et_le_noir_1` | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 19.97 |
-| `test/toccata/verifythis_2018_le_rouge_et_le_noir_2` | 5 | 4 | 0 | 0 | 0 | 1 | 0 | 5.18 |
-| `test/toccata/verifythis_2018_mind_the_gap_1` | 7 | 4 | 0 | 0 | 1 | 2 | 0 | 1.62 |
-| `test/toccata/verifythis_2018_mind_the_gap_2` | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 0.23 |
-| `test/toccata/verifythis_2018_register_allocation` | 6 | 4 | 0 | 0 | 0 | 2 | 0 | 86.36 |
-| `test/toccata/verifythis_2019_cartesian_trees` | 5 | 2 | 0 | 0 | 0 | 3 | 0 | 39.03 |
-| `test/toccata/verifythis_2019_ghc_sort` | 6 | 4 | 0 | 0 | 0 | 1 | 1 | 25.06 |
-| `test/toccata/verifythis_2021_dll_to_bst` | 2 | 0 | 0 | 0 | 0 | 2 | 0 | 9.90 |
-| `test/toccata/verifythis_2021_lexicographic_permutations_1` | 3 | 1 | 0 | 0 | 0 | 2 | 0 | 21.40 |
-| `test/toccata/verifythis_2021_lexicographic_permutations_2` | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0.94 |
-| `test/toccata/verifythis_2021_shearsort` | 7 | 0 | 0 | 0 | 0 | 7 | 0 | 37.60 |
-| `test/toccata/verifythis_2021_shearsort_modified` | 7 | 0 | 0 | 0 | 0 | 7 | 0 | 63.15 |
-| `test/toccata/verifythis_2024_challenge0` | 8 | 3 | 0 | 0 | 0 | 5 | 0 | 6.00 |
-| `test/toccata/verifythis_2024_challenge1` | 6 | 3 | 0 | 0 | 0 | 3 | 0 | 22.02 |
-| `test/toccata/verifythis_PrefixSumRec` | 3 | 0 | 0 | 0 | 3 | 0 | 0 | 3.80 |
-| `test/toccata/verifythis_fm2012_LRS` | 9 | 5 | 0 | 0 | 0 | 4 | 0 | 20.15 |
-| `test/toccata/verifythis_fm2012_treedel` | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 0.04 |
-| `test/toccata/vstte10_inverting` | 2 | 0 | 0 | 0 | 0 | 2 | 0 | 11.34 |
-| `test/toccata/vstte10_max_sum` | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 5.07 |
-| `test/toccata/vstte10_queens` | 6 | 4 | 0 | 0 | 0 | 2 | 0 | 11.95 |
-| `test/toccata/vstte10_search_list` | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0.38 |
-| `test/toccata/vstte12_two_way_sort` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.09 |
-| `test/toccata/warshall_algorithm` | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 5.08 |
+| `test/toccata/string_hex_encoding` | 6 | 6 | 0 | 0 | 0 | 0 | 0 | 0.40 |
+| `test/toccata/string_search` | 5 | 3 | 0 | 0 | 0 | 2 | 0 | 16.65 |
+| `test/toccata/subsequence` | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0.13 |
+| `test/toccata/sudoku` | 12 | 12 | 0 | 0 | 0 | 0 | 0 | 8.33 |
+| `test/toccata/sudoku2` | 7 | 7 | 0 | 0 | 0 | 0 | 0 | 0.58 |
+| `test/toccata/sumrange` | 10 | 10 | 0 | 0 | 0 | 0 | 0 | 0.60 |
+| `test/toccata/symbolic` | 28 | 23 | 1 | 0 | 0 | 4 | 0 | 13.70 |
+| `test/toccata/there_and_back_again` | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 0.33 |
+| `test/toccata/three_idem_ring` | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0.69 |
+| `test/toccata/topological_sorting` | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0.37 |
+| `test/toccata/tortoise_and_hare` | 3 | 1 | 0 | 0 | 0 | 2 | 0 | 16.62 |
+| `test/toccata/tower_of_hanoi` | 3 | 1 | 0 | 0 | 0 | 2 | 0 | 10.07 |
+| `test/toccata/toy_compiler` | 6 | 3 | 0 | 0 | 0 | 3 | 0 | 30.41 |
+| `test/toccata/tree_height` | 7 | 7 | 0 | 0 | 0 | 0 | 0 | 0.78 |
+| `test/toccata/tree_max` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.06 |
+| `test/toccata/tree_of_array` | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 3.21 |
+| `test/toccata/tree_of_list` | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0.18 |
+| `test/toccata/unraveling_a_card_trick` | 4 | 2 | 0 | 0 | 0 | 2 | 0 | 10.26 |
+| `test/toccata/vacid_0_binary_heaps` | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 2.16 |
+| `test/toccata/vacid_0_build_maze` | 6 | 5 | 1 | 0 | 0 | 0 | 0 | 0.45 |
+| `test/toccata/vacid_0_red_black_trees` | 26 | 26 | 0 | 0 | 0 | 0 | 0 | 1.62 |
+| `test/toccata/vacid_0_sparse_array` | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0.16 |
+| `test/toccata/verifythis_2015_dancing_links` | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0.20 |
+| `test/toccata/verifythis_2015_parallel_gcd` | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0.53 |
+| `test/toccata/verifythis_2015_relaxed_prefix` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 1.33 |
+| `test/toccata/verifythis_2016_matrix_multiplication` | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 5.11 |
+| `test/toccata/verifythis_2016_tree_traversal` | 5 | 3 | 0 | 0 | 0 | 2 | 0 | 19.37 |
+| `test/toccata/verifythis_2017_maximum_sum_submatrix` | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 5.27 |
+| `test/toccata/verifythis_2017_odd_even_sort_rearranging` | 7 | 7 | 0 | 0 | 0 | 0 | 0 | 6.43 |
+| `test/toccata/verifythis_2017_odd_even_transposition_sort` | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 3.40 |
+| `test/toccata/verifythis_2017_pair_insertion_sort` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.41 |
+| `test/toccata/verifythis_2017_tree_buffer` | 15 | 15 | 0 | 0 | 0 | 0 | 0 | 0.28 |
+| `test/toccata/verifythis_2018_array_based_queuing_lock_1` | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0.13 |
+| `test/toccata/verifythis_2018_array_based_queuing_lock_2` | 6 | 6 | 0 | 0 | 0 | 0 | 0 | 0.09 |
+| `test/toccata/verifythis_2018_le_rouge_et_le_noir_1` | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 16.93 |
+| `test/toccata/verifythis_2018_le_rouge_et_le_noir_2` | 5 | 4 | 0 | 0 | 0 | 1 | 0 | 5.12 |
+| `test/toccata/verifythis_2018_mind_the_gap_1` | 7 | 7 | 0 | 0 | 0 | 0 | 0 | 0.26 |
+| `test/toccata/verifythis_2018_mind_the_gap_2` | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 0.26 |
+| `test/toccata/verifythis_2018_register_allocation` | 6 | 6 | 0 | 0 | 0 | 0 | 0 | 1.60 |
+| `test/toccata/verifythis_2019_cartesian_trees` | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 0.70 |
+| `test/toccata/verifythis_2019_ghc_sort` | 6 | 5 | 0 | 0 | 0 | 1 | 0 | 32.38 |
+| `test/toccata/verifythis_2021_dll_to_bst` | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0.08 |
+| `test/toccata/verifythis_2021_lexicographic_permutations_1` | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0.84 |
+| `test/toccata/verifythis_2021_lexicographic_permutations_2` | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 1.04 |
+| `test/toccata/verifythis_2021_shearsort` | 7 | 2 | 0 | 0 | 0 | 5 | 0 | 43.52 |
+| `test/toccata/verifythis_2021_shearsort_modified` | 7 | 2 | 0 | 0 | 0 | 5 | 0 | 38.98 |
+| `test/toccata/verifythis_2024_challenge0` | 8 | 8 | 0 | 0 | 0 | 0 | 0 | 0.56 |
+| `test/toccata/verifythis_2024_challenge1` | 6 | 3 | 0 | 0 | 0 | 3 | 0 | 15.67 |
+| `test/toccata/verifythis_PrefixSumRec` | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 1.40 |
+| `test/toccata/verifythis_fm2012_LRS` | 9 | 5 | 0 | 0 | 0 | 4 | 0 | 16.63 |
+| `test/toccata/verifythis_fm2012_treedel` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.30 |
+| `test/toccata/vstte10_inverting` | 7 | 7 | 0 | 0 | 0 | 0 | 0 | 0.61 |
+| `test/toccata/vstte10_max_sum` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.46 |
+| `test/toccata/vstte10_queens` | 6 | 4 | 0 | 0 | 0 | 2 | 0 | 9.14 |
+| `test/toccata/vstte10_search_list` | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0.25 |
+| `test/toccata/vstte12_two_way_sort` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.07 |
+| `test/toccata/warshall_algorithm` | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 5.11 |
 | `test/toccata/white_and_black_balls` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.06 |
-| `test/toccata/word_common_factor` | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0.45 |
-| `test/toccata/wrap_lines` | 3 | 2 | 0 | 0 | 0 | 1 | 0 | 5.51 |
-| `test/together` | 9 | 9 | 0 | 0 | 0 | 0 | 0 | 1.08 |
-| `test/two_sum.odin` | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 5.19 |
-| `test/why3` | 27 | 27 | 0 | 0 | 0 | 0 | 0 | 14.68 |
-| `test/wrong` | 296 | 48 | 0 | 0 | 143 | 100 | 5 | 38.64 |
+| `test/toccata/word_common_factor` | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0.41 |
+| `test/toccata/wrap_lines` | 3 | 2 | 0 | 0 | 0 | 1 | 0 | 3.22 |
+| `test/together` | 9 | 9 | 0 | 0 | 0 | 0 | 0 | 0.72 |
+| `test/two_sum.odin` | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0.07 |
+| `test/why3` | 27 | 27 | 0 | 0 | 0 | 0 | 0 | 11.33 |
+| `test/wrong` | 296 | 48 | 0 | 0 | 143 | 100 | 5 | 23.32 |
 
 ## Assumptions and conditional results
 
@@ -271,9 +277,10 @@ None.
 - `sterbenz` (test/boldo/sterbenz/sterbenz.odin 14) — **proved** — if no float is NaN or infinite
 - `eighth_of_thousand` (test/numbers/enums_and_literals.odin 25) — **proved** — if no float is NaN or infinite
 - `doubled` (test/numbers/enums_and_literals.odin 28) — **proved** — if no float is NaN or infinite
-- `less_is_right` (test/primitive_recursion/primitive_recursion.odin 73) — **proved** — together with equal_is_right, or_is_right
-- `equal_is_right` (test/primitive_recursion/primitive_recursion.odin 75) — **proved** — together with less_is_right, or_is_right
-- `or_is_right` (test/primitive_recursion/primitive_recursion.odin 88) — **proved** — together with equal_is_right, less_is_right
+- `less_is_right` (test/primitive_recursion/primitive_recursion.odin 73) — **proved** — together with at_most_is_right, equal_is_right, or_is_right
+- `at_most_is_right` (test/primitive_recursion/primitive_recursion.odin 74) — **proved** — together with equal_is_right, less_is_right, or_is_right
+- `equal_is_right` (test/primitive_recursion/primitive_recursion.odin 75) — **proved** — together with at_most_is_right, less_is_right, or_is_right
+- `or_is_right` (test/primitive_recursion/primitive_recursion.odin 88) — **proved** — together with at_most_is_right, equal_is_right, less_is_right
 - `skolemize` (test/prover/prover.odin 291) — **proved** — relying on the axiom choice
 - `prepare` (test/prover/prover.odin 346) — **proved** — relying on the axiom choice
 - `resolve` (test/prover/prover.odin 409) — **proved** — if it terminates
@@ -314,9 +321,9 @@ None.
 - `never_nothing` (test/toccata/colis/colis.odin 674) — **proved** — trusting run_builtin, split
 - `not_works` (test/toccata/colis/colis.odin 688) — **proved** — trusting run_builtin, split
 - `not_comes_from` (test/toccata/colis/colis.odin 696) — **proved** — trusting run_builtin, split
-- `not_never_fails` (test/toccata/colis/colis.odin 703) — **proved** — trusting run_builtin, split
-- `not_not_not` (test/toccata/colis/colis.odin 708) — **proved** — trusting run_builtin, split
-- `not_from_three` (test/toccata/colis/colis.odin 715) — **proved** — trusting run_builtin, split
+- `not_never_fails` (test/toccata/colis/colis.odin 703) — **proved** — together with not_from_three, not_not_not, process_in_process, three_and_from_left and 4 more, trusting run_builtin, split
+- `not_not_not` (test/toccata/colis/colis.odin 708) — **proved** — together with not_from_three, not_never_fails, process_in_process, three_and_from_left and 4 more, trusting run_builtin, split
+- `not_from_three` (test/toccata/colis/colis.odin 715) — **proved** — together with not_never_fails, not_not_not, process_in_process, three_and_from_left and 4 more, trusting run_builtin, split
 - `and_true` (test/toccata/colis/colis.odin 721) — **proved** — trusting run_builtin, split
 - `and_false` (test/toccata/colis/colis.odin 726) — **proved** — trusting run_builtin, split
 - `and_leaves` (test/toccata/colis/colis.odin 732) — **proved** — trusting run_builtin, split
@@ -325,21 +332,25 @@ None.
 - `or_false` (test/toccata/colis/colis.odin 751) — **proved** — trusting run_builtin, split
 - `or_leaves` (test/toccata/colis/colis.odin 756) — **proved** — trusting run_builtin, split
 - `or_comes_from` (test/toccata/colis/colis.odin 761) — **proved** — trusting run_builtin, split
-- `three_and_stops` (test/toccata/colis/colis.odin 778) — **proved** — trusting run_builtin, split
+- `three_and_stops` (test/toccata/colis/colis.odin 778) — **proved** — together with not_from_three, not_never_fails, not_not_not, process_in_process and 4 more, trusting run_builtin, split
 - `three_and_goes_on` (test/toccata/colis/colis.odin 786) — **proved** — trusting run_builtin, split
-- `three_and_from_right` (test/toccata/colis/colis.odin 802) — **proved** — trusting run_builtin, split
+- `three_and_from_left` (test/toccata/colis/colis.odin 794) — **proved** — together with not_from_three, not_never_fails, not_not_not, process_in_process and 4 more, trusting run_builtin, split
+- `three_and_from_right` (test/toccata/colis/colis.odin 802) — **proved** — together with not_from_three, not_never_fails, not_not_not, process_in_process and 4 more, trusting run_builtin, split
 - `three_and_to_left` (test/toccata/colis/colis.odin 810) — **proved** — trusting run_builtin, split
 - `three_and_to_right` (test/toccata/colis/colis.odin 820) — **proved** — trusting run_builtin, split
+- `and_and` (test/toccata/colis/colis.odin 830) — **proved** — trusting run_builtin, split
 - `three_or_stops` (test/toccata/colis/colis.odin 849) — **proved** — trusting run_builtin, split
 - `three_or_goes_on` (test/toccata/colis/colis.odin 857) — **proved** — trusting run_builtin, split
-- `three_or_from_right` (test/toccata/colis/colis.odin 873) — **proved** — trusting run_builtin, split
+- `three_or_from_left` (test/toccata/colis/colis.odin 865) — **proved** — together with not_from_three, not_never_fails, not_not_not, process_in_process and 4 more, trusting run_builtin, split
+- `three_or_from_right` (test/toccata/colis/colis.odin 873) — **proved** — together with not_from_three, not_never_fails, not_not_not, process_in_process and 4 more, trusting run_builtin, split
 - `three_or_to_left` (test/toccata/colis/colis.odin 881) — **proved** — trusting run_builtin, split
 - `three_or_to_right` (test/toccata/colis/colis.odin 891) — **proved** — trusting run_builtin, split
+- `or_or` (test/toccata/colis/colis.odin 901) — **proved** — trusting run_builtin, split
 - `pipe_works` (test/toccata/colis/colis.odin 910) — **proved** — trusting run_builtin, split
 - `pipe_comes_from` (test/toccata/colis/colis.odin 915) — **proved** — trusting run_builtin, split
 - `pipe_to_the_right` (test/toccata/colis/colis.odin 921) — **proved** — trusting run_builtin, split
 - `pipe_to_the_left` (test/toccata/colis/colis.odin 928) — **proved** — trusting run_builtin, split
-- `process_in_process` (test/toccata/colis/colis.odin 935) — **proved** — trusting run_builtin, split
+- `process_in_process` (test/toccata/colis/colis.odin 935) — **proved** — together with not_from_three, not_never_fails, not_not_not, three_and_from_left and 4 more, trusting run_builtin, split
 - `split` (test/toccata/colis/colis.odin 332) — **trusted** — without a proof
 - `run_builtin` (test/toccata/colis/colis.odin 342) — **trusted** — without a proof
 - `run` (test/toccata/colis/colis.odin 364) — **proved** — trusting run_builtin, split
@@ -349,7 +360,7 @@ None.
 - `run_words` (test/toccata/colis/colis.odin 582) — **proved** — trusting run_builtin, split
 - `run_program` (test/toccata/colis/colis.odin 976) — **proved** — trusting run_builtin, split
 - `value_of` (test/toccata/combinators/combinators.odin 49) — **proved** — if it terminates
-- `search_rec` (test/toccata/decrease1/decrease1.odin 38) — **proved** — if it terminates
+- `compile_condition` (test/toccata/double_wp/double_wp.odin 151) — **proved** — if no ensure stops it in compile_condition
 - `s` (test/toccata/ewd673/ewd673.odin 11) — **proved** — trusting int_max
 - `is_at_least` (test/toccata/f_puzzle/f_puzzle.odin-prover 15) — **proved** — relying on the axiom f_grows
 - `is_monotonic` (test/toccata/f_puzzle/f_puzzle.odin-prover 17) — **proved** — relying on the axiom f_grows
@@ -358,8 +369,6 @@ None.
 - `partition` (test/toccata/hoare/hoare.odin 17) — **proved** — trusting int_range
 - `quicksort` (test/toccata/hoare/hoare.odin 44) — **proved** — trusting int_range
 - `find` (test/toccata/hoare/hoare.odin 58) — **proved** — trusting int_range
-- `copy_from_forest` (test/toccata/koda_ruskey/koda_ruskey.odin 330) — **trusted** — without a proof
-- `product` (test/toccata/koda_ruskey/koda_ruskey.odin 351) — **trusted** — without a proof
 - `sum_of` (test/toccata/log_sum_exp/log_sum_exp.odin 33) — **proved** — if no float is NaN or infinite
 - `sum_of_exp` (test/toccata/log_sum_exp/log_sum_exp.odin 41) — **proved** — if no float is NaN or infinite, trusting exp_f64
 - `log_sum_exp` (test/toccata/log_sum_exp/log_sum_exp.odin 50) — **proved** — if no float is NaN or infinite, trusting exp_f64, ln_f64
@@ -367,6 +376,12 @@ None.
 - `density` (test/toccata/log_sum_exp/log_sum_exp.odin 73) — **proved** — if no float is NaN or infinite, trusting exp_f64
 - `log_density` (test/toccata/log_sum_exp/log_sum_exp.odin 106) — **proved** — if no float is NaN or infinite, trusting exp_f64, log2_f64
 - `slse` (test/toccata/log_sum_exp/log_sum_exp.odin 113) — **proved** — if no float is NaN or infinite, trusting exp_f64, log2_f64
+- `div_limb` (test/toccata/multiprecision/div.odin 8) — **proved** — trusting div_u64
+- `mul_limb` (test/toccata/multiprecision/mul.odin 8) — **proved** — trusting mul_u64
+- `add_mul_limb` (test/toccata/multiprecision/mul.odin 21) — **proved** — trusting mul_u64
+- `sub_mul_limb` (test/toccata/multiprecision/mul.odin 35) — **proved** — trusting mul_u64
+- `mul` (test/toccata/multiprecision/mul.odin 49) — **proved** — trusting mul_u64
+- `mul_signed` (test/toccata/multiprecision/signed.odin 22) — **proved** — trusting mul_u64
 - `my_cosine` (test/toccata/my_cosine/my_cosine.odin 10) — **proved** — if no float is NaN or infinite
 - `compile` (test/toccata/registers/registers.odin 120) — **proved** — if no ensure stops it in compile
 - `needed` (test/toccata/registers/registers.odin 154) — **proved** — if no ensure stops it in needed
@@ -385,7 +400,6 @@ None.
 - `all_twice` (test/together/together.odin-prover 43) — **proved** — together with twice
 - `here` (test/together/together.odin-prover 47) — **proved** — together with there
 - `there` (test/together/together.odin-prover 48) — **proved** — together with here
-- `merge_sort` (test/why3/msort_list_permut.odin 48) — **proved** — if it terminates
 - `same1` (test/wrong/circles.odin 6) — **proved** — if it terminates
 - `same2` (test/wrong/circles.odin 8) — **proved** — if it terminates
 - `down` (test/wrong/circles.odin 13) — **proved** — if it terminates
@@ -409,21 +423,11 @@ The [negative controls](wrong/FRICTIONS.md) are listed separately below.
 ### `test/advent`
 
 - `shortest_way` (test/advent/day09.odin 20) — **not proved** — search budget exhausted — the return breaks 'ensures is_way(distances, city, left, result)'
-- `best_cookie` (test/advent/day15.odin 28) — **not proved** — search budget exhausted — the return breaks 'ensures forall a in 0..=100, b in 0..=100 - a :: score(all, a, b, 100 - a - b) <= result'
-- `cookie` (test/advent/day15.odin 38) — **not proved** — search budget exhausted — the return breaks 'ensures result == score(all, a, b, c)'
 
 ### `test/boldo`
 
 - `dekker` (test/boldo/dekker/dekker.odin 11) — **not proved** — maybe the return breaks 'ensures x*y == xy + result'
 - `malcolm1` (test/boldo/malcolm/malcolm.odin 10) — **not proved** — maybe the return breaks 'ensures result == 2'
-
-### `test/test.odin`
-
-- `max` (test/test.odin 6) — **wrong** — the return breaks 'ensures max(a, b) == a'
-
-### `test/toccata/array_most_frequent`
-
-- `most_frequent` (test/toccata/array_most_frequent/array_most_frequent.odin 11) — **not proved** — search budget exhausted — 'invariant c == count_equal(a, a[i - 1], 0, i)' isn't kept by an iteration
 
 ### `test/toccata/balance`
 
@@ -436,65 +440,22 @@ The [negative controls](wrong/FRICTIONS.md) are listed separately below.
 - `decode` (test/toccata/base64/base64.odin 72) — **not proved** — search budget exhausted — the return breaks 'ensures encoding(result, t)'
 - `decode_encode` (test/toccata/base64/base64.odin 103) — **not proved** — without decode
 
-### `test/toccata/bignum`
-
-- `add_digit` (test/toccata/bignum/bignum.odin 51) — **not proved** — search budget exhausted — the return breaks 'ensures is_valid(result, base)'
-- `add_with_carry` (test/toccata/bignum/bignum.odin 62) — **not proved** — without add_digit
-- `add` (test/toccata/bignum/bignum.odin 74) — **not proved** — without add_with_carry
-
-### `test/toccata/binary_search`
-
-- `search_fast` (test/toccata/binary_search/binary_search.odin 109) — **not proved** — maybe 'invariant steps + (1 + log2(high - low) if low < high else 0) <= old(steps) + 1 + log2(len(a))' isn't kept by an iteration
-
-### `test/toccata/bitcount`
-
-- `count_32` (test/toccata/bitcount/bitcount.odin 13) — **not proved** — maybe the return breaks 'ensures result == intrinsics.count_ones(n)'
-- `hamming_distance` (test/toccata/bitcount/bitcount.odin 24) — **not proved** — without count_32
-- `with_parity` (test/toccata/bitcount/bitcount.odin 39) — **not proved** — without count_32
-
 ### `test/toccata/bitwalker`
 
-- `peek` (test/toccata/bitwalker/bitwalker.odin 88) — **not proved** — search budget exhausted — the return breaks 'ensures start + width <= 8 * len(addr) ==> forall i in 0..<width :: bit(result, uint(i)) == nth8_stream(addr, start + width - i - 1)'
-- `poke` (test/toccata/bitwalker/bitwalker.odin 113) — **not proved** — search budget exhausted — the return breaks 'ensures result == 0 ==> forall i in start..<start + width :: nth8_stream(addr, i) == bit(value, uint(width - i - 1 + start))'
-- `peekthenpoke` (test/toccata/bitwalker/bitwalker.odin 131) — **not proved** — maybe the call of poke breaks its 'requires width < 64'
-- `pokethenpeek` (test/toccata/bitwalker/bitwalker.odin 142) — **not proved** — maybe the call of poke breaks its 'requires width < 64'
-
-### `test/toccata/bresenham`
-
-- `closest` (test/toccata/bresenham/bresenham.odin 7) — **not proved** — search budget exhausted — what it says isn't always true
-- `line` (test/toccata/bresenham/bresenham.odin 12) — **not proved** — without closest
-
-### `test/toccata/checking_a_large_routine`
-
-- `routine` (test/toccata/checking_a_large_routine/checking_a_large_routine.odin 19) — **not proved** — maybe 'invariant u == s * fact(r)' isn't kept by an iteration
-- `routine2` (test/toccata/checking_a_large_routine/checking_a_large_routine.odin 36) — **not proved** — maybe the return breaks 'ensures result == fact(n)'
-
-### `test/toccata/colis`
-
-- `three_and_from_left` (test/toccata/colis/colis.odin 794) — **not proved** — search budget exhausted
-- `and_and` (test/toccata/colis/colis.odin 830) — **not proved** — without three_and_from_left
-- `three_or_from_left` (test/toccata/colis/colis.odin 865) — **not proved** — search budget exhausted
-- `or_or` (test/toccata/colis/colis.odin 901) — **not proved** — without three_or_from_left
-
-### `test/toccata/counting_sort`
-
-- `emit_counts` (test/toccata/counting_sort/counting_sort.odin 85) — **not proved** — search budget exhausted — 'invariant forall f in 0..<k :: count_equal(a, f, 0, j) == (c[f] if f < v else (i if f == v else 0))' isn't kept by an iteration
-- `in_place_counting_sort` (test/toccata/counting_sort/counting_sort.odin 109) — **not proved** — without emit_counts
-- `emit_counts_out` (test/toccata/counting_sort/counting_sort.odin 122) — **not proved** — search budget exhausted — 'invariant forall f in 0..<k :: count_equal(b, f, 0, j) == (c[f] if f < v else (i if f == v else 0))' isn't kept by an iteration
-- `counting_sort` (test/toccata/counting_sort/counting_sort.odin 146) — **not proved** — without emit_counts_out
+- `peek` (test/toccata/bitwalker/bitwalker.odin 88) — **not proved** — search budget exhausted — the call of poke_64bit breaks its 'requires left < 64'
+- `peekthenpoke` (test/toccata/bitwalker/bitwalker.odin 135) — **not proved** — maybe the return breaks 'ensures peek(start, width, addr) == peek(start, width, old(addr))'
+- `pokethenpeek` (test/toccata/bitwalker/bitwalker.odin 146) — **not proved** — maybe the return breaks 'ensures (width == 64 || value >> uint(width) == 0) ==> result == value'
 
 ### `test/toccata/double_wp`
 
 - `loops` (test/toccata/double_wp/double_wp.odin 188) — **not proved** — search budget exhausted — what it says isn't always true
-- `compile_expression` (test/toccata/double_wp/double_wp.odin 116) — **not proved** — search budget exhausted — the return breaks 'ensures computes(result, e)'
-- `compile_condition` (test/toccata/double_wp/double_wp.odin 151) — **not proved** — search budget exhausted — the return breaks 'ensures decides(result, c, jump_if, offset)'
 - `compile` (test/toccata/double_wp/double_wp.odin 198) — **not proved** — search budget exhausted — the return breaks 'ensures does_it(result, c)'
 - `compile_program` (test/toccata/double_wp/double_wp.odin 223) — **not proved** — without compile
 
 ### `test/toccata/euler001`
 
-- `solve` (test/toccata/euler001/euler001.odin 32) — **not proved** — search budget exhausted — the return breaks 'ensures result == sum_multiple_3_5_lt(n)'
-- `by_loop` (test/toccata/euler001/euler001.odin 42) — **not proved** — maybe 'invariant sum == sum_multiple_3_5_lt(i)' isn't kept by an iteration
+- `solve` (test/toccata/euler001/euler001.odin 32) — **not proved** — maybe the return breaks 'ensures result == sum_multiple_3_5_lt(n)'
+- `by_loop` (test/toccata/euler001/euler001.odin 42) — **not proved** — maybe 'invariant sum >= 0' isn't kept by an iteration
 
 ### `test/toccata/euler002`
 
@@ -504,15 +465,7 @@ The [negative controls](wrong/FRICTIONS.md) are listed separately below.
 ### `test/toccata/euler_sieve`
 
 - `cross_out` (test/toccata/euler_sieve/euler_sieve.odin 96) — **not proved** — search budget exhausted — 'invariant has_products(at(a, start), a, h, a[p])' doesn't hold before the loop
-- `euler_sieve` (test/toccata/euler_sieve/euler_sieve.odin 211) — **not proved** — search budget exhausted — 'invariant is_crossed_out_below(a, 2 * h + 1)' isn't kept by an iteration
-
-### `test/toccata/fact`
-
-- `fact_rec` (test/toccata/fact/fact.odin 15) — **not proved** — search budget exhausted — the return breaks 'ensures result == fact(x)'
-
-### `test/toccata/fenwick`
-
-- `query` (test/toccata/fenwick/fenwick.odin 48) — **not proved** — search budget exhausted — 'invariant result + sum(tree, low, high) == sum(tree, len(tree) / 2 + from, len(tree) / 2 + to)' isn't kept by an iteration
+- `euler_sieve` (test/toccata/euler_sieve/euler_sieve.odin 213) — **not proved** — search budget exhausted — 'invariant is_crossed_out_below(a, 2 * h + 1)' isn't kept by an iteration
 
 ### `test/toccata/fibonacci`
 
@@ -522,22 +475,13 @@ The [negative controls](wrong/FRICTIONS.md) are listed separately below.
 
 - `find` (test/toccata/find/find.odin 34) — **not proved** — search budget exhausted — an iteration makes nothing smaller
 
-### `test/toccata/foveoos11_challenge3`
-
-- `two_equal_elements` (test/toccata/foveoos11_challenge3/foveoos11_challenge3.odin 18) — **not proved** — maybe the return breaks 'ensures v1 != v2'
-
 ### `test/toccata/huffman_with_two_queues`
 
 - `huffman_coding` (test/toccata/huffman_with_two_queues/huffman_with_two_queues.odin 24) — **not proved** — search budget exhausted — 'invariant sum_range(x, x_from, x_len) + sum_range(y, y_from, y_len) == sum_range(s, 0, len(s))' doesn't hold before the loop
 
 ### `test/toccata/infinity_of_primes`
 
-- `infinity_of_primes` (test/toccata/infinity_of_primes/infinity_of_primes.odin 37) — **not proved** — maybe 'invariant x >= 1' isn't kept by an iteration
-
-### `test/toccata/insertion_sort_list`
-
-- `insert` (test/toccata/insertion_sort_list/insertion_sort_list.odin 31) — **not proved** — maybe the return breaks 'ensures sorted_list(result)'
-- `insertion_sort` (test/toccata/insertion_sort_list/insertion_sort_list.odin 43) — **not proved** — without insert
+- `infinity_of_primes` (test/toccata/infinity_of_primes/infinity_of_primes.odin 37) — **not proved** — search budget exhausted — the call of prime_factor breaks its 'requires 2 <= n'
 
 ### `test/toccata/inverse_in_place`
 
@@ -547,24 +491,10 @@ The [negative controls](wrong/FRICTIONS.md) are listed separately below.
 
 - `isqrt32` (test/toccata/isqrt_von_neumann/isqrt_von_neumann.odin 25) — **not proved** — search budget exhausted — 'invariant Zahl(bits_g) == (0 if m == 0 else pow2(Zahl(m) - 1))' doesn't hold before the loop
 
-### `test/toccata/just_join`
-
-- `rotate_left` (test/toccata/just_join/just_join.odin 114) — **not proved** — maybe the return breaks 'ensures bst(result)'
-- `rotate_right` (test/toccata/just_join/just_join.odin 126) — **not proved** — maybe the return breaks 'ensures bst(result)'
-- `join_right` (test/toccata/just_join/just_join.odin 140) — **not proved** — maybe the call of join_right breaks its 'requires tree_lt(l, x)'
-- `join_left` (test/toccata/just_join/just_join.odin 165) — **not proved** — maybe the call of join_left breaks its 'requires lt_tree(x, r)'
-- `join` (test/toccata/just_join/just_join.odin 190) — **not proved** — maybe the return breaks 'ensures height(result) <= 1 + max(height(l), height(r))'
-- `split` (test/toccata/just_join/just_join.odin 207) — **not proved** — without join
-- `insert` (test/toccata/just_join/just_join.odin 227) — **not proved** — without join, split
-- `split_last` (test/toccata/just_join/just_join.odin 239) — **not proved** — maybe the return breaks 'ensures tree_lt(r, m)'
-- `join2` (test/toccata/just_join/just_join.odin 253) — **not proved** — maybe the call of join breaks its 'requires lt_tree(x, r)'
-- `delete` (test/toccata/just_join/just_join.odin 266) — **not proved** — without join2, split
-
 ### `test/toccata/kleene_algebra`
 
-- `assoc_mul` (test/toccata/kleene_algebra/kleene_algebra.odin 366) — **not proved** — search budget exhausted — what it says isn't always true
-- `star_unfold_left` (test/toccata/kleene_algebra/kleene_algebra.odin 504) — **not proved** — search budget exhausted — what it says isn't always true
-- `star_unfold_right` (test/toccata/kleene_algebra/kleene_algebra.odin 514) — **not proved** — search budget exhausted — what it says isn't always true
+- `star_unfold_left` (test/toccata/kleene_algebra/kleene_algebra.odin 505) — **not proved** — search budget exhausted — what it says isn't always true
+- `star_unfold_right` (test/toccata/kleene_algebra/kleene_algebra.odin 515) — **not proved** — search budget exhausted — what it says isn't always true
 - `mul` (test/toccata/kleene_algebra/kleene_algebra.odin 229) — **not proved** — search budget exhausted — an index of 's1' is out of bounds
 - `power` (test/toccata/kleene_algebra/kleene_algebra.odin 265) — **not proved** — without mul
 - `sum_pow` (test/toccata/kleene_algebra/kleene_algebra.odin 285) — **not proved** — without power
@@ -572,8 +502,8 @@ The [negative controls](wrong/FRICTIONS.md) are listed separately below.
 
 ### `test/toccata/kmp`
 
-- `initnext` (test/toccata/kmp/kmp.odin 60) — **not proved** — 'invariant forall z in j + 1..<i + 1 :: !matches(p, i + 1 - z, p, 0, z)' doesn't hold before the loop
-- `kmp` (test/toccata/kmp/kmp.odin 95) — **not proved** — search budget exhausted — 'invariant forall k in 0..<i - j :: !matches(a, k, p, 0, m)' isn't kept by an iteration
+- `initnext` (test/toccata/kmp/kmp.odin 60) — **not proved** — search budget exhausted — 'invariant forall z in j + 2..<i + 1 :: !matches(p, i + 1 - z, p, 0, z)' isn't kept by an iteration
+- `kmp` (test/toccata/kmp/kmp.odin 96) — **not proved** — maybe 'invariant forall k in 0..<i - j :: !matches(a, k, p, 0, m)' isn't kept by an iteration
 
 ### `test/toccata/knuth_prime_numbers`
 
@@ -586,23 +516,6 @@ The [negative controls](wrong/FRICTIONS.md) are listed separately below.
 - `smallest_divisor` (test/toccata/largest_prime_factor/largest_prime_factor.odin 38) — **not proved** — maybe the call of smallest_divisor breaks its 'requires forall i in 2..<d :: !divides(i, n)'
 - `largest_prime_factor` (test/toccata/largest_prime_factor/largest_prime_factor.odin 54) — **not proved** — search budget exhausted — 'invariant forall i: Zahl :: divides(i, target) && i >= 2 ==> i >= factor && divides(i, n)' doesn't hold before the loop
 
-### `test/toccata/leftist_heap`
-
-- `merge` (test/toccata/leftist_heap/leftist_heap.odin 97) — **not proved** — maybe the call of make_n breaks its 'requires le_root(x, r)'
-- `insert` (test/toccata/leftist_heap/leftist_heap.odin 113) — **not proved** — without merge
-- `find_min` (test/toccata/leftist_heap/leftist_heap.odin 121) — **not proved** — maybe the return breaks 'ensures is_minimum(result, h)'
-- `delete_min` (test/toccata/leftist_heap/leftist_heap.odin 132) — **not proved** — without merge
-
-### `test/toccata/linked_list_rev`
-
-- `app` (test/toccata/linked_list_rev/linked_list_rev.odin 22) — **not proved** — maybe the return breaks 'ensures segment(next, result)'
-- `in_place_reverse` (test/toccata/linked_list_rev/linked_list_rev.odin 41) — **not proved** — maybe 'invariant segment(next, r)' isn't kept by an iteration
-
-### `test/toccata/list_removal`
-
-- `remove1` (test/toccata/list_removal/list_removal.odin 25) — **not verified** — assigning to 'next' of something other than a local struct isn't supported
-- `remove2` (test/toccata/list_removal/list_removal.odin 49) — **not verified** — assigning to 'next' of something other than a local struct isn't supported
-
 ### `test/toccata/maximum_subarray`
 
 - `algo3` (test/toccata/maximum_subarray/maximum_subarray.odin 121) — **not proved** — search budget exhausted — an index of 'a' is out of bounds
@@ -611,68 +524,14 @@ The [negative controls](wrong/FRICTIONS.md) are listed separately below.
 - `algo5` (test/toccata/maximum_subarray/maximum_subarray.odin 219) — **not proved** — search budget exhausted — 'invariant forall l in 0..=i, h in l..=i :: sum_of(a, l, h) <= maxsum' isn't kept by an iteration
 - `max_prod` (test/toccata/maximum_subarray/maximum_subarray.odin 250) — **not proved** — search budget exhausted — 'invariant forall l in 0..=i :: 0 <= prod(a, l, i) ==> prod(a, l, i) <= curmaxp' isn't kept by an iteration
 
-### `test/toccata/mergesort_array`
-
-- `merge` (test/toccata/mergesort_array/mergesort_array.odin 44) — **not proved** — maybe the return breaks 'ensures forall v: Zahl :: count_equal(a, v, l, r) == count_equal(tmp, v, l, m) + count_equal(tmp, v, m, r)'
-- `merge_using` (test/toccata/mergesort_array/mergesort_array.odin 74) — **not proved** — maybe the call of merge breaks its 'requires is_sorted(tmp, m, r)'
-- `mergesort_rec` (test/toccata/mergesort_array/mergesort_array.odin 93) — **not proved** — maybe the call of merge_using breaks its 'requires is_sorted(a, l, m)'
-- `top_down_mergesort` (test/toccata/mergesort_array/mergesort_array.odin 107) — **not proved** — without mergesort_rec
-- `bottom_up_mergesort` (test/toccata/mergesort_array/mergesort_array.odin 118) — **not proved** — search budget exhausted — the call of merge_using breaks its 'requires is_sorted(a, l, m)'
-- `natural_mergesort` (test/toccata/mergesort_array/mergesort_array.odin 168) — **not proved** — search budget exhausted — 'invariant is_permutation(old(a), a)' isn't kept by an iteration
-
-### `test/toccata/mergesort_list`
-
-- `merge` (test/toccata/mergesort_list/mergesort_list.odin 75) — **not proved** — maybe the return breaks 'ensures sorted(result)'
-- `merge_aux` (test/toccata/mergesort_list/mergesort_list.odin 94) — **not proved** — search budget exhausted — the return breaks 'ensures sorted(result)'
-- `merge_eff` (test/toccata/mergesort_list/mergesort_list.odin 107) — **not proved** — without merge_aux
-- `split` (test/toccata/mergesort_list/mergesort_list.odin 117) — **not proved** — maybe the return breaks 'ensures 1 <= length(r1)'
-- `split_aux` (test/toccata/mergesort_list/mergesort_list.odin 127) — **not proved** — maybe the return breaks 'ensures permut(append(r1, r2), append(l1, append(l2, l)))'
-- `mergesort` (test/toccata/mergesort_list/mergesort_list.odin 136) — **not proved** — maybe the return breaks 'ensures permut(result, l)'
-- `rev_merge` (test/toccata/mergesort_list/mergesort_list.odin 152) — **not proved** — search budget exhausted — the return breaks 'ensures sorted(reverse(result))'
-- `rev_merge_rev` (test/toccata/mergesort_list/mergesort_list.odin 169) — **not proved** — search budget exhausted — the return breaks 'ensures sorted(result)'
-- `sort` (test/toccata/mergesort_list/mergesort_list.odin 195) — **not proved** — search budget exhausted — the call of rev_sort breaks its 'requires n <= length(l)'
-- `rev_sort` (test/toccata/mergesort_list/mergesort_list.odin 220) — **not proved** — search budget exhausted — the call of sort breaks its 'requires n <= length(l)'
-- `mergesort_ocaml` (test/toccata/mergesort_list/mergesort_list.odin 238) — **not verified** — in list_length — a loop in a procedure without clauses isn't supported
-
-### `test/toccata/mex`
-
-- `mex` (test/toccata/mex/mex.odin 22) — **not proved** — maybe the return breaks 'ensures !mem(result, a)'
-- `mex_in_place` (test/toccata/mex/mex.odin 63) — **not proved** — search budget exhausted — an iteration makes nothing smaller
-
-### `test/toccata/multiprecision`
-
-- `div_limb` (test/toccata/multiprecision/div.odin 8) — **not proved** — maybe 'invariant (value(result, len(a)) - value(result, i + 1)) * x + rest * power(i + 1) + value(a, i + 1) == value(a, len(a))' isn't kept by an iteration
-- `mul_limb` (test/toccata/multiprecision/mul.odin 8) — **not proved** — maybe the return breaks 'ensures value(result, len(a)) + carry * power(len(a)) == value(a, len(a)) * x'
-- `add_mul_limb` (test/toccata/multiprecision/mul.odin 21) — **not proved** — maybe the return breaks 'ensures value(result, len(a)) + carry * power(len(a)) == value(old(result), len(a)) + value(a, len(a)) * x'
-- `sub_mul_limb` (test/toccata/multiprecision/mul.odin 35) — **not proved** — maybe the return breaks 'ensures value(result, len(a)) - borrow * power(len(a)) == value(old(result), len(a)) - value(a, len(a)) * x'
-- `mul` (test/toccata/multiprecision/mul.odin 49) — **not proved** — maybe the return breaks 'ensures value(result, len(result)) == value(a, len(a)) * value(b, len(b))'
-- `mul_signed` (test/toccata/multiprecision/signed.odin 22) — **not proved** — maybe the return breaks 'ensures with_sign(value(result, len(result)), is_negative) == with_sign(value(a, len(a)), a_negative) * with_sign(value(b, len(b)), b_negative)'
-
 ### `test/toccata/optimal_replay`
 
 - `distance_all` (test/toccata/optimal_replay/optimal_replay.odin 33) — **not proved** — search budget exhausted — 'invariant forall k in 1..<i :: g[g[k]] < f[k] && f[k] <= g[k] && g[k] < k && 0 < d[k] && d[k] == d[g[k]] + 1' isn't kept by an iteration
 - `replay` (test/toccata/optimal_replay/optimal_replay.odin 69) — **not proved** — maybe the return breaks 'ensures distance(f, result, n - 1)'
 
-### `test/toccata/pancake_sorting`
-
-- `flip` (test/toccata/pancake_sorting/pancake_sorting.odin 32) — **not proved** — maybe 'invariant flip_after(a, old(a), i, k)' isn't kept by an iteration
-- `pancake_sort` (test/toccata/pancake_sorting/pancake_sorting.odin 47) — **not proved** — search budget exhausted — 'invariant forall j1 in 0..<i, j2 in i..<len(a) :: a[j1] >= a[j2]' isn't kept by an iteration
-
 ### `test/toccata/patience`
 
-- `play_game` (test/toccata/patience/patience.odin 122) — **not proved** — maybe the return breaks 'ensures forall s: ^Cards :: increasing(s) && subsequence(s, input) ==> pile_length(s) <= count_piles(result)'
-
-### `test/toccata/pigeonhole`
-
-- `pigeonhole` (test/toccata/pigeonhole/pigeonhole.odin 23) — **not proved** — maybe the return breaks 'ensures 0 <= i1'
-
-### `test/toccata/power`
-
-- `of_sum` (test/toccata/power/power.odin 7) — **not proved** — maybe what it says isn't always true
-- `of_square` (test/toccata/power/power.odin 8) — **not proved** — maybe what it says isn't always true
-- `fast_exp` (test/toccata/power/power.odin 13) — **not proved** — search budget exhausted — the return breaks 'ensures result == power(x, n)'
-- `fast_exp_with` (test/toccata/power/power.odin 22) — **not proved** — search budget exhausted — the call of fast_exp_with breaks its 'requires fits(x, n)'
-- `fast_exp_by_loop` (test/toccata/power/power.odin 32) — **not proved** — search budget exhausted — 'invariant q * e <= n' isn't kept by an iteration
+- `play_game` (test/toccata/patience/patience.odin 122) — **not proved** — maybe the return breaks 'ensures exists s: ^Cards :: increasing(s) && subsequence(s, input) && pile_length(s) == count_piles(result)'
 
 ### `test/toccata/proper_cuts`
 
@@ -683,28 +542,14 @@ The [negative controls](wrong/FRICTIONS.md) are listed separately below.
 - `t` (test/toccata/queens_bv/queens_bv.odin 51) — **not proved** — maybe 'invariant f >= 0' isn't kept by an iteration
 - `queens` (test/toccata/queens_bv/queens_bv.odin 76) — **not proved** — maybe the return breaks 'ensures result <= 1 << 24'
 
-### `test/toccata/queue_two_lists`
-
-- `peek` (test/toccata/queue_two_lists/queue_two_lists.odin 68) — **not proved** — maybe a pointer is nil at its field 'rear'
-- `pop` (test/toccata/queue_two_lists/queue_two_lists.odin 78) — **not proved** — without reverse
-- `length_of` (test/toccata/queue_two_lists/queue_two_lists.odin 105) — **not proved** — maybe the return breaks 'ensures result == size(q)'
-- `reverse` (test/toccata/queue_two_lists/queue_two_lists.odin 117) — **not proved** — maybe 'invariant rev_prefix(old(l), k, result)' isn't kept by an iteration
-- `transfer` (test/toccata/queue_two_lists/queue_two_lists.odin 145) — **not proved** — without reverse
-
 ### `test/toccata/random_access_list`
 
-- `size` (test/toccata/random_access_list/random_access_list.odin 153) — **not proved** — maybe the return breaks 'ensures len(content(l)) == result * two(lev(l))'
-- `push` (test/toccata/random_access_list/random_access_list.odin 166) — **wrong** — the call of push breaks its 'requires block_depth(block) == lev(l)'
-- `cons` (test/toccata/random_access_list/random_access_list.odin 178) — **not proved** — maybe the call of push breaks its 'requires sized(l) * two(lev(l)) <= max(int)'
-- `lookup` (test/toccata/random_access_list/random_access_list.odin 188) — **not proved** — maybe the return breaks 'ensures result.value == list_element(content(l), i * two(lev(l)))'
-- `value_at` (test/toccata/random_access_list/random_access_list.odin 203) — **not proved** — maybe the call of lookup breaks its 'requires i < sized(l)'
-- `tail` (test/toccata/random_access_list/random_access_list.odin 213) — **not proved** — search budget exhausted — the return breaks 'ensures content(result) == list_rest(content(l), two(lev(l)))'
-- `update` (test/toccata/random_access_list/random_access_list.odin 227) — **not proved** — search budget exhausted — the return breaks 'ensures content(result) == put_all(content(l), i * two(lev(l)), flattened(y, nil))'
-- `update_value` (test/toccata/random_access_list/random_access_list.odin 245) — **not proved** — maybe the call of update breaks its 'requires i < sized(l)'
-- `leaves` (test/toccata/random_access_list/random_access_list.odin 253) — **not proved** — maybe the call of leaves makes nothing smaller
-- `change_at` (test/toccata/random_access_list/random_access_list.odin 266) — **not proved** — maybe the call of change_at makes nothing smaller
-- `going_down` (test/toccata/random_access_list/random_access_list.odin 282) — **not proved** — maybe the call of change_at breaks its 'requires at < block_length(b)'
-- `fupdate` (test/toccata/random_access_list/random_access_list.odin 296) — **not proved** — maybe the call of going_down breaks its 'requires i < sized(l)'
+- `lookup` (test/toccata/random_access_list/random_access_list.odin 201) — **not proved** — search budget exhausted — the return breaks 'ensures forall k in 0..<two(lev(l)) :: list_element(flattened(result, nil), k) == list_element(content(l), i * two(lev(l)) + k)'
+- `value_at` (test/toccata/random_access_list/random_access_list.odin 216) — **not proved** — maybe the call of lookup breaks its 'requires i < sized(l)'
+- `tail` (test/toccata/random_access_list/random_access_list.odin 226) — **not proved** — search budget exhausted — the return breaks 'ensures content(result) == list_rest(content(l), two(lev(l)))'
+- `update` (test/toccata/random_access_list/random_access_list.odin 240) — **not proved** — search budget exhausted — the return breaks 'ensures content(result) == put_all(content(l), i * two(lev(l)), flattened(y, nil))'
+- `update_value` (test/toccata/random_access_list/random_access_list.odin 258) — **not proved** — search budget exhausted — the call of update breaks its 'requires i < sized(l)'
+- `fupdate` (test/toccata/random_access_list/random_access_list.odin 312) — **not proved** — search budget exhausted — the call of going_down breaks its 'requires i < sized(l)'
 
 ### `test/toccata/remove_duplicate_hash`
 
@@ -716,54 +561,9 @@ The [negative controls](wrong/FRICTIONS.md) are listed separately below.
 - `residual` (test/toccata/residual/residual.odin 132) — **not proved** — maybe the return breaks 'ensures forall w: string :: mem_w(w, result) == mem_first(c, w, r)'
 - `decide_mem` (test/toccata/residual/residual.odin 163) — **not proved** — maybe 'invariant forall from: Zahl :: mem_r(w, from, len(w), r2) == mem_r(w, from, len(w), r)' isn't kept by an iteration
 
-### `test/toccata/resizable_array`
-
-- `make_rarray` (test/toccata/resizable_array/resizable_array.odin 24) — **not verified** — a clause can't use 'RArray', because the type of its field 'data' can't be in a struct: a slice
-- `get` (test/toccata/resizable_array/resizable_array.odin 36) — **wrong** — it stops here, Bounds check failed: 0 is out of range 0..<0
-- `set` (test/toccata/resizable_array/resizable_array.odin 46) — **not verified** — writing through or retaining read-only slice 'r.data' isn't supported
-- `resize_to` (test/toccata/resizable_array/resizable_array.odin 57) — **not verified** — writing through or retaining read-only slice 'r.data' isn't supported
-- `append_to` (test/toccata/resizable_array/resizable_array.odin 80) — **not verified** — a clause can't use 'RArray', because the type of its field 'data' can't be in a struct: a slice
-
-### `test/toccata/ropes`
-
-- `get` (test/toccata/ropes/ropes.odin 73) — **wrong** — the call of get breaks its 'requires i < rope_len(r)'
-- `concat` (test/toccata/ropes/ropes.odin 84) — **wrong** — the return breaks 'ensures rope_len(result) == rope_len(r1) + rope_len(r2)'
-- `sub` (test/toccata/ropes/ropes.odin 96) — **wrong** — the call of sub breaks its 'requires incount(r)'
-- `insert` (test/toccata/ropes/ropes.odin 119) — **not verified** — in fibonacci — a loop in a procedure without clauses isn't supported
-- `insert_leaves` (test/toccata/ropes/ropes.odin 134) — **wrong** — the call of insert breaks its 'requires q_len(q, i, len(q)) + rope_len(r) < fib(len(q))'
-- `balance` (test/toccata/ropes/ropes.odin 149) — **not proved** — maybe the call of concat breaks its 'requires rope_len(r1) + rope_len(r2) <= 1_000_000_000'
-
-### `test/toccata/same_fringe`
-
-- `eq_enum` (test/toccata/same_fringe/same_fringe.odin 58) — **not proved** — maybe the return breaks 'ensures result == (enum_length(e1) == enum_length(e2) && forall i in 0..<enum_length(e1) :: nth_enum(e1, i) == nth_enum(e2, i))'
-- `same_fringe` (test/toccata/same_fringe/same_fringe.odin 68) — **not proved** — without eq_enum
-
-### `test/toccata/schorr_waite`
-
-- `schorr_waite` (test/toccata/schorr_waite/schorr_waite.odin 26) — **not verified** — assigning to 'right' of something other than a local struct isn't supported
-
-### `test/toccata/schorr_waite_via_recursion`
-
-- `body` (test/toccata/schorr_waite_via_recursion/schorr_waite_via_recursion.odin 46) — **not verified** — a clause can't use 'Marking', because the type of its field 't' can't be in a struct: 'Node' has the field 'kids', which is a slice
-- `aux` (test/toccata/schorr_waite_via_recursion/schorr_waite_via_recursion.odin 94) — **not verified** — a clause can't use 'Marking', because the type of its field 't' can't be in a struct: 'Node' has the field 'kids', which is a slice
-- `schorr_waite` (test/toccata/schorr_waite_via_recursion/schorr_waite_via_recursion.odin 110) — **not verified** — a clause can't use 'Node', because the type of its field 'kids' can't be in a struct: a slice
-
-### `test/toccata/schorr_waite_with_ghost_monitor`
-
-- `step` (test/toccata/schorr_waite_with_ghost_monitor/schorr_waite_with_ghost_monitor.odin 31) — **not verified** — assigning to 'right' of something other than a local struct isn't supported
-- `monitor` (test/toccata/schorr_waite_with_ghost_monitor/schorr_waite_with_ghost_monitor.odin 75) — **not proved** — maybe the call of monitor makes nothing smaller
-- `schorr_waite` (test/toccata/schorr_waite_with_ghost_monitor/schorr_waite_with_ghost_monitor.odin 88) — **not proved** — maybe the return breaks 'ensures root.mark'
-
 ### `test/toccata/sieve`
 
 - `sieve` (test/toccata/sieve/sieve.odin 17) — **not proved** — search budget exhausted — 'invariant forall j in 2..<i :: t[j] ==> is_prime(j)' isn't kept by an iteration
-
-### `test/toccata/snapshotable_trees`
-
-- `bst_mem` (test/toccata/snapshotable_trees/snapshotable_trees.odin 53) — **not proved** — maybe the return breaks 'ensures result == mem(x, t)'
-- `bst_add` (test/toccata/snapshotable_trees/snapshotable_trees.odin 66) — **not proved** — maybe the return breaks 'ensures bst(result)'
-- `add` (test/toccata/snapshotable_trees/snapshotable_trees.odin 115) — **not proved** — without bst_add, bst_mem
-- `contains` (test/toccata/snapshotable_trees/snapshotable_trees.odin 125) — **not proved** — without bst_mem
 
 ### `test/toccata/space_saving`
 
@@ -774,41 +574,12 @@ The [negative controls](wrong/FRICTIONS.md) are listed separately below.
 - `search2` (test/toccata/string_search/string_search.odin 59) — **not proved** — maybe 'invariant forall j in 0..<i :: !matches(pat, text, j)' isn't kept by an iteration
 - `search` (test/toccata/string_search/string_search.odin 97) — **not proved** — maybe 'invariant forall j in 0..<i :: j <= n - m ==> !matches(pat, text, j)' isn't kept by an iteration
 
-### `test/toccata/subsequence`
-
-- `aux` (test/toccata/subsequence/subsequence.odin 23) — **not proved** — maybe the return breaks 'ensures result == subseq(v, u, i, j)'
-- `is_subsequence` (test/toccata/subsequence/subsequence.odin 32) — **not proved** — without aux
-
-### `test/toccata/sudoku`
-
-- `more_is_valid` (test/toccata/sudoku/sudoku.odin 155) — **not proved** — search budget exhausted — what it says isn't always true
-- `solve_from` (test/toccata/sudoku/sudoku.odin 176) — **not proved** — without more_is_valid
-- `solve` (test/toccata/sudoku/sudoku.odin 204) — **not proved** — without solve_from
-- `check_then_solve` (test/toccata/sudoku/sudoku.odin 231) — **not proved** — without solve
-
-### `test/toccata/sumrange`
-
-- `query` (test/toccata/sumrange/sumrange.odin 33) — **not proved** — maybe 'invariant s == sum(a, i, k)' isn't kept by an iteration
-- `create` (test/toccata/sumrange/sumrange.odin 49) — **not proved** — maybe 'invariant forall k in 0..<i :: s[k] == sum(a, 0, k)' isn't kept by an iteration
-- `query_cumulative` (test/toccata/sumrange/sumrange.odin 66) — **not proved** — maybe the return breaks 'ensures result == sum(a, i, j)'
-- `update` (test/toccata/sumrange/sumrange.odin 77) — **not proved** — maybe 'invariant forall k in 0..<j :: c[k] == sum(a, 0, k)' doesn't hold before the loop
-
 ### `test/toccata/symbolic`
 
-- `explore` (test/toccata/symbolic/symbolic.odin 551) — **not proved** — search budget exhausted — the return breaks 'ensures is_right(result, s, limit, limit, false, c)'
+- `explore` (test/toccata/symbolic/symbolic.odin 551) — **not proved** — without explore_all, explore_loop
 - `explore_all` (test/toccata/symbolic/symbolic.odin 591) — **not proved** — without explore
 - `explore_loop` (test/toccata/symbolic/symbolic.odin 604) — **not proved** — search budget exhausted — the 'assert is_right(results, s1, limit, left, true, c)' fails
 - `explore_loop_all` (test/toccata/symbolic/symbolic.odin 629) — **not proved** — without explore_loop
-
-### `test/toccata/there_and_back_again`
-
-- `convolution_rec` (test/toccata/there_and_back_again/there_and_back_again.odin 40) — **not proved** — maybe the return breaks 'ensures result == pairs(x, take(y, length(x)))'
-- `convolution` (test/toccata/there_and_back_again/there_and_back_again.odin 54) — **not proved** — maybe the return breaks 'ensures result == pairs(x, y)'
-
-### `test/toccata/topological_sorting`
-
-- `dfs` (test/toccata/topological_sorting/topological_sorting.odin 44) — **not proved** — search budget exhausted — the call of dfs breaks its 'requires is_inv(edges, m, next)'
-- `topological_sort` (test/toccata/topological_sorting/topological_sorting.odin 67) — **not proved** — 'invariant partial_sort(len(m), edges, m)' doesn't hold before the loop
 
 ### `test/toccata/tortoise_and_hare`
 
@@ -824,40 +595,12 @@ The [negative controls](wrong/FRICTIONS.md) are listed separately below.
 
 - `soundness_gen` (test/toccata/toy_compiler/toy_compiler.odin 85) — **not proved** — search budget exhausted — what it says isn't always true
 - `soundness` (test/toccata/toy_compiler/toy_compiler.odin 91) — **not proved** — search budget exhausted — what it says isn't always true
-- `run` (test/toccata/toy_compiler/toy_compiler.odin 122) — **not proved** — maybe a pointer is nil at its field 'value'
-
-### `test/toccata/tree_of_array`
-
-- `tree_of_array_aux` (test/toccata/tree_of_array/tree_of_array.odin 34) — **not proved** — search budget exhausted — the return breaks 'ensures inorder_is(result, a, lo)'
-- `tree_of_array` (test/toccata/tree_of_array/tree_of_array.odin 46) — **not proved** — without tree_of_array_aux
+- `run` (test/toccata/toy_compiler/toy_compiler.odin 122) — **not proved** — maybe 'invariant compute(s, a) == compute(nil, compile(e, nil))' isn't kept by an iteration
 
 ### `test/toccata/unraveling_a_card_trick`
 
 - `shuffle_stacks` (test/toccata/unraveling_a_card_trick/unraveling_a_card_trick.odin 56) — **not proved** — maybe the return breaks 'ensures shuffle(rev(a, nil), rev(b, nil), result)'
 - `card_trick` (test/toccata/unraveling_a_card_trick/unraveling_a_card_trick.odin 76) — **not proved** — maybe the return breaks 'ensures length(result) == n * m'
-
-### `test/toccata/vacid_0_red_black_trees`
-
-- `lt_left` (test/toccata/vacid_0_red_black_trees/vacid_0_red_black_trees.odin 90) — **not proved** — maybe what it says isn't always true
-- `lt_right` (test/toccata/vacid_0_red_black_trees/vacid_0_red_black_trees.odin 91) — **not proved** — maybe what it says isn't always true
-- `gt_left` (test/toccata/vacid_0_red_black_trees/vacid_0_red_black_trees.odin 92) — **not proved** — maybe what it says isn't always true
-- `gt_right` (test/toccata/vacid_0_red_black_trees/vacid_0_red_black_trees.odin 93) — **not proved** — maybe what it says isn't always true
-- `lbalance` (test/toccata/vacid_0_red_black_trees/vacid_0_red_black_trees.odin 116) — **not proved** — maybe the return breaks 'ensures bst(result)'
-- `rbalance` (test/toccata/vacid_0_red_black_trees/vacid_0_red_black_trees.odin 136) — **not proved** — maybe the return breaks 'ensures bst(result)'
-- `insert` (test/toccata/vacid_0_red_black_trees/vacid_0_red_black_trees.odin 172) — **not proved** — without lbalance, rbalance
-- `add` (test/toccata/vacid_0_red_black_trees/vacid_0_red_black_trees.odin 190) — **not proved** — maybe the return breaks 'ensures exists n: Zahl :: rbtree(n, result)'
-- `replace` (test/toccata/vacid_0_red_black_trees/vacid_0_red_black_trees.odin 209) — **not proved** — without add
-- `remove` (test/toccata/vacid_0_red_black_trees/vacid_0_red_black_trees.odin 227) — **not proved** — without replace
-
-### `test/toccata/verifythis_2015_dancing_links`
-
-- `put_back` (test/toccata/verifythis_2015_dancing_links/verifythis_2015_dancing_links.odin 72) — **not proved** — search budget exhausted — the return breaks 'ensures is_list_cons(prev, next, i, s)'
-
-### `test/toccata/verifythis_2015_parallel_gcd`
-
-- `gcd_sub` (test/toccata/verifythis_2015_parallel_gcd/verifythis_2015_parallel_gcd.odin 19) — **not proved** — maybe what it says isn't always true
-- `gcd_sym` (test/toccata/verifythis_2015_parallel_gcd/verifythis_2015_parallel_gcd.odin 20) — **not proved** — maybe what it says isn't always true
-- `parallel_gcd` (test/toccata/verifythis_2015_parallel_gcd/verifythis_2015_parallel_gcd.odin 25) — **not proved** — search budget exhausted — 'invariant gcd(a, b) == gcd(a0, b0)' isn't kept by an iteration
 
 ### `test/toccata/verifythis_2016_matrix_multiplication`
 
@@ -872,31 +615,6 @@ The [negative controls](wrong/FRICTIONS.md) are listed separately below.
 
 - `maximum_submatrix` (test/toccata/verifythis_2017_maximum_sum_submatrix/verifythis_2017_maximum_sum_submatrix.odin 70) — **not proved** — search budget exhausted — 'invariant forall j in 0..<len(a) :: a[j] == sum_col(m, cols, j, rl, rh - 1)' doesn't hold before the loop
 
-### `test/toccata/verifythis_2017_odd_even_sort_rearranging`
-
-- `odd_even_sort` (test/toccata/verifythis_2017_odd_even_sort_rearranging/verifythis_2017_odd_even_sort_rearranging.odin 53) — **not proved** — maybe 'invariant !ok || is_sorted(a)' isn't kept by an iteration
-
-### `test/toccata/verifythis_2017_odd_even_transposition_sort`
-
-- `odd_even_transposition_sort` (test/toccata/verifythis_2017_odd_even_transposition_sort/verifythis_2017_odd_even_transposition_sort.odin 25) — **not proved** — search budget exhausted — 'invariant odd_sorted(a, i)' isn't kept by an iteration
-
-### `test/toccata/verifythis_2017_pair_insertion_sort`
-
-- `pair_insertion_sort` (test/toccata/verifythis_2017_pair_insertion_sort/verifythis_2017_pair_insertion_sort.odin 11) — **not proved** — search budget exhausted — 'invariant is_sorted(a, 0, i)' isn't kept by an iteration
-
-### `test/toccata/verifythis_2017_tree_buffer`
-
-- `get` (test/toccata/verifythis_2017_tree_buffer/verifythis_2017_tree_buffer.odin 103) — **not proved** — maybe the return breaks 'ensures result == get_l(b)'
-- `cat_add` (test/toccata/verifythis_2017_tree_buffer/verifythis_2017_tree_buffer.odin 117) — **not proved** — maybe the return breaks 'ensures cat_ok(result.ch, result.xs_len, result.xs, result.ys, result.b)'
-- `cat_get` (test/toccata/verifythis_2017_tree_buffer/verifythis_2017_tree_buffer.odin 126) — **not proved** — maybe the return breaks 'ensures result == get_l(c.b)'
-- `rt_get` (test/toccata/verifythis_2017_tree_buffer/verifythis_2017_tree_buffer.odin 145) — **not proved** — search budget exhausted — the return breaks 'ensures result == take_l(ch, join_l(xs, ys))'
-- `rt_add_full` (test/toccata/verifythis_2017_tree_buffer/verifythis_2017_tree_buffer.odin 175) — **not proved** — maybe the return breaks 'ensures rt_ok(c.ch, c.xs_len, c.xs, c.ys, c.b)'
-
-### `test/toccata/verifythis_2018_array_based_queuing_lock_2`
-
-- `acquire` (test/toccata/verifythis_2018_array_based_queuing_lock_2/verifythis_2018_array_based_queuing_lock_2.odin 94) — **not proved** — maybe the return breaks 'ensures r.count == old(r.count) + 1'
-- `release` (test/toccata/verifythis_2018_array_based_queuing_lock_2/verifythis_2018_array_based_queuing_lock_2.odin 103) — **not proved** — maybe the return breaks 'ensures r.count == old(r.count) - 1'
-
 ### `test/toccata/verifythis_2018_le_rouge_et_le_noir_1`
 
 - `tilings` (test/toccata/verifythis_2018_le_rouge_et_le_noir_1/verifythis_2018_le_rouge_et_le_noir_1.odin 32) — **not proved** — maybe 'invariant count[i] == colorings(i - 1) + parts(i, k - 1)' isn't kept by an iteration
@@ -905,97 +623,38 @@ The [negative controls](wrong/FRICTIONS.md) are listed separately below.
 
 - `tilings` (test/toccata/verifythis_2018_le_rouge_et_le_noir_2/verifythis_2018_le_rouge_et_le_noir_2.odin 54) — **not proved** — search budget exhausted — the call of cmap breaks its 'requires i.card >= 0'
 
-### `test/toccata/verifythis_2018_mind_the_gap_1`
-
-- `growth` (test/toccata/verifythis_2018_mind_the_gap_1/verifythis_2018_mind_the_gap_1.odin 66) — **not proved** — maybe a pointer is nil at its field 'growth'
-- `grow` (test/toccata/verifythis_2018_mind_the_gap_1/verifythis_2018_mind_the_gap_1.odin 73) — **wrong** — it stops here, make received a negative length or capacity
-- `insert_growing` (test/toccata/verifythis_2018_mind_the_gap_1/verifythis_2018_mind_the_gap_1.odin 99) — **not proved** — without grow
-
-### `test/toccata/verifythis_2018_register_allocation`
-
-- `rem` (test/toccata/verifythis_2018_register_allocation/verifythis_2018_register_allocation.odin 40) — **not proved** — search budget exhausted — an index of 'g' is out of bounds
-- `irc` (test/toccata/verifythis_2018_register_allocation/verifythis_2018_register_allocation.odin 133) — **not proved** — maybe an index of 'g' is out of bounds
-
-### `test/toccata/verifythis_2019_cartesian_trees`
-
-- `smaller_left` (test/toccata/verifythis_2019_cartesian_trees/verifythis_2019_cartesian_trees.odin 24) — **not proved** — search budget exhausted — the return breaks 'ensures forall x in 0..<len(s), z in result[x] + 1..<x :: s[z] >= s[x]'
-- `smaller_right` (test/toccata/verifythis_2019_cartesian_trees/verifythis_2019_cartesian_trees.odin 67) — **not proved** — search budget exhausted — an index of 's' is out of bounds
-- `construct_dirs` (test/toccata/verifythis_2019_cartesian_trees/verifythis_2019_cartesian_trees.odin 101) — **not proved** — maybe an index of 'dleft' is out of bounds
-
 ### `test/toccata/verifythis_2019_ghc_sort`
 
-- `merge_pair` (test/toccata/verifythis_2019_ghc_sort/verifythis_2019_ghc_sort.odin 107) — **not verified** — writing 'dstart', which may overlap 'dst', without 'requires is_disjoint(dstart, dst)' isn't supported
-- `ghc_sort` (test/toccata/verifythis_2019_ghc_sort/verifythis_2019_ghc_sort.odin 175) — **not proved** — maybe 'invariant 0 < count' doesn't hold before the loop
-
-### `test/toccata/verifythis_2021_dll_to_bst`
-
-- `size_alt` (test/toccata/verifythis_2021_dll_to_bst/verifythis_2021_dll_to_bst.odin 22) — **not proved** — maybe an index of 'next' is out of bounds
-- `size` (test/toccata/verifythis_2021_dll_to_bst/verifythis_2021_dll_to_bst.odin 38) — **not proved** — maybe the return breaks 'ensures 0 <= result'
-
-### `test/toccata/verifythis_2021_lexicographic_permutations_1`
-
-- `next` (test/toccata/verifythis_2021_lexicographic_permutations_1/verifythis_2021_lexicographic_permutations_1.odin 45) — **not proved** — search budget exhausted — the return breaks 'ensures result ==> lt(old(a), a)'
-- `sort` (test/toccata/verifythis_2021_lexicographic_permutations_1/verifythis_2021_lexicographic_permutations_1.odin 82) — **not proved** — maybe the return breaks 'ensures is_sorted(a)'
+- `ghc_sort` (test/toccata/verifythis_2019_ghc_sort/verifythis_2019_ghc_sort.odin 155) — **not proved** — maybe the call of merge_pair breaks its 'requires forall k in 0..<count :: 0 <= start[k] && 0 <= length[k] && length[k] <= len(tmp) - start[k]'
 
 ### `test/toccata/verifythis_2021_shearsort`
 
-- `sort_slice` (test/toccata/verifythis_2021_shearsort/verifythis_2021_shearsort.odin 45) — **not proved** — maybe 'invariant forall i1 in 0..<i, k in i1..<i :: a[i1] <= a[k]' isn't kept by an iteration
-- `sort_row` (test/toccata/verifythis_2021_shearsort/verifythis_2021_shearsort.odin 76) — **not proved** — search budget exhausted — an index of 'm' is out of bounds
-- `sort_column` (test/toccata/verifythis_2021_shearsort/verifythis_2021_shearsort.odin 117) — **not proved** — search budget exhausted — an index of 'm' is out of bounds
-- `transpose` (test/toccata/verifythis_2021_shearsort/verifythis_2021_shearsort.odin 141) — **not proved** — search budget exhausted — 'invariant forall j in l..<n :: m[k * n + j] == old(m[k * n + j]) && m[j * n + k] == old(m[j * n + k])' doesn't hold before the loop
-- `sort_all_rows` (test/toccata/verifythis_2021_shearsort/verifythis_2021_shearsort.odin 165) — **not proved** — search budget exhausted — 'invariant forall i in 0..<tid :: row_sorted(m, n, i, i % 2 == 0)' isn't kept by an iteration
-- `sort_all_columns` (test/toccata/verifythis_2021_shearsort/verifythis_2021_shearsort.odin 181) — **not proved** — search budget exhausted — 'invariant forall j in 0..<tid :: column_sorted(m, n, n, j)' isn't kept by an iteration
-- `shear_sort` (test/toccata/verifythis_2021_shearsort/verifythis_2021_shearsort.odin 198) — **not proved** — search budget exhausted — the return breaks 'ensures snake_order(m, n)'
+- `sort_column` (test/toccata/verifythis_2021_shearsort/verifythis_2021_shearsort.odin 92) — **not proved** — search budget exhausted — 'invariant forall k in 0..<i, l in 0..<n :: l != col ==> m[k * n + l] == old(m[k * n + l])' isn't kept by an iteration
+- `transpose` (test/toccata/verifythis_2021_shearsort/verifythis_2021_shearsort.odin 116) — **not proved** — search budget exhausted — 'invariant forall j in l..<n :: m[k * n + j] == old(m[k * n + j]) && m[j * n + k] == old(m[j * n + k])' doesn't hold before the loop
+- `sort_all_rows` (test/toccata/verifythis_2021_shearsort/verifythis_2021_shearsort.odin 140) — **not proved** — search budget exhausted — 'invariant forall i in 0..<tid :: row_sorted(m, n, i, i % 2 == 0)' isn't kept by an iteration
+- `sort_all_columns` (test/toccata/verifythis_2021_shearsort/verifythis_2021_shearsort.odin 156) — **not proved** — search budget exhausted — 'invariant forall j in 0..<tid :: column_sorted(m, n, n, j)' isn't kept by an iteration
+- `shear_sort` (test/toccata/verifythis_2021_shearsort/verifythis_2021_shearsort.odin 173) — **not proved** — maybe the return breaks 'ensures snake_order(m, n)'
 
 ### `test/toccata/verifythis_2021_shearsort_modified`
 
-- `sort_slice` (test/toccata/verifythis_2021_shearsort_modified/verifythis_2021_shearsort_modified.odin 48) — **not proved** — search budget exhausted — 'invariant forall i1 in 0..<i, k in i1..<i :: a[i1] <= a[k]' isn't kept by an iteration
-- `sort_row` (test/toccata/verifythis_2021_shearsort_modified/verifythis_2021_shearsort_modified.odin 79) — **not proved** — search budget exhausted — an index of 'm' is out of bounds
-- `sort_column` (test/toccata/verifythis_2021_shearsort_modified/verifythis_2021_shearsort_modified.odin 121) — **not proved** — search budget exhausted — an index of 'm' is out of bounds
-- `transpose` (test/toccata/verifythis_2021_shearsort_modified/verifythis_2021_shearsort_modified.odin 152) — **not proved** — search budget exhausted — 'invariant forall j in l..<n :: m[k * n + j] == old(m[k * n + j]) && m[j * n + k] == old(m[j * n + k])' doesn't hold before the loop
-- `sort_all_rows` (test/toccata/verifythis_2021_shearsort_modified/verifythis_2021_shearsort_modified.odin 176) — **not proved** — search budget exhausted — 'invariant forall i in 0..<tid :: row_sorted(m, n, i, i % 2 == 0)' isn't kept by an iteration
-- `sort_all_columns` (test/toccata/verifythis_2021_shearsort_modified/verifythis_2021_shearsort_modified.odin 193) — **not proved** — search budget exhausted — 'invariant forall j in 0..<tid :: column_sorted(m, n, n, j)' isn't kept by an iteration
-- `shear_sort` (test/toccata/verifythis_2021_shearsort_modified/verifythis_2021_shearsort_modified.odin 216) — **not proved** — maybe an iteration makes nothing smaller
-
-### `test/toccata/verifythis_2024_challenge0`
-
-- `split` (test/toccata/verifythis_2024_challenge0/verifythis_2024_challenge0.odin 77) — **not proved** — maybe the call of split makes nothing smaller
-- `delete` (test/toccata/verifythis_2024_challenge0/verifythis_2024_challenge0.odin 103) — **not proved** — without split
-- `insert` (test/toccata/verifythis_2024_challenge0/verifythis_2024_challenge0.odin 152) — **not proved** — search budget exhausted — the call of concat breaks its 'requires rope_len(left) + rope_len(right) <= max(int)'
-- `test_delete` (test/toccata/verifythis_2024_challenge0/verifythis_2024_challenge0.odin 163) — **not proved** — without delete
-- `test_insert` (test/toccata/verifythis_2024_challenge0/verifythis_2024_challenge0.odin 173) — **not proved** — without insert
+- `sort_column` (test/toccata/verifythis_2021_shearsort_modified/verifythis_2021_shearsort_modified.odin 96) — **not proved** — search budget exhausted — 'invariant forall k in 0..<i, l in 0..<n :: l != col ==> m[k * n + l] == old(m[k * n + l])' isn't kept by an iteration
+- `transpose` (test/toccata/verifythis_2021_shearsort_modified/verifythis_2021_shearsort_modified.odin 127) — **not proved** — search budget exhausted — 'invariant forall j in l..<n :: m[k * n + j] == old(m[k * n + j]) && m[j * n + k] == old(m[j * n + k])' doesn't hold before the loop
+- `sort_all_rows` (test/toccata/verifythis_2021_shearsort_modified/verifythis_2021_shearsort_modified.odin 151) — **not proved** — search budget exhausted — 'invariant forall i in 0..<tid :: row_sorted(m, n, i, i % 2 == 0)' isn't kept by an iteration
+- `sort_all_columns` (test/toccata/verifythis_2021_shearsort_modified/verifythis_2021_shearsort_modified.odin 168) — **not proved** — search budget exhausted — 'invariant forall j in 0..<tid :: column_sorted(m, n, n, j)' isn't kept by an iteration
+- `shear_sort` (test/toccata/verifythis_2021_shearsort_modified/verifythis_2021_shearsort_modified.odin 191) — **not proved** — maybe an iteration makes nothing smaller
 
 ### `test/toccata/verifythis_2024_challenge1`
 
-- `all_subsegments` (test/toccata/verifythis_2024_challenge1/verifythis_2024_challenge1.odin 53) — **not proved** — maybe what it says isn't always true
+- `all_subsegments` (test/toccata/verifythis_2024_challenge1/verifythis_2024_challenge1.odin 53) — **not proved** — search budget exhausted — what it says isn't always true
 - `smart_array_copy_0` (test/toccata/verifythis_2024_challenge1/verifythis_2024_challenge1.odin 124) — **not proved** — search budget exhausted — 'invariant copy(src, dst, startj, i)' doesn't hold before the loop
 - `smart_array_copy_0b` (test/toccata/verifythis_2024_challenge1/verifythis_2024_challenge1.odin 172) — **not proved** — search budget exhausted — the call of copy_chunk breaks its 'requires valid_chunk(src, ofss, size)'
 
-### `test/toccata/verifythis_PrefixSumRec`
-
-- `upsweep` (test/toccata/verifythis_PrefixSumRec/verifythis_PrefixSumRec.odin 49) — **wrong** — the return breaks 'ensures a[right] == sum_range(old(a), left - (right - left) + 1, right + 1)'
-- `downsweep` (test/toccata/verifythis_PrefixSumRec/verifythis_PrefixSumRec.odin 71) — **wrong** — the call of downsweep breaks its 'requires a[right] == sum_range(a0, 0, left - (right - left) + 1)'
-- `compute_sums` (test/toccata/verifythis_PrefixSumRec/verifythis_PrefixSumRec.odin 88) — **wrong** — the return breaks 'ensures forall i in 0..<len(a) :: a[i] == sum_range(old(a), 0, i)'
-
 ### `test/toccata/verifythis_fm2012_LRS`
 
-- `compare` (test/toccata/verifythis_fm2012_LRS/verifythis_fm2012_LRS.odin 95) — **not proved** — maybe the return breaks 'ensures result > 0 ==> lt(a, y, x)'
+- `compare` (test/toccata/verifythis_fm2012_LRS/verifythis_fm2012_LRS.odin 95) — **not proved** — search budget exhausted — the return breaks 'ensures result > 0 ==> lt(a, y, x)'
 - `sort` (test/toccata/verifythis_fm2012_LRS/verifythis_fm2012_LRS.odin 125) — **not proved** — search budget exhausted — 'invariant sorted_sub(a, data, 0, j)' isn't kept by an iteration
 - `create` (test/toccata/verifythis_fm2012_LRS/verifythis_fm2012_LRS.odin 166) — **not proved** — without sort
 - `lrs` (test/toccata/verifythis_fm2012_LRS/verifythis_fm2012_LRS.odin 198) — **not proved** — search budget exhausted — the return breaks 'ensures is_longest_common_prefix(a, start, start2, length)'
-
-### `test/toccata/verifythis_fm2012_treedel`
-
-- `search_tree_delete_min` (test/toccata/verifythis_fm2012_treedel/verifythis_fm2012_treedel.odin 50) — **not verified** — assigning to 'left' of something other than a local struct isn't supported
-
-### `test/toccata/vstte10_inverting`
-
-- `inverting` (test/toccata/vstte10_inverting/vstte10_inverting.odin 22) — **not proved** — maybe the return breaks 'ensures injective(b, n)'
-- `inverting2` (test/toccata/vstte10_inverting/vstte10_inverting.odin 36) — **not proved** — maybe the return breaks 'ensures injective(result, n)'
-
-### `test/toccata/vstte10_max_sum`
-
-- `max_sum` (test/toccata/vstte10_max_sum/vstte10_max_sum.odin 26) — **not proved** — search budget exhausted — 'invariant s == sum_of(a, 0, i)' isn't kept by an iteration
 
 ### `test/toccata/vstte10_queens`
 
@@ -1009,10 +668,6 @@ The [negative controls](wrong/FRICTIONS.md) are listed separately below.
 ### `test/toccata/wrap_lines`
 
 - `wrap_lines_plus` (test/toccata/wrap_lines/wrap_lines.odin 94) — **not proved** — search budget exhausted
-
-### `test/two_sum.odin`
-
-- `twoSum` (test/two_sum.odin 18) — **not proved** — search budget exhausted — 'invariant exists a in i..=j, b in i..=j :: a < b && v[a][0] + v[b][0] == target' isn't kept by an iteration
 
 ### `test/wrong`
 
@@ -1157,12 +812,12 @@ The [negative controls](wrong/FRICTIONS.md) are listed separately below.
 - `fits_in_byte_wrong` (test/wrong/int_results.odin 19) — **not proved** — maybe what it says isn't always true
 - `byte_grows_wrong` (test/wrong/int_results.odin 21) — **not proved** — maybe what it says isn't always true
 - `twice_half_wrong` (test/wrong/int_results.odin 23) — **not proved** — maybe what it says isn't always true
-- `overflowing_sum_wrong` (test/wrong/int_results.odin 27) — **not proved** — without down_wrong
-- `positive_sum_wrong` (test/wrong/int_results.odin 34) — **not proved** — without down_wrong
+- `overflowing_sum_wrong` (test/wrong/int_results.odin 27) — **not proved** — without same_wrong
+- `positive_sum_wrong` (test/wrong/int_results.odin 34) — **not proved** — without same_wrong
 - `sum_divides_wrong` (test/wrong/loops.odin 6) — **not proved** — without down_wrong
 - `double_divides_wrong` (test/wrong/loops.odin 7) — **not proved** — without down_wrong
 - `product_divides_wrong` (test/wrong/loops.odin 8) — **not proved** — without down_wrong
-- `half_wrong` (test/wrong/loops.odin 9) — **wrong** — what it says isn't always true
+- `half_wrong` (test/wrong/loops.odin 9) — **wrong** — without down_wrong
 - `both_wrong` (test/wrong/loops.odin 10) — **not proved** — without down_wrong
 - `combination_wrong` (test/wrong/loops.odin 11) — **not proved** — without down_wrong
 - `swapped_wrong` (test/wrong/loops.odin 12) — **not proved** — without same_wrong
@@ -1212,7 +867,7 @@ The [negative controls](wrong/FRICTIONS.md) are listed separately below.
 - `inside3_wrong` (test/wrong/wrong.odin 12) — **not proved** — without same_wrong
 - `inside4_wrong` (test/wrong/wrong.odin 13) — **not proved** — without same_wrong
 - `part2_wrong` (test/wrong/wrong.odin 14) — **not proved** — without same_wrong
-- `absurd_wrong` (test/wrong/wrong.odin 15) — **not proved** — without same_wrong
+- `absurd_wrong` (test/wrong/wrong.odin 15) — **not proved** — without down_wrong
 - `by_use_wrong` (test/wrong/wrong.odin 25) — **not proved** — without same_wrong
 - `by_use2_wrong` (test/wrong/wrong.odin 26) — **not proved** — without same_wrong
 - `by_use_s_wrong` (test/wrong/wrong.odin 27) — **not proved** — without same_wrong
@@ -1221,7 +876,7 @@ The [negative controls](wrong/FRICTIONS.md) are listed separately below.
 - `by_pred3_wrong` (test/wrong/wrong.odin 30) — **not proved** — without same_wrong
 - `by_string_wrong` (test/wrong/wrong.odin 31) — **not proved** — without same_wrong
 - `by_string2_wrong` (test/wrong/wrong.odin 32) — **not proved** — without same_wrong
-- `by_forall_wrong` (test/wrong/wrong.odin 33) — **not proved** — without same_wrong
+- `by_forall_wrong` (test/wrong/wrong.odin 33) — **not proved** — without down_wrong
 - `by_end_wrong` (test/wrong/wrong.odin 34) — **wrong** — what it says isn't always true
 - `by_huge_wrong` (test/wrong/wrong.odin 35) — **wrong** — what it says isn't always true
 - `by_beyond_wrong` (test/wrong/wrong.odin 36) — **wrong** — what it says isn't always true
@@ -1245,27 +900,27 @@ The [negative controls](wrong/FRICTIONS.md) are listed separately below.
 - `pred_nat3_wrong` (test/wrong/wrong.odin 71) — **wrong** — what it says isn't always true
 - `chosen_wrong` (test/wrong/wrong.odin 72) — **wrong** — what it says isn't always true
 - `ones_wrong` (test/wrong/wrong.odin 73) — **not proved** — without down_wrong
-- `ones2_wrong` (test/wrong/wrong.odin 74) — **not proved** — maybe what it says isn't always true
+- `ones2_wrong` (test/wrong/wrong.odin 74) — **not proved** — without same_wrong
 - `exists_wrong` (test/wrong/wrong.odin 75) — **not proved** — maybe what it says isn't always true
 - `forall_wrong` (test/wrong/wrong.odin 76) — **wrong** — what it says isn't always true
 - `elements_wrong` (test/wrong/wrong.odin 77) — **wrong** — what it says isn't always true
-- `proc_wrong` (test/wrong/wrong.odin 81) — **not proved** — without down_wrong
-- `by_requires_wrong` (test/wrong/wrong.odin 87) — **not proved** — without down_wrong
-- `branch_wrong` (test/wrong/wrong.odin 91) — **not proved** — without down_wrong
-- `exact_wrong` (test/wrong/wrong.odin 99) — **not proved** — without down_wrong
+- `proc_wrong` (test/wrong/wrong.odin 81) — **not proved** — without same_wrong
+- `by_requires_wrong` (test/wrong/wrong.odin 87) — **not proved** — without same_wrong
+- `branch_wrong` (test/wrong/wrong.odin 91) — **not proved** — without same_wrong
+- `exact_wrong` (test/wrong/wrong.odin 99) — **not proved** — without same_wrong
 - `in_branch_wrong` (test/wrong/wrong.odin 107) — **not proved** — without down_wrong
-- `loop_wrong` (test/wrong/wrong.odin 117) — **not proved** — without down_wrong
+- `loop_wrong` (test/wrong/wrong.odin 117) — **not proved** — without same_wrong
 - `string_branch_wrong` (test/wrong/wrong.odin 127) — **not proved** — without same_wrong
 - `pop_wrong` (test/wrong/wrong.odin 136) — **wrong** — the return breaks 'ensures result >= 0'
 - `append_wrong` (test/wrong/wrong.odin 147) — **not proved** — maybe the return breaks 'ensures result <= 100'
 - `down_wrong` (test/wrong/wrong.odin 155) — **wrong** — the return breaks 'ensures result >= 0'
 - `range_wrong` (test/wrong/wrong.odin 162) — **wrong** — the return breaks 'ensures result'
 - `make_wrong` (test/wrong/wrong.odin 169) — **wrong** — the return breaks 'ensures result >= 0'
-- `after_part_wrong` (test/wrong/wrong.odin 178) — **not proved** — without down_wrong
+- `after_part_wrong` (test/wrong/wrong.odin 178) — **not proved** — without same_wrong
 - `both_wrong` (test/wrong/wrong.odin 184) — **not proved** — without down_wrong
-- `smallest_wrong` (test/wrong/wrong.odin 198) — **not proved** — without down_wrong
-- `smallest2_wrong` (test/wrong/wrong.odin 202) — **not proved** — without down_wrong
-- `smallest_text_wrong` (test/wrong/wrong.odin 206) — **not proved** — without down_wrong
+- `smallest_wrong` (test/wrong/wrong.odin 198) — **not proved** — without same_wrong
+- `smallest2_wrong` (test/wrong/wrong.odin 202) — **not proved** — without same_wrong
+- `smallest_text_wrong` (test/wrong/wrong.odin 206) — **not proved** — without same_wrong
 
 </details>
 

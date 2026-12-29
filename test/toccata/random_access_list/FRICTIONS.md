@@ -1,5 +1,11 @@
 # What was in the way
 
+## Recheck on 28 December 2026
+
+12 of 18 declarations prove. A nil tail can accept a block of any level, and the result of `push` takes its level from the block. Pairing requires equally deep children. At higher levels, `lookup` describes the returned block by its leaves. Only leaves have a meaningful value field. The higher-order update requires the total leaf count to fit its machine index. See the current report for the six open proofs. See [the audit](../../STATUS.md) for individual verdicts.
+
+## Earlier observations
+
 Notes from porting [random_access_list](https://toccata.gitlabpages.inria.fr/toccata/gallery/random_access_list.en.html): a list indexed in binary, where a level holds pairs of the level below. @RESULT@
 
 - The obstacle is the type. Why3's `ral 'a = Empty | Zero (ral ('a,'a)) | One 'a (ral ('a,'a))` changes its own parameter as it goes down, and a level holds values of twice the width. Here the level is a field of the node and a block is a complete binary tree of the values, so `shaped` says what the type used to say — and the level of the empty list has no place to live: `:169: WRONG in push: the call of push breaks its 'requires block_depth(block) == lev(l)'` with `l = &{level = 0, kind = .One, block = &{...}, rest = nil}`, because `lev(nil)` is 0 where the tail of a `.One` is really one level down. 5 of 17 proved (leaf, pair, the size and depth helpers), and most of the rest needs that level: `:156: NOT PROVED in size: ... 'ensures len(content(l)) == result * two(lev(l))'`, `:215: NOT PROVED in tail: ... 'ensures content(result) == list_rest(content(l), two(lev(l)))'`.

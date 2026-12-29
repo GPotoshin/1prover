@@ -319,8 +319,11 @@ bounded_by_parts :: proc(bounds: ^Bounds, ast: Term) -> (result: Bounded) {
 	case z3.OP_MUL:
 		result.interval = {1, 1}
 		for part in parts do result.interval = product_of(result.interval, part.interval)
-	case z3.OP_IDIV: if parts[0].low >= 0 && parts[1].low > 0 do result.interval = {0, parts[0].high}
-	case z3.OP_MOD: if parts[1].low > 0 do result.interval = {0, minus(parts[1].high, 1)}
+	case z3.OP_IDIV:
+		if parts[0].low >= 0 && parts[1].low > 0 do result.interval = nonnegative_quotient(parts[0].interval, parts[1].interval)
+	case z3.OP_MOD:
+		// Z3's remainder for a negative dividend can be larger than its magnitude.
+		if parts[1].low > 0 do result.interval = nonnegative_remainder(parts[0].interval if parts[0].low >= 0 else {0, max(i128)}, parts[1].interval)
 	case z3.OP_UNINTERPRETED:
 		if bounds.has_differences && count == 1 do for limited in verifier.limited_types do if function_of(ast) == limited.type.limited && is_inside(parts[0].interval, limits_of(limited.type)) do return parts[0]
 	}

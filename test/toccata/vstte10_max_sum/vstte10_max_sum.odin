@@ -21,7 +21,8 @@ is_max :: pred(a: []int, lo, hi, m: Zahl) -> bool {
 /* @Verif
 requires n == len(a)
 requires forall i in 0..<n :: a[i] >= 0
-requires sum_of(a, 0, n) <= max(int)
+// For nonnegative inputs every prefix fits if and only if the total fits.
+requires forall k in 0..=n :: sum_of(a, 0, k) <= max(int)
 ensures result.s == sum_of(a, 0, n) && is_max(a, 0, n, result.m) && result.s <= Zahl(n) * result.m
 */
 max_sum :: proc(a: []int, n: int) -> (s: int, m: int) {
@@ -29,10 +30,10 @@ max_sum :: proc(a: []int, n: int) -> (s: int, m: int) {
 	invariant s == sum_of(a, 0, i)
 	invariant is_max(a, 0, i, m)
 	invariant 0 <= s && s <= Zahl(i) * m
-	invariant s <= sum_of(a, 0, n)
 	*/
 	for i in 0..<n {
 		if m < a[i] do m = a[i]
+		// @Verif assert sum_of(a, 0, i + 1) == Zahl(s) + a[i] && sum_of(a, 0, i + 1) <= max(int)
 		s += a[i]
 	}
 	return

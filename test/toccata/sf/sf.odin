@@ -14,6 +14,12 @@ even :: pred(x: Zahl) -> bool { x == 0 || (0 <= x && even(x - 2)) }
 // The factorial, from the two axioms `fact 0 = 1` and `fact n = n * fact (n - 1)`.
 fact :: pred(n: Zahl) -> Zahl { 1 if n <= 0 else n * fact(n - 1) }
 
+fact_bound :: lemma(n: Zahl) {
+	requires 0 <= n && n <= 12
+	ensures 1 <= fact(n) && fact(n) <= fact(12)
+	decreases n
+}
+
 even_noneg :: lemma(x: Zahl) { requires even(x) ensures 0 <= x }
 even_not_odd :: lemma(x: Zahl) { requires even(x) && even(x + 1) ensures false }
 */
@@ -97,10 +103,13 @@ sqrt :: proc(x: int) -> (z2: int) {
 factorial :: proc(x: int) -> (y2, z2: int) {
 	y2, z2 = 1, x
 	/* @Verif
-	invariant 0 <= z2 && y2 * fact(z2) == fact(x)
+	invariant 0 <= z2 && z2 <= x && 1 <= y2 && Zahl(y2) * fact(z2) == fact(x)
 	decreases z2
 	*/
 	for z2 != 0 {
+		// @Verif use fact_bound(x)
+		// @Verif use fact_bound(z2 - 1)
+		// @Verif assert Zahl(y2) * z2 <= fact(x)
 		y2 *= z2
 		z2 -= 1
 	}

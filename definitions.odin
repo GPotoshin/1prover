@@ -351,6 +351,9 @@ evaluate_pred :: proc(node: ^Ast_Node, pred: ^Pred, args: []Value, scope: ^Scope
 	}
 	if value, ok = hidden_pred(pred, params[:], scope); ok do return as_result(value, pred, node)
 	type := named_type(pred.place, pred.result, allow_slice = true) or_return if pred.result.name != "" else nil
+	if len(verifier.heap_columns) > 0 do for c in verifier.heap_columns {
+		if column := find_ghost(scope.env, c.name); column != nil do append(&params, column^)
+	}
 	inner := Scope{theorem = scope.theorem, env = params[:], pred = pred, closed = scope.closed, outer = scope, known = scope.known}
 	if !has_only_values(type) do inner.body, inner.body_type = pred.body, type
 	value, ok = evaluate_node(pred.body, &inner)

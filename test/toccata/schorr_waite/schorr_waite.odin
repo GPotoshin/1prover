@@ -6,15 +6,16 @@ package schorr_waite
 // done with.
 
 Node :: struct {
-	left:  ^Node,
+	left:  ^Node `verif:"heap"`,
 	right: ^Node,
 	mark:  bool,
 	color: bool,
 }
 
 /* @Verif
-size :: pred(t: ^Node) -> Nat { 0 if t == nil else 1 + size(t.left) + size(t.right) }
-marked :: pred(t: ^Node) -> bool { t == nil || (t.mark && marked(t.left) && marked(t.right)) }
+// The witness stack mirrors the reversed links. Slot zero is the
+// sentinel. All the other slots are distinct marked locations.
+ghost stack: map[int]^Node
 */
 
 // The loop of the original: three cases. Pop when t is nil or already marked and p is colored, swing when it is not, push
@@ -26,8 +27,15 @@ ensures root.mark
 schorr_waite :: proc(root: ^Node) {
 	t := root
 	p: ^Node
+	// @Verif ghost depth := Zahl(0)
+	// @Verif ghost stack = stack[0 := p]
 	/* @Verif
-	invariant p == nil || p.mark
+	invariant root.mark || (p == nil && t == root)
+	invariant 0 <= depth && stack[0] == nil && p == stack[depth]
+	invariant forall i in 1..=depth :: stack[i] != nil && stack[i].mark
+	invariant forall i in 1..=depth :: (stack[i].right if stack[i].color else stack[i].left) == stack[i - 1]
+	invariant forall i in 1..=depth, j in 1..<i :: stack[i] != stack[j]
+	decreases heap_false_count(root.mark), depth, (1 if p != nil && !p.color else 0)
 	*/
 	for p != nil || (t != nil && !t.mark) {
 		if t == nil || t.mark {
@@ -37,6 +45,7 @@ schorr_waite :: proc(root: ^Node) {
 				t = p
 				p = p.right
 				t.right = q
+				// @Verif ghost depth -= 1
 			} else {
 				// swing: t goes to the right subtree, and the two children of p are swapped back
 				q := t
@@ -53,6 +62,8 @@ schorr_waite :: proc(root: ^Node) {
 			p.left = q
 			p.mark = true
 			p.color = false
+			// @Verif ghost depth += 1
+			// @Verif ghost stack = stack[depth := p]
 		}
 	}
 }

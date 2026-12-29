@@ -213,6 +213,7 @@ execute_iterations :: proc(loop: Loop, before: [dynamic]State) -> (out: [dynamic
 			if lookup_position(entry[:depth], binding.name) != i && binding.value.kind != .Slice do continue
 			length := binding.value.len if !changes.lengths[binding.name] else nil
 			before := binding.value
+			if heap_pointer(before.type) && !changes.is_whole[binding.name] do continue
 			if places, are_known := places_written_in(loop, changes, binding.name, &state); are_known && before.kind == .Slice {
 				for place in places do binding.value.ast = with_element(binding.value.ast, place, fresh(&state, binding.name, before.type.element).ast)
 				continue

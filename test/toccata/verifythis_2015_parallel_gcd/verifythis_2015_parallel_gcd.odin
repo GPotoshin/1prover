@@ -15,7 +15,7 @@ package verifythis_2015_parallel_gcd
 /* @Verif
 divides :: pred(d, u: Zahl) -> bool { d != 0 && u % d == 0 }
 // gcd is not in odin-prover's vocabulary, so it is the recursion Euclid's algorithm is: gcd a b = a when b is 0
-gcd :: pred(a, b: Nat) -> Nat { decreases a + b  a if b == 0 else gcd(b, a % b) }
+gcd :: pred(a, b: Nat) -> Nat { decreases b  a if b == 0 else gcd(b, a % b) }
 gcd_sub :: lemma(a, b: Nat) { requires a >= b ensures gcd(a, b) == gcd(a - b, b) }
 gcd_sym :: lemma(a, b: Nat) { gcd(a, b) == gcd(b, a) }
 */
@@ -31,9 +31,13 @@ parallel_gcd :: proc(a0, b0: int) -> int {
 	*/
 	for a != b {
 		if a > b {
+			// @Verif use gcd_sub(a, b)
 			a -= b
 		}
 		if b > a {
+			// @Verif use gcd_sym(a, b)
+			// @Verif use gcd_sub(b, a)
+			// @Verif use gcd_sym(b - a, a)
 			b -= a
 		}
 	}

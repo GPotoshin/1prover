@@ -1,3 +1,7 @@
+# Recheck on 29 December 2026
+
+The current audit proves 19 of 25 declarations. `assoc_mul` was sensitive to the search budget when stated as one Boolean equality. The same preconditions and two implications, one in each direction, proved in three focused runs and in the full package. The remaining six searches are inconclusive. See the [audit](../../STATUS.md) for individual results.
+
 # What was in the way
 
 Notes from porting [kleene_algebra](https://toccata.gitlabpages.inria.fr/toccata/gallery/kleene_algebra.en.html): the algebra, then the relation instance it ends with as boolean matrices. 23 of 25 are proved, including `add`, `mul`, `power`, `sum_pow`, `star` and the equations of SemiRing and Dioid.

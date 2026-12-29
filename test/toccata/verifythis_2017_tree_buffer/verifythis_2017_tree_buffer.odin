@@ -42,15 +42,28 @@ nth_l :: pred(xs, ys: ^List(int), i: Zahl) -> int {
 	nth_of(xs, i) if i < len_l(xs) else nth_of(ys, i - len_l(xs))
 }
 
+take_join :: lemma(xs, ys: ^List(int), n: int) {
+	requires 0 <= n && n <= len_l(xs)
+	ensures take_l(n, join_l(xs, ys)) == take_l(n, xs)
+	decreases xs
+}
+
+shorter_prefix :: lemma(xs, ys: ^List(int), n, m: int) {
+	requires 0 <= n && n <= m && take_l(m, xs) == take_l(m, ys)
+	ensures take_l(n, xs) == take_l(n, ys)
+	decreases n
+}
+
 // The invariant of the record cat of the original: the buffer holds the first ch elements of xs ++ ys.
 cat_ok :: pred(ch, xs_len: int, xs, ys: ^List(int), b: Buf) -> bool {
-	0 <= ch && xs_len == len_l(xs) && xs_len < ch && b.h == ch &&
+	0 <= xs_len && xs_len == len_l(xs) && xs_len < ch && b.h == ch &&
+	take_l(ch, join_l(xs, ys)) == get_l(b) &&
 	forall i in 0..<ch :: nth_l(xs, ys, i) == nth_of(b.xs, i)
 }
 
 // The same for the real-time buffer.
 rt_ok :: pred(ch, xs_len: int, xs, ys: ^List(int), b: Buf) -> bool {
-	0 <= ch && xs_len == len_l(xs) && xs_len < ch && b.h == ch &&
+	0 <= xs_len && xs_len == len_l(xs) && xs_len < ch && b.h == ch &&
 	forall i in 0..<ch :: nth_l(xs, ys, i) == nth_of(b.xs, i)
 }
 */
@@ -73,6 +86,8 @@ cons :: proc(x: $T, l: ^List(T)) -> ^List(T) {
 	return new_clone(List(T){x, l})
 }
 
+// @Verif ensures result == take_l(n, l)
+// @Verif decreases l
 take :: proc(n: int, l: ^List(int)) -> ^List(int) {
 	if n <= 0 || l == nil {
 		return nil
@@ -80,6 +95,8 @@ take :: proc(n: int, l: ^List(int)) -> ^List(int) {
 	return cons(l.value, take(n - 1, l.next))
 }
 
+// @Verif ensures result == join_l(a, b)
+// @Verif decreases a
 join :: proc(a, b: ^List(int)) -> ^List(int) {
 	if a == nil {
 		return b
@@ -115,7 +132,9 @@ cat_empty :: proc(h: int) -> (result: Cat) {
 // @Verif ensures cat_ok(result.ch, result.xs_len, result.xs, result.ys, result.b)
 // @Verif ensures result.b.h == old(c.b.h) && result.b.xs == push_l(x, old(c.b.xs))
 cat_add :: proc(x: int, c: Cat) -> (result: Cat) {
+	// @Verif use shorter_prefix(join_l(c.xs, c.ys), c.b.xs, c.ch - 1, c.ch)
 	if c.xs_len == c.ch - 1 {
+		// @Verif use take_join(c.xs, c.ys, c.ch - 1)
 		return {c.ch, nil, 0, cons(x, c.xs), {c.b.h, cons(x, c.b.xs)}}
 	}
 	return {c.ch, cons(x, c.xs), 1 + c.xs_len, c.ys, {c.b.h, cons(x, c.b.xs)}}
@@ -170,14 +189,15 @@ process_queue :: proc(q: ^Queue) {
 	}
 }
 
+// @Verif requires c != nil && q != nil
 // @Verif requires rt_ok(c.ch, c.xs_len, c.xs, c.ys, c.b) && c.xs_len == c.ch - 1
 // @Verif ensures rt_ok(c.ch, c.xs_len, c.xs, c.ys, c.b) && c.b.h == old(c.b.h)
 rt_add_full :: proc(x: int, c: ^Cat, q: ^Queue) {
 	process_queue(q)
 	q.items = cons(c.ys, q.items)
 	q.count += 1
+	c.ys = cons(x, c.xs)
 	c.xs = nil
 	c.xs_len = 0
-	c.ys = cons(x, c.xs)
 	c.b = Buf{c.b.h, cons(x, c.b.xs)}
 }

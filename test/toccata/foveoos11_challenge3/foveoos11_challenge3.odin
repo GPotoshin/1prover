@@ -20,6 +20,7 @@ two_equal_elements :: proc(a: []int, n: int) -> (v1, v2: int) {
 	defer delete(deja_vu)
 	v1, v2 = -1, -1
 	/* @Verif
+	invariant forall v: int :: appear_twice(a, v, i) ==> 0 <= v && v < n
 	invariant v1 == -1 ==> v2 == -1
 	invariant v1 != -1 ==> appear_twice(a, v1, i)
 	invariant v2 != -1 ==> appear_twice(a, v2, i) && v2 != v1

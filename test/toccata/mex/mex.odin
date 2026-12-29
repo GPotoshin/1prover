@@ -9,6 +9,24 @@ mem :: pred(x: int, a: []int) -> bool { exists i in 0..<len(a) :: a[i] == x }
 placed_count :: pred(a: []int, n: Zahl) -> Nat {
 	0 if n <= 0 else (1 if a[n - 1] == n - 1 else 0) + placed_count(a, n - 1)
 }
+
+placed_bound :: lemma(a: []int, n: Zahl) {
+	requires 0 <= n && n <= len(a)
+	ensures placed_count(a, n) <= n
+	decreases n
+}
+place :: lemma(a, b: []int, i, x, n: Zahl) {
+	requires 0 <= i && i < len(a) && 0 <= x && x < len(a) && a[i] == x && a[x] != x
+	requires 0 <= n && n <= len(a) && is_swapped(a, b, i, x)
+	decreases n
+	ensures placed_count(b, n) == placed_count(a, n) + (1 if x < n else 0) + (1 if i < n && a[x] == i else 0)
+}
+marked :: lemma(a: []bool, n: Zahl, b: bool) {
+	requires 0 <= n && n <= len(a)
+	requires forall i in 0..<n :: a[i] == b
+	decreases n
+	ensures count_equal(a, true, 0, n) == (n if b else 0)
+}
 */
 
 // Marking what is there, in an array indexed by the values. Why3 keeps the position of each marked value in a ghost
@@ -25,7 +43,10 @@ mex :: proc(a: []int) -> int {
 	defer delete(used)
 	idx := make([]int, n)
 	defer delete(idx)
+	// @Verif use marked(used, n, false)
 	/* @Verif
+	invariant count_equal(used, true, 0, n) <= i
+	invariant count_equal(used, true, 0, n) == i ==> forall j in 0..<i :: a[j] != n
 	invariant forall x in 0..<n :: used[x] ==> mem(x, a) && 0 <= idx[x] && idx[x] < n && a[idx[x]] == x
 	invariant forall j in 0..<i :: 0 <= a[j] && a[j] < n ==> used[a[j]] && 0 <= idx[a[j]] && idx[a[j]] < n
 	*/
@@ -37,17 +58,15 @@ mex :: proc(a: []int) -> int {
 		}
 	}
 	r := 0
-	posn := -1
-	/* @Verif
-	invariant 0 <= r && r <= n
-	invariant forall j in 0..<r :: used[j] && 0 <= idx[j] && idx[j] < n
-	invariant (0 <= posn && posn < n && a[posn] == n) if posn >= 0 else forall j in 0..<r :: a[j] != n
-	*/
+	// @Verif invariant 0 <= r && r <= n
+	// @Verif invariant forall j in 0..<r :: used[j]
 	for r < n && used[r] {
-		if a[r] == n do posn = r
 		r += 1
 	}
-	// Why3 needs the pigeonhole principle here: r == n together with a value n at posn would put n + 1 values in n places.
+	if r == n {
+		// @Verif use marked(used, n, true)
+		return n
+	}
 	return r
 }
 
@@ -70,14 +89,18 @@ mex_in_place :: proc(a: []int) -> int {
 	decreases n - i + n - placed_count(a, n)
 	*/
 	for i < n {
+		// @Verif use placed_bound(a, n)
+		// @Verif label Before
 		x := a[i]
 		if x < 0 || x >= n || a[x] == x {
 			i += 1
 		} else if x < i {
 			a[i], a[x] = a[x], a[i]
+			// @Verif use place(at(a, Before), a, i, x, n)
 			i += 1
 		} else {
 			a[i], a[x] = a[x], a[i]
+			// @Verif use place(at(a, Before), a, i, x, n)
 		}
 	}
 	/* @Verif

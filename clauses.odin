@@ -233,7 +233,7 @@ evaluate_node :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, ok: bool
 	case .Behind:
 		pointer := evaluate_node(first(node), scope) or_return
 		if pointer.kind == .Record && scope.theorem.changed[first(node).text] do return pointer, true
-		if pointer.kind != .Pointer do return {}, clause_error(node, "'^' only works on a pointer")
+		if pointer.kind != .Pointer || heap_pointer(pointer.type) do return {}, clause_error(node, "'^' only works on a pointer")
 		return behind(pointer), true
 	case .Variant:
 		whole := evaluate_node(first(node), scope) or_return
@@ -241,6 +241,12 @@ evaluate_node :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, ok: bool
 		if whole.kind != .Union || variant_of(whole.type, type) < 0 do return {}, clause_error(node, "this isn't a union with such a type in it")
 		return get_field(whole, variant_of(whole.type, type)), true
 	case .Index:
+		if span, found := heap_span_in_clause(first(node), scope); found {
+			index := evaluate_node(last(node), scope) or_return
+			if index.kind == .Sized do index = to_zahl(index)
+			if index.kind != .Int do return {}, clause_error(node, "expected an integer index")
+			return {type = span.element, ast = element_at(span.ast, heap_slot(span, index.ast))}, true
+		}
 		slice := evaluate_node(first(node), scope) or_return
 		index := evaluate_node(last(node), scope) or_return
 		if index.kind == .Sized do index = to_zahl(index)
@@ -291,6 +297,12 @@ evaluate_node :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, ok: bool
 			if owner := promoted_by(value.record, node.text); owner >= 0 do value = get_field(value, owner)
 			position = find_field(value.record, node.text)
 		}
+		if heap_pointer(value.type) {
+			if t := heap_member(value, node.text); t != nil && t.kind != .Slice {
+				if field, available := heap_read(scope.env, value, node.text); available do return field, true
+			}
+			return {}, clause_error(node, "a heap field needs a current heap, and a slice needs an index or len")
+		}
 		if position < 0 do return {}, clause_error(node, "there is no field '%s' here%s", node.text, similar_field(value, node.text))
 		return get_field(value, position), true
 	case .If:
@@ -317,9 +329,21 @@ evaluate_node :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, ok: bool
 		if value = constant(identifier_expression(node.text)); value.ast != nil do return value, true
 		if theorem := find_procedure(node.text); theorem != nil do if value, ok = procedure_value(theorem); ok do return
 		if is_result do clause_error(node, "the result can't be used")
-		else do clause_error(node, "'%s' isn't known here%s", node.text, did_you_mean(node.text, names_bound(scope.bound[:]), names_bound(scope.env), {result_name}))
+		else if scope.result != nil && len(scope.theorem.results) > 0 {
+			names := make([]string, len(scope.theorem.results))
+			for result, i in scope.theorem.results do names[i] = result.name
+			clause_error(node, "'%s' isn't known here. The results are %s", node.text, strings.join(names, ", "))
+		} else do clause_error(node, "'%s' isn't known here%s", node.text, did_you_mean(node.text, names_bound(scope.bound[:]), names_bound(scope.env), {result_name}))
 		return
 	case .Func:
+		if len(verifier.heap_columns) > 0 && node.text == "heap_false_count" && len(node.children) == 1 && first(node).type == .Field {
+			field := first(node)
+			owner := evaluate_node(first(field), scope) or_return
+			if heap_member(owner, field.text) == type_bool {
+				if count := find_ghost(scope.env, false_count_name(heap_column(owner.record, field.text))); count != nil do return count.value, true
+			}
+			return {}, clause_error(node, "heap_false_count needs a boolean heap field")
+		}
 		if node.text == "string" && len(node.children) == 1 {
 			bytes := evaluate_node(first(node), scope) or_return
 			if bytes.kind == .String || bytes.kind == .Slice && bytes.type.element == type_of_sized(8) do return bytes if bytes.kind == .String else text_from(bytes), true
@@ -328,6 +352,7 @@ evaluate_node :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, ok: bool
 			if arg := first(node); arg.type == .Ident && lookup(scope.bound[:], arg.text) == nil && lookup(scope.env, arg.text) == nil && arg.text != name_of_result(scope.theorem) {
 				if n, fixed := global_array_length(arg.text); fixed do return int_value(int_const(n)), true
 			}
+			if span, found := heap_span_in_clause(first(node), scope); found do return length_value(span.len), true
 			if n, known := clause_view_length(first(node), scope); known do return n, true
 			slice := evaluate_node(first(node), scope) or_return
 			if slice.kind == .Literal do return int_value(int_const(i64(len(slice.special.([]Value))))), true
@@ -402,7 +427,7 @@ evaluate_node :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, ok: bool
 			built_in, known, built_in_ok := evaluate_built_in(node, scope)
 			if known do return built_in, built_in_ok
 			arguments: [dynamic]Value
-			if len(node.children) == 1 do if target := distinct_integer(node.text); target != nil {
+			if len(node.children) == 1 do if target := declared_integer(node.text); target != nil {
 				number := evaluate_node(first(node), scope) or_return
 				return or_error(convert_number(number, target), node, "invalid conversion to '%s'", node.text)
 			}

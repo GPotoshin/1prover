@@ -828,7 +828,7 @@ name_of_type_invariant :: proc(type: ^Type) -> string { return fmt.aprintf("ff_i
 
 write_type_invariants :: proc(g: ^Generator) {
 	done: [dynamic]string
-	for record in unique_types do if record.kind == .Record && has_type_invariant(record) { // or only what is in it has one
+	for &record in types_in_arena() do if record.kind == .Record && has_type_invariant(&record) { // or only what is in it has one
 		type_name := record.record.declared_name
 		if slice.contains(done[:], type_name) do continue
 		append(&done, type_name)

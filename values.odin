@@ -188,7 +188,7 @@ constant :: proc(expression: ^ast.Expr, depth := 0) -> (value: Value) {
 		if value, ok = limit_of_type(name, plain_name(e.args[0])); ok do break
 		// Local constants can be moved to file scope before verification.
 		if built_in_called(e) == "size_of" do if size := static_size(e.args[0]); size > 0 do return untyped(int_const(size))
-		type := basic_type(name) if find_declaration(name) == nil else distinct_integer(name)
+		type := basic_type(name) if find_declaration(name) == nil else declared_integer(name)
 		if type != nil do value = constant(e.args[0], depth + 1)
 		if value.type != nil do value, ok = with_type(value, type)
 	case ^ast.Binary_Expr:

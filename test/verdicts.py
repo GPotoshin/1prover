@@ -7,10 +7,12 @@ claim. Unchecked assumptions, conditional proofs and unknowns stay visible.
 import argparse
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
+import hashlib
 import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -117,6 +119,14 @@ def status(results, config, problems):
     direct = Counter(r["result"] for r in declared(results))
     counts = Counter(r["result"] for s in results for r in s["rows"])
     conditional = sum("if it terminates" in r["notes"] for s in results for r in s["rows"])
+    provenance = []
+    if "binary_sha256" in config:
+        provenance += [f"Prover SHA-256 `{config['binary_sha256']}`. "
+                       f"Up to {config['jobs']} units ran concurrently.", ""]
+    if config.get("reruns"):
+        provenance += [f"The audit includes whole-unit reruns for {len(config['reruns'])} units with the same flags and binary. "
+                       "The following units were rechecked after interruptions, source edits or changes in verdicts.", "",
+                       ", ".join(f"`{u}`" for u in config["reruns"]) + ".", ""]
     out = ["# Verification results", "",
            f"{config['date']} · {len(results)} units · **{sum(direct.values())} declared propositions**", "",
            ", ".join(f"{direct[k]} {k}" for k in RESULTS if direct[k]) + ".", "",
@@ -129,7 +139,8 @@ def status(results, config, problems):
            "**Not verified** means the verifier could not check the code or specification. "
            "Trusted and supposed statements are assumptions. Found lemmas are inferred.", "",
            f"Each unit ran with `-all -no-cache -jobs:{config['workers']} -budget:{config['budget']} -timeout:{config['timeout']} -json`. "
-           "A budget limits one search. The timeout covers the proof phase of a unit.", "",
+           "Each search counts elapsed time summed across active solver attempts. The timeout covers the proof phase of a unit.", "",
+           *provenance,
            "## Incomplete runs and reporting errors", "", *(problems or ["None."]), "",
            "## Units", "", "| Unit | Rows | Proved | Trusted or supposed | Found | Wrong | Not proved | Not verified | Seconds |",
            "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
@@ -211,13 +222,20 @@ def main():
         if args.only:
             results = [s for s in results if s["unit"] in chosen]
     else:
-        config = {k: getattr(args, k) for k in ("date", "budget", "timeout", "workers")}
+        binary = shutil.which(args.binary)
+        if not binary:
+            parser.error(f"cannot find prover executable {args.binary}")
+        args.binary = str(Path(binary).resolve())
+        config = {k: getattr(args, k) for k in ("date", "budget", "timeout", "workers", "jobs")}
+        config["binary_sha256"] = hashlib.sha256(Path(args.binary).read_bytes()).hexdigest()
         results = []
         with ThreadPoolExecutor(max_workers=args.jobs) as pool:
             for i, done in enumerate(as_completed([pool.submit(run, u, args) for u in chosen]), 1):
                 s = done.result()
                 results.append(s)
                 print(f"[{i}/{len(chosen)}] {s['unit']} {s['seconds']}s {len(s['rows'])} rows {s['error']}", flush=True)
+        if hashlib.sha256(Path(args.binary).read_bytes()).hexdigest() != config["binary_sha256"]:
+            parser.error("prover executable changed during the sweep")
     results.sort(key=lambda s: s["unit"])
     if args.dump:
         args.dump.write_text(json.dumps(dict(config=config, results=results), indent=1))
@@ -226,9 +244,9 @@ def main():
         problems.append("unit inventory does not match the selected suite")
     if not args.only:
         # Count independently of solver strategy, imports and inferred lemmas.
-        # The 28 December whole-tree inventory contained 1,822 distinct declarations.
+        # The sequence proofs added drop_first, take_all and split_last on 29 December.
         identities = {(r["file"], r["line"], r["name"]) for r in declared(results)}
-        if len(identities) < 1822 or len(identities) != len(declared(results)):
+        if len(identities) < 1839 or len(identities) != len(declared(results)):
             problems.append(f"declared inventory changed or incomplete ({len(identities)} unique entries)")
     if args.write and not problems:
         status(results, config, problems)

@@ -1,3 +1,7 @@
+# Recheck on 29 December 2026
+
+All five declarations prove. The new `split_last` lemma relates the head of the remaining suffix to the last element of a nonempty prefix and identifies the shorter prefix. The `take_all` lemma handles equal input lengths. Both are proved by induction. The original postconditions remain in place.
+
 # What was in the way
 
 Notes from porting [there_and_back_again](https://toccata.gitlabpages.inria.fr/toccata/gallery/there_and_back_again.en.html). 1 proved (`palindrome`), 2 not proved.

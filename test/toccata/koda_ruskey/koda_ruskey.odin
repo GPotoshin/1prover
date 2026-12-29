@@ -296,8 +296,30 @@ sequence and not the one the code has, so it is not written here. FRICTIONS.md s
 // `id_forest`: two colourings that agree on all the numbers of the forest.
 id_forest :: pred(f: ^Forest, c1, c2: []Color) -> bool { forall j: Zahl :: mem_forest(j, f) ==> c1[j] == c2[j] }
 
-// A valid colouring, and all white outside of the forest.
-solution :: pred(f: ^Forest, c: []Color) -> bool { valid_coloring(f, c) && forall j: Zahl :: !mem_forest(j, f) ==> c[j] == .White }
+// Structural agreement lets both recursive colouring predicates use the same induction.
+same_nodes :: pred(f: ^Forest, a, b: []Color) -> bool {
+	f == nil || (a[f.index] == b[f.index] && same_nodes(f.left, a, b) && same_nodes(f.right, a, b))
+}
+agreement :: lemma(f: ^Forest, a, b: []Color) {
+	requires id_forest(f, a, b)
+	decreases f
+	assert f != nil ==> mem_forest(f.index, f)
+	assert f != nil ==> a[f.index] == b[f.index]
+	assert f != nil ==> forall i: Zahl :: mem_forest(i, f.left) ==> mem_forest(i, f)
+	assert f != nil ==> forall i: Zahl :: mem_forest(i, f.right) ==> mem_forest(i, f)
+	assert f != nil ==> id_forest(f.left, a, b)
+	assert f != nil ==> id_forest(f.right, a, b)
+	ensures same_nodes(f, a, b)
+}
+same_coloring :: lemma(f: ^Forest, a, b: []Color) {
+	requires same_nodes(f, a, b)
+	decreases f
+	ensures white_forest(f, a) == white_forest(f, b)
+	ensures valid_coloring(f, a) == valid_coloring(f, b)
+}
+
+// Only allocated indices of the slice represent colours.
+solution :: pred(f: ^Forest, c: []Color) -> bool { valid_coloring(f, c) && forall j in 0..<len(c) :: !mem_forest(j, f) ==> c[j] == .White }
 
 // `is_product i f1 f2 c1 c2 r`, with `node` standing for `N i f1 f2`.
 is_product :: pred(node: ^Forest, c1, c2, r: []Color) -> bool {
@@ -314,12 +336,7 @@ is_product :: pred(node: ^Forest, c1, c2, r: []Color) -> bool {
 // while an array has one only up to its length: both arrays are as long as the colouring, and every number of the forest
 // that is walked is one of them. Without them the recursion would read outside of its arrays.
 //
-// `trusted`: the two `ensures` say what the recursion does, and they are about `forall j :: mem_forest(j, f)`, which is
-// the one shape that nothing here proves -- odin-prover opens a pred at the terms that the code has, and it has no term for a
-// `j` that only a clause binds. `copy_from_forest` writes the `c2` colours of the numbers of `f` into `c` and leaves the
-// others alone; the walk below is checked against it as an assumption.
 /* @Verif
-trusted
 requires is_disjoint(c, c2)
 requires len(c) == len(c2)
 requires in_range_forest(f, len(c))
@@ -336,10 +353,7 @@ copy_from_forest :: proc(c: []Color, f: ^Forest, c2: []Color) {
 
 // `product n i f1 f2 c1 c2`: `c1` with the numbers of f2 replaced by what c2 has there, and the node itself black. The
 // original's `let c = copy c1 f2 in M.set c i Black`, with `copy c1` as the `acc` that `copy_from_forest` starts from.
-// `trusted` for the same reason as `copy_from_forest`: `is_product` is `solution` and `id_forest`, which are about
-// `forall j :: mem_forest(j, f)`, and nothing here proves that shape. The code is the original's.
 /* @Verif
-trusted
 requires node != nil
 requires valid_nums_forest(node, n)
 requires solution(node.left, c1)
@@ -353,5 +367,11 @@ product :: proc(n: int, node: ^Forest, c1, c2: []Color) -> []Color {
 	copy(c, c1)
 	copy_from_forest(c, node.right, c2)
 	c[node.index] = .Black
+	// @Verif assert id_forest(node.left, c, c1)
+	// @Verif assert id_forest(node.right, c, c2)
+	// @Verif use agreement(node.left, c, c1)
+	// @Verif use agreement(node.right, c, c2)
+	// @Verif use same_coloring(node.left, c, c1)
+	// @Verif use same_coloring(node.right, c, c2)
 	return c
 }

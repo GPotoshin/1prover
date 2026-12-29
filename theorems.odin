@@ -47,6 +47,7 @@ Signature :: struct {
 	results: []Param,
 	type_names: map[string]^Type,
 	has_result, has_names, supported: bool,
+	has_utf16: bool,
 }
 
 Written :: struct {
@@ -311,6 +312,16 @@ execute_procedure :: proc() -> bool {
 		theorem.state = .Not_Proved
 		return true
 	}
+	// A standalone slice is modeled as a separate array. It may also
+	// expose cells of a node's child slice, even through a second view.
+	for c in verifier.heap_columns do if c.field == "#cells" && (theorem.changed_ghosts[c.name] || len(theorem.changed) != 0) {
+		for param in theorem.params {
+			t := param.type
+			if t.kind == .Slice && may_overlap(t.element, c.type.element) || t.record != nil && t.record.borrows_slices {
+				return unsupported(theorem.lit.pos, "a slice in '%s' may overlap a writable heap slice", param.name)
+			}
+		}
+	}
 	// A read-only view is a snapshot. A write through a different
 	// parameter could invalidate the backing array, even across a call.
 	if len(theorem.changed) != 0 do for param in theorem.params {
@@ -390,6 +401,13 @@ quoted :: proc(node: ^ast.Node) -> string {
 // datatype with an opaque remainder, so matching visible fields never
 // implies equality of the original structs. No constructor has this type.
 parameter_type :: proc(theorem: ^Theorem, expr: ^ast.Expr, field: ^ast.Field) -> (type: ^Type, ok: bool) {
+	if plain_name(expr) == "string16" && theorem.lit.body != nil && !theorem.trusted {
+		for ident in field.names do if !reads_code_units(theorem, plain_name(ident)) {
+			return nil, unsupported(field.pos, "using a string16 parameter except for len and indexed reads")
+		}
+		theorem.has_utf16 = true
+		return unique_type({kind = .Slice, element = type_of_sized(16)}), true
+	}
 	if theorem.trusted || theorem.lit.body == nil || len(field.names) != 1 ||
 	   !theorem.is_marked && len(theorem.spec.clauses) == 0 { return read_type(expr, field.pos) }
 	quiet := verifier.is_quiet
@@ -402,6 +420,22 @@ parameter_type :: proc(theorem: ^Theorem, expr: ^ast.Expr, field: ^ast.Field) ->
 	if view := read_only_view(theorem, expr, param, &blocked); view != nil do return view, true
 	if blocked != "" do return nil, unsupported(field.pos, "writing through or retaining read-only slice '%s.%s'", param, blocked)
 	return read_type(expr, field.pos)
+}
+
+// Odin indexes string16 in UTF-16 code units. Only these observations
+// coincide with a slice of u16. In particular a range may decode runes.
+reads_code_units :: proc(theorem: ^Theorem, name: string) -> bool {
+	body := theorem.lit.body
+	allowed: map[^ast.Expr]bool
+	for index in find_all(body, ^ast.Index_Expr) do allowed[strip_parens(index.expr)] = true
+	for call in find_all(body, ^ast.Call_Expr) do if len(call.args) == 1 && built_in_called(call) == "len" && !is_declared_in(theorem, "len") {
+		allowed[strip_parens(call.args[0])] = true
+	}
+	for assign in find_all(body, ^ast.Assign_Stmt) do for lhs in assign.lhs {
+		if part, indexed := strip_parens(lhs).derived_expr.(^ast.Index_Expr); indexed && plain_name(strip_parens(part.expr)) == name do return false
+	}
+	for id in find_all(body, ^ast.Ident) do if id.name == name && !allowed[id] do return false
+	return true
 }
 
 read_only_view :: proc(theorem: ^Theorem, expr: ^ast.Expr, param: string, blocked: ^string) -> ^Type {
@@ -627,7 +661,7 @@ read_signature :: proc(theorem: ^Theorem) -> (ok: bool) {
 			for field_name in field.names {
 				name, type := name_of_identifier(field_name) or_return, param_type
 				// The same for a pointer to a struct that is changed here: it is the variable of somebody else, and never nil.
-				if type != nil && type.kind == .Pointer && writes_through(theorem.lit, name) {
+				if type != nil && type.kind == .Pointer && !heap_pointer(type) && writes_through(theorem.lit, name) {
 					type = type_behind(type)
 					theorem.changed[name] = true
 				}

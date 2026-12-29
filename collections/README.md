@@ -10,7 +10,7 @@ in the corresponding Odin source file, and the odin-prover prover checks them.
 ./odin-prover collections -no-cache -all
 ```
 
-**Current totals (2026-12-28, latest build):** 39 files, **170 procedures, 157 proved and 13 trusted**.
+**Current totals (2026-12-29):** 40 files, **177 procedures, 164 proved and 13 trusted**.
 
 ---
 
@@ -27,7 +27,7 @@ management, allocator internals, OS interfaces, compiler intrinsics. Almost ever
 `rawptr`, `transmute`, generic types, `foreign` declarations, or compiler builtins. See
 [`base/FRICTIONS.md`](base/FRICTIONS.md) for the full file-by-file analysis.
 
-### `core:` — Odin standard library (151 proved, 13 trusted)
+### `core:` — Odin standard library (158 proved, 13 trusted)
 
 | Package | File | Proved | Trusted | Not proved | Key targets |
 |---|---|---|---|---|---|
@@ -46,6 +46,7 @@ management, allocator internals, OS interfaces, compiler intrinsics. Almost ever
 | `core:diff` | `compact.odin` | 1 | 0 | 0 | `line_indent` |
 | `core:diff` | `diff.odin` | 1 | 0 | 0 | `changes_size` |
 | `core:diff` | `myers.odin` | 1 | 0 | 0 | `box_size` |
+| `core:encoding/hex` | `hex.odin` | 1 | 0 | 0 | `hex_digit` |
 | `core:encoding/asn1` | `asn1.odin` | 2 | 0 | 0 | `universal`, `context_specific` |
 | `core:hash` | `hash.odin` | 6 | 0 | 0 | `djb2`, `sdbm`, `fnv32_no_a`, `fnv32a`, `fnv64_no_a`, `fnv64a` |
 | `core:math/bits` | `bits.odin` | 40 | 2 | 0 | `add`/`sub`/`mul`/`div` (u32/u64/uint), `rotate_left*`, `is_power_of_two*`, `bitfield_*` incl. signed inserts; `mul_u64`, `div_u64` (trusted) |
@@ -61,15 +62,16 @@ management, allocator internals, OS interfaces, compiler intrinsics. Almost ever
 | `core:strconv/decimal` | `decimal.odin` | 3 | 0 | 0 | `trim`, `assign`, `set` |
 | `core:strconv` | `integers.odin` | 1 | 0 | 0 | `is_integer_negative` |
 | `core:strconv` | `strconv.odin` | 1 | 0 | 0 | `_digit_value` |
-| `core:time` | `time.odin` | 12 | 0 | 0 | Five floating-point duration conversions from microseconds to hours, `diff`, `duration_nanoseconds`, `duration_truncate`, `clock_from_seconds`, `clock_from_duration`, `clock_from_time`, `precise_clock_from_time` |
+| `core:time` | `time.odin` | 13 | 0 | 0 | Five floating-point duration conversions from microseconds to hours, `diff`, `duration_nanoseconds`, `duration_truncate`, `clock_from_seconds`, `clock_from_duration`, `clock_from_time`, `precise_clock_from_time`, `precise_clock_from_duration` |
+| `core:time/datetime` | `datetime.odin` | 1 | 0 | 0 | `day_of_week` |
 | `core:time/datetime` | `internal.odin` | 3 | 0 | 0 | `sign`, `interval_mod`, `adjusted_remainder` |
 | `core:time/datetime` | `validation.odin` | 1 | 0 | 0 | `is_leap_year` |
 | `core:strings` | `strings.odin` | 7 | 2 | 0 | `has_prefix`, `has_suffix`, `is_null`, `is_space`, `_trim_cr`, `trim_prefix`, `trim_suffix`; `index_byte`, `last_index_byte` (trusted, SIMD bodies) |
 | `core:text/match` | `strlib.odin` | 3 | 0 | 0 | `is_cont`, `utf8_prev`, `utf8_next` |
 | `core:text/scanner` | `scanner.odin` | 4 | 0 | 0 | `position_is_valid`, `lower`, `is_decimal`, `is_hex` |
 | `core:text/table` | `table.odin` | 1 | 0 | 0 | `ascii_width_proc` |
-| `core:unicode/utf16` | `utf16.odin` | 7 | 0 | 0 | `is_surrogate`, `decode_surrogate_pair`, `encode_surrogate_pair`, `encode`, `encode_string`, `decode`, `rune_count_in_slice` |
-| `core:unicode/utf8` | `utf8.odin` | 3 | 0 | 0 | `rune_start`, `valid_rune`, `rune_size` |
+| `core:unicode/utf16` | `utf16.odin` | 10 | 0 | 0 | `is_surrogate`, `decode_surrogate_pair`, `encode_surrogate_pair`, `encode`, `encode_string`, `decode`, `rune_count_in_slice`, `decode_rune_in_string`, `rune_count_in_string`, `decode_to_utf8` |
+| `core:unicode/utf8` | `utf8.odin` | 4 | 0 | 0 | `rune_start`, `valid_rune`, `rune_size`, `encode_rune` |
 
 ---
 
@@ -162,13 +164,9 @@ In odin-prover's own source: `equations.odin:power_modulo`.
 **Affected:** `core:bytes.index_byte`, `core:bytes.last_index_byte`, and transitively
 `core:strings.index_byte`, `core:strings.last_index_byte`, `core:strings.truncate_to_byte`.
 
-### 9. Unnamed multi-return values
+### 9. Unnamed returns resolved
 
-```
-hex_digit :: proc(char: byte) -> (u8, bool)  — 'res_1' isn't recognized
-```
-
-**Affected:** `core:encoding/hex.hex_digit`, `base:runtime/print.encode_rune`.
+Use `result0`, `result1` and so on. [hex_digit](core/encoding/hex/hex.odin-prover) binds the digit and success flag. [encode_rune](core/unicode/utf8/utf8.odin-prover) binds the four-byte array and its used length. The diagnostic now lists the available names.
 
 ### 10. Cross-package types
 
@@ -219,17 +217,13 @@ A recursive procedure's own clauses can only reference it with its original para
 Note: literal constants like `n :: 8` in `rotate_left8` work fine. (The uint variant now
 proves on 64-bit targets.)
 
-### 16. Type aliases declared in another file of the same package
+### 16. Primitive aliases resolved
 
-`Ordinal :: i64` in `core:time/datetime/constants.odin` is not resolved from
-`datetime.odin`: `the type 'Ordinal' isn't supported`. Likely blocks most of
-`core:time/datetime/datetime.odin` (`Date`, `Delta`, `Error`, `Ordinal` all live in
-`constants.odin`).
+`Ordinal :: i64` is visible across files of the same package. [day_of_week](core/time/datetime/datetime.odin-prover) proves the exact weekday for positive and negative ordinals.
 
-### 17. Struct literal construction in a body
+### 17. Contextual record literals resolved
 
-`{_nsec=i64(d)}` in `core:time/time.odin:409` (`precise_clock_from_duration`):
-`'_nsec=i64(d)' isn't supported`.
+[precise_clock_from_duration](core/time/time.odin-prover) passes `{_nsec=i64(d)}` directly to a procedure expecting a `Time`. The expected type supplies field types and zero values for omitted fields.
 
 ### 18. `int` shifts modelled without two's-complement wrap
 
@@ -270,7 +264,7 @@ The patterns that consistently work:
 3. Write `@(Verify=package:file.odin:proc_name)` **without** a `#hash` suffix — odin-prover auto-generates
    and writes back the hash.
 4. Add `requires`/`ensures` clauses. Use the named return value (e.g. `is_pot`) for named returns,
-   or `result` for unnamed single returns.
+   or `result` for one unnamed return. For multiple unnamed returns use `result0`, `result1`, etc.
 5. Run `./odin-prover collections/<path> -no-cache -all` to verify.
 6. If it proves, the hash is written back automatically. If blocked, document the reason as a comment
    in the `.odin-prover` file and in `FRICTIONS.md`.

@@ -1,5 +1,11 @@
 # What was in the way
 
+## Recheck on 28 December 2026
+
+All seven declarations prove. The growth precondition reserves room for the enlarged buffer and operations require a valid gap pointer. Content comparisons read bytes from the pre-state as well as the post-state. The native growth case includes a nonempty suffix. See [the audit](../../STATUS.md) for individual verdicts.
+
+## Earlier observations
+
 Notes from porting `verifythis_2018_mind_the_gap_1`. `left`, `right`, `delete_char` and `insert` are **proved**;
 `growth`, `grow` and `insert_growing` are **not proved**.
 

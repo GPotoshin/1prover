@@ -11,6 +11,9 @@ ensures forall x: Zahl :: count_equal(a, x, 0, len(a)) <= count_equal(a, result,
 most_frequent :: proc(a: []int) -> (result: int) {
 	r, c, m := a[0], 1, 1
 	/* @Verif
+	invariant 1 <= c && c <= m && m <= i
+	invariant r <= a[i - 1]
+	invariant forall x: Zahl :: a[i - 1] < x ==> count_equal(a, x, 0, i) == 0
 	invariant c == count_equal(a, a[i - 1], 0, i)
 	invariant m == count_equal(a, r, 0, i)
 	invariant forall x: Zahl :: count_equal(a, x, 0, i) <= m

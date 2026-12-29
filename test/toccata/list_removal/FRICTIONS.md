@@ -1,3 +1,7 @@
+# Recheck on 29 December 2026
+
+Both removals and `first` prove. The finite `nodes` map records every address, including the nil sentinel. The caller supplies the length and position of the victim. The postcondition describes the surviving sequence and frames every link other than the predecessor's. Equal payloads do not collapse distinct nodes.
+
 # What was in the way
 
 [list_removal](https://toccata.gitlabpages.inria.fr/toccata/gallery/list_removal.en.html): removing one entry from a singly-linked list, twice.

@@ -1,4 +1,10 @@
 # What was in the way
+
+## Recheck on 28 December 2026
+
+All 17 declarations prove. The proof counts occurrences in both inputs separately, uses `count_append` to connect them to concatenation, and carries descending order through reverse merges. This avoids repeatedly building an intermediate list in the solver. See [the audit](../../STATUS.md) for individual verdicts.
+
+## Earlier observations
 Notes from porting [mergesort_list](https://toccata.gitlabpages.inria.fr/toccata/gallery/mergesort_list.en.html). `chop` is proved; `merge`, `split`, `split_aux`, and the sorters are **not proved**.
 
 - **`of the pred 'sorted' this isn't proved: 'l.value <= l.next.value', but the rest is`** — `sorted` as a recursive pred over `^List(int)` is not unfolded at the head of the list the way the Why3 `list.Sorted` clone's lemmas do it.

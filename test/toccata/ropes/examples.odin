@@ -42,5 +42,10 @@ main :: proc() {
 	assert(acc.count == 4)
 	assert(get(acc, 0) == 'r' && get(acc, 3) == 'e')
 
+	// The larger bucket contains older leaves. Read it before the tail.
+	ordered := balance(concat(acc, of_string("!")))
+	want := "rope!"
+	for i in 0..<len(want) do assert(get(ordered, i) == want[i])
+
 	fmt.println(r.count, mid.count, balanced.count)
 }

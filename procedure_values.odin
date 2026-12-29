@@ -25,12 +25,16 @@ MAX_PARAMS :: 4
 
 read_procedure_type :: proc(type: ^ast.Proc_Type) -> ^Type {
 	made := Type{kind = .Procedure}
+	// The arena takes a copy, so what is built here can be on the stack.
+	given: [MAX_PARAMS]^Type
 	if type.params != nil do for field in type.params.list do for _ in 0..<max(len(field.names), 1) {
 		if made.length == MAX_PARAMS do return nil
-		made.params[made.length] = read_type(field.type, field.pos) or_else nil
-		if made.params[made.length] == nil do return nil
+		parameter := read_type(field.type, field.pos) or_else nil
+		if parameter == nil do return nil
+		given[made.length] = parameter
 		made.length += 1
 	}
+	made.params = given[:made.length]
 	if type.results == nil || len(type.results.list) != 1 || len(type.results.list[0].names) > 1 do return nil
 	made.element = read_type(type.results.list[0].type, type.pos) or_else nil
 	if made.element == nil || made.element.kind == .Slice || made.element.kind == .Procedure do return nil
@@ -40,7 +44,9 @@ read_procedure_type :: proc(type: ^ast.Proc_Type) -> ^Type {
 procedure_value :: proc(theorem: ^Theorem) -> (value: Value, ok: bool) {
 	if theorem.declaration == nil || !may_rely_on(theorem) || has_requires(theorem) || len(theorem.params) > MAX_PARAMS do return
 	type := Type{kind = .Procedure, length = len(theorem.params), element = theorem.result.type}
-	for param, i in theorem.params do type.params[i] = param.type
+	given: [MAX_PARAMS]^Type
+	for param, i in theorem.params do given[i] = param.type
+	type.params = given[:len(theorem.params)]
 	return {type = unique_type(type), ast = true_formula, special = theorem}, true
 }
 

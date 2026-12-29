@@ -14,17 +14,14 @@ ensures !(0x10000 <= c && c <= 0x10ffff) ==> (r1 == 0xfffd && r2 == 0xfffd)
 @(Verify=core:unicode/utf16/utf16.odin:encode#8bd42f021f50881c)
 ensures 0 <= result && result <= len(d)
 
-// Blocked: decode_rune_in_string takes a string16, and the prover rejects the
-// type outright: the type 'string16' isn't supported. This blocks every
-// string16-parameter procedure in core:unicode/utf16. See FRICTIONS.md.
-// The intended contract was:
-//   ensures len(s) == 0 ==> r == 0xfffd && width == 0
-//   ensures len(s) > 0 && (s[0] < 0xd800 || 0xe000 <= s[0]) ==> r == rune(s[0]) && width == 1
-//   ensures len(s) > 1 && 0xd800 <= s[0] && s[0] < 0xdc00 && 0xdc00 <= s[1] && s[1] < 0xe000
-//           ==> width == 2 && 0x10000 <= r && r <= 0x10ffff
-//   ensures len(s) > 0 && 0xd800 <= s[0] && s[0] < 0xe000
-//           && !(len(s) > 1 && s[0] < 0xdc00 && 0xdc00 <= s[1] && s[1] < 0xe000)
-//           ==> r == 0xfffd && width == 1
+@(Verify=core:unicode/utf16/utf16.odin:decode_rune_in_string#c3cca6c65564dabb)
+ensures len(s) == 0 ==> r == 0xfffd && width == 0
+ensures len(s) > 0 && (s[0] < 0xd800 || 0xe000 <= s[0]) ==> r == rune(s[0]) && width == 1
+ensures len(s) > 1 && 0xd800 <= s[0] && s[0] < 0xdc00 && 0xdc00 <= s[1] && s[1] < 0xe000 ==> width == 2 && 0x10000 <= r && r <= 0x10ffff
+ensures len(s) > 0 && 0xd800 <= s[0] && s[0] < 0xe000 && !(len(s) > 1 && s[0] < 0xdc00 && 0xdc00 <= s[1] && s[1] < 0xe000) ==> r == 0xfffd && width == 1
+
+@(Verify=core:unicode/utf16/utf16.odin:rune_count_in_string#79f55768b9688382)
+ensures 0 <= n && n <= len(s)
 
 @(Verify=core:unicode/utf16/utf16.odin:decode#9c28b887fc2fcc2e)
 ensures 0 <= n && n <= len(d) && n <= len(s)
@@ -35,7 +32,6 @@ ensures 0 <= result && result <= len(d)
 @(Verify=core:unicode/utf16/utf16.odin:rune_count_in_slice#60f14041a9f346d9)
 ensures 0 <= n && n <= len(s)
 
-// Blocked: decode_to_utf8 calls utf8.encode_rune, which returns an unnamed
-// multi-value ([4]u8, int) and has no clauses: calling 'utf8.encode_rune',
-// which has no clauses in collections/ or in its package, isn't supported.
-// See FRICTIONS.md.
+// Each encoded prefix fits the four-byte array, and copy truncates to the remaining space.
+@(Verify=core:unicode/utf16/utf16.odin:decode_to_utf8#1a0ac51e98872a20)
+ensures 0 <= n && n <= len(d)

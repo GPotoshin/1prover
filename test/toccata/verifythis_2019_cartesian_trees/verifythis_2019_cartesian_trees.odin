@@ -33,6 +33,9 @@ smaller_left :: proc(s: []int) -> (result: []int) {
 	/* @Verif
 	invariant 0 <= x && x <= n
 	invariant 0 <= top && top <= x
+	invariant forall y in 0..<x, z in result[y] + 1..<y :: s[z] >= s[y]
+	invariant forall p in 0..<top :: result[stack[p]] == (-1 if p == 0 else stack[p - 1])
+	invariant x == 0 || (top > 0 && stack[top - 1] == x - 1)
 	invariant forall y in 0..<x :: result[y] < y
 	invariant forall y in 0..<x :: 0 <= result[y] ==> s[result[y]] < s[y]
 	invariant forall z in 0..<top :: 0 <= stack[z] && stack[z] < x
@@ -40,6 +43,9 @@ smaller_left :: proc(s: []int) -> (result: []int) {
 	for x in 0..<n {
 		/* @Verif
 		invariant 0 <= top && top <= x
+		invariant forall p in 0..<top :: result[stack[p]] == (-1 if p == 0 else stack[p - 1])
+		invariant forall z in (0 if top == 0 else stack[top - 1] + 1)..<x :: s[z] >= s[x]
+		decreases top
 		invariant forall y in 0..<x :: result[y] < y
 		invariant forall y in 0..<x :: 0 <= result[y] ==> s[result[y]] < s[y]
 		invariant forall z in 0..<top :: 0 <= stack[z] && stack[z] < x
@@ -61,7 +67,7 @@ smaller_left :: proc(s: []int) -> (result: []int) {
 // The mirror of smaller_left: the nearest smaller element to the right, scanning from the end.
 // @Verif requires 0 <= len(s)
 // @Verif ensures len(result) == len(s)
-// @Verif ensures forall y in 0..<len(s) :: result[y] == -1 || result[y] > y
+// @Verif ensures forall y in 0..<len(s) :: result[y] == -1 || (result[y] > y && result[y] < len(s))
 // @Verif ensures forall y in 0..<len(s) :: 0 <= result[y] ==> s[result[y]] < s[y]
 // @Verif ensures forall x in 0..<len(s), z in x + 1..<result[x] :: s[z] >= s[x]
 smaller_right :: proc(s: []int) -> (result: []int) {
@@ -75,11 +81,22 @@ smaller_right :: proc(s: []int) -> (result: []int) {
 	top := 0
 	/* @Verif
 	invariant -1 <= x && x < n
+	invariant forall y in x + 1..<n, z in y + 1..<(n if result[y] < 0 else result[y]) :: s[z] >= s[y]
+	invariant forall p in 0..<top :: x < stack[p] && stack[p] < n
+	invariant forall p in 0..<top :: result[stack[p]] == (-1 if p == 0 else stack[p - 1])
+	invariant x == n - 1 || (top > 0 && stack[top - 1] == x + 1)
 	invariant 0 <= top && top <= n - 1 - x
-	invariant forall y in x + 1..<n :: result[y] > y || result[y] == -1
+	invariant forall y in x + 1..<n :: (result[y] > y && result[y] < n) || result[y] == -1
 	invariant forall y in x + 1..<n :: 0 <= result[y] ==> s[result[y]] < s[y]
 	*/
 	for x := n - 1; x >= 0; x -= 1 {
+		/* @Verif
+		invariant 0 <= top && top <= n - 1 - x
+		invariant forall p in 0..<top :: x < stack[p] && stack[p] < n
+		invariant forall p in 0..<top :: result[stack[p]] == (-1 if p == 0 else stack[p - 1])
+		invariant forall z in x + 1..<(n if top == 0 else stack[top - 1]) :: s[z] >= s[x]
+		decreases top
+		*/
 		for top > 0 && s[stack[top - 1]] >= s[x] {
 			top -= 1
 		}

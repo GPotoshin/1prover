@@ -369,7 +369,8 @@ assoc_mul :: lemma(x, y, z, xy, yz: []bool, n, i, j: Zahl) {
 	requires product_of(xy, x, y, n)
 	requires product_of(yz, y, z, n)
 	requires 0 <= i && i < n && 0 <= j && j < n
-	ensures mul_mem(xy, z, n, i, j) == mul_mem(x, yz, n, i, j)
+	ensures mul_mem(xy, z, n, i, j) ==> mul_mem(x, yz, n, i, j)
+	ensures mul_mem(x, yz, n, i, j) ==> mul_mem(xy, z, n, i, j)
 }
 
 // `Idem : forall x. x + x = x`, the axiom of module Dioid

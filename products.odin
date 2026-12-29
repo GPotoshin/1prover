@@ -274,7 +274,9 @@ products_of :: proc(p: ^Products, formula: Term, is_all_closed: bool) -> []Term 
 	if verifier.has_reals do all = with_counts_from_one(p, all)
 	parts := conjuncts(all)
 	for part in parts do find_bounds(p, part, nil, true)
-	both_ways := sizes_from_above(p)
+	// Inspect existing absolute values without declaring a real function.
+	// Registering one here switches later integer checks to real arithmetic.
+	both_ways := sizes_from_above(p) if verifier.has_reals else nil
 	alone, together, lines := facts_of_reals_in(all, only_ground = true, has_more = false)
 	to_multiply := 0
 	main := main_factors(p)
@@ -515,7 +517,7 @@ name_products :: proc(parts: []Term) {
 }
 
 sizes_from_above :: proc(p: ^Products) -> (sizes: map[Term]bool) {
-	is_size :: proc(a: Term) -> bool { return is_application(a) && function_of(a) == real_function(.Abs) }
+	is_size :: proc(a: Term) -> bool { return is_application(a) && function_of(a) == verifier.real_functions[.Abs][0] }
 	for bound in p.bounds do for summand in summands_of(bound.polynomial) {
 		factors := factors_of(summand)
 		is_positive := bound.is_equation || len(factors) > 1 || !is_operation(summand, z3.OP_MUL) || is_true(real_less(real_zero(), argument(summand, 0)))
@@ -533,7 +535,7 @@ is_needless_choice :: proc(fact: Term, both_ways: map[Term]bool) -> bool {
 	for i in 0..<2 {
 		if !is_operation(argument(fact, i), z3.OP_EQ) do return false
 		side := argument(argument(fact, i), 0)
-		if !is_application(side) || function_of(side) != real_function(.Abs) || size != nil && side != size do return false
+		if !is_application(side) || function_of(side) != verifier.real_functions[.Abs][0] || size != nil && side != size do return false
 		size = side
 	}
 	return size not_in both_ways

@@ -30,6 +30,18 @@ take :: pred(l: ^List, k: Nat) -> ^List { decreases k  nil if k <= 0 || l == nil
 drop :: pred(l: ^List, k: Nat) -> ^List { decreases k  l if k <= 0 else drop(l.next, k - 1) }
 // `combine x (reverse z)`: the k-th pair is the k-th of x with the k-th from the end of z
 pairs :: pred(x, z: ^List) -> ^Pair { decreases x  nil if x == nil else &Pair{x.value, last(z), pairs(x.next, init(z))} }
+
+take_all :: lemma(y: ^List) { ensures take(y, length(y)) == y decreases y }
+
+// Peeling off the last element of a nonempty prefix.
+split_last :: lemma(y: ^List, k: Nat) {
+	requires k < length(y)
+	ensures drop(y, k) != nil
+	ensures drop(y, k + 1) == drop(y, k).next
+	ensures init(take(y, k + 1)) == take(y, k)
+	ensures last(take(y, k + 1)) == drop(y, k).value
+	decreases k
+}
 */
 
 // Convolution without an auxiliary list: the recursion on x carries y along and drops its last element on the way back.
@@ -41,6 +53,7 @@ convolution_rec :: proc(x, y: ^List) -> (result: ^Pair, ys: ^List) {
 	if x == nil {
 		return nil, y
 	}
+	// @Verif use split_last(y, length(x.next))
 	r, rest := convolution_rec(x.next, y)
 	if rest == nil {
 		// the original's `| _ -> absurd`: length x <= length y rules this out
@@ -52,6 +65,7 @@ convolution_rec :: proc(x, y: ^List) -> (result: ^Pair, ys: ^List) {
 // @Verif requires length(x) == length(y)
 // @Verif ensures result == pairs(x, y)
 convolution :: proc(x, y: ^List) -> ^Pair {
+	// @Verif use take_all(y)
 	r, _ := convolution_rec(x, y)
 	return r
 }

@@ -55,8 +55,8 @@ options := Options{budget = 60_000}
 
 // Like in a compiler there is one part after the other, and only the proofs run at the same time.
 main :: proc() {
-	start_arenas()
-	start_types()
+	start_arenas() // gp: ok, reduces imports, and the types get a gigabyte of address space of their own
+	start_types() // gp: ok, we need type system
 	context.allocator = permanent_allocator
 	human_out = os.stdout
 	log_entry = add_log_entry()
@@ -266,6 +266,8 @@ log_sections :: proc() {
 		end := sections[i+1].start if i + 1 < len(sections) else now
 		log_line("%s: %s", section.name, show_time(time.tick_diff(section.start, end)))
 	}
+	// Everything the types took, which is one array in the arena, see arena.odin.
+	log_line("types: %d in the arena, %d KB of the %d MB it has", len(types_in_arena()), virtual.arena_total_used(&types_arena) / 1024, TYPE_ARENA_BYTES >> 20)
 }
 
 find_files :: proc(directory: string, files: ^[dynamic]string) {

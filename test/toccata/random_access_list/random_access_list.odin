@@ -49,17 +49,24 @@ flattened :: pred(b: ^Block($T), rest: ^List_Of(T)) -> ^List_Of(T) {
 	rest if b == nil else (flattened(b.left, flattened(b.right, rest)) if b.left != nil else {b.value, ..rest})
 }
 
-// A block is a leaf or two blocks: nothing in it is half there.
-complete :: pred(b: ^Block($T)) -> bool {
-	b == nil || (b.left == nil && b.right == nil) ||
-		(b.left != nil && b.right != nil && complete(b.left) && complete(b.right))
-}
-
 // How many leaves a block has, and how many pairs are stacked in it (a leaf is a level-0 block).
 block_length :: pred(b: ^Block($T)) -> Nat {
 	0 if b == nil else (1 if b.left == nil && b.right == nil else block_length(b.left) + block_length(b.right))
 }
 block_depth :: pred(b: ^Block($T)) -> Nat { 0 if b == nil else (1 + block_depth(b.left) if b.left != nil else 0) }
+
+// A pair joins blocks at the same level. Counting leaves alone would admit skew trees.
+complete :: pred(b: ^Block($T)) -> bool {
+	b == nil || (b.left == nil && b.right == nil) ||
+		(b.left != nil && b.right != nil && complete(b.left) && complete(b.right) &&
+		 block_depth(b.left) == block_depth(b.right))
+}
+
+flattened_length :: lemma(b: ^Block($T), rest: ^List_Of(T)) {
+	requires complete(b)
+	ensures len(flattened(b, rest)) == block_length(b) + len(rest)
+	decreases b
+}
 
 // 2 to the power of a level: how many values a block at that level holds.
 two :: pred(level: Zahl) -> Nat { 1 if level <= 0 else 2 * two(level - 1) }
@@ -84,7 +91,7 @@ depth :: pred(t: ^Node($T)) -> Nat { 0 if t == nil else 1 + depth(t.rest) }
 // holds nothing of its own, and the rest is the same one level deeper.
 shaped :: pred(t: ^Node($T)) -> bool {
 	t == nil || 0 <= t.level && shaped(t.rest) && (t.rest == nil || t.rest.level == t.level + 1) &&
-		((t.block != nil && complete(t.block) && block_length(t.block) == two(t.level)) if t.kind == .One else t.block == nil)
+		((t.block != nil && complete(t.block) && block_depth(t.block) == t.level && block_length(t.block) == two(t.level)) if t.kind == .One else t.block == nil)
 }
 
 // The values with the one at `i` replaced, and the same for a run of `values` put in the place of what starts at `at`.
@@ -106,7 +113,8 @@ leaf :: proc(value: $T) -> ^Block(T) {
 
 /* @Verif
 requires left != nil && right != nil && complete(left) && complete(right)
-ensures result != nil && complete(result)
+requires block_depth(left) == block_depth(right)
+ensures result != nil && complete(result) && result.left == left && result.right == right
 ensures flattened(result, nil) == flattened(left, flattened(right, nil))
 ensures block_length(result) == block_length(left) + block_length(right)
 ensures block_depth(result) == 1 + block_depth(left)
@@ -134,7 +142,7 @@ zero :: proc(rest: ^Node($T)) -> ^Node(T) {
 requires rest == nil || 0 < rest.level
 ensures result != nil && result.kind == .One && result.block == block && result.rest == rest
 ensures lev(result) == (lev(rest) - 1 if rest != nil else block_depth(block))
-ensures shaped(result) == (block != nil && complete(block) && block_length(block) == two(lev(result)) && shaped(rest))
+ensures shaped(result) == (block != nil && complete(block) && block_depth(block) == lev(result) && block_length(block) == two(lev(result)) && shaped(rest))
 */
 one :: proc(block: ^Block($T), rest: ^Node(T)) -> ^Node(T) {
 	level := depth_of_block(block)
@@ -153,14 +161,17 @@ ensures len(content(l)) == result * two(lev(l))
 size :: proc(l: ^Node($T)) -> int {
 	if l == nil do return 0
 	if l.kind == .Zero do return 2 * size(l.rest)
+	// @Verif use flattened_length(l.block, content(l.rest))
 	return 1 + 2 * size(l.rest)
 }
 
 /* @Verif
-requires block != nil && complete(block) && block_depth(block) == lev(l) && shaped(l) && sized(l) * two(lev(l)) <= max(int)
+requires block != nil && complete(block) && shaped(l)
+requires l == nil || block_depth(block) == lev(l)
+requires block_length(block) == two(block_depth(block))
 decreases depth(l)
 ensures content(result) == flattened(block, content(l))
-ensures sized(result) == sized(l) + 1 && lev(result) == lev(l)
+ensures sized(result) == sized(l) + 1 && lev(result) == block_depth(block)
 ensures shaped(result)
 */
 push :: proc(block: ^Block($T), l: ^Node(T)) -> ^Node(T) {
@@ -182,7 +193,9 @@ cons :: proc(value: $T, l: ^Node(T)) -> ^Node(T) {
 /* @Verif
 requires shaped(l) && 0 <= i && i < sized(l)
 decreases i, depth(l)
-ensures result != nil && result.value == list_element(content(l), i * two(lev(l)))
+ensures result != nil && block_depth(result) == lev(l)
+ensures lev(l) == 0 ==> result.value == list_element(content(l), i)
+ensures forall k in 0..<two(lev(l)) :: list_element(flattened(result, nil), k) == list_element(content(l), i * two(lev(l)) + k)
 ensures complete(result) && block_length(result) == two(lev(l))
 */
 lookup :: proc(i: int, l: ^Node($T)) -> ^Block(T) {
@@ -218,7 +231,7 @@ tail :: proc(l: ^Node($T)) -> ^Node(T) {
 }
 
 /* @Verif
-requires shaped(l) && y != nil && complete(y) && block_length(y) == two(lev(l)) && 0 <= i && i < sized(l)
+requires shaped(l) && y != nil && complete(y) && block_depth(y) == lev(l) && block_length(y) == two(lev(l)) && 0 <= i && i < sized(l)
 decreases i, depth(l)
 ensures content(result) == put_all(content(l), i * two(lev(l)), flattened(y, nil))
 ensures result != nil && result.kind == l.kind && lev(result) == lev(l)
@@ -248,7 +261,8 @@ update_value :: proc(i: int, value: $T, l: ^Node(T)) -> ^Node(T) {
 
 // UPDATING WITH A PROCEDURE (module RandomAccessListWithSeq)
 
-// @Verif decreases block_length(b)
+// @Verif requires complete(b) && block_length(b) <= max(int)
+// @Verif decreases b
 // @Verif ensures result == block_length(b)
 leaves :: proc(b: ^Block($T)) -> int {
 	if b == nil do return 0
@@ -259,8 +273,9 @@ leaves :: proc(b: ^Block($T)) -> int {
 // The block with the procedure applied to the value at `at`. Why3 gets here through the functions `aux i f` that it
 // builds on the way down; here the number `at` says where in the block the value sits, so no function is built.
 /* @Verif
-requires complete(b) && 0 <= at && at < block_length(b)
-decreases block_length(b)
+requires complete(b) && block_length(b) <= max(int) && 0 <= at && at < block_length(b)
+decreases b
+ensures block_depth(result) == block_depth(b)
 ensures result != nil && complete(result) && block_length(result) == block_length(b)
 */
 change_at :: proc(f: proc(x: $T) -> T, at: int, b: ^Block(T)) -> ^Block(T) {
@@ -275,6 +290,7 @@ change_at :: proc(f: proc(x: $T) -> T, at: int, b: ^Block(T)) -> ^Block(T) {
 // two numbers: where in the block the value sits, and how wide the halves of that block are.
 /* @Verif
 requires shaped(l) && 0 <= i && i < sized(l)
+requires scale == two(lev(l)) && 0 <= at && at < scale && scale * sized(l) <= max(int)
 decreases i, depth(l)
 ensures shaped(result) && lev(result) == lev(l) && sized(result) == sized(l)
 ensures result != nil
@@ -289,7 +305,7 @@ going_down :: proc(f: proc(x: $T) -> T, i: int, at: int, scale: int, l: ^Node(T)
 }
 
 /* @Verif
-requires shaped(l) && lev(l) == 0 && 0 <= i && i < len(content(l))
+requires shaped(l) && lev(l) == 0 && 0 <= i && i < len(content(l)) && len(content(l)) <= max(int)
 ensures len(content(result)) == len(content(l)) && shaped(result)
 ensures forall j: Zahl :: 0 <= j && j < len(content(l)) && j != i ==> content(result)[j] == content(l)[j]
 */

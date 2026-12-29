@@ -1,7 +1,8 @@
 package test
 
 /* @Verif
-ensures max(a, b) == a
+ensures result >= a && result >= b
+ensures result == a || result == b
 */
 max :: proc (a: int, b: int) -> int {
     if a > b {

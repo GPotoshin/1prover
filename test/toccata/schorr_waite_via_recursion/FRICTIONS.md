@@ -1,3 +1,7 @@
+# Recheck on 29 December 2026
+
+All three declarations prove. A tagged node holds a dynamic array of child pointers. The proof checks each index and allows overlapping backing arrays. The descent now visits exactly the recorded number of child slots and restores the saved parent. The public contract guarantees a marked root. The native examples also check a three-child graph with a shared descendant and a cycle.
+
 # What was in the way
 
 [schorr_waite_via_recursion](https://toccata.gitlabpages.inria.fr/toccata/gallery/schorr_waite_via_recursion.en.html): nodes are blocks of children, and `aux` is the descent.

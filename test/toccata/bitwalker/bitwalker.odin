@@ -92,6 +92,8 @@ peek :: proc(start, width: int, addr: []u8) -> u64 {
 	retval: u64 = 0
 	lstart := 64 - width
 	i := 0
+	// @Verif invariant 0 <= i && i <= width
+	// @Verif invariant forall j in 0..<i :: bit(retval, uint(width - j - 1)) == nth8_stream(addr, start + j)
 	for i < width {
 		flag := peek_8bit_array(addr, start + i)
 		retval = poke_64bit(retval, uint(lstart + i), flag)
@@ -102,11 +104,11 @@ peek :: proc(start, width: int, addr: []u8) -> u64 {
 
 // poke: writing those bits, with the answer codes of the Why3 program (-1 past the end, -2 the value is too big)
 /* @Verif
-requires 0 <= start && start < 1 << 20 && 0 <= width && width < 64 && 8 * len(addr) < 1 << 32
+requires 0 <= start && start < 1 << 20 && 0 <= width && width <= 64 && 8 * len(addr) < 1 << 32
 ensures -2 <= result && result <= 0
 ensures (result == -1) == (start + width > 8 * len(addr))
-ensures (result == -2) == (value >> uint(width) != 0 && start + width <= 8 * len(addr))
-ensures (result == 0) == (value >> uint(width) == 0 && start + width <= 8 * len(addr))
+ensures (result == -2) == (width < 64 && value >> uint(width) != 0 && start + width <= 8 * len(addr))
+ensures (result == 0) == ((width == 64 || value >> uint(width) == 0) && start + width <= 8 * len(addr))
 ensures result == 0 ==> forall i in 0..<start :: nth8_stream(addr, i) == old(nth8_stream(addr, i))
 ensures result == 0 ==> forall i in start..<start + width :: nth8_stream(addr, i) == bit(value, uint(width - i - 1 + start))
 */
@@ -114,9 +116,11 @@ poke :: proc(start, width: int, addr: []u8, value: u64) -> int {
 	if start + width > 8 * len(addr) {
 		return -1
 	}
-	if value >> uint(width) != 0 {
+	if width < 64 && value >> uint(width) != 0 {
 		return -2
 	}
+	// @Verif invariant forall i in 0..<start :: nth8_stream(addr, i) == old(nth8_stream(addr, i))
+	// @Verif invariant forall i in start..<start + j :: nth8_stream(addr, i) == bit(value, uint(width - i - 1 + start))
 	for j in 0..<width {
 		poke_8bit_array(addr, start + j, value >> uint(width - j - 1) & 1 == 1)
 	}
@@ -136,8 +140,8 @@ peekthenpoke :: proc(start, width: int, addr: []u8) {
 // pokethenpeek: write the value, read it back, and it is the value
 /* @Verif
 requires 0 <= start && start < 1 << 20 && 0 <= width && width <= 64 && start + width <= 8 * len(addr) && 8 * len(addr) < 1 << 32
-ensures value >> uint(width) != 0 ==> result == 0
-ensures value >> uint(width) == 0 ==> result == value
+ensures width < 64 && value >> uint(width) != 0 ==> result == 0
+ensures (width == 64 || value >> uint(width) == 0) ==> result == value
 */
 pokethenpeek :: proc(start, width: int, addr: []u8, value: u64) -> u64 {
 	code := poke(start, width, addr, value)

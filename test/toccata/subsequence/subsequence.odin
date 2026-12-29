@@ -10,8 +10,16 @@ package subsequence
 
 /* @Verif
 subseq :: pred(v, u: string, i, j: Zahl) -> bool {
-	decreases (len(v) - i) + (len(u) - j)
+	decreases len(u) - j
 	i >= len(v) || (j < len(u) && ((v[i] == u[j] && subseq(v, u, i + 1, j + 1)) || subseq(v, u, i, j + 1)))
+}
+
+// If a nonempty pattern matches, dropping its first byte still leaves a match.
+// This justifies taking the first equal pair instead of trying both branches.
+drop_first :: lemma(v, u: string, i, j: Zahl) {
+	requires 0 <= i && i < len(v) && 0 <= j && j <= len(u) && subseq(v, u, i, j)
+	ensures subseq(v, u, i + 1, j)
+	decreases len(u) - j
 }
 */
 

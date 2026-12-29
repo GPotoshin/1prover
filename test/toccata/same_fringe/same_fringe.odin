@@ -58,8 +58,12 @@ ensures result == (enum_length(e1) == enum_length(e2) && forall i in 0..<enum_le
 eq_enum :: proc(e1, e2: ^Enum) -> bool {
 	if e1 == nil do return e2 == nil
 	if e2 == nil do return false
+	// @Verif assert nth_enum(e1, 0) == e1.value && nth_enum(e2, 0) == e2.value
 	if e1.value != e2.value do return false
-	return eq_enum(spine(e1.right, e1.next), spine(e2.right, e2.next))
+	a, b := spine(e1.right, e1.next), spine(e2.right, e2.next)
+	// @Verif assert forall i in 0..<enum_length(a) :: nth_enum(a, i) == nth_enum(e1, i + 1)
+	// @Verif assert forall i in 0..<enum_length(b) :: nth_enum(b, i) == nth_enum(e2, i + 1)
+	return eq_enum(a, b)
 }
 
 /* @Verif

@@ -31,6 +31,7 @@ ascending :: pred(s: []int, first: Zahl, last: Zahl) -> bool {
 
 // swap two places, and nothing else moves.
 // @Verif requires 0 <= i && i < len(a) && 0 <= j && j < len(a)
+// @Verif ensures is_swapped(a, old(a), i, j)
 // @Verif ensures a[i] == old(a[j]) && a[j] == old(a[i])
 // @Verif ensures is_permutation(a, old(a))
 swap :: proc(a: []int, i, j: int) {
@@ -63,9 +64,15 @@ next :: proc(a: []int) -> (result: bool) {
 	for a[j] <= a[i - 1] {
 		j -= 1
 	}
-	swap(a, i - 1, j)
+	pivot := i - 1
+	swap(a, pivot, j)
 	j = n - 1
 	/* @Verif
+	invariant 0 <= pivot && pivot < i
+	invariant is_permutation(a, old(a))
+	invariant forall k in 0..<pivot :: a[k] == old(a[k])
+	invariant old(a[pivot]) < a[pivot]
+	decreases j - i
 	invariant i <= j + 1 && j < n && i > 0
 	*/
 	for i < j {
@@ -80,14 +87,22 @@ next :: proc(a: []int) -> (result: bool) {
 // @Verif ensures is_sorted(a)
 // @Verif ensures is_permutation(old(a), a)
 sort :: proc(a: []int) {
+	// @Verif invariant is_sorted(a, 0, i)
+	// @Verif invariant is_permutation(old(a), a)
 	for i in 1..<len(a) {
-		v := a[i]
 		j := i
-		for j > 0 && a[j - 1] > v {
-			a[j] = a[j - 1]
+		/* @Verif
+		invariant 0 <= j && j <= i
+		invariant is_sorted(a, 0, j)
+		invariant is_sorted(a, j, i + 1)
+		invariant forall p in 0..<j, q in j + 1..<i + 1 :: a[p] <= a[q]
+		invariant is_permutation(old(a), a)
+		decreases j
+		*/
+		for j > 0 && a[j - 1] > a[j] {
+			a[j], a[j - 1] = a[j - 1], a[j]
 			j -= 1
 		}
-		a[j] = v
 	}
 }
 

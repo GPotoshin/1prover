@@ -43,9 +43,11 @@ ensures 0 <= min && min < 60
 ensures 0 <= sec && sec < 60
 ensures 0 <= t._nsec ==> 0 <= nanos && nanos < 1000000000
 
-// Blocked: the body builds Time with a struct literal, and '{ _nsec = i64(d) }'
-// isn't supported ('_nsec=i64(d)' isn't supported). The intended contract was
-// the same ranges as precise_clock_from_time. See FRICTIONS.md.
+@(Verify=core:time/time.odin:precise_clock_from_duration#c30061da0ff5502f)
+ensures 0 <= hour && hour < 24
+ensures 0 <= min && min < 60
+ensures 0 <= sec && sec < 60
+ensures 0 <= i64(d) ==> 0 <= nanos && nanos < 1000000000
 
 @(Verify=core:time/time.odin:clock_from_time#8e1c29123dd5023c)
 ensures 0 <= hour && hour < 24

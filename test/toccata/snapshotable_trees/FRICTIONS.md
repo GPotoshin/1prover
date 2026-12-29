@@ -1,3 +1,7 @@
+# Recheck on 29 December 2026
+
+All nine declarations prove. The tree bounds quantify over membership, so the exact membership postcondition of insertion establishes the parent ordering. The original search and insertion contracts are unchanged.
+
 # What was in the way
 
 [snapshotable_trees](https://toccata.gitlabpages.inria.fr/toccata/gallery/snapshotable_trees.en.html): applicative trees, an iterator over the left spine, and a snapshot that is the old tree.

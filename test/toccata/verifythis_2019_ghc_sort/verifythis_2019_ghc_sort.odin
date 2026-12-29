@@ -10,7 +10,7 @@ package verifythis_2019_ghc_sort
 /* @Verif
 // a[s..e) is strictly increasing, or weakly decreasing.
 monotone :: pred(a: []int, s: Zahl, e: Zahl) -> bool {
-	(forall i in s..<e, j in i..<e :: a[i] < a[j]) || (forall i in s..<e, j in i..<e :: a[i] >= a[j])
+	(forall i in s..<e, j in i + 1..<e :: a[i] < a[j]) || (forall i in s..<e, j in i..<e :: a[i] >= a[j])
 }
 
 // The cutpoints are increasing and they end at the end of the array.
@@ -22,7 +22,8 @@ cuts_ok :: pred(cut: []int, count: Zahl, n: Zahl) -> bool {
 
 // The places where the direction of the run changes, starting with 0.
 // @Verif requires 0 < len(s) && len(s) + 1 <= len(cut) && is_disjoint(s, cut)
-// @Verif ensures 0 < result && result <= len(s) + 1
+// @Verif ensures 1 < result && result <= len(s) + 1
+// @Verif ensures cuts_ok(cut, result, len(s))
 cutpoints :: proc(s: []int, cut: []int) -> (result: int) {
 	n := len(s)
 	cut[0] = 0
@@ -32,7 +33,8 @@ cutpoints :: proc(s: []int, cut: []int) -> (result: int) {
 	increasing := true
 	/* @Verif
 	invariant 0 <= y && y <= n + 1
-	invariant 0 < count && count <= n + 1
+	invariant 0 < count && count <= x + 1 && x <= n
+	invariant cuts_ok(cut, count, x)
 	invariant cut[0] == 0 && cut[count - 1] == x
 	invariant x < n || y == n + 1
 	*/
@@ -76,7 +78,7 @@ run_of :: proc(a: []int, s, e: int, run: []int) {
 }
 
 // merge two increasing runs into out.
-// @Verif requires len(l1) + len(l2) == len(out) && is_disjoint(l1, out) && is_disjoint(l2, out) && is_disjoint(l1, l2)
+// @Verif requires len(l1) + len(l2) == len(out) && is_disjoint(l1, out) && is_disjoint(l2, out)
 // @Verif ensures len(out) == len(l1) + len(l2)
 merge :: proc(l1, l2, out: []int) {
 	i, j, k := 0, 0, 0
@@ -100,58 +102,36 @@ merge :: proc(l1, l2, out: []int) {
 // One round of merge_pair: the runs of tmp (start/len) become the runs of dst, two at a time.
 // @Verif requires 0 <= count && count <= len(start) && count <= len(length) && count <= len(dstart) && count <= len(dlen)
 // @Verif requires len(tmp) <= len(dst)
-// @Verif requires forall k in 0..<count :: 0 <= start[k] && 0 <= length[k] && start[k] + length[k] <= len(tmp)
+// @Verif requires forall k in 0..<count :: 0 <= start[k] && 0 <= length[k] && length[k] <= len(tmp) - start[k]
 // @Verif requires is_disjoint(tmp, dst) && is_disjoint(start, dst) && is_disjoint(length, dst)
 // @Verif requires is_disjoint(tmp, dstart) && is_disjoint(tmp, dlen) && is_disjoint(start, dstart)
 // @Verif requires is_disjoint(length, dstart) && is_disjoint(start, length) && is_disjoint(dstart, dlen)
+// @Verif requires is_disjoint(dst, dstart) && is_disjoint(dst, dlen) && is_disjoint(start, dlen) && is_disjoint(length, dlen)
+// @Verif requires forall k in 0..<count :: start[k] == (0 if k == 0 else start[k - 1] + length[k - 1])
+// @Verif ensures 0 <= result && result <= count && (count > 1 ==> 0 < result && result < count)
 merge_pair :: proc(tmp: []int, start: []int, length: []int, count: int, dst: []int, dstart: []int, dlen: []int) -> (result: int) {
-	scratch := make([]int, len(tmp))
-	defer delete(scratch)
-	out := 0
-	dst_at := 0
 	i := 0
 	/* @Verif
 	invariant 0 <= i && i <= count
-	invariant 0 <= result && result <= count
+	invariant i == 2 * result || (i == count && i == 2 * result - 1)
+	decreases count - i
 	*/
 	for i < count {
-		if i + 1 >= count {
-			dstart[result] = dst_at
+		lo := start[i]
+		mid := lo + length[i]
+		dstart[result] = lo
+		if i + 1 == count {
 			dlen[result] = length[i]
-			for x in 0..<length[i] {
-				dst[dst_at + x] = tmp[start[i] + x]
-			}
-			dst_at += length[i]
-			result += 1
+			copy(dst[lo:mid], tmp[lo:mid])
 			i += 1
 		} else {
-			// the same merge as above, written out because odin-prover cannot see that two parts of one buffer are disjoint
-			n1 := length[i]
-			n2 := length[i + 1]
-			a1 := 0
-			a2 := 0
-			k := 0
-			for k < n1 + n2 {
-				if a2 >= n2 || (a1 < n1 && tmp[start[i] + a1] < tmp[start[i + 1] + a2]) {
-					scratch[k] = tmp[start[i] + a1]
-					a1 += 1
-				} else {
-					scratch[k] = tmp[start[i + 1] + a2]
-					a2 += 1
-				}
-				k += 1
-			}
-			dstart[result] = dst_at
-			dlen[result] = length[i] + length[i + 1]
-			for x in 0..<length[i] + length[i + 1] {
-				dst[dst_at + x] = scratch[x]
-			}
-			dst_at += length[i] + length[i + 1]
-			result += 1
+			hi := mid + length[i + 1]
+			dlen[result] = hi - lo
+			merge(tmp[lo:mid], tmp[mid:hi], dst[lo:hi])
 			i += 2
 		}
+		result += 1
 	}
-	_ = out
 	return
 }
 
@@ -170,7 +150,7 @@ copy_run :: proc(run: []int, a: []int, s: int) {
 	}
 }
 
-// @Verif requires 0 < len(a)
+// @Verif requires 0 < len(a) && len(a) < max(int)
 // @Verif ensures is_sorted(a)
 ghc_sort :: proc(a: []int) {
 	n := len(a)
@@ -198,13 +178,13 @@ ghc_sort :: proc(a: []int) {
 	at := 0
 	/* @Verif
 	invariant 1 <= r && r <= cut_count
-	invariant 0 <= at && at <= n
+	invariant 0 <= at && at <= n && at == cut[r - 1]
 	*/
 	for r in 1..<cut_count {
 		start[r - 1] = at
 		length[r - 1] = cut[r] - cut[r - 1]
-		run_of(a, cut[r - 1], cut[r], cur[at:at + cut[r] - cut[r - 1]])
-		at += cut[r] - cut[r - 1]
+		run_of(a, cut[r - 1], cut[r], cur[at:cut[r]])
+		at = cut[r]
 	}
 	count := cut_count - 1
 

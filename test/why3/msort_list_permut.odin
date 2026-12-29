@@ -13,6 +13,7 @@ Halves :: struct {
 }
 
 /* @Verif
+length :: pred(l: ^List) -> Nat { 0 if l == nil else 1 + length(l.next) }
 occ :: pred(x: int, l: ^List) -> int {
 	0 if l == nil else occ(x, l.next) + (1 if l.v == x else 0)
 }
@@ -20,6 +21,7 @@ occ :: pred(x: int, l: ^List) -> int {
 
 /* @Verif
 ensures forall x: int :: occ(x, l) == occ(x, result.xs) + occ(x, result.ys)
+ensures length(l) == length(result.xs) + length(result.ys) && length(result.ys) <= length(result.xs) && length(result.xs) <= length(result.ys) + 1
 */
 split :: proc(l: ^List) -> Halves {
 	if l == nil do return Halves{}
@@ -44,6 +46,7 @@ merge :: proc(l1, l2: ^List) -> ^List {
 
 /* @Verif
 ensures forall x: int :: occ(x, result) == occ(x, l)
+decreases length(l)
 */
 merge_sort :: proc(l: ^List) -> ^List {
 	if l == nil || l.next == nil do return l

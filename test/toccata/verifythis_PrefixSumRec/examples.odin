@@ -28,6 +28,11 @@ main :: proc() {
 	compute_sums(c)
 	assert(c[0] == 0 && c[1] == 5)
 
+	// Both endpoint values are representable during the two passes.
+	signed := []int{min(int), max(int), 1, -1}
+	compute_sums(signed)
+	assert(signed[0] == 0 && signed[1] == min(int) && signed[2] == -1 && signed[3] == 0)
+
 	// sums of all sizes that are powers of two, checked against a running sum.
 	sizes := []int{2, 4, 8, 16, 32}
 	for n in sizes {

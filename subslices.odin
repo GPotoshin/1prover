@@ -173,9 +173,42 @@ change_part :: proc(state: ^State, slice: ^Value, part, changed: Value) {
 	} else do assume(state, apply(part_functions(sort_in(before)).changed, slice.ast, before, low, high))
 }
 
+checked_slice :: proc(e: ^ast.Slice_Expr, value: Value, state: ^State) -> (part: Value, ok: bool) {
+	if e.low == nil && e.high == nil do return value, true
+	low, high := int_const(0), value.len
+	if e.low != nil do low = (evaluate_kind(e.low, state, .Int) or_return).ast
+	if e.high != nil do high = (evaluate_kind(e.high, state, .Int) or_return).ast
+	in_bounds := and(at_most(int_const(0), low), and(at_most(low, high), at_most(high, value.len)))
+	has_to_hold(state, in_bounds, e.pos.line, fmt.tprintf("the bounds of %s aren't right", quoted(e)))
+	return part_of_slice(value, low, high), true
+}
+
+// Only for a read-only call argument or the source of copy. The temporary
+// snapshot cannot escape past a write to the array.
+temporary_array_view :: proc(arg: ^ast.Expr, state: ^State) -> (view: Value, found, ok: bool) {
+	part, slicing := strip_parens(arg).derived_expr.(^ast.Slice_Expr)
+	if !slicing do return {}, false, true
+	binding := lookup(state.env[:], plain_name(strip_parens(part.expr)))
+	if binding == nil || binding.value.kind != .Array do return {}, false, true
+	a := binding.value
+	if a.length > MOST_ROUNDS do return {}, false, unsupported(arg.pos, "a slice of a large fixed array")
+	view = zero(unique_type({kind = .Slice, element = a.element}))
+	view.len = int_const(i64(a.length))
+	for j in 0..<a.length {
+		k := int_const(i64(j))
+		item := as_int({type = a.element, ast = element_at(a.ast, k)})
+		view.ast = with_element(view.ast, k, item.ast)
+	}
+	view = checked_slice(part, view, state) or_return
+	return view, true, true
+}
+
 copy_elements :: proc(call: ^ast.Call_Expr, state: ^State) -> (count: Value, ok: bool) {
-	to, from := evaluate(call.args[0], state) or_return, evaluate(call.args[1], state) or_return
-	if len(call.args) != 2 || to.kind != .Slice || from.type != to.type do return {}, unsupported(call.pos, "copying this")
+	if len(call.args) != 2 do return {}, unsupported(call.pos, "copy with this many arguments")
+	to := evaluate(call.args[0], state) or_return
+	from, found := temporary_array_view(call.args[1], state) or_return
+	if !found do from = evaluate(call.args[1], state) or_return
+	if to.kind != .Slice || from.type != to.type do return {}, unsupported(call.pos, "copying this")
 	base := &lookup(state.env[:], name_of_slice(call.args[0]) or_return).value
 	low := to.special.(Term) or_else int_const(0)
 	source, source_low := from.ast, int_const(0)

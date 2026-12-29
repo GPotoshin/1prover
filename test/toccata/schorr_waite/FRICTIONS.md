@@ -1,3 +1,7 @@
+# Recheck on 29 December 2026
+
+Both declarations prove. A ghost stack describes the reversed links. The number of unmarked live nodes, stack depth and pending swing give a decreasing measure even on cycles. The public contract guarantees a marked root. The full reachability and edge restoration properties remain outside that contract.
+
 # What was in the way
 
 [schorr_waite](https://toccata.gitlabpages.inria.fr/toccata/gallery/schorr_waite.en.html): the marking loop that needs no stack.

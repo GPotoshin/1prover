@@ -1,3 +1,7 @@
+# Recheck on 29 December 2026
+
+Both procedures prove. The previous append contract failed to constrain the second list. Joining a chain to itself can create a cycle. The caller now supplies a finite enumeration of distinct locations with a cut between the chains. Append proves their order and the single-link frame. Reversal proves every reversed link and preserves all unrelated cells.
+
 # What was in the way
 
 Notes from porting [linked_list_rev](https://toccata.gitlabpages.inria.fr/toccata/gallery/linked_list_rev.en.html). The code of `app` and `in_place_reverse` is the original's; what is missing is its ghost list of locations.

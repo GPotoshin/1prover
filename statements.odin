@@ -16,6 +16,14 @@ find_changes :: proc(changes: ^Changes, node: ^ast.Node) {
 	case ^ast.Assign_Stmt:
 		for lhs, i in n.lhs {
 			target := strip_parens(lhs)
+			if len(verifier.heap_columns) > 0 {
+				written := ""
+				#partial switch e in target.derived_expr {
+				case ^ast.Selector_Expr: written = e.field.name
+				case ^ast.Index_Expr: written = "#cells"
+				}
+				for c in verifier.heap_columns do if written != "" && c.field == written do changes.names[c.name] = true
+			}
 			is_elem := false
 			field := ""
 			for {
@@ -599,6 +607,12 @@ execute_assign :: proc(statement: ^ast.Assign_Stmt, state: ^State) -> (ok: bool)
 	}
 	targets := make([]Target, len(statement.lhs))
 	for lhs, i in statement.lhs {
+		column, slot := heap_target(lhs, state) or_return
+		if column != nil {
+			targets[i] = {binding = column, path = make([]Step, 1), has_index = true}
+			targets[i].path[0].index = slot
+			continue
+		}
 		parts: [dynamic]^ast.Expr
 		expression, is_all := strip_parens(lhs), false
 		for {
@@ -676,8 +690,9 @@ execute_assign :: proc(statement: ^ast.Assign_Stmt, state: ^State) -> (ok: bool)
 		}
 		value, ok = coerce(value, current.type)
 		if !ok do return unsupported(statement.pos, "assigning a value of another type")
+		if target.binding.ghost_type != nil && current.type == type_bool do count_heap_write(state, target.binding.name, current.ast, value.ast)
 		changed := with_change(target.binding.value, target.path, value)
-		if len(target.path) > 0 && target.path[0].index != nil && !target.path[0].is_key && verifier.defining == nil {
+		if len(target.path) > 0 && target.path[0].index != nil && !target.path[0].is_key && target.binding.ghost_type == nil && verifier.defining == nil {
 			// With a name, so that Z3 doesn't merge it with the next stores: the facts about is_permutation need every step.
 			named := fresh_constant(target.binding.name, sort_of(changed.type))
 			assume(state, equal(named, changed.ast))

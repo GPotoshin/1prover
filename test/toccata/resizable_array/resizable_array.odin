@@ -1,90 +1,95 @@
 package resizable_array
 
-// Resizable arrays (Why3 gallery, examples/resizable_array.mlw). The original keeps `dummy`, `length` and an array that is
-// at least as long as `length`, and the cells past `length` are all the dummy value; growing allocates twice as much,
-// shrinking fills the rest with the dummy. The stored array is a `[dynamic]int`, which is what Odin has for room that grows.
-
+// Toccata resizable_array. The header and its dynamic backing store travel
+// together as two arguments so the prover can track updates and separation.
+// The logical length can be smaller than the allocated, initialized room.
 RArray :: struct {
 	dummy:  int,
 	length: int,
-	data:   [dynamic]int,
 }
 
 /* @Verif
-tail_is_dummy :: pred(r: ^RArray) -> bool { r != nil && 0 <= r.length && r.length <= len(r.data) && forall i in r.length..<len(r.data) :: r.data[i] == r.dummy }
+tail_is_dummy :: pred(r: RArray, data: []int) -> bool {
+	0 <= r.length && r.length <= len(data) &&
+	forall i in r.length..<len(data) :: data[i] == r.dummy
+}
 */
 
-// The `make` of the original; renamed because `make` is Odin's.
 /* @Verif
-requires len >= 0
-ensures result.dummy == dummy && result.length == len
-ensures len(result.data) == len
-ensures forall i in 0..<len :: result.data[i] == dummy
+requires n >= 0
+ensures header.dummy == dummy && header.length == n
+ensures len(data) == n
+ensures forall i in 0..<n :: data[i] == dummy
 */
-make_rarray :: proc(len: int, dummy: int) -> RArray {
-	data: [dynamic]int
-	for i := 0; i < len; i += 1 {
-		append(&data, dummy)
-	}
-	return RArray{dummy, len, data}
+make_rarray :: proc(n: int, dummy: int) -> (header: RArray, data: [dynamic]int) {
+	header = {dummy, n}
+	// @Verif invariant len(data) == i && forall j in 0..<i :: data[j] == dummy
+	for i in 0..<n do append(&data, dummy)
+	return
 }
 
 /* @Verif
-requires r != nil && 0 <= i && i < r.length && r.length <= len(r.data)
-ensures result == r.data[i]
+requires 0 <= i && i < r.length && r.length <= len(data)
+ensures result == data[i]
 */
-get :: proc(r: ^RArray, i: int) -> int {
-	return r.data[i]
+get :: proc(r: RArray, data: []int, i: int) -> int {
+	return data[i]
 }
 
 /* @Verif
-requires r != nil && 0 <= i && i < r.length && r.length <= len(r.data)
-ensures r.data[i] == v
+requires 0 <= i && i < r.length && r.length <= len(data)
+ensures data[i] == v
 ensures r.length == old(r.length)
-ensures forall k in 0..<len(r.data) :: k != i ==> r.data[k] == old(r.data)[k]
+ensures forall k in 0..<len(data) :: k != i ==> data[k] == old(data)[k]
 */
-set :: proc(r: ^RArray, i: int, v: int) {
-	r.data[i] = v
+set :: proc(r: RArray, data: []int, i, v: int) {
+	data[i] = v
 }
 
-// The original's `resize`, renamed because Odin's builtin `resize` takes the cells: grow to the larger of len and twice the room there is, and copy; or fill the tail with the dummy and keep
-// the room. Either way `length` becomes len.
 /* @Verif
-requires tail_is_dummy(r) && 0 <= new_len
-ensures tail_is_dummy(r)
-ensures r.length == new_len
-ensures forall i in 0..<old(r.length) :: i < new_len ==> r.data[i] == old(r.data)[i]
+requires r != nil && tail_is_dummy(r^, data) && 0 <= new_len
+ensures tail_is_dummy(r^, data)
+ensures r.length == new_len && r.dummy == old(r.dummy)
+ensures forall i in 0..<old(r.length) :: i < new_len ==> data[i] == old(data)[i]
+ensures forall i in old(r.length)..<new_len :: data[i] == r.dummy
 */
-resize_to :: proc(r: ^RArray, new_len: int) {
-	room := len(r.data)
+resize_to :: proc(r: ^RArray, data: ^[dynamic]int, new_len: int) {
+	room := len(data)
 	if new_len > room {
-		// Odin's `resize` is the name of this very procedure, so the room is added one cell at a time
 		target := new_len
 		if room <= max(int) / 2 do target = max(new_len, 2 * room)
-		for i := room; i < target; i += 1 {
-			append(&r.data, r.dummy)
-		}
+		/* @Verif
+		invariant room <= i && i <= target && len(data) == i
+		invariant forall j in 0..<room :: data[j] == old(data)[j]
+		invariant forall j in room..<i :: data[j] == r.dummy
+		*/
+		for i := room; i < target; i += 1 do append(data, r.dummy)
 	} else {
-		for i := new_len; i < room; i += 1 {
-			r.data[i] = r.dummy
-		}
+		/* @Verif
+		invariant forall j in 0..<new_len :: data[j] == old(data)[j]
+		invariant forall j in new_len..<i :: data[j] == r.dummy
+		*/
+		for i in new_len..<room do data[i] = r.dummy
 	}
 	r.length = new_len
 }
 
-// The original's `append`, renamed because Odin's builtin `append` adds a cell.
 /* @Verif
-requires tail_is_dummy(r1) && tail_is_dummy(r2)
-requires r1 != r2 && is_disjoint(r1.data, r2.data)
+requires r1 != nil && tail_is_dummy(r1^, dst) && tail_is_dummy(r2, src)
+requires is_disjoint(dst, src)
 requires r2.length <= max(int) - r1.length
 ensures r1.length == old(r1.length) + r2.length
-ensures forall i in 0..<old(r1.length) :: r1.data[i] == old(r1.data)[i]
-ensures forall i in old(r1.length)..<r1.length :: r1.data[i] == r2.data[i - old(r1.length)]
+ensures forall i in 0..<old(r1.length) :: dst[i] == old(dst)[i]
+ensures forall i in old(r1.length)..<r1.length :: dst[i] == src[i - old(r1.length)]
+ensures tail_is_dummy(r1^, dst)
 */
-append_to :: proc(r1, r2: ^RArray) {
+append_to :: proc(r1: ^RArray, dst: ^[dynamic]int, r2: RArray, src: []int) {
 	n1 := r1.length
-	resize_to(r1, r1.length + r2.length)
-	for i := 0; i < r2.length; i += 1 {
-		r1.data[n1 + i] = r2.data[i]
-	}
+	resize_to(r1, dst, n1 + r2.length)
+	/* @Verif
+	invariant forall k in 0..<n1 :: dst[k] == old(dst)[k]
+	invariant forall k in 0..<i :: dst[n1 + k] == src[k]
+	invariant tail_is_dummy(r1^, dst)
+	*/
+	for i in 0..<r2.length do dst[n1 + i] = src[i]
 }
