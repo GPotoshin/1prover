@@ -271,6 +271,16 @@ view_length :: proc(base: Value, field: string, state: ^State = nil, line := 0) 
 	return length_value(length_if(is_length(n), n)), true
 }
 
+// Single-component selectors read the same slot as a constant index.
+array_component :: proc(array: Value, field: string) -> (element: Value, ok: bool) {
+	if array.kind != .Array || array.length > 4 || len(field) != 1 do return
+	xyzw, rgba := "xyzw", "rgba"
+	for i in 0..<array.length do if field[0] == xyzw[i] || field[0] == rgba[i] {
+		return {type = array.type.element, ast = element_at(array.ast, int_const(i64(i)))}, true
+	}
+	return
+}
+
 // of a struct or a pointer to one, where it can be anything if the pointer is nil
 get_field :: proc(value: Value, position: int) -> Value {
 	record := value.record
@@ -688,7 +698,19 @@ binary_with_types :: proc(op: tokenizer.Token_Kind, left, right: Value) -> (valu
 		if op == .Cmp_Eq || op == .Not_Eq do return same_or_not(op, equal(l, r))
 		if op == .Lt || op == .Lt_Eq || op == .Gt || op == .Gt_Eq do return calculate(op, number_of_member(left), number_of_member(right))
 	case .Record, .Pointer, .Union, .Map, .Unknown:
-		if left.type != right.type || has_array(left.type) do return
+		if left.type != right.type do return
+		if has_array(left.type) {
+			// A Z3 array is total, including indices outside the Odin
+			// array. Compare each field using its own equality instead.
+			if left.kind != .Record || left.record.borrows_slices || len(left.record.heap_fields) > 0 || has_inside(left.type, {.Pointer, .Slice, .Map, .Union, .Unknown}) do return
+			if op != .Cmp_Eq && op != .Not_Eq || options.ieee && has_inside(left.type, {.Real}) do return
+			same := true_formula
+			for _, i in left.record.fields {
+				both := binary(.Cmp_Eq, get_field(left, i), get_field(right, i)) or_return
+				same = and(same, both.ast)
+			}
+			return same_or_not(op, same)
+		}
 		if has_inside(left.type, {.Real}) {
 			if options.ieee do return // structural equality is not FP equality
 			note_floats()

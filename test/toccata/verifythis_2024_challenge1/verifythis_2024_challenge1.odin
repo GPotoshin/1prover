@@ -17,6 +17,8 @@ shift with its inverse, which is a permutation and is what the contract asks for
 */
 
 /* @Verif
+product :: pred(x, y: Zahl) -> Zahl { x * y }
+
 // p is a permutation of 0, ..., l - 1, read in its first l places.
 permutation :: pred(l: Zahl, p: []int) -> bool {
 	0 <= l && l <= len(p) &&
@@ -47,15 +49,39 @@ copy_to :: pred(src, dst: []int, ofss, ofsd, size: Zahl) -> bool {
 	(forall i in ofsd..<ofsd + size :: dst[i] == src[i + (ofss - ofsd)])
 }
 
-// Why3's lemma all_subsegments: if every one of the l subsegments of the chunk at start was copied, the whole chunk was.
-// The Why3 proof uses Euclidean division and the inverse permutation; here it is a lemma with no body, so it is only
-// as strong as what the prover can do with the two hypotheses.
+// Consecutive subsegments form a prefix, by induction on the number of segments.
+prefix_copied :: lemma(start, k, l: Zahl, src, dst: []int) {
+	requires k > 0 && l >= 0
+	requires valid_chunk(src, start, k * l) && len(src) == len(dst)
+	requires forall j in 0..<l :: copy(src, dst, start + j * k, k)
+	decreases l
+	assert l > 0 ==> copy(src, dst, start + (l - 1) * k, k)
+	ensures copy(src, dst, start, k * l)
+}
+
+one_block :: lemma(start, k, l, j: Zahl, src, dst, sigma, invsigma: []int) {
+	requires k > 0 && l > 0 && 0 <= j && j < l
+	requires forall i in 0..<l :: copy(src, dst, start + sigma[i] * k, k)
+	requires permutation_pair(l, sigma, invsigma)
+	assert sigma[invsigma[j]] == j
+	assert copy(src, dst, start + sigma[invsigma[j]] * k, k)
+	ensures copy(src, dst, start + j * k, k)
+}
+
+inside :: lemma(size, index, count: Zahl) {
+	requires 0 <= index && index < count && size > 0
+	ensures 0 <= index * size && index * size + size <= count * size
+}
+
 all_subsegments :: lemma(start, k, l: Zahl, src, dst: []int, sigma, invsigma: []int) {
 	requires k > 0 && l > 0
 	requires valid_chunk(src, start, k * l)
 	requires len(dst) == len(src)
 	requires forall j in 0..<l :: copy(src, dst, start + sigma[j] * k, k)
 	requires permutation_pair(l, sigma, invsigma)
+	use forall j in 0..<l :: one_block(start, k, l, j, src, dst, sigma, invsigma)
+	assert forall j in 0..<l :: copy(src, dst, start + j * k, k)
+	use prefix_copied(start, k, l, src, dst)
 	ensures copy(src, dst, start, k * l)
 }
 */
@@ -86,11 +112,11 @@ ensures permutation_pair(l, p, invp)
 */
 permute :: proc(p, invp: []int, l: int) {
 	/* @Verif
-	invariant forall k in 0..<i :: p[k] == (k + 1) % l && invp[k] == (k + l - 1) % l
+	invariant forall k in 0..<i :: p[k] == (0 if k == l - 1 else k + 1) && invp[k] == (l - 1 if k == 0 else k - 1)
 	*/
 	for i in 0..<l {
-		p[i] = (i + 1) % l
-		invp[i] = (i + l - 1) % l
+		p[i] = 0 if i == l - 1 else i + 1
+		invp[i] = l - 1 if i == 0 else i - 1
 	}
 }
 
@@ -116,8 +142,8 @@ copy_chunk :: proc(src, dst: []int, ofss, ofsd, size: int) {
 
 /* @Verif
 requires len(src) == len(dst) && 0 < n && n == len(src)
-requires 0 < k && k <= n && 0 < l && l <= n && q >= 0 && 0 <= r && r < k * l
-requires k * l <= n && q <= n / (k * l) && n == q * (k * l) + r
+requires 0 < k && k <= n && 0 < l && l <= n && q >= 0 && 0 <= r && r < product(k, l)
+requires product(k, l) <= n && n == product(q, product(k, l)) + r
 requires is_disjoint(src, dst)
 ensures copy(src, dst, 0, n)
 */
@@ -129,6 +155,8 @@ smart_array_copy_0 :: proc(n, k, l, q, r: int, src, dst: []int) {
 	*/
 	for s in 0..<q {
 		start := s * m
+		// @Verif use inside(m, s, q)
+		// @Verif assert 0 <= start && start + m <= n
 		sig := make([]int, l)
 		invsig := make([]int, l)
 		permute(sig, invsig, l)
@@ -139,6 +167,10 @@ smart_array_copy_0 :: proc(n, k, l, q, r: int, src, dst: []int) {
 		*/
 		for j in 0..<l {
 			startj := start + sig[j] * k
+			// @Verif assert 0 <= sig[j] && sig[j] < l
+			// @Verif use inside(k, sig[j], l)
+			// @Verif assert start <= startj && startj + k <= start + m
+			// @Verif assert forall p in 0..<j :: sig[p] != sig[j]
 			/* @Verif
 			invariant copy(src, dst, 0, s * m)
 			invariant forall jp in 0..<j :: copy(src, dst, start + sig[jp] * k, k)
@@ -164,8 +196,8 @@ smart_array_copy_0 :: proc(n, k, l, q, r: int, src, dst: []int) {
 
 /* @Verif
 requires len(src) == len(dst) && 0 < n && n == len(src)
-requires 0 < k && k <= n && 0 < l && l <= n && q >= 0 && 0 <= r && r < k * l
-requires k * l <= n && q <= n / (k * l) && n == q * (k * l) + r
+requires 0 < k && k <= n && 0 < l && l <= n && q >= 0 && 0 <= r && r < product(k, l)
+requires product(k, l) <= n && n == product(q, product(k, l)) + r
 requires is_disjoint(src, dst)
 ensures copy(src, dst, 0, n)
 */
@@ -177,6 +209,8 @@ smart_array_copy_0b :: proc(n, k, l, q, r: int, src, dst: []int) {
 	*/
 	for s in 0..<q {
 		start := s * m
+		// @Verif use inside(m, s, q)
+		// @Verif assert 0 <= start && start + m <= n
 		sig := make([]int, l)
 		invsig := make([]int, l)
 		permute(sig, invsig, l)
@@ -187,6 +221,10 @@ smart_array_copy_0b :: proc(n, k, l, q, r: int, src, dst: []int) {
 		*/
 		for j in 0..<l {
 			startj := start + sig[j] * k
+			// @Verif assert 0 <= sig[j] && sig[j] < l
+			// @Verif use inside(k, sig[j], l)
+			// @Verif assert start <= startj && startj + k <= start + m
+			// @Verif assert forall p in 0..<j :: sig[p] != sig[j]
 			copy_chunk(src, dst, startj, startj, k)
 		}
 		/* @Verif

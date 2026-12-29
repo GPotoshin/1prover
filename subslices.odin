@@ -101,6 +101,7 @@ calculated_length :: proc(length: Term) -> Term {
 
 // For several checks at once only what all of them say counts, because each term is there for all of them.
 with_possible_parts :: proc(formula: Term) -> Term {
+	if len(verifier.part_lengths) == 0 do return formula
 	MOST :: 4 // a part of a part of a part
 	formula := formula
 	for _ in 0..<MOST {
@@ -142,12 +143,8 @@ learn_from_all :: proc(bounds: ^Bounds, formula: Term) {
 		else do append(ways, formula)
 	}
 	split(&ways, formula)
-	count: map[Term]int
-	for way in ways {
-		seen: map[Term]bool
-		for part in conjuncts(way) do if !seen[part] do count[part], seen[part] = count[part] + 1, true
-	}
-	for _ in 0..<2 do for part in conjuncts(ways[0]) do if count[part] == len(ways) {
+	_, common := common_conjuncts(ways[:])
+	for _ in 0..<2 do for part in common {
 		learn(bounds, part)
 		if text := isnt_empty(part); text != nil do learn(bounds, at_most(int_const(1), bytes_of({type = type_string, ast = text}, bounds).len))
 	}

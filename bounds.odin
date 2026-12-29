@@ -64,19 +64,29 @@ with_fewer_cases :: proc(formula: Term, has_facts := false) -> Term {
 	return all_of(result[:])
 }
 
-// Several checks at once: what all of them have in common stays, and says how large the numbers in the rest are.
+// A fact is shared only if it occurs in every alternative. The prefix
+// length advances at most once per branch, even for (p && p) || q.
+common_conjuncts :: proc(ways: []Term) -> (parts: [][]Term, common: [dynamic]Term) {
+	parts = make([][]Term, len(ways))
+	prefix: map[Term]int
+	for way, i in ways {
+		parts[i] = conjuncts(way)[:]
+		for part in parts[i] do if prefix[part] == i do prefix[part] = i + 1
+	}
+	if len(parts) > 0 do for part in parts[0] do if prefix[part] == len(parts) do append(&common, part)
+	return
+}
+
+// Several checks at once: bounds common to all alternatives apply throughout.
 with_fewer_cases_in_all :: proc(formula: Term) -> (result: Term) {
-	ways := arguments(formula)
-	count: map[Term]int
-	for way in ways do for part in conjuncts(way) do if !has_case(part) do count[part] += 1
+	ways, common := common_conjuncts(arguments(formula))
 	bounds: Bounds
 	is_source: map[Term]bool
-	for _ in 0..<2 do for part in conjuncts(ways[0]) do if count[part] == len(ways) && learn(&bounds, part) do is_source[part] = true
+	for _ in 0..<2 do for part in common do if !has_case(part) && learn(&bounds, part) do is_source[part] = true
 	result = false_formula
-	for way in ways {
-		parts := conjuncts(way)
+	for parts in ways {
 		for &part in parts do if !is_source[part] do part = bounded(&bounds, part).ast
-		result = or(result, all_of(parts[:]))
+		result = or(result, all_of(parts))
 	}
 	return and(result, all_of(bounds.needed[:]))
 }

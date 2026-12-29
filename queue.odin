@@ -99,7 +99,15 @@ run :: proc(q: ^Queue) {
 		}
 		if verifier.has_open_candidates && q.running == 0 do continue
 		if _, is_more := more_guesses(q); !is_more && q.effort == .Full && helper.to != 0 && len(helper.asked) == 0 && !verifier.has_open_candidates do ask_helper(q.states, q.needed, q.running == 0)
-		if q.running == 0 && len(helper.asked) == 0 do break
+		if q.running == 0 {
+			// The helper only supplies examples for unproved checks.
+			waiting := false
+			for i in helper.asked do waiting ||= .Proved not_in q.states[i].flags
+			if !waiting {
+				helper.asked = nil
+				break
+			}
+		}
 		// Compiling a large package speculatively can cost more than the
 		// proof. Failures and requests for examples still run the package.
 		speculate := len(verifier.file.src) < 128 * 1024 && q.work^ > MILLISECONDS_BEFORE_RUNS * time.Millisecond
@@ -177,7 +185,7 @@ add_attempt :: proc(q: ^Queue, attempt: Attempt) {
 // Nobody has to ask Z3 for these.
 decide_at_once :: proc(q: ^Queue, positions: []int) {
 	for i in positions do if state, check := &q.states[i], verifier.checks[i]; .Decided not_in state.flags {
-		if check.condition == true_formula || check.path == false_formula do state.flags, state.world = {.Decided, .Proved}, len(verifier.worlds) - 1
+		if check.condition == true_formula || check.path == false_formula || follows_by_conjunction(check.path, check.condition) do state.flags, state.world = {.Decided, .Proved}, len(verifier.worlds) - 1
 		else if check.condition == false_formula && check.candidate > 0 do state.flags += {.Decided}
 	}
 }
@@ -229,15 +237,17 @@ start :: proc(q: ^Queue, attempt: ^Attempt, token: ^Tokens) {
 		attempt.began_at = 0
 		strategy_counts[attempt.strategy].tried += 1
 		control: Pipe
-		control, attempt.control = make_pipe()
+		if attempt.milliseconds == 0 do control, attempt.control = make_pipe()
 		attempt.process, attempt.pipe = start_process()
 		if attempt.process == 0 {
-			close_pipe(attempt.control)
-			if attempt.milliseconds == 0 do begin_to_pause(control, attempt.pipe, attempt.until)
+			if attempt.milliseconds == 0 {
+				close_pipe(attempt.control)
+				begin_to_pause(control, attempt.pipe, attempt.until)
+			}
 			make_attempt(attempt^)
 			end_now()
 		}
-		close_pipe(control)
+		if attempt.milliseconds == 0 do close_pipe(control)
 	}
 	attempt.state = .Running
 }
@@ -286,7 +296,7 @@ forget_process :: proc(q: ^Queue, attempt: ^Attempt) {
 
 end_of_attempt :: proc(attempt: ^Attempt) -> (has_crashed: bool) {
 	close_pipe(attempt.pipe)
-	close_pipe(attempt.control)
+	if attempt.milliseconds == 0 do close_pipe(attempt.control)
 	return end_of(attempt.process) == .Failed
 }
 

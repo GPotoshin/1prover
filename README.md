@@ -108,7 +108,7 @@ Measured on 29 December 2026. The suite report records the release build hash an
 
 | Check | Command | Result |
 |---|---|---|
-| The suite | `python3 test/verdicts.py` | 235 units, 1,839 declarations, 1,416 proved, 6 trusted, 2 supposed, 144 wrong, 266 not proved and 5 not verified. The 9 inferred lemmas and 13 imported results bring the total to 1,861 rows. **0 audit errors**. |
+| The suite | `python3 test/verdicts.py` | 235 units, 1,880 declarations, 1,521 proved, 4 trusted, 2 supposed, 143 wrong, 205 not proved and 5 not verified. The 9 inferred lemmas and 13 imported results bring the total to 1,902 rows. **0 audit errors**. |
 | The negative control | `python3 test/verdicts.py --negative`, `make wrong` | All 246 false contracts refused in all three modes. The full suite recorded 143 counterexamples, 98 inconclusive searches and 5 unchecked contracts among those controls. |
 | Sequence proofs | `python3 -B playground/opus_codex/review/check_sequences.py` | All 44 proofs and native examples passed across eight packages. Five mutations failed their native checks and none received a proof. |
 | Heap checks | `python3 -B playground/opus_codex/review/check_heap.py` | 12 gallery declarations proved. All 17 alias and safety checks returned their expected verdicts. The three damaged programs lost their proofs. |
@@ -118,7 +118,7 @@ Measured on 29 December 2026. The suite report records the release build hash an
 
 The audit checks the unit inventory, declaration count, diagnostics, refusal notes and all named negative controls. It rejects cached results and interrupted runs. A passing audit measures reporting coverage.
 
-Outside `test/wrong`, 1,368 declarations proved, 8 were assumed and 166 were inconclusive. The remaining counterexample is the false claim in `test/test.odin` that the maximum always equals the first argument. Toccata accounts for 954 proofs, 7 assumptions and 163 inconclusive searches. [test/STATUS.md](test/STATUS.md) lists the results, conditional proofs and diagnostics.
+Outside `test/wrong`, 1,473 of 1,584 declarations proved (92.99%). Of these, 20 assume termination. The rate excluding those proofs is 91.73%. The denominator includes 6 trusted or supposed declarations. There are 105 inconclusive searches. Toccata accounts for 1,058 proofs, 5 assumptions and 102 inconclusive searches. [test/STATUS.md](test/STATUS.md) lists the results, conditional proofs and diagnostics.
 
 ## Map
 

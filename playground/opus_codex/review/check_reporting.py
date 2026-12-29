@@ -50,6 +50,29 @@ unjustified :: lemma(t: ^Node) { ensures positive(t) }
         report = check(1, parts, "-without:examples")
         assert report["theorems"][0]["result"] == "not proved"
         assert "t.value > 0" in json.dumps(report["messages"])
+        cases = Path(work) / "cases.odin"
+        cases.write_text("""package cases
+
+// @Verif requires p && q
+// @Verif ensures result
+both :: proc(p, q: bool) -> bool { return p }
+
+// @Verif requires p || q
+// @Verif ensures result
+either :: proc(p, q: bool) -> bool { return p }
+
+// @Verif requires 0 < x && x < 0
+// @Verif ensures result > 0
+empty :: proc(x: int) -> int { return x }
+""")
+        report = check(1, cases)
+        assert {t["name"]: t["result"] for t in report["theorems"]} == {
+            "both": "proved", "either": "wrong", "empty": "not verified"}
+        # The nonempty branch repeats len(a) > 0 after checking pop.
+        # The empty branch must retain its counterexample even when batched.
+        for mode in [(), ("-checks",)]:
+            row = check(1, "test/wrong", "-only:pop_wrong", *mode)["theorems"][0]
+            assert row["result"] == "wrong" and "result >= 0" in row["reason"]
         row = check(1, "test/wrong", "-only:own_delete_wrong")["theorems"][0]
         assert "delete" in row["reason"] and "loop" in row["reason"]
         report = check(2, "test/prover", "-only:resolve")

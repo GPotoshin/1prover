@@ -4,6 +4,8 @@
 
 1521 proved, 4 trusted, 2 supposed, 143 wrong, 205 not proved, 5 not verified.
 
+Outside `test/wrong`, 1,473 of 1,584 declarations proved (92.99%). Of these, 20 assume termination. The rate excluding those proofs is 91.73%. The denominator includes 6 trusted or supposed declarations.
+
 The table includes 9 inferred lemmas and 13 imported results for 1902 rows in total. Imports can appear in more than one unit.
 
 34 proofs assume termination. A proof can also depend on trusted clauses, axioms or finite floats. Use the JSON notes for each proof to inspect its assumptions.

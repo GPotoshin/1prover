@@ -188,6 +188,7 @@ evaluate :: proc(expression: ^ast.Expr, state: ^State) -> (value: Value, ok: boo
 			if enumeration := read_enum(name); enumeration != nil do return or_unsupported(enum_value(enumeration, e.field.name), e.pos, "'%s', which isn't in the enum,", e.field.name)
 		}
 		value = evaluate(e.expr, state) or_return
+		if part, found := array_component(value, e.field.name); found do return as_int(part), true
 		position := -1
 		if value.kind == .Record || value.kind == .Pointer {
 			if owner := promoted_by(value.record, e.field.name); owner >= 0 {

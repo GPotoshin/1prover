@@ -71,6 +71,7 @@ lcp_succ :: lemma(a: []int, x, y, l: Zahl) {
 requires 0 <= x && x <= len(a)
 requires 0 <= y && y <= len(a)
 ensures is_longest_common_prefix(a, x, y, result)
+ensures x + result < len(a) && y + result < len(a) ==> a[x + result] != a[y + result]
 */
 lcp :: proc(a: []int, x, y: int) -> int {
 	n := len(a)
@@ -98,6 +99,8 @@ compare :: proc(a: []int, x, y: int) -> int {
 	}
 	n := len(a)
 	l := lcp(a, x, y)
+	// @Verif assert is_common_prefix(a, y, x, l)
+	// @Verif assert 0 <= l && l <= n
 	if x + l == n {
 		return -1
 	}
@@ -120,6 +123,7 @@ requires len(data) == len(a)
 requires range_data(data, len(a))
 requires is_disjoint(a, data)
 ensures sorted(a, data)
+ensures range_data(data, len(a))
 ensures is_permutation(old(data), data)
 */
 sort :: proc(a: []int, data: []int) {
@@ -181,6 +185,7 @@ requires len(values) == len(suffixes)
 // The suffix array's own invariant, which Why3's record carries: the entries are the indices of the text.
 requires range_data(suffixes, len(values))
 ensures is_longest_common_prefix(values, suffixes[i], suffixes[i - 1], result)
+ensures suffixes[i] + result < len(values) && suffixes[i - 1] + result < len(values) ==> values[suffixes[i] + result] != values[suffixes[i - 1] + result]
 */
 lcp_of :: proc(values: []int, suffixes: []int, i: int) -> int {
 	return lcp(values, suffixes[i], suffixes[i - 1])
@@ -202,6 +207,9 @@ lrs :: proc(a: []int, suf: []int) -> (start: int, start2: int, length: int) {
 	start2 = n
 	c := 0
 	/* @Verif
+	invariant 0 <= start && start <= n && 0 <= start2 && start2 <= n
+	invariant is_common_prefix(a, start, start2, length)
+	invariant start + length < n && start2 + length < n ==> a[start + length] != a[start2 + length]
 	invariant 0 <= length && length <= len(a)
 	invariant 0 <= i && i <= n
 	decreases n - i
@@ -214,5 +222,7 @@ lrs :: proc(a: []int, suf: []int) -> (start: int, start2: int, length: int) {
 			length = c
 		}
 	}
+	// @Verif use diff_char(a, start, start2, length)
+	// @Verif use lcp_succ(a, start, start2, length)
 	return start, start2, length
 }

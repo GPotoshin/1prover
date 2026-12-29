@@ -102,6 +102,7 @@ There is at most one q with q * d == x, so nobody has to look for it:
 	exists q :: q * d == x && p(q)      is      x % d == 0 && p(x / d)      if d isn't 0
 */
 with_found_quotients :: proc(formula: Term) -> Term {
+	if !contains_quantifier(formula) do return formula
 	facts := true_formula
 	for part in subterms(formula) do if is_about_numbers(part) && count_of(part) == 1 {
 		q := constants_for(part)[0]

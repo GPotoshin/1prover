@@ -20,6 +20,33 @@ as `val sort`.
 */
 
 /* @Verif
+square :: pred(n: Zahl) -> Zahl { n * n }
+cell :: lemma(n, i, j: Zahl) {
+	requires 0 <= i && i < n && 0 <= j && j < n
+	ensures 0 <= i * n + j && i * n + j < square(n)
+}
+unique_cell :: lemma(n, i, j: Zahl) {
+	requires 0 <= i && i < n && 0 <= j && j < n
+	ensures forall r in 0..<n, c in 0..<n :: r * n + c == i * n + j ==> r == i && c == j
+}
+unchanged :: lemma(a, b: []int, n, r, c, u, v: Zahl) {
+	requires 0 <= r && r < n && 0 <= c && c < n && 0 <= u && u < n && 0 <= v && v < n
+	requires len(a) == square(n) && len(b) == len(a)
+	requires forall t in 0..<len(a) :: t != r*n+c && t != u*n+v ==> a[t] == b[t]
+	use unique_cell(n, r, c)
+	use unique_cell(n, u, v)
+	use forall i in 0..<n, j in 0..<n :: cell(n, i, j)
+	ensures forall i in 0..<n, j in 0..<n :: (i != r || j != c) && (i != u || j != v) ==> a[i*n+j] == b[i*n+j]
+}
+
+row_frame :: lemma(a, b: []int, n, row, i: Zahl) {
+	requires 0 <= row && row < n && len(a) == square(n) && len(b) == len(a)
+	requires forall i in 0..<n, j in 0..<n :: i != row ==> a[i*n+j] == b[i*n+j]
+	requires 0 <= i && i < n && i != row
+	requires row_sorted(a, n, i, i % 2 == 0)
+	ensures row_sorted(b, n, i, i % 2 == 0)
+}
+
 // The row `row` is sorted up (ascending) or down.
 row_sorted :: pred(m: []int, cols, row: Zahl, ascending: bool) -> bool {
 	forall j in 0..<cols, k in j..<cols ::
@@ -72,21 +99,39 @@ sort_slice :: proc(a: []int, ascending: bool, start, end: int) {
 }
 
 /* @Verif
-requires n > 0 && n <= max(int) / n
-requires len(m) == n * n
+requires n > 0
+requires len(m) == square(n)
 requires 0 <= row && row < n
 ensures forall i in 0..<n, j in 0..<n :: i != row ==> m[i * n + j] == old(m[i * n + j])
 ensures row_sorted(m, n, row, ascending)
+ensures forall i in 0..<n :: i != row && row_sorted(old(m), n, i, i % 2 == 0) ==> row_sorted(m, n, i, i % 2 == 0)
 ensures is_permutation(old(m), m)
 */
 sort_row :: proc(m: []int, n, row: int, ascending: bool) {
 	start := row * n
 	sort_slice(m, ascending, start, start + n)
+	// @Verif use forall i in 0..<n :: row_frame(old(m), m, n, row, i)
+}
+
+// A matrix swap expressed in logical coordinates, including its frame.
+/* @Verif
+requires 0 < n && len(m) == square(n)
+requires 0 <= r && r < n && 0 <= c && c < n && 0 <= u && u < n && 0 <= v && v < n
+ensures is_permutation(old(m), m)
+ensures m[r*n+c] == old(m[u*n+v]) && m[u*n+v] == old(m[r*n+c])
+ensures forall i in 0..<n, j in 0..<n :: (i != r || j != c) && (i != u || j != v) ==> m[i*n+j] == old(m[i*n+j])
+*/
+swap_cells :: proc(m: []int, n, r, c, u, v: int) {
+	// @Verif use cell(n, r, c)
+	// @Verif use cell(n, u, v)
+	m[r*n+c], m[u*n+v] = m[u*n+v], m[r*n+c]
+	// @Verif assert forall t in 0..<len(m) :: t != r*n+c && t != u*n+v ==> m[t] == old(m[t])
+	// @Verif use unchanged(old(m), m, n, r, c, u, v)
 }
 
 /* @Verif
-requires n > 0 && n <= max(int) / n
-requires len(m) == n * n
+requires n > 0
+requires len(m) == square(n)
 requires 0 <= col && col < n
 ensures forall i in 0..<n, j in 0..<n :: j != col ==> m[i * n + j] == old(m[i * n + j])
 ensures column_sorted(m, n, n, col)
@@ -121,30 +166,31 @@ sort_column :: proc(m: []int, n, col: int) -> (nochange: bool) {
 
 /* @Verif
 // Why3's `transpose`: the matrix is square, so it turns m i j into m j i.
-requires len(m) == n * n && n <= max(int) / n
+requires n >= 0 && len(m) == square(n)
+ensures is_permutation(old(m), m)
 ensures forall i in 0..<n, j in 0..<n :: m[i * n + j] == old(m[j * n + i])
 */
 transpose :: proc(m: []int, n: int) {
 	/* @Verif
-	invariant forall i in 0..<k, j in 0..<n :: i != j ==> m[i * n + j] == old(m[j * n + i])
-	invariant forall i in 0..<k :: m[i * n + i] == old(m[i * n + i])
+	invariant is_permutation(old(m), m)
+	invariant forall i in 0..<n, j in 0..<n :: m[i * n + j] == (old(m[j * n + i]) if i < k || j < k else old(m[i * n + j]))
 	*/
 	for k in 0..<n {
 		/* @Verif
-		invariant forall i in 0..<k, j in 0..<n :: i != j ==> m[i * n + j] == old(m[j * n + i])
-		invariant forall i in 0..<k :: m[i * n + i] == old(m[i * n + i])
-		invariant forall j in k + 1..<l :: m[k * n + j] == old(m[j * n + k]) && m[j * n + k] == old(m[k * n + j])
-		invariant forall j in l..<n :: m[k * n + j] == old(m[k * n + j]) && m[j * n + k] == old(m[j * n + k])
+		invariant is_permutation(old(m), m)
+		invariant forall i in 0..<n, j in 0..<n :: m[i * n + j] == (old(m[j * n + i]) if i < k || j < k || (i == k && j < l) || (j == k && i < l) else old(m[i * n + j]))
 		*/
 		for l in k + 1..<n {
-			m[k * n + l], m[l * n + k] = m[l * n + k], m[k * n + l]
+			// @Verif use cell(n, k, l)
+			// @Verif use cell(n, l, k)
+			swap_cells(m, n, k, l, l, k)
 		}
 	}
 }
 
 /* @Verif
 // Why3's `sort_all_rows`, sequentially: every row sorted, alternating up and down.
-requires len(m) == n * n && n <= max(int) / n
+requires n >= 0 && len(m) == square(n)
 ensures forall i in 0..<n :: row_sorted(m, n, i, i % 2 == 0)
 ensures is_permutation(old(m), m)
 */
@@ -160,7 +206,7 @@ sort_all_rows :: proc(m: []int, n: int) {
 
 /* @Verif
 // Why3's loop over the columns, which keeps whether any of them changed.
-requires len(m) == n * n && n <= max(int) / n
+requires n >= 0 && len(m) == square(n)
 ensures forall j in 0..<n :: column_sorted(m, n, n, j)
 ensures is_permutation(old(m), m)
 ensures nochange ==> forall i in 0..<n, j in 0..<n :: m[i * n + j] == old(m[i * n + j])
@@ -183,8 +229,8 @@ sort_all_columns :: proc(m: []int, n: int) -> (nochange: bool) {
 
 /* @Verif
 // Why3's modified `shearsort`: rounds until a round changes no column.
-requires n > 0 && n <= max(int) / n
-requires len(m) == n * n
+requires n > 0
+requires len(m) == square(n)
 ensures snake_order(m, n)
 ensures is_permutation(old(m), m)
 */

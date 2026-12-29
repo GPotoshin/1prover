@@ -22,6 +22,22 @@ sum_of :: pred(a: []int, lo, hi: Zahl) -> Zahl {
 	0 if hi <= lo else sum_of(a, lo, hi - 1) + a[hi - 1]
 }
 
+sum_left :: lemma(a: []int, i, j: Zahl) {
+	requires 0 <= i && i < j && j <= len(a)
+	decreases j - i
+	ensures sum_of(a, i, j) == a[i] + sum_of(a, i + 1, j)
+}
+
+// Extend every range crossing stop by the same next element.
+advance :: lemma(a: []int, start, stop, i, best, next, record, after: Zahl) {
+	requires 0 <= start && start <= stop && stop <= i && i < len(a)
+	requires forall l in start..=stop :: sum_of(a, l, i) <= best
+	requires forall l in start..=stop, h in stop..=i :: sum_of(a, l, h) <= record
+	requires best + a[i] <= next && next <= after && record <= after && after >= 0
+	ensures forall l in start..=stop :: sum_of(a, l, i + 1) <= next
+	ensures forall l in start..=stop, h in stop..=i + 1 :: sum_of(a, l, h) <= after
+}
+
 // s is at least the sum of every subarray that starts before maxlo
 maxsublo :: pred(a: []int, maxlo: Zahl, s: Zahl) -> bool {
 	forall l in 0..<maxlo, h in l..=len(a) :: sum_of(a, l, h) <= s
@@ -127,11 +143,13 @@ algo3 :: proc(a: []int, l, h: int) -> (ms: int, lo: int, hi: int) {
 	ms = 0
 	s := ms
 	/* @Verif
+	invariant l - 1 <= i && i < mid
 	invariant l <= lo && lo <= mid && mid == hi && ms == sum_of(a, lo, hi)
 	invariant forall l2 in i + 1..=mid :: sum_of(a, l2, mid) <= ms
 	invariant s == sum_of(a, i + 1, mid)
 	*/
 	for i := mid - 1; i >= l; i -= 1 {
+		// @Verif use sum_left(a, i, mid)
 		s += a[i]
 		if s > ms {
 			ms = s
@@ -143,13 +161,16 @@ algo3 :: proc(a: []int, l, h: int) -> (ms: int, lo: int, hi: int) {
 	invariant l <= lo && lo <= mid && mid <= hi && hi <= h && ms == sum_of(a, lo, hi)
 	invariant forall l2 in l..=mid, h2 in mid..=i :: sum_of(a, l2, h2) <= ms
 	invariant s == sum_of(a, lo, i)
+	invariant forall p in l..=mid :: sum_of(a, p, i) <= s
 	*/
 	for i in mid..<h {
+		// @Verif label Before
 		s += a[i]
 		if s > ms {
 			ms = s
 			hi = i + 1
 		}
+		// @Verif use advance(a, l, mid, i, at(s, Before), s, at(ms, Before), ms)
 	}
 	// The two halves, and the better answer wins.
 	left, left_lo, left_hi := algo3(a, l, mid)

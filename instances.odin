@@ -654,6 +654,7 @@ said for all k and all t at once:
 	forall k :: p(k) && forall t: ^Tree :: q(k, t)		(forall k :: p(k)) && (forall k, t :: q(k, t))
 */
 with_flat_quantifiers :: proc(a: Term) -> Term {
+	if !contains_quantifier(a) do return a
 	is_nested :: proc(a: Term) -> bool { return is_forall(a) && contains_quantifier(body_of(a)) }
 	is_any := false
 	for part in subterms(a) do is_any ||= is_nested(part)
@@ -747,6 +748,7 @@ factors_as_numbers :: proc(formula: Term) -> (marks: [dynamic]Term) {
 // An invariant that is known often comes from the same clause as the forall to prove, and is needed for the same values. Z3 doesn't always
 // see that, because it writes a[y * 100 + x] in its own way. So every forall that is known is used for these values, if they are numbers.
 with_same_values :: proc(formula: Term) -> Term {
+	if !contains_quantifier(formula) do return formula
 	MOST :: 12
 	reads_at_a_sum :: proc(forall: Term) -> bool {
 		for part in subterms(body_of(forall)) do if is_operation(part, z3.OP_SELECT) {

@@ -230,7 +230,7 @@ answer_together :: proc(attempt: Attempt, formulas: []Term, answers: []byte) {
 		if result != .L_TRUE || attempt.strategy in UNFOLDS || verifier.is_lean do return
 		model := model_of(solver)
 		found := false
-		for formula, i in formulas do if answers[i] == 0 {
+		for formula, i in formulas do if answers[i] == 0 && !expects_no_proof(verifier.checks[attempt.checks[i]]) {
 			value: Term
 			if !z3.model_eval(z3_context, model, formula, true, &value) || z3.get_bool_value(z3_context, value) != .L_TRUE do continue
 			answers[i] = HAS_EXAMPLE
@@ -485,5 +485,3 @@ facts_about_steps :: proc(formula: Term) -> []Term {
 	}
 	return facts[:]
 }
-
-contains_quantifier :: proc(a: Term) -> bool { for part in subterms(a) do if ast_kind(part) == .QUANTIFIER_AST do return true; return false }

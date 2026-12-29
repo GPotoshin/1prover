@@ -292,6 +292,10 @@ evaluate_node :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, ok: bool
 			if enumeration := read_enum(first(node).text); enumeration != nil do return or_error(enum_value(enumeration, node.text), node, "there is no '%s' in the enum", node.text)
 		}
 		value = evaluate_node(first(node), scope) or_return
+		if part, found := array_component(value, node.text); found {
+			append(&verifier.applied, part.ast)
+			return as_int(part), true
+		}
 		position := -1
 		if value.kind == .Record || value.kind == .Pointer {
 			if owner := promoted_by(value.record, node.text); owner >= 0 do value = get_field(value, owner)

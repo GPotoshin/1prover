@@ -141,7 +141,9 @@ take_answers :: proc(q: ^Queue, attempt: ^Attempt) {
 			}
 			continue
 		case HAS_EXAMPLE:
-			if len(attempt.checks) > 1 && check.candidate == 0 || without_examples do break
+			// A requires check needs only the validated satisfiability
+			// result. Ordinary failures still need their own printed model.
+			if len(attempt.checks) > 1 && check.candidate == 0 && !check.is_about_requires || without_examples do break
 			if len(attempt.checks) == 1 do state.example = string(after_answers(attempt^))
 			// It may not know about axioms that nobody has mentioned, or what is_permutation means, or that there is no more in a recursive set
 			// than there has to be. So there could still be a proof.

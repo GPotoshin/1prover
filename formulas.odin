@@ -18,7 +18,12 @@ bool_sort: ^z3.Sort
 true_formula: Term
 false_formula: Term
 
+// These tables belong to the context. A snapshot of Verifier must
+// never restore a stale map header after a speculative proof grows it.
+contains_binder: map[Term]bool
+
 start_z3 :: proc() {
+	contains_binder, has_cases = {}, {}
 	if options.log_z3 do for name in ([]cstring{"pp.min_alias_size", "pp.max_depth"}) do z3.global_param_set(name, "1000000") // its abbreviations are a!1 and so on, like some of the names here
 	config := z3.mk_config()
 	defer z3.del_config(config)
@@ -41,6 +46,19 @@ and :: proc(a, b: Term) -> Term {
 	if a == true_formula || b == false_formula do return b
 	if b == true_formula || a == false_formula do return a
 	return z3.mk_and(z3_context, 2, raw_data([]Term{a, b}))
+}
+
+// Paths grow by appending facts on the right. Check recent facts
+// directly, leaving nested formulas and older facts to the solver.
+follows_by_conjunction :: proc(path, goal: Term) -> bool {
+	p := path
+	for _ in 0..<32 {
+		if p == goal do return true
+		if !is_operation(p, z3.OP_AND) || argument_count(p) != 2 do return false
+		if argument(p, 1) == goal do return true
+		p = argument(p, 0)
+	}
+	return p == goal
 }
 
 all_of :: proc(parts: []Term) -> Term { return z3.mk_and(z3_context, u32(len(parts)), raw_data(parts)) if len(parts) > 0 else true_formula }
@@ -260,5 +278,19 @@ delete_model :: proc(model: ^z3.Model) { z3.model_dec_ref(z3_context, model) }
 add_once :: proc(list: ^[dynamic]$T, one: T) -> (is_new: bool) {
 	is_new = !slice.contains(list[:], one)
 	if is_new do append(list, one)
+	return
+}
+
+// Several checks share their path and most of its subterms. Z3 terms
+// are immutable within the context of a theorem.
+contains_quantifier :: proc(a: Term) -> (found: bool) {
+	if cached, ok := contains_binder[a]; ok do return cached
+	if ast_kind(a) == .QUANTIFIER_AST do return true
+	if !is_application(a) do return false
+	for i in 0..<argument_count(a) do if contains_quantifier(argument(a, i)) {
+		found = true
+		break
+	}
+	contains_binder[a] = found
 	return
 }

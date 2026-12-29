@@ -115,6 +115,19 @@ def declared(results):
     return [r for s in results for r in s["rows"] if r["file"].startswith("test/") and r["result"] != "found"]
 
 
+def proof_rate(results):
+    rows = declared(s for s in results if s["unit"] != NEGATIVE)
+    if not rows:
+        return ""
+    proved = [r for r in rows if r["result"] == "proved"]
+    conditional = sum("if it terminates" in r["notes"] for r in proved)
+    assumed = sum(r["result"] in ("trusted", "supposed") for r in rows)
+    return (f"Outside `test/wrong`, {len(proved):,} of {len(rows):,} declarations proved "
+            f"({len(proved)/len(rows):.2%}). Of these, {conditional} assume termination. "
+            f"The rate excluding those proofs is {(len(proved)-conditional)/len(rows):.2%}. "
+            f"The denominator includes {assumed} trusted or supposed declarations.")
+
+
 def status(results, config, problems):
     direct = Counter(r["result"] for r in declared(results))
     counts = Counter(r["result"] for s in results for r in s["rows"])
@@ -130,6 +143,7 @@ def status(results, config, problems):
     out = ["# Verification results", "",
            f"{config['date']} · {len(results)} units · **{sum(direct.values())} declared propositions**", "",
            ", ".join(f"{direct[k]} {k}" for k in RESULTS if direct[k]) + ".", "",
+           proof_rate(results), "",
            f"The table includes {counts['found']} inferred lemmas and "
            f"{sum(counts.values()) - sum(direct.values()) - counts['found']} imported results "
            f"for {sum(counts.values())} rows in total. Imports can appear in more than one unit.", "",
@@ -244,14 +258,15 @@ def main():
         problems.append("unit inventory does not match the selected suite")
     if not args.only:
         # Count independently of solver strategy, imports and inferred lemmas.
-        # The sequence proofs added drop_first, take_all and split_last on 29 December.
         identities = {(r["file"], r["line"], r["name"]) for r in declared(results)}
-        if len(identities) < 1839 or len(identities) != len(declared(results)):
+        if len(identities) < 1880 or len(identities) != len(declared(results)):
             problems.append(f"declared inventory changed or incomplete ({len(identities)} unique entries)")
     if args.write and not problems:
         status(results, config, problems)
     for problem in problems:
         print(problem)
+    if not args.only and not problems:
+        print(proof_rate(results))
     print(f"{len(results)} units, {len(declared(results))} declarations, "
           f"{sum(len(s['rows']) for s in results)} rows, {len(problems)} audit errors")
     sys.exit(int(bool(problems)))

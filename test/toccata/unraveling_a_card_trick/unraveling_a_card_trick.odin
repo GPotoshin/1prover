@@ -33,6 +33,23 @@ shuffle :: pred(a, b, c: ^Deck) -> bool {
 	 ((c.value == a.value && shuffle(a.next, b, c.next)) || (c.value == b.value && shuffle(a, b.next, c.next))))
 }
 
+reflexive :: lemma(a: ^Deck) {
+	decreases a
+	ensures same(a, a)
+}
+
+take_right :: lemma(a, b, c: ^Deck, x: int) {
+	requires shuffle(a, b, c)
+	ensures shuffle(a, &Deck{x, b}, &Deck{x, c})
+}
+
+finish_right :: lemma(a, b, c, rest: ^Deck) {
+	requires shuffle(a, b, c)
+	decreases rest
+	use take_right(a, b, c, rest.value)
+	ensures shuffle(a, rev(rest, b), rev(rest, c))
+}
+
 // `suit_ordered a n m`: the deck is n blocks, each being 0, 1, ..., m-1 in order
 suit_ordered :: pred(a: []int, n: int, m: int) -> bool {
 	len(a) == n * m && forall i in 0..<n :: forall j in 0..<m :: a[i * m + j] == j
@@ -52,11 +69,18 @@ suit_sorted :: pred(b: []int, n: int, m: int) -> bool {
 // The original's `shuffle (a b: t int)`: while either half still has a card, move the top of one of them onto c. Why3
 // leaves the choice to `any bool`; here it takes from a whenever a still has a card, which is one legal interleaving.
 // @Verif ensures shuffle(rev(a, nil), rev(b, nil), result)
-// @Verif decreases length(a) + length(b)
+// @Verif ensures length(result) == length(a) + length(b)
 shuffle_stacks :: proc(a, b: ^Deck) -> ^Deck {
-	// odin-prover: "assigning to a parameter isn't supported", so the two halves are walked through locals
+	// Finish the remaining pops conceptually to describe the final deck at each step.
 	c: ^Deck = nil
 	pa, pb := a, b
+	// @Verif use reflexive(rev(a, nil))
+	// @Verif use finish_right(rev(a, nil), nil, rev(a, nil), b)
+	/* @Verif
+	invariant shuffle(rev(a, nil), rev(b, nil), rev(pb, rev(pa, c)))
+	invariant length(pa) + length(pb) + length(c) == length(a) + length(b)
+	decreases length(pa) + length(pb)
+	*/
 	for pa != nil || pb != nil {
 		if pa != nil {
 			c = new_clone(Deck{pa.value, c})
@@ -77,6 +101,7 @@ card_trick :: proc(a: ^Deck, cut, n, m: int) -> ^Deck {
 	c, d: ^Deck
 	rest := a
 	/* @Verif
+	invariant length(rest) + length(d) == length(a)
 	invariant 0 <= i && i <= cut
 	decreases cut - i
 	*/

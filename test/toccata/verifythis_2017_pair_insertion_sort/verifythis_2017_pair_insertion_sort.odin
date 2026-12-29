@@ -1,8 +1,8 @@
 package verifythis_2017_pair_insertion_sort
 
 // VerifyThis 2017, challenge 1: pair insertion sort (Why3 gallery, examples/verifythis_2017_pair_insertion_sort.mlw).
-// Every step takes the next two elements, puts the larger one (x) in front of the smaller one (y) and inserts both
-// into the sorted prefix by shifting. An odd last element is inserted on its own at the end.
+// Every step takes the next two elements, orders the pair and inserts the larger key (x) followed by the
+// smaller key (y) using swaps. An odd last element is inserted on its own at the end.
 
 /* @Verif
 ensures is_sorted(a)

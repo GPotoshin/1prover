@@ -345,6 +345,7 @@ is_question :: proc(a: Term) -> bool {
 }
 
 has_question :: proc(a: Term) -> bool {
+	if !contains_quantifier(a) do return false
 	if ast_kind(a) == .QUANTIFIER_AST do return is_question(a) || has_question(body_of(a))
 	for part in subterms(a) do if ast_kind(part) == .QUANTIFIER_AST && has_question(part) do return true
 	return false

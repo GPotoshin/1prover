@@ -25,32 +25,35 @@ dot :: pred(a, b: []int, n: int, i: int, j: int, k: int) -> int {
 product :: pred(a, b: []int, n: int, i: int, j: int) -> int { dot(a, b, n, i, j, n) }
 */
 
-// The three loops of the pseudocode, in the same order and with the same bodies. The bounds `n <= 24` are the port's:
-// Why3's `int` is unbounded, Odin's `int` is 64 bits, and 24 entries of int64 products can still be added up.
+// The dimension bound keeps matrix indices in range. Both dot and the
+// implementation use Odin int arithmetic, including overflow in the entries.
 // @Verif requires 0 <= n && n <= 24
 // @Verif requires len(a) == n * n && len(b) == n * n && len(c) == n * n
 // @Verif requires is_disjoint(a, c) && is_disjoint(b, c)
 // @Verif requires forall q in 0..<n * n :: c[q] == 0
-// @Verif ensures forall i in 0..<n :: forall j in 0..<n :: c[i * n + j] == product(a, b, n, i, j)
+// @Verif ensures forall i in 0..<n, j in 0..<n :: c[i * n + j] == product(a, b, n, i, j)
 matrix_multiply :: proc(a, b, c: []int, n: int) {
 	/* @Verif
 	invariant 0 <= i && i <= n
-	invariant forall r in 0..<i :: forall q in 0..<n :: c[r * n + q] == product(a, b, n, r, q)
+	invariant forall r in 0..<i, q in 0..<n :: c[r * n + q] == product(a, b, n, r, q)
+	invariant forall t in i * n..<len(c) :: c[t] == 0
 	decreases n - i
 	*/
 	for i in 0 ..< n {
 		/* @Verif
 		invariant 0 <= i && i < n && 0 <= k && k <= n
-		invariant forall r in 0..<i :: forall q in 0..<n :: c[r * n + q] == product(a, b, n, r, q)
+		invariant forall r in 0..<i, q in 0..<n :: c[r * n + q] == product(a, b, n, r, q)
 		invariant forall q in 0..<n :: c[i * n + q] == dot(a, b, n, i, q, k)
+		invariant forall t in (i + 1) * n..<len(c) :: c[t] == 0
 		decreases n - k
 		*/
 		for k in 0 ..< n {
 			/* @Verif
 			invariant 0 <= i && i < n && 0 <= k && k < n && 0 <= j && j <= n
-			invariant forall r in 0..<i :: forall q in 0..<n :: c[r * n + q] == product(a, b, n, r, q)
-			invariant forall q in 0..<j :: c[i * n + q] == dot(a, b, n, i, q, k) + a[i * n + k] * b[k * n + q]
+			invariant forall r in 0..<i, q in 0..<n :: c[r * n + q] == product(a, b, n, r, q)
+			invariant forall q in 0..<j :: c[i * n + q] == dot(a, b, n, i, q, k + 1)
 			invariant forall q in j..<n :: c[i * n + q] == dot(a, b, n, i, q, k)
+			invariant forall t in (i + 1) * n..<len(c) :: c[t] == 0
 			decreases n - j
 			*/
 			for j in 0 ..< n {
