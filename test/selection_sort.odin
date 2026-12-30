@@ -1,8 +1,7 @@
 package test
 
 /* @Verif
-requires 0 <= i && i < len(a)
-requires 0 <= j && j < len(a)
+requires i in 0..<len(a) && j in 0..<len(a)
 ensures a[i] == old(a[j]) && a[j] == old(a[i])
 ensures forall k in 0..<len(a) :: k != i && k != j ==> a[k] == old(a[k])
 ensures is_permutation(old(a), a)
@@ -25,7 +24,7 @@ selection_sort :: proc(a: []int) {
 		lowest := i
 
 		/* @Verif
-		invariant i <= lowest && lowest < j
+		invariant lowest in i..<j
 		invariant forall k in i..<j :: a[lowest] <= a[k]
 		*/
 		for j := i + 1; j < len(a); j += 1 {

@@ -14,7 +14,7 @@ even_sorted :: pred(a: []int, n: int) -> bool { forall i in 0..<n / 2 :: a[2*i] 
 
 // The two halves together give a sorted array.
 odd_even_sorted :: lemma(a: []int, n: int) {
-	requires 0 <= n && n <= len(a)
+	requires n in 0..=len(a)
 	requires odd_sorted(a, n) && even_sorted(a, n)
 	ensures is_sorted(a, 0, n)
 }
@@ -25,7 +25,7 @@ weight :: pred(a: []int, n: Zahl) -> Nat {
 	0 if n <= 0 else weight(a, n - 1) + (n - 1) * gap(a[n - 1])
 }
 difference :: lemma(a, b: []int, n, i: Zahl) {
-	requires 0 <= i && i + 1 < len(a) && 0 <= n && n <= len(a)
+	requires i in 0..<len(a)-1 && n in 0..=len(a)
 	requires is_swapped(a, b, i, i + 1)
 	decreases n
 	ensures n <= i ==> weight(b, n) == weight(a, n)
@@ -55,7 +55,7 @@ odd_even_transposition_sort :: proc(a: []int) {
 		all_sorted = true
 		i := 1
 		/* @Verif
-		invariant 1 <= i && i <= len(a) && i % 2 == 1
+		invariant i in 1..=len(a) && i % 2 == 1
 		invariant is_permutation(old(a), a)
 		invariant weight(a, len(a)) <= weight(at(a, Pass), len(a))
 		invariant !all_sorted ==> weight(a, len(a)) < weight(at(a, Pass), len(a))
@@ -73,7 +73,7 @@ odd_even_transposition_sort :: proc(a: []int) {
 		// @Verif assert odd_sorted(a, len(a))
 		i = 0
 		/* @Verif
-		invariant 0 <= i && i <= len(a) && i % 2 == 0
+		invariant i in 0..=len(a) && i % 2 == 0
 		invariant is_permutation(old(a), a)
 		invariant weight(a, len(a)) <= weight(at(a, Pass), len(a))
 		invariant !all_sorted ==> weight(a, len(a)) < weight(at(a, Pass), len(a))

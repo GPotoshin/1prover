@@ -2,7 +2,7 @@
 
 # 1prover
 
-A verifier for [Odin](https://odin-lang.org/). You write what a procedure promises in `@Verif` comments, the prover executes the procedure symbolically and asks Z3 whether every path keeps the promise. Everything below is a real contract that this binary proves today; the comments are what it answered.
+A verifier for [Odin](https://odin-lang.org/). You write what a procedure promises in `@Verif` comments, the prover executes the procedure symbolically and asks Z3 whether every path keeps the promise. Everything below is a real contract that this binary proves today, and the `text` blocks are what it answered.
 
 ```sh
 make release
@@ -31,8 +31,7 @@ A slice carries its length into the clauses, so a bound is a `requires` like any
 
 ```odin
 /* @Verif
-requires 0 <= i && i < len(a)
-requires 0 <= j && j < len(a)
+requires i in 0..<len(a) && i in 0..<len(a)
 ensures a[i] == old(a[j]) && a[j] == old(a[i])
 ensures forall k in 0..<len(a) :: k != i && k != j ==> a[k] == old(a[k])
 ensures is_permutation(old(a), a)
@@ -83,9 +82,11 @@ binary_search :: proc(arr: []int, key: int) -> (res: int) {
 `./1prover test/binary_search.odin -inferred` says what it found, in its own words:
 
 ```text
-binary_search.odin:18: found for binary_search: invariant low isn't less than before the loop
-binary_search.odin:18: found for binary_search: invariant !(arr[#cut] == key) && arr[#cut] < key, for what low has cut off
-binary_search.odin:18: found for binary_search: invariant !(arr[#cut] == key) && !(arr[#cut] < key), for what high has cut off
+test/binary_search.odin:21: found for binary_search: invariant -1 <= res (with 'res' being what the procedure returns at the end)
+test/binary_search.odin:21: found for binary_search: invariant res < len(arr) (with 'res' being what the procedure returns at the end)
+test/binary_search.odin:21: found for binary_search: invariant low isn't less than before the loop
+test/binary_search.odin:21: found for binary_search: invariant !(arr[#cut] == key) && arr[#cut] < key, for what low has cut off
+test/binary_search.odin:21: found for binary_search: invariant !(arr[#cut] == key) && !(arr[#cut] < key), for what high has cut off
 ```
 
 Written-down invariants work the same way, and several can belong to one loop: [selection_sort](test/selection_sort.odin) carries two through its inner loop.
@@ -99,6 +100,12 @@ Written-down invariants work the same way, and several can belong to one loop: [
 power :: pred(x, n: Zahl) -> Zahl { 1 if n <= 0 else x * power(x, n - 1) }
 fits :: pred(x, n: Zahl) -> bool { forall k in 0..=n :: abs(power(x, k)) <= max(int) }
 
+halve :: lemma(q, e: Zahl) {
+    requires q >= 1 && e > 0
+    ensures (2 * q) * (e / 2) == q * e - (q if e % 2 == 1 else 0)
+}
+
+factor_bound :: lemma(q, e: Nat) { requires 1 <= e ensures q <= q * e }
 of_sum :: lemma(x: Zahl, n, m: Nat) { ensures power(x, n + m) == power(x, n) * power(x, m) }
 */
 
@@ -121,7 +128,7 @@ Two number types do the work that machine integers cannot: `Zahl` is a mathemati
 
 ## Ghosts: state that exists only in the proof
 
-`ghost` declares a variable the code does not have. Here `q` tracks which power `p` currently holds, which is what relates the loop to `power`. The ghost is written before the loop and updated at the end of the body.
+`ghost` declares a variable the code does not have: here `q` tracks which power `p` currently holds, which is what relates the loop to `power`. It is written before the loop and updated at the end of the body, and the lemmas it `use`s are the ones above, plus `halve` and `factor_bound`.
 
 ```odin
 // @Verif requires 0 <= n && fits(x, 2 * Zahl(n))
@@ -181,6 +188,8 @@ best_seating :: proc(happiness: []int, first, previous: int, left: Guests) -> in
 }
 ```
 
+The original is [day13](test/advent/day13.odin), with six guests instead of four.
+
 ## Maps
 
 A map is modelled as the pairs that are in it, so `in` and `seen[x]` work in clauses, and `defer delete` is understood. The `requires` is an `exists`: the prover has to know a solution is there before the loop may look for it.
@@ -222,7 +231,7 @@ starts_with :: proc(s: string, c: u8) -> bool {
 
 `string16` is indexed in UTF-16 code units, and only `len` and indexed reads are allowed on it; surrogates are just numbers, so the contracts of Odin's own `utf16` are arithmetic:
 
-```odin
+```text
 @(Verify=core:unicode/utf16/utf16.odin:is_surrogate#53c827f0b8ed63e5)
 ensures result == (0xd800 <= r && r < 0xe000)
 
@@ -330,7 +339,7 @@ calls.odin:7: WRONG in caller: the call of root breaks its 'requires x >= 0'
 
 ## Sidecar files: the same language, outside the binary
 
-A `.1prover` file repeats the package and the imports, then attaches blocks to procedures by path, name and a hash of what they contain. It has everything inline comments have, plus `where` for the type parameters and `label` for naming a point, so `at(a, before)` is the slice as it was there. This is the whole contract of `slice.sort_by`'s insertion sort, from [collections](collections/core/slice/insertion_sort.1prover):
+A `.1prover` file repeats the package and the imports, then attaches blocks to procedures by path, name and a hash of what they contain. It has everything inline comments have, plus `where` for the type parameters and `label` for naming a point, so `at(a, before)` is the slice as it was there. This is the whole contract of `slice.sort_by`'s insertion sort, from [collections](collections/core/slice/insertion_sort.1prover) (its header comment left out):
 
 ```text
 package slice
@@ -340,6 +349,10 @@ where P == proc(i, j: E) -> bool, KIND == .Less
 requires is_strict_weak_order(call)
 ensures is_permutation(old(a), a)
 ensures is_sorted(a, call)
+
+@(Verify=core:slice/hodgepodge_sort.odin:hodgepodge_insertion_sort:2#9cce1fb9c0c7c0b4)
+invariant is_permutation(old(a), a)
+invariant forall x in 0..<i, y in x..<i :: !call(a[y], a[x])
 
 @(Verify=core:slice/hodgepodge_sort.odin:hodgepodge_insertion_sort:5#537dfdfb00f95ca1)
 invariant 0 <= j && j <= i
@@ -395,7 +408,7 @@ collections/               contracts for Odin's core: and base: sources
 1prover_formalisation/     the verifier's own contracts
 ```
 
-The suite was last run on 30 December 2026: 236 units, 1,938 declarations, 1,608 proved, 143 wrong, 176 not proved and 5 not verified, with 0 audit errors. [test/STATUS.md](test/STATUS.md) lists every unit and its verdict; [test/FRICTIONS.md](test/FRICTIONS.md) says what does not work yet.
+The suite was last run on 30 December 2026: 236 units, 1,938 declarations, 1,608 proved, 4 trusted, 2 supposed, 143 wrong, 176 not proved and 5 not verified, with 0 audit errors. [test/STATUS.md](test/STATUS.md) lists every unit and its verdict; [test/FRICTIONS.md](test/FRICTIONS.md) says what does not work yet.
 
 ## Provenance
 
