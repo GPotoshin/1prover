@@ -3,7 +3,7 @@
 Notes from porting the [binary heaps](https://toccata.gitlabpages.inria.fr/toccata/gallery/vacid_0_binary_heaps.en.html) of the VACID-0 benchmarks, with heapsort and its test. All 5
 are proved in 0.13 s, with one lemma. The original has 33 lemmas and 4 axioms about bags, parts of arrays and parents, and a part of it is proved by hand in Coq.
 
-## Solved in odin-prover
+## Solved in 1prover
 
 1. **A procedure couldn't have a `^[dynamic]int`.** That is how one writes something that grows in Odin. Now `append`, `pop` and `clear` work on it, `len(old(h))` is the length before,
    and a call may change the length. As for slices, two of them need `is_disjoint` if something is written.

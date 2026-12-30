@@ -23,7 +23,7 @@ find_names :: proc(definitions: ^Definitions) {
 	names: [dynamic]Name
 	for value_decl in value_decls() {
 		source := source_of(value_decl.pos.line)
-		// Types written in a .odin-prover file have no Odin file tags.
+		// Types written in a .1prover file have no Odin file tags.
 		who := visibility(source.file.tree, value_decl) if source.file != nil else parser.Private_Flag.Public
 		for name in value_decl.names do if plain_name(name) != "_" do append(&names, Name{plain_name(name), source, who != .Public, who == .File, false})
 	}
@@ -56,7 +56,7 @@ name_in_file :: proc(name: string) -> string { return without_file(name[strings.
 without_file :: proc(name: string) -> string { at := strings.index_byte(name, '@'); return name if at < 0 else name[:at] }
 
 // All preds with the name and as many parameters, see evaluate_overloaded(). What is defined in a file hides the same from another file,
-// and anything hides the same from built_in.odin-prover. A constant is a pred without parameters.
+// and anything hides the same from built_in.1prover. A constant is a pred without parameters.
 find_meanings :: proc(node: ^Ast_Node) {
 	here := source_of(node.line)
 	if len(verifier.preds) == 0 do return

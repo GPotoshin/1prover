@@ -1,6 +1,6 @@
-# odin-prover's own `leave_out_int`
+# 1prover's own `leave_out_int`
 
-`leave_out_int` is the pure kernel of odin-prover's test-choice logic, copied from `playground/self_formalisation/leave_out_int`. It is a useful self-formalisation example because it builds a dynamic slice with `append`, shrinks it with `pop`, searches a slice, and returns a sub-slice.
+`leave_out_int` is the pure kernel of 1prover's test-choice logic, copied from `playground/self_formalisation/leave_out_int`. It is a useful self-formalisation example because it builds a dynamic slice with `append`, shrinks it with `pop`, searches a slice, and returns a sub-slice.
 
 The claim is deliberately small:
 
@@ -24,11 +24,11 @@ Strict `-without:examples,lemmas` is also 1/1. `try.sh` reports `1 right and pro
 
 ## Why it is here
 
-This is evidence about odin-prover's own kernel, not a proof of the whole executable. It shows that dynamic-array `append`/`pop` and a returned sub-slice are modeled well enough for a real helper, with a contract that does not depend on the implementation's private state. It is also a regression for the `leave_out_int` shape that previously exposed the `old`/slice interaction.
+This is evidence about 1prover's own kernel, not a proof of the whole executable. It shows that dynamic-array `append`/`pop` and a returned sub-slice are modeled well enough for a real helper, with a contract that does not depend on the implementation's private state. It is also a regression for the `leave_out_int` shape that previously exposed the `old`/slice interaction.
 
 Command:
 
 ```sh
 odin run test/self_formalisation/leave_out_int -out:/tmp/leave_out_int
-ODIN_PROVER=<current-binary> sh playground/opus_codex/try.sh test/self_formalisation/leave_out_int
+PROVER=<current-binary> sh playground/opus_codex/try.sh test/self_formalisation/leave_out_int
 ```

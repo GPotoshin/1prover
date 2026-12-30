@@ -1,6 +1,6 @@
 # S1 for Fafnir's own code — results
 
-Written 2026-12-27. Twenty false clauses attached to odin-prover's own source
+Written 2026-12-27. Twenty false clauses attached to 1prover's own source
 procedures via `@(Verify=...)` annotations. **Zero were proved.**
 
 ## Results summary

@@ -21,11 +21,11 @@ planted mistake (jumping `a[i] + 1` instead of `a[i]`) is noticed by the asserti
 
 **What was not ported, and why.**
 - The loop invariants of the source (`0 <= !i`, no zero before `i`) and both variants (`length a - !i` for the loop,
-  `length a - i` for `search_rec`). odin-prover finds what a loop needs itself; if a proof fails, the first thing to add is
+  `length a - i` for `search_rec`). 1prover finds what a loop needs itself; if a proof fails, the first thing to add is
   `// @Verif invariant 0 <= i && forall j in 0..<i :: a[j] != 0` and `// @Verif decreases len(a) - i`.
 
 **Unsupported verifier features, and open risks.**
-- **odin-prover was not run on this folder** (a full suite was running); every clause's proof status is unknown and the integration run
+- **1prover was not run on this folder** (a full suite was running); every clause's proof status is unknown and the integration run
   has to confirm it.
 - **The requires bounds the values** (`a[k] <= max(int) - len(a)`), which the source does not need: WhyML counts without a limit,
   an Odin `int` wraps. With `{1, max(int)}`, which satisfies `decrease1`, `i + a[i]` wraps to `min(int)` at runtime and the next

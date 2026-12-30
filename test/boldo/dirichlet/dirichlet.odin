@@ -2,7 +2,7 @@ package dirichlet
 
 // dirichlet: a finite difference scheme for the one-dimensional acoustic wave equation (FOST project, Boldo).
 // The original walks a 'double **p' array of size ni x (nk+1) and its contract is a page of axiomatics about the analytic
-// solution, the Taylor remainders and a norm of the discretization error. odin-prover does not have pointers to pointers, so this
+// solution, the Taylor remainders and a norm of the discretization error. 1prover does not have pointers to pointers, so this
 // is the one-dimensional scheme over a slice, with the same update, and no clause: what could be proved here needs a model of
 // the rounding of every step, which is what 'error' and 'truncated' are for in reals.odin, and it is not written yet.
 

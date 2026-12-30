@@ -1,9 +1,9 @@
 === ff_old_requires odin check ===
-/Users/giorno/projects/odin-prover/playground/mistral/ff_old_requires/ff_old_repro.odin(1:1) Error: Undefined entry point procedure 'main' 
+/Users/giorno/projects/1prover/playground/mistral/ff_old_requires/ff_old_repro.odin(1:1) Error: Undefined entry point procedure 'main' 
 	package ff_old_requires 
 	^~~~~~^ 
 odin_exit=1
-=== ff_old_requires odin-prover ===
+=== ff_old_requires 1prover ===
 playground/mistral/ff_old_requires/ff_old_repro.odin   297.8 ms  1 proved
   touch  proved         297.8 ms
 
@@ -15,13 +15,13 @@ find files: 1.4 ms
 load files: 4.0 ms
 prove: 227.7 ms
 clean the cache: 0.2 ms
-odin-prover_exit=0
+1prover_exit=0
 === ff_old_ensures odin check ===
-/Users/giorno/projects/odin-prover/playground/mistral/ff_old_ensures/ff_old_repro.odin(1:1) Error: Undefined entry point procedure 'main' 
+/Users/giorno/projects/1prover/playground/mistral/ff_old_ensures/ff_old_repro.odin(1:1) Error: Undefined entry point procedure 'main' 
 	package ff_old_ensures 
 	^~~~~~^ 
 odin_exit=1
-=== ff_old_ensures odin-prover ===
+=== ff_old_ensures 1prover ===
 playground/mistral/ff_old_ensures/ff_old_repro.odin     2.86 s  1 not proved
 
 playground/mistral/ff_old_ensures/ff_old_repro.odin:15: WRONG in touch: the return breaks 'ensures forall f in 0..<k :: count_equal(a, f, 0, len(a)) == count_equal(old(a), f, 0, len(a))'
@@ -42,4 +42,4 @@ find files: 0.5 ms
 load files: 3.7 ms
 prove: 1.69 s
 clean the cache: 0.2 ms
-odin-prover_exit=1
+1prover_exit=1

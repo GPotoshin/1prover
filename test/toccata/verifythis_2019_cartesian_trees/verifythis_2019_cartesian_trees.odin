@@ -189,7 +189,7 @@ find_smaller :: proc(a: []int) -> (result: int) {
 
 // The in-order traversal of the tree: the left subtree, then the node, then the right subtree. Why3 returns the list;
 // here the caller gives the slice to write and the position to write at, and gets the next free position back.
-// The traversal writes into out at the positions the recursion reaches; the clauses are left out because odin-prover cannot
+// The traversal writes into out at the positions the recursion reaches; the clauses are left out because 1prover cannot
 // tie the position `at` of the recursion to the length of `out` (it says `Bounds check failed: 0 is out of range 0..<0`).
 traversal :: proc(dleft, dright: []int, top: int, out: []int, at: int) -> (result: int) {
 	if top < 0 {

@@ -7,7 +7,7 @@ Knuth-Morris-Pratt, Why3 gallery entry `kmp`
 Why3 has an abstract `type char` with a `val eq`; bytes are Odin's character type, so `[]u8` stands in
 for `array char` and `==` stands in for `eq`. The seven lemmas of the Why3 file are not ported as
 
-proof steps: they are about `matches` being a prefix relation, and odin-prover unfolds the predicate
+proof steps: they are about `matches` being a prefix relation, and 1prover unfolds the predicate
 directly. What is kept is every invariant, `is_next`, `first_occur`, and the two procedures.
 */
 
@@ -31,7 +31,7 @@ first_occur :: pred(p: []u8, a: []u8, r: Zahl) -> bool {
 }
 
 // The lemmas the Why3 file needs, in the same roles. Why3 applies them inside the proofs of the two
-// procedures; odin-prover only lets a `use` bring in a lemma with an explicit instantiation, and the one
+// procedures; 1prover only lets a `use` bring in a lemma with an explicit instantiation, and the one
 // that reads `use forall p: []u8, ... :: next_iteration(...)` is refused (see FRICTIONS.md), so the
 // loops below are stated without them.
 matches_right_ext :: lemma(a1: []u8, i1: Zahl, a2: []u8, i2: Zahl, n: Zahl) {
@@ -48,7 +48,7 @@ next_iteration :: lemma(p: []u8, a: []u8, i: Zahl, j: Zahl, n: Zahl) {
 	requires matches(a, i - j, p, 0, j) && is_next(p, j, n)
 	ensures matches(a, i - n, p, 0, n) }
 // Why3's `next_is_maximal` is the fifth lemma and is not stated here: it is the one that needs the
-// `i - j < k < i - n` case analysis over `matches`, and it costs odin-prover about 280 s on its own without
+// `i - j < k < i - n` case analysis over `matches`, and it costs 1prover about 280 s on its own without
 // being proved. See FRICTIONS.md.
 */
 

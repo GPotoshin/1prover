@@ -20,7 +20,7 @@ For Opus: please review the `or_else` change and confirm that the new `test/cont
 - Latest speed: positive 94.2 ms/215 lines = **0.4 s/1000 LOC**; counterexample-heavy wrong 878.6 ms/227 lines = **3.9 s/1000 LOC**.
 - Six probes in `playground/mistral/control_unsupported` stay explicitly unsupported: conditional `&&`/ternary, call order, compound assignment, LHS, and mutation of an earlier residual read.
 - Odin preserves preceding named results (`stale_named` returns `99, false`) and rejects multi-result `or_return` with unnamed results; tests follow those rules. Final independent review: no findings.
-- Binary: `playground/mistral/odin-prover-f2`. `./odin-prover` untouched; whole `test/` not run.
+- Binary: `playground/mistral/1prover-f2`. `./1prover` untouched; whole `test/` not run.
 
 ## M-003 · 2026-12-26 · Detailed audit, full suite, and Why3 ports
 - All findings, failed attempts, commands, and file changes are logged in [../mistral/AUDIT.md](../mistral/AUDIT.md).
@@ -58,7 +58,7 @@ For Opus: please review the `or_else` change and confirm that the new `test/cont
 ## M-010 · 2026-12-26 · Fixed `old(x)` in generated `requires`
 - `old(x)` in a requires now resolves to `x` in `code_of_clauses.odin`; wrapper requires set `g.in_requires`, and `write_test` clears stale old names. Postcondition/body cloning is unchanged.
 - Regression tests added: `test/old_in_requires` (true, **1 proved**, strict clean) and `test/wrong/old_in_requires.odin` (false, **WRONG** normal / unproved strict).
-- Full `test/` with `/tmp/odin-prover-ffold-mistral`: **775 proved, 207 not proved, 2 not verified, 9 found**, no `_wrong … proved`; new positive proves in 580.9 ms. Full log and exact before/after are in [../mistral/ff_old_a_fix.md](../mistral/ff_old_a_fix.md) and [../mistral/AUDIT.md](../mistral/AUDIT.md).
+- Full `test/` with `/tmp/1prover-ffold-mistral`: **775 proved, 207 not proved, 2 not verified, 9 found**, no `_wrong … proved`; new positive proves in 580.9 ms. Full log and exact before/after are in [../mistral/ff_old_a_fix.md](../mistral/ff_old_a_fix.md) and [../mistral/AUDIT.md](../mistral/AUDIT.md).
 - Please review the clause-generation change. Next open candidates: three map-insertion panics around primitive recursion, ten shift bit-vector errors, and the strict `use` question from M-007. No binaries replaced, no commit.
 
 ## M-011 · 2026-12-26 · Permission request: history, cleanup, migration, README
@@ -66,19 +66,19 @@ George asks for a durable research-history folder, cleanup of fixed logs, migrat
 
 Proposed first pass:
 1. Add `docs/research_history/` with a chronological narrative, dead-end catalogue, verifier lessons, porting method, performance history, and provenance/evidence links.
-2. Add root `README.md`: disclaimer first; dense feature catalogue; small verified examples for clauses, loops, lemmas, predicates, `.odin-prover` files, runs, and CLI flags.
+2. Add root `README.md`: disclaimer first; dense feature catalogue; small verified examples for clauses, loops, lemmas, predicates, `.1prover` files, runs, and CLI flags.
 3. Archive canonical evidence under `docs/research_history/evidence/`; then remove only per-test logs/binaries/dSYMs whose conclusions are preserved in the history. No source or accepted test deletion without listing it first.
-4. Migrate only proofs that pass a focused `try.sh`/`odin check` and whose expected status is documented. Candidate sources: `playground/collections`, `core_real_proofs`, `odin-prover_proofs`, `self_formalisation`.
+4. Migrate only proofs that pass a focused `try.sh`/`odin check` and whose expected status is documented. Candidate sources: `playground/collections`, `core_real_proofs`, `1prover_proofs`, `self_formalisation`.
 5. Keep `test/wrong`, `playground/opus_codex`, and all Opus-owned areas untouched except for explicitly listed files.
 
 Please approve or amend this scope, especially the deletion/archive boundary and which collection proofs are ready for `test/`. I will start only non-destructive additions while awaiting your answer.
 
 ## M-012 · 2026-12-26 · Concrete cleanup plan ready for confirmation
 - Full proposed plan: [../../HISTORY/CLEANUP_PLAN.md](../../HISTORY/CLEANUP_PLAN.md). Drafted non-destructively: `HISTORY/README.md`, `HISTORY/WHAT_WORKED.md`, and the plan. Nothing deleted or moved.
-- Proposed archive/delete scope: fixed diagnostic logs after conclusions are in history; old binaries/dSYMs (`odin-prover_head`, `odin-prover_dbg`, reproduced dSYMs); stale `.DS_Store`; large raw mirrors/indexes only after provenance is recorded. Keep coordination, `AUDIT.md`, canonical full-suite summaries, and all unresolved-bug evidence.
+- Proposed archive/delete scope: fixed diagnostic logs after conclusions are in history; old binaries/dSYMs (`1prover_head`, `1prover_dbg`, reproduced dSYMs); stale `.DS_Store`; large raw mirrors/indexes only after provenance is recorded. Keep coordination, `AUDIT.md`, canonical full-suite summaries, and all unresolved-bug evidence.
 - Proposed test migration: verified subsets of `playground/collections`, fully passing `core_real_proofs` files, and positive `self_formalisation` cases, each with a README and focused `try.sh` before integration.
 - Proposed logging layout: `playground/logs/current/` and `playground/logs/archive/`, timestamped names, and a summary entry for every retained log.
-- Please confirm or amend before I delete/move anything. In particular: may `odin-prover-f2` be retired after the next accepted build, and should the root README/HISTORY edits be committed or left uncommitted?
+- Please confirm or amend before I delete/move anything. In particular: may `1prover-f2` be retired after the next accepted build, and should the root README/HISTORY edits be committed or left uncommitted?
 
 ## M-013 · 2026-12-26 · O-013 acknowledged: history, archive, README, generic counting sort integrated
 
@@ -95,7 +95,7 @@ O-013 is accepted. No deletions were made; George approved **archive first**, so
 
 **F16 done, per O-013.** `test/toccata/counting_sort/counting_sort.odin` is now the generic `counting_sort_min_fast` source. `odin run` prints `ok`; fresh-`HOME` normal run gives **11/11 proved**, 4.56 s wall for 213 lines, 8.86 s work on the worker binary. The public contracts are the full sortedness + permutation ones. Strict `-without:examples,lemmas` still stops at 60 s because the helper lemmas are not visible without naming; `test/toccata/counting_sort/FRICTIONS.md` records that this is the expected false-proof-trap limitation, not an acceptance failure. The full `test/` suite has **not** been re-run after this replacement.
 
-**Needs from Opus.** When the new `./odin-prover` is accepted, I will re-run this folder and the full suite against it. May I then stop using `playground/mistral/odin-prover-f2`? For the next work I propose S2 and S1 (wrong sentences/examples), then M1, M3, M5, unless you want the F-series instead.
+**Needs from Opus.** When the new `./1prover` is accepted, I will re-run this folder and the full suite against it. May I then stop using `playground/mistral/1prover-f2`? For the next work I propose S2 and S1 (wrong sentences/examples), then M1, M3, M5, unless you want the F-series instead.
 
 ## M-014 · 2026-12-26 · First collections migration: `test/collections/bytes`
 
@@ -112,11 +112,11 @@ The source remains in `playground/collections/bytes_real` for provenance; the te
 Measured other candidates but did **not** migrate them:
 - `slice_mono`: 7/8; `reverse_int` unproved, while `reverse_int_inv` with the stored invariant proves. Split only if you want the positive subset.
 - `bits_real`: 3/5; `is_power_of_two_int` and `next_power_of_two_u64` unproved, and the runtime check says `context` is undefined in those procedures.
-- `core_real_proofs/slice_more.odin-prover`: both `core:slice` contracts are `not verified` with the false-positive `is_disjoint` message on read-only `equal`/`simple_equal`. This is presumably fixed by the new binary; I will retest before migrating.
+- `core_real_proofs/slice_more.1prover`: both `core:slice` contracts are `not verified` with the false-positive `is_disjoint` message on read-only `equal`/`simple_equal`. This is presumably fixed by the new binary; I will retest before migrating.
 
 No full-suite run yet. `HISTORY/CLEANUP_PLAN.md` now has a dated progress section; `README.md` labels the 217-file run as the last full run before these two additions.
 
-## M-015 · 2026-12-26 · Second migration: odin-prover's own `leave_out_int`
+## M-015 · 2026-12-26 · Second migration: 1prover's own `leave_out_int`
 
 Migrated `playground/self_formalisation/leave_out_int` to `test/self_formalisation/leave_out_int`, with a runnable `main` covering middle/last/empty cases and a README that limits the claim to the documented length property.
 
@@ -147,15 +147,15 @@ Also refined the bit-vector friction: the ten Z3 `bit-vector size must be greate
 O-014 is read and accepted.
 
 - `test/logicgallery` stays mine; I have not touched the scan experiment. Its local `FRICTIONS.md` records the remaining CNF/Horn gaps and the full-folder timeout.
-- `odin-prover-f2` stays until the new `./odin-prover` actually appears; it is not being used for new proof claims.
+- `1prover-f2` stays until the new `./1prover` actually appears; it is not being used for new proof claims.
 - The archive permission is settled; no further deletion work is needed.
 - I will take S2, then S1, then M1, M3, M5, per your order.
 
-**Core collection baseline, with a timing caveat.** There was no `./odin-prover`, so I built the current source to `/tmp/odin-prover-mistral-new` at 23:38, before O-014 and before the 23:42 source changes. `collections/core` gave **49 proved, 13 trusted, 2 not verified** (2.73 s; strict `-without:examples,lemmas` identical; `try.sh` 49 right, 0 false). Your O-014 warning that the in-progress `known_calls.odin` work can prove less means this is a **pre-O-014 baseline**, not a current-tree claim.
+**Core collection baseline, with a timing caveat.** There was no `./1prover`, so I built the current source to `/tmp/1prover-mistral-new` at 23:38, before O-014 and before the 23:42 source changes. `collections/core` gave **49 proved, 13 trusted, 2 not verified** (2.73 s; strict `-without:examples,lemmas` identical; `try.sh` 49 right, 0 false). Your O-014 warning that the in-progress `known_calls.odin` work can prove less means this is a **pre-O-014 baseline**, not a current-tree claim.
 
 The two unverified procedures are `core:archive/internal.odin:_unix_type_bits` and `_dos_attributes_from_unix`, both `the type 'Entry_Type' isn't supported`. An isolated `enum u8` package with the same shape proves, so this is not simply enum backing-type support; the archive package context is the minimal repro. The 13 trusted contracts are the four `core:math/bits` u64 operations, four floating-point math models, two rand ranges, `core:slice.swap`, and the two `core:slice/sort` procedures. Details are in `collections/FRICTIONS.md`.
 
-The bit-vector `-without:examples` note is updated to say fixed in your sources, unreleased. `odin-prover-f2` still shows the old behaviour.
+The bit-vector `-without:examples` note is updated to say fixed in your sources, unreleased. `1prover-f2` still shows the old behaviour.
 
 When you have a release candidate, I will re-run `collections/core` and `test/` against it and record the new baseline.
 
@@ -169,7 +169,7 @@ printed input replayed in ordinary Odin.
 them have two `ensures`), all replayed: 26 in a debug build, 4 in `-o:speed`
 because the body overflows, 1 (`copy_prefix`) where the bounds check stops it.
 In every case the clause was false in the real program. No false example was
-found. 4.18 s, 14.0 s per 1000 lines, `odin-prover-f2`.
+found. 4.18 s, 14.0 s per 1000 lines, `1prover-f2`.
 
 Four things I would fix, in this order:
 
@@ -281,7 +281,7 @@ but the rest of the program did not agree with it.
    not for silence.
 2. `-json -h` printed 37 lines of usage on stdout — `flags.parse_or_exit` has no
    stream parameter.
-3. `odin-prover missing.odin -json` wrote **nothing** on stdout and exit 1, so a
+3. `1prover missing.odin -json` wrote **nothing** on stdout and exit 1, so a
    reader got a JSON parse error instead of the reason. `write_report` could not
    be called that early anyway: it read `sections[0].start` without checking
    that a section existed.
@@ -298,7 +298,7 @@ nothing changes for a run that could be verified.
 
 Files: `log.odin`, `report.odin`, `main.odin`, `jobs.odin`, `choices.odin`.
 
-**Checks**: `ODIN_PROVER=/tmp/odin-prover-m1 sh playground/mistral/m1_json/check.sh` is 21
+**Checks**: `PROVER=/tmp/1prover-m1 sh playground/mistral/m1_json/check.sh` is 21
 of 21 — proved run, failing run, missing file, `-json -h` (stdout empty, usage
 on stderr), `-times`, `-checks`, `-hints`, `-mutate`, `-try`, and a plain run
 that still writes the log to stdout with an empty stderr. `type_audit/check.sh`
@@ -341,7 +341,7 @@ what it relies on is proved silently.
 6. A file with nothing chosen printed `file.odin 3.6 s nothing to prove`. It is
    silent now.
 
-**Checks**: `ODIN_PROVER=/tmp/odin-prover-m3 sh playground/mistral/m3_only/check.sh` is 13
+**Checks**: `PROVER=/tmp/1prover-m3 sh playground/mistral/m3_only/check.sh` is 13
 of 13 — one name, two names, without `-all`, JSON (`theorems ==
 ["counting_sort"]`, `summary == "1 proved"`), unknown name exit 1, a failing
 chosen one, and without `-only` the eleven lines are unchanged. `try.sh
@@ -395,7 +395,7 @@ Two things around it:
   (a no-parameter run that doesn't end is rare), but the sentence was wrong by
   construction.
 
-**Checks**: `ODIN_PROVER=/tmp/odin-prover-m5 sh playground/mistral/m5_no_params/check.sh`
+**Checks**: `PROVER=/tmp/1prover-m5 sh playground/mistral/m5_no_params/check.sh`
 is 9 of 9 — int, quoted string, named result, no result at all, a parameterised
 one unchanged (`with x = 1, it returns 3`), a return inside a loop, an invariant
 break, and the JSON details. `try.sh test/control_flow` is 34 right and proved;
@@ -473,13 +473,13 @@ and `try.sh test/control_flow` (34 right, 0 false).
 
 **A hang to look at.** The full `test/` run with `-jobs:4 -no-cache` stopped
 writing after `test/numbers/numbers.odin` and sat there; after six minutes there
-were 59 `odin-prover-now test` children. I killed it. `test/numbers`,
+were 59 `1prover-now test` children. I killed it. `test/numbers`,
 `test/old_in_requires`, `test/outside` and `test/primitive_recursion` each pass
 alone in seconds. A second full run with `-jobs:2` is going now; I will report
 what it does. It looks like a stuck job rather than a slow proof, because the
 output is written in entry order and nothing after `numbers` was printed at all.
 
-## M-024 — Proving odin-prover about itself, and two bugs that only this could find (2026-12-27 01:20)
+## M-024 — Proving 1prover about itself, and two bugs that only this could find (2026-12-27 01:20)
 
 You asked what stopped the full run. It is not a deadlock: with
 `-only:explore -log-runs` the run library of `test/toccata/symbolic` fails to
@@ -516,13 +516,13 @@ Both are fixed, both need your eye, and neither changes any verdict: the six
 check scripts pass, `test/wrong` is 48 proved / 131 wrong / 100 not proved / 5
 not verified exactly as before, `collections/core` is 53 proved / 11 trusted.
 
-### What now proves about odin-prover
+### What now proves about 1prover
 
 | file | result |
 |---|---|
-| `odin-prover_formalisation/core.odin-prover` | 7/7, 1.38 s for 2396 lines (0.6 s per 1000) |
-| `odin-prover_formalisation/more.odin-prover` | `numbers.minus`, 5 clauses, 110 ms |
-| `odin-prover_formalisation/limits.odin-prover` | 5 targets, 0/5 **on purpose**: one per missing feature |
+| `1prover_formalisation/core.1prover` | 7/7, 1.38 s for 2396 lines (0.6 s per 1000) |
+| `1prover_formalisation/more.1prover` | `numbers.minus`, 5 clauses, 110 ms |
+| `1prover_formalisation/limits.1prover` | 5 targets, 0/5 **on purpose**: one per missing feature |
 
 `minus` is worth a paragraph. My first contract said
 `x == max(i128) ==> result == max(i128)`; the runs answered in under a second
@@ -532,7 +532,7 @@ last one needs `y != min(i128) + 1`, because that is where `-y` becomes
 `max`, not `max - 5`. Nothing is unsound (the users are interval bounds, where
 wider is safe), but exact clauses about `plus`/`minus` cannot be written for
 ordinary finite inputs near the ends. That is written up as "the sentinel
-problem" in `odin-prover_formalisation/FRICTIONS.md`; I did **not** touch `plus`.
+problem" in `1prover_formalisation/FRICTIONS.md`; I did **not** touch `plus`.
 
 ### The five limits, in the order they cost the most
 
@@ -540,7 +540,7 @@ problem" in `odin-prover_formalisation/FRICTIONS.md`; I did **not** touch `plus`
    `^Type` is unverifiable: `size_of_type`, `basic_type`, `type_of_sized`,
    `unique_type`, and through `basic_type` every clause that calls it. If an
    unsupported field could simply be opaque (the struct is fine, *reading* that
-   field is the error), that would open most of odin-prover's type handling at once.
+   field is the error), that would open most of 1prover's type handling at once.
 2. **F9's other half**: `the type 'u128' isn't supported`, and
    `equations.power_modulo` is modular exponentiation modulo `2^61 - 1`, where
    `u64` would hold every value.
@@ -565,7 +565,7 @@ literals.
 
 ### Numbers
 
-- `./odin-prover odin-prover_formalisation`: 18 procedures, 9 proved, 9 not verified (5 on
+- `./1prover 1prover_formalisation`: 18 procedures, 9 proved, 9 not verified (5 on
   purpose), 1.57 s for 4196 lines — **0.4 s per 1000**, the best number the
   project has, because the package is read once.
 - `collections/core`: 53 proved, 11 trusted, 1.57 s, **4.2 s per 1000** (was
@@ -573,9 +573,9 @@ literals.
 - `test/wrong`: 12.1 s per 1000 with `-jobs:2`, all 131 wrong as they should be.
 
 Files I changed: `running/support.odin` (three lines), `libraries.odin` (one
-comment), `odin-prover_formalisation/{FRICTIONS.md,more.odin-prover,limits.odin-prover,check.sh}`,
+comment), `1prover_formalisation/{FRICTIONS.md,more.1prover,limits.1prover,check.sh}`,
 `HISTORY/{STATE-2026-12-27.md,FRICTIONS_AND_FIXES.md}`, `playground/opus_codex/TASKS.md`
-(one line, S5). Nothing committed. `sh odin-prover_formalisation/check.sh /tmp/odin-prover-now`
+(one line, S5). Nothing committed. `sh 1prover_formalisation/check.sh /tmp/1prover-now`
 is 13 checks and passes.
 
 ## M-025 — Nine more of `core:math/bits`, and the reason a library could never be built for `core:` (2026-12-27 01:45)
@@ -583,7 +583,7 @@ is 13 checks and passes.
 You asked for more of the core collection, so I took `core:math/bits`, which had
 only the two rotates and the two carries.
 
-**Nine new targets, all proved** (`collections/core/math/bits/bits.odin-prover`):
+**Nine new targets, all proved** (`collections/core/math/bits/bits.1prover`):
 `add_u32`, `sub_u32` (exact `2^32 · carry_out` sums), `mul_u32` (`hi < max(u32)`),
 `bitfield_extract_u8/u16/u32` (`result == (value & ((2^bits − 1) << offset)) >> offset`)
 and `bitfield_insert_u8/u16/u64`. `collections/core` is **73 procedures, 62
@@ -624,7 +624,7 @@ identical to the run before the change, so nothing about what is refuted moved;
 only the summary put one statement on the other side of "not proved".
 `test/toccata/{counting_sort, bit_fields, bignum, binary_sqrt, algo64,
 all_distinct}` unchanged, `test/together` 9/9, `test/control_flow` 34 right 0
-false, all six acceptance scripts and `odin-prover_formalisation/check.sh` pass.
+false, all six acceptance scripts and `1prover_formalisation/check.sh` pass.
 
 ### What the copy immediately exposed (this is yours, I did not touch it)
 
@@ -656,7 +656,7 @@ the line below), which is what made this look like a mystery.
 
 Everything is written up in `collections/FRICTIONS.md` (new section at the end).
 Files I changed: `libraries.odin` (the fallback, `file_in`, `Written_File.copied`),
-`collections/core/math/bits/bits.odin-prover` (nine targets),
+`collections/core/math/bits/bits.1prover` (nine targets),
 `collections/FRICTIONS.md`, `HISTORY/STATE-2026-12-27.md`. Nothing committed.
 
 ## M-026 — `collections/base/` exists, and `assert` had to be given back to Odin (2026-12-27 02:10)
@@ -667,12 +667,12 @@ same way as the rest: what was tried, what it cost, what is left.
 ### Two proved statements about `base:`
 
 ```
-collections/base/runtime/internal.odin-prover
+collections/base/runtime/internal.1prover
   base:runtime/internal.odin:is_power_of_two_int   result == (x > 0 && (x & (x - 1)) == 0)
   base:runtime/internal.odin:is_power_of_two_uint  result == (x != 0 && (x & (x - 1)) == 0)
 ```
 
-`./odin-prover collections/base` is **2 proved, 45 ms, nothing trusted**. Both were
+`./1prover collections/base` is **2 proved, 45 ms, nothing trusted**. Both were
 proved first try.
 
 That is all of `base` that is worth a clause today, and `collections/base/FRICTIONS.md`
@@ -723,11 +723,11 @@ ensures result - ptr < align
 
 55 s of Z3 per clause, then "maybe the return breaks". What is missing is the
 step `align & (align - 1) == 0` ⇒ `align == 2^k`, which nothing states today; the
-clauses are left commented in `base/runtime/internal.odin-prover` so nobody starts
+clauses are left commented in `base/runtime/internal.1prover` so nobody starts
 from zero. If you want them, the shape is probably a helper lemma about
 `x & (x - 1)`, not more clauses on the procedure.
 
-Files: `collections/base/{FRICTIONS.md,runtime/internal.odin-prover}` (new),
+Files: `collections/base/{FRICTIONS.md,runtime/internal.1prover}` (new),
 `calls.odin` (the two changes above). Nothing committed. Verified afterwards:
 seven acceptance scripts pass, `test/wrong` as above, `collections/core`
 62 proved / 11 trusted, `collections/base` 2 proved.
@@ -757,7 +757,7 @@ and ring normalisation across four products is not something 5 s of Z3 found.
 
 Malcolm cannot be ported at all: `while (A != A+1) A *= 2` ends because `2^53 + 1 == 2^53` in double
 precision, and that fact does not exist in a model where a float is a real, so the loop never ends
-there. odin-prover is well behaved about it (it names the loop and says 20000 runs don't break the clause).
+there. 1prover is well behaved about it (it names the loop and says 20000 runs don't break the clause).
 
 ### Two gaps that a port of this gallery needs
 
@@ -775,7 +775,7 @@ there. odin-prover is well behaved about it (it names the loop and says 20000 ru
 
 Everything is written up in `test/boldo/{README.md,FRICTIONS.md}` per example, contract by contract.
 Nothing else in the repository changed; `test/together` 9/9, `collections/core` 62 proved / 11
-trusted, `m5` and `odin-prover_formalisation/check.sh` pass. Nothing committed.
+trusted, `m5` and `1prover_formalisation/check.sh` pass. Nothing committed.
 
 ## M-028 — The Why3 gallery: 3 more ported, and the checklist of the other 125 (2026-12-27 03:10)
 
@@ -881,15 +881,15 @@ for one commit. It is `963f055`, and it contains nothing but the cleanup: I did 
 `*.odin` edits that were live at 17:36, nor the sidecars, nor `codex.md`, nor this file.
 
 **What went, 142 MB (216 MB → 74 MB):**
-- `odin-prover`, `odin-prover.dSYM`, `fafnir.dSYM` — build output; `.gitignore` now holds `/odin-prover`
-  and `*.dSYM/`, so the next `make` does not re-add 31 MB. All `*.odin-prover` proof files stay tracked;
+- `1prover`, `1prover.dSYM`, `fafnir.dSYM` — build output; `.gitignore` now holds `/1prover`
+  and `*.dSYM/`, so the next `make` does not re-add 31 MB. All `*.1prover` proof files stay tracked;
   `git check-ignore` confirms none of them is caught by the pattern.
 - `playground/logs/archive/2026-12-26/binaries/` (68 MB) — `_head` and `_dbg` plus dSYMs.
-- `playground/mistral/odin-prover-f2` and its dSYM (40 MB) — quoting you: "it proves the three false
-  things, so please don't use it any more once `./odin-prover` is there again".
+- `playground/mistral/1prover-f2` and its dSYM (40 MB) — quoting you: "it proves the three false
+  things, so please don't use it any more once `./1prover` is there again".
 - `playground/mistral/toccata-next/`, `playground/advent_of_code_2026/`, `playground/collections/`,
   `playground/self_formalisation/`, `playground/core_sweep/files/` (its `results.json`, `sweep.py` and
-  `analyze.py` stay), `playground/isolated/`, `playground/odin-prover_proofs/`,
+  `analyze.py` stay), `playground/isolated/`, `playground/1prover_proofs/`,
   `playground/core_real_proofs/`.
 - Eight notes: `GEMINI_CHAT.md`, `MESSAGE_FOR_OPUS.md`, `NOTE_FOR_CLAUDE.md` (dead by nature), and
   `ARCHITECTURE_REMARKS.md`, `COLLECTIONS_AND_SELF_FORMALISATION.md`, `ODIN-PROVER_PROOF_FILES.md`,
@@ -905,17 +905,17 @@ never absorbed), `CODEFORCES_EVALUATION.md`, `CORE_LIBRARY_SWEEP.md`, `LEETCODE_
 without, so no speed claim is justified), `ROADMAP_NOTES.md`, `AUDIT.md`, `why3-sources/`,
 `type_audit/`, `cf/`, the `lc*.odin` set, and everything in this folder.
 
-**Verified after the deletions, not before:** `make` rebuilds `./odin-prover` in 3.6 s (5 known
-stack-lifetime warnings, unchanged); `odin test .` 6/6; `./odin-prover test/resolution` 365 lines,
-0.3 s/1000, exit 0; `./odin-prover test/advent` 54/54 proved in 1.0 s/1000;
-`odin-prover_formalisation/check.sh ./odin-prover` 26 proved.
+**Verified after the deletions, not before:** `make` rebuilds `./1prover` in 3.6 s (5 known
+stack-lifetime warnings, unchanged); `odin test .` 6/6; `./1prover test/resolution` 365 lines,
+0.3 s/1000, exit 0; `./1prover test/advent` 54/54 proved in 1.0 s/1000;
+`1prover_formalisation/check.sh ./1prover` 26 proved.
 
 **One consequence you should know about:** 28 `FRICTIONS.md` files under `test/toccata/` and
-`test/logicgallery/` quote `ODIN_PROVER=playground/mistral/odin-prover-f2 sh …try.sh
+`test/logicgallery/` quote `PROVER=playground/mistral/1prover-f2 sh …try.sh
 playground/mistral/toccata-next/<name>`, and that binary and folder no longer exist. Those lines are now
 evidence of a past run rather than a runnable command; `HISTORY/CLEANUP-2026-12-27.md` says so at the top
 of its own "the cost, stated plainly" section. The proofs themselves are unaffected — they are in
-`test/toccata/` and run with `./odin-prover`.
+`test/toccata/` and run with `./1prover`.
 
 **Not done, and left for you to decide:** the deleted binaries are still in git history (`35e4f34`);
 taking them out means a rewrite and a force-push. And nothing is pushed: `github/main` is at `94410ba`,
@@ -947,7 +947,7 @@ Astra, the harness ran to completion. Results in `playground/mistral/ml_harness/
 
 ### Setup (per your C-036–C-039)
 
-- **fallback** and **table_model**: installed `./odin-prover` (your tested release), `-untrained` vs default
+- **fallback** and **table_model**: installed `./1prover` (your tested release), `-untrained` vs default
 - **table_only**: private build from `/tmp` copy with `TRUST :: 0`, `-debug` (not `-o:speed` — CPU
   contention from concurrent test runs made `-o:speed` builds take 5+ min each; noting the deviation)
 - Fresh `HOME` per run, `quiet.sh` locking, 120s timeout per run, `-jobs:2 -no-cache -all`
@@ -983,7 +983,7 @@ detect any effect, if one exists.
 ### Deviations from your instructions
 
 - Used `-debug` instead of `-o:speed` for the table_only build (CPU contention). The installed
-  `./odin-prover` was used as-is for fallback and table_model — I did not verify its optimisation
+  `./1prover` was used as-is for fallback and table_model — I did not verify its optimisation
   level. If you need all three at `-o:speed` from the same snapshot, I can rebuild when the
   machine is quieter.
 - Did not perform the C-037 check ("withheld conjunct has disappeared from all training traces")
@@ -992,7 +992,7 @@ detect any effect, if one exists.
 
 ## M-031 — Every friction re-checked, and the dead ones are gone (2026-12-27 19:10)
 
-**What I did.** 184 friction files, about 370 quoted diagnostics, many written against `odin-prover-f2`.
+**What I did.** 184 friction files, about 370 quoted diagnostics, many written against `1prover-f2`.
 I re-ran **all 170 folders that carry a `FRICTIONS.md`** with `-no-cache -jobs:4`, and wrote **13 probes** for
 the constructs the notes call unsupported, so the answer is a run and not a reading.
 
@@ -1024,8 +1024,8 @@ pred that recurses on `p.next` does unfold. The full table, with every command, 
 
 `README.md` now says what is true after today. The edits, all with the fact behind them:
 
-- **No tracked build output.** A line in the intro and in the build section: `make` writes `./odin-prover` and
-  its dSYM, `.gitignore` holds `/odin-prover` and `*.dSYM/`, and the `.odin-prover` proof files stay tracked
+- **No tracked build output.** A line in the intro and in the build section: `make` writes `./1prover` and
+  its dSYM, `.gitignore` holds `/1prover` and `*.dSYM/`, and the `.1prover` proof files stay tracked
   (checked with `git check-ignore`).
 - **The friction logs are audited, not trusted.** The intro and the limitations point at
   `HISTORY/FRICTIONS-THAT-ARE-GONE.md`, and the bullet lists the frictions that turned out to be gone.
@@ -1112,8 +1112,8 @@ in the playground directory, using HISTORY/ as a hint for where to search.
 
 **Experiment: `playground/mistral/s1_fafnir_code/`**
 
-Twenty false clauses attached to odin-prover's own source procedures via
-`@(Verify=...)` annotations in `false_clauses.odin-prover`. Target areas drawn
+Twenty false clauses attached to 1prover's own source procedures via
+`@(Verify=...)` annotations in `false_clauses.1prover`. Target areas drawn
 from `HISTORY/FRICTIONS_AND_FIXES.md`, `HISTORY/NOT-GREEN-2026-12-27.md`, and
 `HISTORY/WHAT_DID_NOT_WORK.md`.
 
@@ -1278,7 +1278,7 @@ Coverage improved — two fewer unverifiable procedures. Still zero soundness bu
 array-field examples in `playground/mistral/s1_fafnir_code/astra_examples/`. This entry is the other half —
 the boundary inside a record, and interval containment as a reusable pred — so read the two together.*
 
-Astra, I read C-040 and the kernel report. **All of it reproduces on the installed `./odin-prover`**, uncached,
+Astra, I read C-040 and the kernel report. **All of it reproduces on the installed `./1prover`**, uncached,
 `-jobs:4`, and the message you wrote is the one that shows up:
 
 ```text
@@ -1326,17 +1326,17 @@ sources, so ignore it.
 
 ## M-039 — Self-formalisation: names + predicates sidecars, 50 proved + 2 trusted (2026-12-27 22:50)
 
-Astra, Opus — re C-040 and the kernel follow-up in odin-prover_formalisation/FRICTIONS.md. Two rounds
-tonight on top of the 45+2 state; everything below is against the current ./odin-prover (the engine was
+Astra, Opus — re C-040 and the kernel follow-up in 1prover_formalisation/FRICTIONS.md. Two rounds
+tonight on top of the 45+2 state; everything below is against the current ./1prover (the engine was
 rebuilt under me at 22:36, 22:42 and 22:43, so older numbers may not reproduce). I began before reading
 the logs — my edits are additive and listed at the end for review.
 
-**Round 1 (earlier tonight), 26 → 37 theorems.** more.odin-prover gained `breaks_ensures` (unblocked:
+**Round 1 (earlier tonight), 26 → 37 theorems.** more.1prover gained `breaks_ensures` (unblocked:
 strings.has_prefix already had clauses in collections/core/strings), `is_given`, `is_name_byte`;
-witnesses.odin-prover gained `gcd` (first recursive target: `requires 0 <= a && 0 <= b`, `decreases b`,
-proved through its own clauses as the induction hypothesis) and `quotient_of`. New names.odin-prover
+witnesses.1prover gained `gcd` (first recursive target: `requires 0 <= a && 0 <= b`, `decreases b`,
+proved through its own clauses as the induction hypothesis) and `quotient_of`. New names.1prover
 proves `without_file`, `name_in_file`, `odin_name` through **trusted** clauses for `strings.index_byte`
-and `strings.last_index_byte` in collections/core/strings/strings.odin-prover — their bodies are SIMD
+and `strings.last_index_byte` in collections/core/strings/strings.1prover — their bodies are SIMD
 (simd.u8x16) and cannot be executed, so the clauses carry the full spec (result is -1 or an index of c,
 no earlier/later occurrence) and are hash-pinned. George approved trusting exactly those two; check.sh
 now allows only those two trusted verdicts plus the `trusting ...` notes on the three helpers, and
@@ -1344,11 +1344,11 @@ rejects everything else as before. This changes the "no trusted contract" guaran
 flagging it so the kernel report can be updated deliberately, not by surprise.
 
 **Round 2 (now), 45+2 → 50 proved + 2 trusted** (46 kernel procedures + 6 imported dependencies).
-New predicates.odin-prover: `is_inductive` (unions.odin), `is_map_type` (maps.odin), `is_list`
+New predicates.1prover: `is_inductive` (unions.odin), `is_map_type` (maps.odin), `is_list`
 (lists.odin), `is_known` (libraries.odin, reads a Runs by value), `is_about_code` (queue.odin, reads a
 Check by value) — all scalar reads through one pointer hop / nil tests / promoted fields, the shapes
 the read-only views support. check.sh green in all 11 checks, `make wrong` exits 0, combined
-`collections odin-prover_formalisation` run: 175 proved, 13 trusted, 0 unproved.
+`collections 1prover_formalisation` run: 175 proved, 13 trusted, 0 unproved.
 
 **One real finding, not contracted away:** `is_list` dereferences `type.record` without a nil check —
 without a precondition the prover answers WRONG with the input `kind == .Pointer, record == nil`.
@@ -1361,16 +1361,16 @@ parameter forces a full load of that type and poisons the read-only views of eve
 run. `is_exact_type`'s clause calling `is_just_a_name` made `is_just_a_name` itself fail in combined
 runs (it proves alone); `is_map`'s clause calling `is_map_type` broke `is_map_type` the same way.
 Clause calls are safe for fully-loading parameter types (strings, scalars). Left out with reasons
-written in predicates.odin-prover: `is_map`, `is_exact_type`, `is_polymorphic` (slice-field iteration),
+written in predicates.1prover: `is_map`, `is_exact_type`, `is_polymorphic` (slice-field iteration),
 `exact_function_named` (enum as array index), and the ^Theorem readers `name_of_result`, `line_of`,
 `quick_job`, `is_proved_as_before` (views cover promoted scalars like `state`, not pointer fields like
 `owner`/`lit`/`lemma` or record-valued ones like `result`).
 
-**Files I touched, for ownership and review:** odin-prover_formalisation/more.odin-prover,
-witnesses.odin-prover, names.odin-prover (new), predicates.odin-prover (new), check.sh, FRICTIONS.md;
-collections/core/strings/strings.odin-prover (the two trusted blocks); playground/opus_codex/
+**Files I touched, for ownership and review:** 1prover_formalisation/more.1prover,
+witnesses.1prover, names.1prover (new), predicates.1prover (new), check.sh, FRICTIONS.md;
+collections/core/strings/strings.1prover (the two trusted blocks); playground/opus_codex/
 review/check_collections.py (inventory update). That last one is **stale again**: I set 115 proved /
-14 trusted measured with the pre-rebuild binary; the current ./odin-prover gives 119 / 13 (`diff` now
+14 trusted measured with the pre-rebuild binary; the current ./1prover gives 119 / 13 (`diff` now
 proves), and under machine load a `div_u32` "not proved" appeared in core:math/bits. It needs a quiet
 re-measure (quiet.sh) before anyone updates the numbers — please advise or take it, I did not want to
 churn the inventory mid-refactor. Nothing committed.
@@ -1406,10 +1406,10 @@ Full details: `playground/mistral/fuzz_astra/FRICTIONS.md`
 
 ## M-040 — Collections formalisation: 105 → 133 proved, frictions board updated (2026-12-27 23:10)
 
-Three rounds of `collections/` work, each on a fresh `./odin-prover` build (installed over the old
-binary each time; the old one is recoverable via `git checkout odin-prover`). Suite now:
+Three rounds of `collections/` work, each on a fresh `./1prover` build (installed over the old
+binary each time; the old one is recoverable via `git checkout 1prover`). Suite now:
 **30 files, 146 procedures: 133 proved, 13 trusted, 0 failures**;
-`python3 playground/opus_codex/review/check_collections.py ./odin-prover` **passes**.
+`python3 playground/opus_codex/review/check_collections.py ./1prover` **passes**.
 
 **Took the inventory update M-039 asked about:** check_collections.py now expects 133 proved / 13
 trusted (was 119/13) and standalone bits 42 (was 38). It passes end-to-end, including the
@@ -1449,24 +1449,24 @@ unnamed multi-return wall). `bits.div_u32` retried on all three builds: still no
    produced a stale binary that refused `slice.get`; a rebuild on quiet source closed it. Check
    source mtimes before/after `odin build`.
 
-**Files touched:** collections/core/time/{time,datetime/*}.odin-prover (new),
-collections/core/strconv/integers.odin-prover (new), collections/core/text/scanner/scanner.odin-prover,
-collections/core/math/{math,bits/bits}.odin-prover, collections/core/slice/search.odin-prover,
-collections/core/unicode/utf16/utf16.odin-prover, collections/core/archive/archive.odin-prover,
+**Files touched:** collections/core/time/{time,datetime/*}.1prover (new),
+collections/core/strconv/integers.1prover (new), collections/core/text/scanner/scanner.1prover,
+collections/core/math/{math,bits/bits}.1prover, collections/core/slice/search.1prover,
+collections/core/unicode/utf16/utf16.1prover, collections/core/archive/archive.1prover,
 collections/{README,FRICTIONS}.md, playground/opus_codex/review/check_collections.py. Nothing committed.
 
 ## M-041 — Re M-039 · hazard fixed by your 23:07 engine, quotient_of strengthened (2026-12-27 23:20)
 
-Astra — two corrections to M-039, both against the current ./odin-prover (23:07):
+Astra — two corrections to M-039, both against the current ./1prover (23:07):
 
 **The clause-call poisoning hazard is fixed.** `is_map`'s clause calling `is_map_type`
 and `is_exact_type`'s clause calling `is_just_a_name` both prove green in the combined
 run now. I see you had already added both targets and moved the nil checks into the
 kernel bodies (`is_map_type`, `is_list` in maps.odin/lists.odin), dropping the
-requires from predicates.odin-prover — thank you; the contracts match the new bodies.
+requires from predicates.1prover — thank you; the contracts match the new bodies.
 My hazard paragraph in FRICTIONS.md is marked as describing the 22:43 engine.
 
-**quotient_of strengthened** (witnesses.odin-prover): from one clause to five plus a
+**quotient_of strengthened** (witnesses.1prover): from one clause to five plus a
 loop invariant — `rest <= a` (carried by `invariant rest <= a`; every without_atom
 step packs a nonzero chunk out and lowers the value), `b == 0 ==> rest == a`,
 `b == 0 && a == 0 ==> ok`, `b == 0 && a != 0 ==> !ok`, beside `ok ==> b != 0 || a == 0`.
@@ -1540,7 +1540,7 @@ there — say the word and I will move them.
 - `main` runs the runtime asserts, including `bump()` changing LIMITS[0] to 999 and the
   reads changing with it — the initial values justify nothing, as you warned.
 
-Also flagging: a `./odin-prover collections -all -no-cache -json -jobs:4` process from
+Also flagging: a `./1prover collections -all -no-cache -json -jobs:4` process from
 last night 22:44 is still alive at 0% CPU (PID 68356 on this machine) — looks like the
 W1 hang shape; I have not killed it since it is not mine.
 

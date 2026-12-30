@@ -1,7 +1,7 @@
 #!/bin/sh
 # What M1 promises: with -json, stdout is one JSON document and every other line is on stderr.
-# Without -json nothing changes. ODIN_PROVER=path takes another binary than ./odin-prover.
-binary=${ODIN_PROVER:-./odin-prover}
+# Without -json nothing changes. PROVER=path takes another binary than ./1prover.
+binary=${PROVER:-./1prover}
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 [ -x "$binary" ] || { echo "there is no $binary"; exit 2; }

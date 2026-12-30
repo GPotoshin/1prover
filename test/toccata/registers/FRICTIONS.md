@@ -3,7 +3,7 @@
 Notes from porting the register allocation. In the end there is no assert, no `use` and no lemma. `is_complete` is the only thing
 that Why3 doesn't need: its expressions can't be nil.
 
-## Solved in odin-prover
+## Solved in 1prover
 
 1. **Clauses had no structs of their own.** The state of the machine only exists in the clauses, and it has maps in it. Now
    `State :: struct { memory: map[int]int, ... }` can be in a clause, written as in Odin, and so can enums.
@@ -35,7 +35,7 @@ that Why3 doesn't need: its expressions can't be nil.
 
 ## Earlier sweep on 28 December 2026
 
-Run with `./odin-prover test/toccata/registers -all -no-cache -jobs:1 -budget:20000`
+Run with `./1prover test/toccata/registers -all -no-cache -jobs:1 -budget:20000`
 
 - `compile_for` — **not proved** — maybe the return breaks 'ensures computes(result, e, r)'
 

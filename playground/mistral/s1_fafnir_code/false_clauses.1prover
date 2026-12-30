@@ -1,9 +1,9 @@
 package main
 
 /*
-False conjectures about odin-prover's own source code.
+False conjectures about 1prover's own source code.
 Each @(Verify=...) attaches a clause that is FALSE about the actual procedure.
-If odin-prover proves any of these, that is a soundness bug — report immediately.
+If 1prover proves any of these, that is a soundness bug — report immediately.
 
 Target areas from HISTORY/FRICTIONS_AND_FIXES.md and HISTORY/NOT-GREEN-2026-12-27.md:
 - Interval sentinel arithmetic (min(i128)/max(i128) as infinities)
@@ -116,10 +116,10 @@ ensures type.kind != .Bool || result
 ensures result == kind * 2 + limit
 
 // ─── main.odin: is_source ────────────────────────────────────────────────
-// Real behavior: is_source checks for ".odin" or ".odin-prover" suffix.
+// Real behavior: is_source checks for ".odin" or ".1prover" suffix.
 // FALSE: claims it also accepts ".txt" files.
 @(Verify=../../../main.odin:is_source#53693a062267700e)
-ensures result == (strings.has_suffix(name, ".odin") || strings.has_suffix(name, ".odin-prover") || strings.has_suffix(name, ".txt"))
+ensures result == (strings.has_suffix(name, ".odin") || strings.has_suffix(name, ".1prover") || strings.has_suffix(name, ".txt"))
 
 // ─── clause_parser.odin: is_part_of_name ─────────────────────────────────
 // Real behavior: is_part_of_name accepts letters, digits, '_', and >= 0x80.

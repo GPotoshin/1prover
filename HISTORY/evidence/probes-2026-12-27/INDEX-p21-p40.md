@@ -5,7 +5,7 @@
 `p38` would be false if the arguments were the same slice. `p33` remains wrong.
 The table and proposed changes below record the investigation before the fix.
 
-Run any of them with `./odin-prover -no-cache HISTORY/evidence/probes-2026-12-27/<name>`.
+Run any of them with `./1prover -no-cache HISTORY/evidence/probes-2026-12-27/<name>`.
 `01`–`20` are described in `HISTORY/NOT-GREEN-2026-12-27.md` W3. These were made while tracing the
 `is_disjoint` message to its cause (`HISTORY/LLDB-TRACE-2026-12-27.md`, Trace E).
 

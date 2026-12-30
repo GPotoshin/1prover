@@ -6,7 +6,7 @@ global (the wall behind `answers_of`). Each procedure isolates one construct, so
 verdict names the construct and not a mixture. Run everything with:
 
 ```sh
-python3 playground/mistral/s5_boundaries/check.py ./odin-prover
+python3 playground/mistral/s5_boundaries/check.py ./1prover
 ```
 
 The script runs the package in real Odin first (the asserts in `main`), then compares

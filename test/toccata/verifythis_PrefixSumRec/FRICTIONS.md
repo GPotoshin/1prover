@@ -23,7 +23,7 @@ the upsweep/downsweep parallel prefix sum, with the recursive `upsweep` and `dow
   say what the children hold.
 - `WRONG in compute_sums: the return breaks 'ensures forall i in 0..<len(a) :: a[i] == sum_range(old(a), 0, i)'`: the two
   above, in the caller.
-- What the source has and odin-prover cannot state: the inductive `phase1 left right a0 a`. It is what carries "the left child
+- What the source has and 1prover cannot state: the inductive `phase1 left right a0 a`. It is what carries "the left child
   of this node holds its segment's sum" to the recursive calls, and without it the recursive preconditions are only as
   strong as `is_power_of_2 (right - left)`; `10 s` of the run is spent on exactly those calls. The tree shape itself
   (`go_left`, `go_right`, `is_power_of_2 x = exists k. x = power 2 k`) is written and does parse.
@@ -32,7 +32,7 @@ the upsweep/downsweep parallel prefix sum, with the recursive `upsweep` and `dow
 
 ## The sweep of 2026-12-28, and what `-try` found
 
-`./odin-prover test/toccata/verifythis_PrefixSumRec -all -no-cache` gives 3 propositions, all **wrong**, and `-try` prints an input for each. All three are overflow of `int`; the clauses are true only while nothing overflows.
+`./1prover test/toccata/verifythis_PrefixSumRec -all -no-cache` gives 3 propositions, all **wrong**, and `-try` prints an input for each. All three are overflow of `int`; the clauses are true only while nothing overflows.
 
 - `upsweep` — **wrong**: `the return breaks 'ensures a[right] == sum_range(old(a), left - (right - left) + 1, right + 1)'` with `a = [0, 0, 9223372036854775807, 0, 0, 1], left = 3, right = 5`, where `a[left] + a[right]` on line 55 is `9223372036854775807 + 1`.
 - `downsweep` — **wrong**: `the return breaks 'ensures partial_sum(a0, a, left, right)'` with `a0 = [0], a = [-1, 0, 0, 0, 0, 1], left = 0, right = 1`. Here nothing overflows and the clause is still false: `a[left]` is `-1`, and the missing hypothesis is the one this file already says is missing — the child's value from `phase1`.

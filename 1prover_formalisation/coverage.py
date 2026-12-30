@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""How much of the odin-prover kernel is targeted by the self-verification sidecars.
+"""How much of the 1prover kernel is targeted by the self-verification sidecars.
 
-    python3 odin-prover_formalisation/coverage.py            # summary and per-file table
-    python3 odin-prover_formalisation/coverage.py --list     # every untargeted procedure
-    python3 odin-prover_formalisation/coverage.py --list values.odin
+    python3 1prover_formalisation/coverage.py            # summary and per-file table
+    python3 1prover_formalisation/coverage.py --list     # every untargeted procedure
+    python3 1prover_formalisation/coverage.py --list values.odin
 
-A procedure counts as covered when some `*.odin-prover` sidecar carries
+A procedure counts as covered when some `*.1prover` sidecar carries
 `@(Verify=../file.odin:name#hash)`. Covered means targeted, not proved: run
-`sh odin-prover_formalisation/check.sh ./odin-prover` for the verdicts.
+`sh 1prover_formalisation/check.sh ./1prover` for the verdicts.
 """
 import glob
 import os
@@ -15,7 +15,7 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SIDECARS = os.path.join(ROOT, "odin-prover_formalisation")
+SIDECARS = os.path.join(ROOT, "1prover_formalisation")
 
 PROC = re.compile(r"^(\w+) :: proc", re.M)
 TARGET = re.compile(r"@\(Verify=\.\./([\w.]+):(\w+)(?:#\w+)?\)")
@@ -32,7 +32,7 @@ def kernel_procedures():
 
 def targets():
     covered = {}
-    for path in sorted(glob.glob(os.path.join(SIDECARS, "*.odin-prover"))):
+    for path in sorted(glob.glob(os.path.join(SIDECARS, "*.1prover"))):
         for m in TARGET.finditer(open(path).read()):
             covered.setdefault(m.group(2), []).append(os.path.basename(path))
     return covered

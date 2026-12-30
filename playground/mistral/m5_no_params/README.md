@@ -33,7 +33,7 @@ case.odin:4: WRONG in seven: the return breaks 'ensures result == 7'
 ## How it is checked
 
 ```sh
-ODIN_PROVER=/tmp/odin-prover-m5 sh playground/mistral/m5_no_params/check.sh
+PROVER=/tmp/1prover-m5 sh playground/mistral/m5_no_params/check.sh
 ```
 
 Nine checks, all passing:

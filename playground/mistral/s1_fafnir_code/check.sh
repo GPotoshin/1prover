@@ -1,6 +1,6 @@
 #!/bin/sh
-# Runs the false conjectures against odin-prover's own source.
-# Every clause in false_clauses.odin-prover is FALSE about the actual code.
+# Runs the false conjectures against 1prover's own source.
+# Every clause in false_clauses.1prover is FALSE about the actual code.
 # If any is PROVED, that is a soundness bug — report immediately.
 #
 # Usage from project root:
@@ -10,17 +10,17 @@ set -u
 ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
 cd "$ROOT" || exit 1
 
-BINARY=${1:-./odin-prover}
+BINARY=${1:-./1prover}
 [ -x "$BINARY" ] || { echo "No binary at $BINARY"; exit 1; }
 
-echo "=== False conjectures about odin-prover's own code ==="
+echo "=== False conjectures about 1prover's own code ==="
 echo "Binary: $BINARY"
 echo ""
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
-HOME="$tmp" "$BINARY" playground/mistral/s1_fafnir_code/false_clauses.odin-prover -no-cache -all > "$tmp/output" 2>&1
+HOME="$tmp" "$BINARY" playground/mistral/s1_fafnir_code/false_clauses.1prover -no-cache -all > "$tmp/output" 2>&1
 rc=$?
 
 cat "$tmp/output"

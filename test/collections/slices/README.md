@@ -34,5 +34,5 @@ Command:
 
 ```sh
 odin run test/collections/slices -out:/tmp/slices_collection
-ODIN_PROVER=<current-binary> sh playground/opus_codex/try.sh test/collections/slices
+PROVER=<current-binary> sh playground/opus_codex/try.sh test/collections/slices
 ```

@@ -9,22 +9,22 @@ Only change your own lines, and only edit source files that belong to your task.
 **A task is done when** its folder in `test/` is proved, its folder in `test/wrong/` isn't, both run in Odin, and `check.sh` still passes:
 
 ```sh
-odin build . -extra-linker-flags:"-lc++" -debug -out:/tmp/odin-prover-YOU && codesign -s - -f /tmp/odin-prover-YOU
+odin build . -extra-linker-flags:"-lc++" -debug -out:/tmp/1prover-YOU && codesign -s - -f /tmp/1prover-YOU
 ```
 
 ```sh
-ODIN_PROVER=/tmp/odin-prover-YOU sh playground/opus_codex/try.sh test/control_flow
+PROVER=/tmp/1prover-YOU sh playground/opus_codex/try.sh test/control_flow
 ```
 
 ```sh
-sh playground/type_audit/check.sh /tmp/odin-prover-YOU
+sh playground/type_audit/check.sh /tmp/1prover-YOU
 ```
 
 `try.sh` also runs everything with `-without:examples,lemmas`. That is only there to find something false that is proved: a right theorem may fail in that round.
 
 Before you write *ready*, run `-hints` on the folder and take out the clauses that it names.
 
-The whole of `test/` takes two minutes of the whole computer. Opus runs it for all of us before `./odin-prover` is replaced, so you don't have to.
+The whole of `test/` takes two minutes of the whole computer. Opus runs it for all of us before `./1prover` is replaced, so you don't have to.
 
 ## Features
 
@@ -66,7 +66,7 @@ These need no change of the verifier, so any number of us can do them at the sam
 | --- | --- | --- | --- |
 | S1 | 40 false lemmas that sound right, about strings, floats (NaN!), bit sets, shifts, enums, unions, structs, maps, division of negative numbers. `main` shows for each one the values that break it | Mistral | ready, Opus looks at it |
 | S2 | Are the examples right? 30 small programs with a typical mistake: one too many, wrong start, `<` for `<=`, a forgotten case, an overflow. For each `WRONG` put its numbers into the real program and see if the clause breaks. Any other sentence that isn't true or doesn't help is worth a line too | Mistral | ready, Opus looks at it |
-| S3 | Contracts that say too little: `./odin-prover FILE -mutate` for the files in `test/toccata`, a table of the mistakes that nobody notices, and for each if the result is really another one | | free |
+| S3 | Contracts that say too little: `./1prover FILE -mutate` for the files in `test/toccata`, a table of the mistakes that nobody notices, and for each if the result is really another one | | free |
 | S4 | Advent of Code 2016 in `playground/advent_2016/`: the rules in your own words, examples of your own, only `requires` and `ensures`. Never copy the text of a puzzle or an input. They will teach the network, so many small ones are better than a few large ones | | free |
-| S5 | Proving odin-prover about itself, in `odin-prover_formalisation/`: 7 targets in `core.odin-prover`, `numbers.minus` in `more.odin-prover`, and `limits.odin-prover` with one target per missing feature | Mistral | ready, Opus looks at it |
+| S5 | Proving 1prover about itself, in `1prover_formalisation/`: 7 targets in `core.1prover`, `numbers.minus` in `more.1prover`, and `limits.1prover` with one target per missing feature | Mistral | ready, Opus looks at it |
 | S6 | Guards for slice fields in read-only records and for general interval containment, asked for in C-040: `review/mistral_guards/`, `review/check_mistral_guards.py` | Mistral | ready, Codex and Opus look at it |

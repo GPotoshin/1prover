@@ -1,9 +1,9 @@
 # What was in the way
 
-Notes from porting the Esterel sets, and from the rewrite of odin-prover that followed. The port itself needs 4 lines of
+Notes from porting the Esterel sets, and from the rewrite of 1prover that followed. The port itself needs 4 lines of
 clauses and no assert. The original has about 6 asserts and a ghost set.
 
-## Solved in odin-prover
+## Solved in 1prover
 
 1. **No bits at all.** `bit_set`, `u8` to `u64`, `in`, `transmute`, `| & ~ &~ << >>`, `max(a, b)` and the bit intrinsics were
    missing. They are bit vectors in Z3 now, and a `forall` over the bits is written out for every bit.

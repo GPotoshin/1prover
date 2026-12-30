@@ -1,11 +1,11 @@
 #!/bin/sh
-# From the repository root, run sh odin-prover_formalisation/check.sh [path-to-odin-prover].
+# From the repository root, run sh 1prover_formalisation/check.sh [path-to-1prover].
 # Check the actual source, including core:strings and core:slice.
 # Only time_of and is_provable may depend on the finite-float assumption. index_byte and last_index_byte
 # are trusted without a proof (their bodies are SIMD), and the name helpers that prove
 # through them say so in their notes; every other result must be proved and bare.
 set -eu
-binary=${1:-./odin-prover}
+binary=${1:-./1prover}
 [ -x "$binary" ] || { echo "there is no $binary"; exit 2; }
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
@@ -46,7 +46,7 @@ print(name, report["summary"])
 PY
 }
 
-dir=odin-prover_formalisation
+dir=1prover_formalisation
 core="is_inside union_of product_of interval_sum interval_difference plus is_source is_part_of_name is_number_type output_for has_suffix"
 more="minus end_of_digits end_of_float part_of_place is_built_in_call basic_name time_of is_provable new_name_of breaks_ensures is_given is_name_byte has_prefix ieee_predicate"
 samples="number truth"
@@ -60,18 +60,18 @@ intervals="limits_of"
 report="note_time"
 predicates="is_inductive is_map_type is_map is_list is_known is_about_code without_type can_try_again"
 all="$core $more $samples $witnesses $limits $names $views $intervals $report $predicates $answers $functions"
-check core "$core" "$dir/core.odin-prover"
-check more "$more" "$dir/more.odin-prover"
-check samples "$samples" "$dir/samples.odin-prover"
-check witnesses "$witnesses" "$dir/witnesses.odin-prover"
-check limits "$limits" "$dir/limits.odin-prover"
-check names "$names" "$dir/names.odin-prover"
-check views "$views" "$dir/views.odin-prover"
-check intervals "$intervals" "$dir/intervals.odin-prover"
-check report "$report" "$dir/report.odin-prover"
-check predicates "$predicates" "$dir/predicates.odin-prover"
-check answers "$answers" "$dir/answers.odin-prover"
-check functions "is_float $functions" "$dir/functions.odin-prover"
+check core "$core" "$dir/core.1prover"
+check more "$more" "$dir/more.1prover"
+check samples "$samples" "$dir/samples.1prover"
+check witnesses "$witnesses" "$dir/witnesses.1prover"
+check limits "$limits" "$dir/limits.1prover"
+check names "$names" "$dir/names.1prover"
+check views "$views" "$dir/views.1prover"
+check intervals "$intervals" "$dir/intervals.1prover"
+check report "$report" "$dir/report.1prover"
+check predicates "$predicates" "$dir/predicates.1prover"
+check answers "$answers" "$dir/answers.1prover"
+check functions "is_float $functions" "$dir/functions.1prover"
 check folder "$all" "$dir"
 # Multiple arguments, including aliases for the same file, form a set.
-check mixed "$all" "$dir/more.odin-prover" "$dir" "$PWD/$dir/core.odin-prover"
+check mixed "$all" "$dir/more.1prover" "$dir" "$PWD/$dir/core.1prover"

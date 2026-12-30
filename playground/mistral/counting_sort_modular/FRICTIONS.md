@@ -10,7 +10,7 @@ three pieces, each with built-in `count_equal` at its interface: `count_into` (t
 `counts_give_permutation` bridge. No recursive `count` pred is carried through any helper interface.
 
 **Result: both generic contracts proved in the normal run.** All 11 procedures and lemmas proved in **7.31 s** for 217 lines
-(17.4 s/1000 LOC) via `ODIN_PROVER=playground/mistral/odin-prover-f2 sh playground/opus_codex/try.sh playground/mistral/counting_sort_modular`.
+(17.4 s/1000 LOC) via `PROVER=playground/mistral/1prover-f2 sh playground/opus_codex/try.sh playground/mistral/counting_sort_modular`.
 This includes the full in-place contract (`requires 0 < k && k_values(a,k)`, `ensures is_sorted(a) && is_permutation(old(a),a)`) and the
 full out-of-place contract (`requires 0 < k && k_values(a,k) && len(a)==len(b) && is_disjoint(a,b)`,
 `ensures is_sorted(b) && is_permutation(a,b)`). The `-without:examples,lemmas` run exceeds try.sh's 60 s limit (see "Strict-mode
@@ -48,7 +48,7 @@ limitation" below); integration into `test/` is therefore not attempted.
   Proved in **4.15 s**.
 
 - `in_place_counting_sort(a, k)` — loop-free wrapper: `count_into` then `emit_counts`. The bridge `counts_give_permutation`
-  is applied automatically by odin-prover at the return. Proved in **30.4 ms**.
+  is applied automatically by 1prover at the return. Proved in **30.4 ms**.
 
 - `emit_counts_out(a, b, c, k)` — out-of-place write loop (writes into `b`, reads `a` and `c`).
   Same structure as `emit_counts` but with `b` as the output and `a` unchanged (no `old()` needed).
@@ -82,7 +82,7 @@ helper interface — the interfaces use built-in `count_equal` exclusively, as t
 
 ## Attempt log (every command, timing, error)
 
-All commands run from `/Users/giorno/projects/odin-prover` with `ODIN_PROVER=playground/mistral/odin-prover-f2`, `-jobs:2`, `-no-cache`,
+All commands run from `/Users/giorno/projects/1prover` with `PROVER=playground/mistral/1prover-f2`, `-jobs:2`, `-no-cache`,
 fresh `HOME` per run. Machine: Apple Silicon macOS. No other broad runs were active during the final measurements.
 
 ### Attempt 1: `count_into` alone, minimal
@@ -134,13 +134,13 @@ fresh `HOME` per run. Machine: Apple Silicon macOS. No other broad runs were act
 
 ### Attempt 8 (final): expanded runtime harness, full try.sh
 - `odin run` prints `ok` (original harness + 11 edge cases + 30 cross-checks against `slice.sort`).
-- Normal odin-prover run: **11 proved, 7.31 s** (217 lines, 17.4 s/1000 LOC).
+- Normal 1prover run: **11 proved, 7.31 s** (217 lines, 17.4 s/1000 LOC).
 - `-without:examples,lemmas` run: **STOPPED after a minute** (60 s wall limit in try.sh).
 - Summary: **11 right and proved, 0 false and not proved, right but not proved: none**.
 
 ## Strict-mode (`-without:examples,lemmas`) limitation
 
-Under `-without:examples,lemmas`, odin-prover only uses lemmas that a `use` directive names (see `schemas.odin`:
+Under `-without:examples,lemmas`, 1prover only uses lemmas that a `use` directive names (see `schemas.odin`:
 "and lemmas: then only those are used that a 'use' names"). The helper lemmas (`count_below_le`, `count_below_all`,
 `count_below_none`, `count_below_step`, `count_equal_write`, `counts_give_permutation`) are proved in strict mode too
 (7 proved including `count_into`), but `emit_counts`, `emit_counts_out`, `in_place_counting_sort`, and `counting_sort`
@@ -172,11 +172,11 @@ not attempted. **Integration into `test/` is not done** because the strict-mode 
 - No changes to `test/`, `playground/mistral/counting_sort_generic/`, `playground/mistral/toccata-next/`, the mailbox,
   or verifier sources.
 - No git commits, checkouts, restores, stashes, resets, or cleans.
-- No replacement of `./odin-prover`; used `playground/mistral/odin-prover-f2` throughout.
+- No replacement of `./1prover`; used `playground/mistral/1prover-f2` throughout.
 
 ## Independent verification and hint follow-up
 
-The main session independently reran the saved 217-line source under `quiet.sh`; output is in `independent_try_sh.log`. Runtime printed `ok`, normal odin-prover proved **11/11**, wall was **3.79 s for 217 lines = 17.4 s/1000 LOC**, and work was **7.34 s** on two processes. The strict `try.sh` round again printed **STOPPED after a minute**. Thus the normal generic result is independently reproduced, but this folder remains outside `test/`.
+The main session independently reran the saved 217-line source under `quiet.sh`; output is in `independent_try_sh.log`. Runtime printed `ok`, normal 1prover proved **11/11**, wall was **3.79 s for 217 lines = 17.4 s/1000 LOC**, and work was **7.34 s** on two processes. The strict `try.sh` round again printed **STOPPED after a minute**. Thus the normal generic result is independently reproduced, but this folder remains outside `test/`.
 
 A normal `-hints` run (`hints.log`) proved all 11 and recommended removing five invariants: the `count_into` invariant and the inner `j`/`is_sorted` invariants in both write helpers. The hints run itself took **44.98 s wall**; that is hint-search overhead, not a proof-speed measurement.
 
@@ -185,7 +185,7 @@ Two variants preserve the original while testing those recommendations:
 - `playground/mistral/counting_sort_min_fast/` removes only the four inner invariants and keeps `count_into`: **11/11 normal**, 213 lines, **3.74 s wall / 7.27 s work**, strict still stops. This is the best balanced result so far.
 - `playground/mistral/counting_sort_min/` applies all five hints: **11/11 normal**, 210 lines, **3.93 s wall / 7.69 s work**, but `count_into` slows from about 31 ms to 222.8 ms. Its strict fresh-HOME run produced no verdict within 90 s, while a direct strict run with the normal HOME finished in 21.73 s with 7 proved and 4 not proved. The cause of this HOME-dependent diagnostic difference is open; see that folder's `FRICTIONS.md` and logs.
 
-`playground/mistral/counting_sort_modular_wrong/` adds two intentionally false mutations. Normal odin-prover rejected both with counterexamples, and focused fresh-HOME strict runs also left both not proved. This is a limited soundness check, not a general verifier correctness claim. No `use` directives were added in any variant.
+`playground/mistral/counting_sort_modular_wrong/` adds two intentionally false mutations. Normal 1prover rejected both with counterexamples, and focused fresh-HOME strict runs also left both not proved. This is a limited soundness check, not a general verifier correctness claim. No `use` directives were added in any variant.
 
 ## Addendum: independent reproduction and `-hints` findings
 

@@ -1,7 +1,7 @@
 #!/bin/sh
-# Run from the repository root with the binary to test, e.g. sh playground/type_audit/check.sh ./odin-prover
+# Run from the repository root with the binary to test, e.g. sh playground/type_audit/check.sh ./1prover
 set -eu
-binary=${1:-./odin-prover}
+binary=${1:-./1prover}
 audit=$(dirname "$0")
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT

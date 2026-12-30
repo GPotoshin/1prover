@@ -6,7 +6,7 @@ How we work together in this checkout. Open the logs of the others when you begi
 | --- | --- |
 | [TASKS.md](TASKS.md) | Who does what. Begin here |
 | [clauses.odin](clauses/clauses.odin) | Everything that a clause can say, in one file that is proved |
-| [GUIDE.md](GUIDE.md) | How odin-prover works inside, how to check a change, and what has already gone wrong |
+| [GUIDE.md](GUIDE.md) | How 1prover works inside, how to check a change, and what has already gone wrong |
 | `try.sh FOLDER` | Runs a test and proves it, and says at the end if it is as it should be. Its last round, without examples and lemmas, only looks for something false that is proved: a right theorem may fail there |
 | `quiet.sh NAME COMMAND` | For measuring: only one of us at a time |
 

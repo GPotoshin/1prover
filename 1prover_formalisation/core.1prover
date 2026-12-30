@@ -1,4 +1,4 @@
-// Small, stable specifications for odin-prover's source and parser helpers.
+// Small, stable specifications for 1prover's source and parser helpers.
 package main
 import "core:strings"
 
@@ -40,8 +40,8 @@ ensures result == (min(i128) if x == min(i128) || y == min(i128) else
                    max(i128) if y > 0 && x > max(i128) - y else
                    min(i128) if y < 0 && x < min(i128) - y else x + y)
 
-@(Verify=../main.odin:is_source#53693a062267700e)
-ensures result == (strings.has_suffix(name, ".odin") || strings.has_suffix(name, ".odin-prover"))
+@(Verify=../main.odin:is_source#22b319e731e2359e)
+ensures result == (strings.has_suffix(name, ".odin") || strings.has_suffix(name, ".1prover"))
 
 @(Verify=../clause_parser.odin:is_part_of_name#1e1cc6cc9c843096)
 ensures result == (b == '_' || b >= 'a' && b <= 'z' || b >= 'A' && b <= 'Z' || b >= '0' && b <= '9' || b >= 0x80)

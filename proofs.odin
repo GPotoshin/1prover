@@ -88,7 +88,7 @@ note_world :: proc() -> int {
 use_world :: proc(world: int) { for &candidate, i in verifier.candidates do candidate.is_used = verifier.worlds[world][i] }
 
 begin_with_what_is_known :: proc(q: ^Queue) {
-	q.known, q.guards = note_world(), guards_in_paths()
+	q.known = note_world()
 	q.assumed = q.known
 }
 
@@ -131,9 +131,38 @@ assume_more :: proc(q: ^Queue, most: f32) -> (has_begun: bool) {
 	return false
 }
 
-// All of them are assumed at first, and then the ones without a proof are lost.
+// Follow the guards of a check, then the guards needed to establish those
+// candidates. A loop invariant can depend on itself or another invariant.
+reachable_candidates :: proc(guards: [][]int, roots: []int, checks: []Check, count: int) -> []bool {
+	needed := make([]bool, count)
+	mark :: proc(needed: []bool, guards: []int) -> (changed: bool) {
+		for guard in guards do if !needed[guard] do needed[guard], changed = true, true
+		return
+	}
+	for i in roots do mark(needed, guards[i])
+	for changed := true; changed; {
+		changed = false
+		for check, i in checks do if check.candidate > 0 && needed[check.candidate] {
+			if mark(needed, guards[i]) do changed = true
+		}
+	}
+	return needed
+}
+
+// Search only for invariants that could help an open check. Standalone
+// inference (use_candidates) asks about every candidate.
 begin_to_assume :: proc(q: ^Queue) -> (is_new: bool) {
-	for &candidate, i in verifier.candidates do if i > 0 && !candidate.is_measure && !candidate.is_used && (!candidate.is_guess || q.guesses != .Invariants) do candidate.is_used, is_new = true, true
+	if len(q.guards) != len(verifier.checks) do q.guards = guards_in_paths()
+	needed: []bool
+	if q.may_assume {
+		roots: [dynamic]int
+		for i in q.needed do if .Proved not_in q.states[i].flags && is_about_code(verifier.checks[i]) do append(&roots, i)
+		needed = reachable_candidates(q.guards, roots[:], verifier.checks[:], len(verifier.candidates))
+	}
+	for &candidate, i in verifier.candidates {
+		if i == 0 || candidate.is_measure || candidate.is_used || candidate.is_guess && q.guesses == .Invariants do continue
+		if !q.may_assume || needed[i] do candidate.is_used, is_new = true, true
+	}
 	verifier.has_open_candidates, verifier.is_patient = is_new, q.guesses == .Patient
 	clear(&q.asked)
 	return
@@ -256,7 +285,7 @@ prove_checks :: proc(is_quick: bool, work: ^time.Duration) -> (proved: bool) {
 	}
 	if proved do ensure_that_nothing_is_open(states)
 	if proved && is_disproved_by(verifier.runs) {
-		log_line("%s: %s in %s: there is a proof, but a run of the code breaks it. That is a mistake in odin-prover, please report it", place(line_of(verifier.theorem)), paint("NOT PROVED", .Red), verifier.theorem.name)
+		log_line("%s: %s in %s: there is a proof, but a run of the code breaks it. That is a mistake in 1prover, please report it", place(line_of(verifier.theorem)), paint("NOT PROVED", .Red), verifier.theorem.name)
 		for one in verifier.runs.broken do report_run(one)
 		return false
 	}

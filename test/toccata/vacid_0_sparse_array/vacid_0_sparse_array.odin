@@ -16,7 +16,7 @@ package vacid_0_sparse_array
 //         +-+-+-+-------------------+
 //
 // The Why3 type is polymorphic ('a); the port keeps the elements in an int, with the default as a field. Why3 makes the
-// three arrays with malloc(sz), a length that is known only at run time; a odin-prover struct cannot hold a slice, so the port
+// three arrays with malloc(sz), a length that is known only at run time; a 1prover struct cannot hold a slice, so the port
 // gives each of them the capacity Why3 bounds them by (maxlen) and keeps the length in 'size'.
 
 MAXLEN :: 1000

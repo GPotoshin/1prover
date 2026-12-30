@@ -7,7 +7,7 @@ package relabel
 // is a leaf and `value` is read only there. `labels` (the list of the leaves, left to right) is not built as a list; the
 // preds below say the same things about the tree directly.
 //
-// The original keeps its counter in `val r : ref int`, a global reference. odin-prover has no mutable global that the code can
+// The original keeps its counter in `val r : ref int`, a global reference. 1prover has no mutable global that the code can
 // read (`^int` "isn't supported", and a ghost variable in the code "isn't supported" either), so the counter is threaded
 // through the recursion: `next` is `old !r` and `after` is `!r`.
 

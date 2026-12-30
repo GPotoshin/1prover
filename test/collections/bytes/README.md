@@ -25,7 +25,7 @@ Command:
 
 ```sh
 odin run test/collections/bytes -out:/tmp/bytes_collection
-ODIN_PROVER=<current-binary> sh playground/opus_codex/try.sh test/collections/bytes
+PROVER=<current-binary> sh playground/opus_codex/try.sh test/collections/bytes
 ```
 
 This folder was migrated from `playground/collections/bytes_real` after passing the focused acceptance run. It shows two things the Toccata ports do not: `#reverse for`, and zero-invariant contracts over byte slices and string conversion.

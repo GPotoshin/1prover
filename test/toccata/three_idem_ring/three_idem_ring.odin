@@ -4,7 +4,7 @@ package three_idem_ring
 //
 // The Why3 file has no program: it clones algebra.Ring, adds the axiom 'x * x * x = x', defines multiplication by an integer
 // and proves commutativity with a long chain of lemmas, split through the characteristic 2 and the characteristic 3 parts.
-// odin-prover has no axioms and no ring, so the port keeps the definitions as clauses over an integer and states the theorem
+// 1prover has no axioms and no ring, so the port keeps the definitions as clauses over an integer and states the theorem
 // there. What is missing is the generality: the proof in Why3 works for every ring, the clauses here say it for Z.
 
 /* @Verif

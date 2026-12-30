@@ -22,7 +22,7 @@ source when it lived in the staging folder; not re-run here per the restoration-
 outer, 4 inner). The combined count invariant makes the "no written element equals the current v" fact fall out of the outer invariant at
 inner entry, so no separate zero lemma is needed.
 
-**odin-prover result (best measured, via `-only:in_place_counting_sort -no-cache -jobs:2`, on the identical source in the staging folder).**
+**1prover result (best measured, via `-only:in_place_counting_sort -no-cache -jobs:2`, on the identical source in the staging folder).**
 Every check proved except one: index bounds at `a[j] = v`, all loop invariants (base and inductive), the final `assert(j == len(a))`, and
 `ensures is_sorted(a)` all proved. The single remaining failure is `ensures is_permutation(old(a), a)` at the return. Timings were 91-106 s
 wall under heavy contention from concurrently running full-suite jobs (load 2.4-8.6 on 8 cores), exceeding try.sh's 60 s/run limit, so full
@@ -32,7 +32,7 @@ wall under heavy contention from concurrently running full-suite jobs (load 2.4-
 1. *is_permutation instantiation:* the built-in `is_permutation` fact wants `count_equal` equalities at each element; the invariant states
    them with the range-restricted recursive `count` (`forall f in 0..<k`), and chaining range-restricted `count` -> `is_count_equal` ->
    built-in fact is too hard for Z3. `heap_sort` proves the same contract with an UNRESTRICTED `forall e: int :: count_equal(...)` invariant,
-   but an unrestricted `count_equal` invariant is unprovable here for values outside [0,k) because odin-prover has no built-in link from "no
+   but an unrestricted `count_equal` invariant is unprovable here for values outside [0,k) because 1prover has no built-in link from "no
    element equals e" to "count_equal == 0".
 2. *Speed:* the near-complete `in_place` proof exceeds try.sh's 60 s/run limit under contention, and `counting_sort` still needs its own
    invariants.

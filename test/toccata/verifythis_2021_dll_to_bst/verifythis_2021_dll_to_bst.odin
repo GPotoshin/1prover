@@ -56,7 +56,7 @@ size :: proc(next: []int, head: int) -> (result: int) {
 }
 
 // The middle node becomes the root; the left half gives the left subtree, the right half the right one.
-// (no clauses: the recursion walks two maps at once, and odin-prover cannot follow `prev[root]`/`next[root]`.)
+// (no clauses: the recursion walks two maps at once, and 1prover cannot follow `prev[root]`/`next[root]`.)
 dll_to_bst_rec :: proc(prev, next: []int, head: int, ihead: int, n: int) -> (root: int, right: int) {
 	if n == 0 {
 		return -1, head

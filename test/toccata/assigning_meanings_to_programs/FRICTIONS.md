@@ -5,9 +5,9 @@ two proofs from Floyd's "Assigning Meanings to Programs" (1967), the sum of an a
 subtraction. Mirror source:
 https://github.com/kit-ty-kate/why3/blob/master/examples/assigning_meanings_to_programs.mlw. @RESULT@
 
-## odin-prover result
+## 1prover result
 
-Proved with `ODIN_PROVER=playground/mistral/odin-prover-f2 sh playground/opus_codex/try.sh playground/mistral/toccata-next/assigning_meanings_to_programs`:
+Proved with `PROVER=playground/mistral/1prover-f2 sh playground/opus_codex/try.sh playground/mistral/toccata-next/assigning_meanings_to_programs`:
 `sum` proved (63.7 ms) and `division` proved (484.0 ms), "2 right and proved, 0 false and not proved, right but not
 proved: none", also without examples and lemmas. `odin run` prints
 `assigning_meanings_to_programs: all assertions hold`.
@@ -25,13 +25,13 @@ proved: none", also without examples and lemmas. `odin run` prints
 ## Clauses and size
 
 - 64 lines of Odin as ported (36 now that the example is in `examples.odin`), 6 handwritten clauses: 1 pred (`sum_range`), 2 `requires`, 2 `ensures`, and 1 loop `invariant` on
-  `sum`. `division` needs no written invariant; odin-prover guesses it.
+  `sum`. `division` needs no written invariant; 1prover guesses it.
 - Why3 has 2 `requires`, 2 `ensures`/`returns`, 2 loop invariants and 2 variants.
 
 ## What is not the same
 
 - **One loop invariant had to be written, on `sum`.** Why3 writes `invariant { 1 <= !i <= n+1 /\ !s = sum a 1 !i }`.
-  odin-prover did not guess it. The sum relation `s == sum_range(a, 1, i)` alone was not enough: at the return odin-prover could
+  1prover did not guess it. The sum relation `s == sum_range(a, 1, i)` alone was not enough: at the return 1prover could
   not connect the loop exit to `n + 1`. The bounds `1 <= i && i <= n + 1` are what let it conclude `i == n + 1` at the
   exit (the loop condition gives `i > n`) and keep `sum_range`'s index in bounds. The written invariant is therefore
   `1 <= i && i <= n + 1 && s == sum_range(a, 1, i)`, the same as Why3's.

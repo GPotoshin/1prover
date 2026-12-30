@@ -1,6 +1,6 @@
 == 1. odin run playground/mistral/counting_sort_modular
 ok
-== 2. playground/mistral/odin-prover-f2 playground/mistral/counting_sort_modular
+== 2. playground/mistral/1prover-f2 playground/mistral/counting_sort_modular
 playground/mistral/counting_sort_modular/counting_sort.odin     8.45 s  11 proved
   count_below_le           proved          28.8 ms
   count_below_all          proved          29.7 ms

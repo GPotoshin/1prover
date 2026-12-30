@@ -22,6 +22,10 @@ dot :: pred(a, b: []int, n: int, i: int, j: int, k: int) -> int {
 	decreases k
 	0 if k <= 0 else dot(a, b, n, i, j, k - 1) + a[i * n + (k - 1)] * b[(k - 1) * n + j]
 }
+earlier_rows :: lemma(i, j, n: Zahl) {
+	requires 0 <= i && i < n && 0 <= j && j < n
+	ensures forall r in 0..<i, q in 0..<n :: r * n + q < i * n + j
+}
 product :: pred(a, b: []int, n: int, i: int, j: int) -> int { dot(a, b, n, i, j, n) }
 */
 
@@ -57,6 +61,7 @@ matrix_multiply :: proc(a, b, c: []int, n: int) {
 			decreases n - j
 			*/
 			for j in 0 ..< n {
+				// @Verif use earlier_rows(i, j, n)
 				c[i * n + j] += a[i * n + k] * b[k * n + j]
 			}
 		}

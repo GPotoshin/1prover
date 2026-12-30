@@ -24,14 +24,14 @@ The [conversions suite](conversions/check.odin) adds 20 verdicts for `Nat`, `Zah
 
 ## Reproduce the checks
 
-From the repository root, build a fresh odin-prover and run the [audit script](check.sh).
+From the repository root, build a fresh 1prover and run the [audit script](check.sh).
 
 ```sh
 make
-sh playground/type_audit/check.sh ./odin-prover
+sh playground/type_audit/check.sh ./1prover
 ```
 
-The script executes Odin assertions first. It then checks 72 odin-prover verdicts, including ten automatically reversed cast contracts, six default-argument verdicts and twenty conversion-boundary verdicts. A name ending in _wrong must remain unproved. The script exits with failure if a verdict changes or disappears. The snapshot with only the right-shift fix had four discrepancies, all in the two pairs of typed left shifts. The trial build had none.
+The script executes Odin assertions first. It then checks 72 1prover verdicts, including ten automatically reversed cast contracts, six default-argument verdicts and twenty conversion-boundary verdicts. A name ending in _wrong must remain unproved. The script exits with failure if a verdict changes or disappears. The snapshot with only the right-shift fix had four discrepancies, all in the two pairs of typed left shifts. The trial build had none.
 
 The [logic checks](logic/check.odin) support keeping separate domains. Adding one strictly increases a Zahl. The same claim fails for int at its maximum. A theorem restricted to Nat cannot establish that an arbitrary int is nonnegative. Subtraction on a Nat input can still give a negative result. Keep the distinction between an input domain and the type of the operation. For diagnostics, print which arithmetic a mixed expression uses and where conversion takes place.
 
@@ -39,7 +39,7 @@ The [logic checks](logic/check.odin) support keeping separate domains. Adding on
 
 [wrap.mm](wrap.mm) adds two proofs and no axioms. The first proves that reducing an integer twice modulo the same positive integer gives the first remainder. The second proves that division by a positive real followed by floor preserves order. Apply it to each end of an interval with divisor 2 raised to the shift count. These are mathematical checks. The Odin implementation, its type selection, translation to Z3 and the validity of incoming bounds still need testing.
 
-The local set.mm had SHA-256 fd6d00168ded9a389b3945f55c697783fdf5d2694735578efa22997df0ce9ea3. [Full verification](results/metamath.txt) passed. This is optional and separate from odin-prover.
+The local set.mm had SHA-256 fd6d00168ded9a389b3945f55c697783fdf5d2694735578efa22997df0ce9ea3. [Full verification](results/metamath.txt) passed. This is optional and separate from 1prover.
 
 ```sh
 dir=$(mktemp -d)
@@ -49,9 +49,9 @@ cat /usr/local/Paquets/metamath/set.mm playground/type_audit/wrap.mm > "$dir/aud
 
 ## Benchmark on the same test snapshot
 
-Each run used a fresh home and test -no-cache -jobs:2 -all -times. The snapshot predates test/primitive_recursion. It includes test/wrong and the two known failing root examples. odin-prover counted 9,835 lines. The runs exited 1 as expected for this corpus. Other work overlapped both release runs. Treat the times as observations only.
+Each run used a fresh home and test -no-cache -jobs:2 -all -times. The snapshot predates test/primitive_recursion. It includes test/wrong and the two known failing root examples. 1prover counted 9,835 lines. The runs exited 1 as expected for this corpus. Other work overlapped both release runs. Treat the times as observations only.
 
-| Build | Proved | Not proved | Checks | odin-prover elapsed |
+| Build | Proved | Not proved | Checks | 1prover elapsed |
 | --- | ---: | ---: | ---: | ---: |
 | [Release](results/run.txt) | 601 | 116 | 16,526 | 171.82 s |
 | [Same release with -untrained](results/fallback.txt) | 598 | 119 | 16,341 | 251.86 s |

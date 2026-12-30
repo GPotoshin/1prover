@@ -1,4 +1,4 @@
-# Where learning can help odin-prover
+# Where learning can help 1prover
 
 26 December 2026 · [Coordination with Opus](opus_codex/README.md)
 
@@ -10,7 +10,7 @@ I trained strategy models in a private copy and left the shared checkpoint uncha
 
 The [queue](../queue.odin#L162) tries a batched first strategy with a 60 ms allowance per check. After a miss, [add_others](../attempts.odin#L169) builds alternatives. For attempts that can pause, [rates_of](../choices.odin#L77) combines recorded wins and costs with predictions for three deadlines. The queue also rewards prior success on the same theorem.
 
-Separately, [find_ideas](../ideas.odin#L514) filters loop invariants with concrete runs. [best_ideas](../ideas.odin#L681) normally admits 24 per loop, up to three from a family, with a special rule for equations. odin-prover checks the resulting candidates before relying on them. Keep that boundary. Learned scores can influence **which proofs finish** because the queue drops low rates and the idea list is capped. This matters even if every accepted proof is checked.
+Separately, [find_ideas](../ideas.odin#L514) filters loop invariants with concrete runs. [best_ideas](../ideas.odin#L681) normally admits 24 per loop, up to three from a family, with a special rule for equations. 1prover checks the resulting candidates before relying on them. Keep that boundary. Learned scores can influence **which proofs finish** because the queue drops low rates and the idea list is capped. This matters even if every accepted proof is checked.
 
 ## 1. Preserve the outcome of each attempt
 
@@ -56,7 +56,7 @@ The checkpoint contains no raw tries. The old loader still reads it. Only retrai
 
 ## 2. Measure invariant discovery with the target truly absent
 
-[record_ideas](../choices.odin#L321) calls `find_ideas` once with all written invariants present. [Candidate generation](../ideas.odin#L319) uses these as templates. The omitted clause is hidden from the context tokens later, and the written answer is inserted as a positive even if the generator could never produce it. The current score measures ranking given an answer. It cannot tell us whether odin-prover would discover that answer unaided.
+[record_ideas](../choices.odin#L321) calls `find_ideas` once with all written invariants present. [Candidate generation](../ideas.odin#L319) uses these as templates. The omitted clause is hidden from the context tokens later, and the written answer is inserted as a positive even if the generator could never produce it. The current score measures ranking given an answer. It cannot tell us whether 1prover would discover that answer unaided.
 
 For a small held-out set, disable one conjunct before generating candidates. Keep the answer separately for scoring. Record three numbers per loop.
 

@@ -1,7 +1,7 @@
 package eps_line1
 
 // KB3D, an avionics example (Boldo): a decision that is -1 or 1, from two scalar products that are compared with a tolerance.
-// This is the example where odin-prover's vocabulary is enough: the C contract talks about \exact(x), and with a float as a real
+// This is the example where 1prover's vocabulary is enough: the C contract talks about \exact(x), and with a float as a real
 // number \exact(x) is x, so the whole contract becomes a statement in the terms of the program. The tolerance is
 // 0x1p-45 = 2.842170943040401e-14, written in decimal because Odin has no hex float literals.
 

@@ -13,7 +13,7 @@ for d in playground/aoc_2025/day*; do
 	rm -f "$out"
 
 	printf '%s\n' "=== $d: fafnir ==="
-	if ./odin-prover "$d" -no-cache -all -jobs:1 >"$d/fafnir.txt" 2>&1; then
+	if ./1prover "$d" -no-cache -all -jobs:1 >"$d/fafnir.txt" 2>&1; then
 		cat "$d/fafnir.txt"
 	else
 		cat "$d/fafnir.txt"
@@ -21,7 +21,7 @@ for d in playground/aoc_2025/day*; do
 	fi
 
 	printf '%s\n' "=== $d: fafnir strict ==="
-	if ./odin-prover "$d" -no-cache -all -jobs:1 -without:examples,lemmas >"$d/fafnir-strict.txt" 2>&1; then
+	if ./1prover "$d" -no-cache -all -jobs:1 -without:examples,lemmas >"$d/fafnir-strict.txt" 2>&1; then
 		cat "$d/fafnir-strict.txt"
 	else
 		cat "$d/fafnir-strict.txt"

@@ -1,6 +1,6 @@
 package together
 
-// Preds that use each other, and lemmas about them. None of these can be proved before the others, so odin-prover proves them together: each may assume all
+// Preds that use each other, and lemmas about them. None of these can be proved before the others, so 1prover proves them together: each may assume all
 // of them for something smaller.
 
 is_even :: pred(n: Nat) -> bool { decreases n true if n == 0 else is_odd(n - 1) }

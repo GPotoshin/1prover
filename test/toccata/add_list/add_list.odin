@@ -8,7 +8,7 @@ https://github.com/kit-ty-kate/why3/blob/master/examples/add_list.mlw.
 
 Why3 sums exact reals, where 3.3 + 1.4 = 4.7. Odin calculates with f64, which rounds, so here 3.3 + 1.4 is
 4.699999999999999, and the two ways can even give different float sums. Only the integer sum is claimed formally, and
-exactly; the float sum is tested at run time in examples.odin, because odin-prover cannot claim exact-real equality or an error bound
+exactly; the float sum is tested at run time in examples.odin, because 1prover cannot claim exact-real equality or an error bound
 for f64.
 */
 

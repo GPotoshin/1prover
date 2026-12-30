@@ -9,7 +9,7 @@ Notes from porting [just_join](https://toccata.gitlabpages.inria.fr/toccata/gall
 
 ## Earlier sweep on 28 December 2026
 
-Run with `./odin-prover test/toccata/just_join -all -no-cache -jobs:1 -budget:20000`
+Run with `./1prover test/toccata/just_join -all -no-cache -jobs:1 -budget:20000`
 
 - `delete` — **not proved** — it relies on join2, split, and that isn't proved
 - `insert` — **not proved** — it relies on join, split, and that isn't proved

@@ -5,7 +5,7 @@ Notes from porting the AVL trees of Why3: https://toccata.gitlabpages.inria.fr/t
 The code has no assert, no `use`, no `decreases` and no invariant. There are 4 lemmas without proofs. All 31 versions that were broken on
 purpose are refused.
 
-## Solved in odin-prover
+## Solved in 1prover
 
 1. **Generic types.** `Node($T)`, `^Node(T)`, `List(T){x, rest}` and `less: proc(a, b: T) -> bool` work in preds, lemmas and structs in
    clauses, written as in Odin. A recursive pred with a procedure as parameter gets a version for each procedure.

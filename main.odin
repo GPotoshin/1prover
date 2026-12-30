@@ -12,7 +12,7 @@ import "core:strings"
 import "core:time"
 
 Options :: struct {
-	file_name: string `args:"pos=0,required" usage:"An .odin or a .odin-prover file, or a directory to verify all of them in it and below. What they import is verified as far as they need it."`,
+	file_name: string `args:"pos=0,required" usage:"An .odin or a .1prover file, or a directory to verify all of them in it and below. What they import is verified as far as they need it."`,
 	overflow: [dynamic]string `usage:"Additional files or directories to verify in the same run."`,
 	only: string `usage:"Verify only these procedures and lemmas, with commas between them. What they rely on is verified too."`,
 	inferred: bool `usage:"Print the invariants that were found for loops, and not written down."`,
@@ -35,10 +35,10 @@ Options :: struct {
 	watch: bool `usage:"Do it again whenever a file changes. What is in the cache isn't listed."`,
 	attempts: bool `usage:"Print which strategies were tried for the checks, and how long that took."`,
 	times: bool `usage:"Print how long each part of the work takes."`,
-	log_clauses: bool `usage:"Print the text of the @Verif comments and of the blocks in .odin-prover files."`,
+	log_clauses: bool `usage:"Print the text of the @Verif comments and of the blocks in .1prover files."`,
 	log_trees: bool `usage:"Print the syntax tree of every clause and pred."`,
 	log_z3: bool `usage:"Print everything that Z3 is asked, in its own language."`,
-	keep: bool `usage:"Write what is found out into odin-prover.cbor next to the code: what proves each theorem, and what is always true in its loops. It is read whenever it is there, and makes proofs faster on other computers and after changes."`,
+	keep: bool `usage:"Write what is found out into 1prover.cbor next to the code: what proves each theorem, and what is always true in its loops. It is read whenever it is there, and makes proofs faster on other computers and after changes."`,
 	annotate: string `usage:"Write a copy of the code into this directory, with all invariants in it that were found."`,
 	schemas: bool `usage:"Count what each schema for guesses and each strategy has achieved, and prove again without a schema what has used it."`,
 	without: string `usage:"Do without some of the schemas and strategies, with commas between them. -without:? lists them."`,
@@ -86,7 +86,7 @@ main :: proc() {
 	if options.watch do watch(inputs[:])
 	else do listen_to_interrupts()
 	at_once := job_count()
-	built_ins = add_proof_file("built_in.odin-prover", #load("built_in.odin-prover"))
+	built_ins = add_proof_file("built_in.1prover", #load("built_in.1prover"))
 	begin_section("find files")
 	paths: [dynamic]string
 	is_directory := false
@@ -97,7 +97,7 @@ main :: proc() {
 		} else do append(&paths, path)
 	}
 	add_files_of_proofs(&paths)
-	if len(paths) == 0 do log_line("there are no .odin or .odin-prover files in %s", options.file_name)
+	if len(paths) == 0 do log_line("there are no .odin or .1prover files in %s", options.file_name)
 	begin_section("load files")
 	statistics.print_names = is_directory || len(paths) > 1 || options.watch
 	for path in paths {
@@ -236,7 +236,7 @@ add_files_of_proofs :: proc(paths: ^[dynamic]string) {
 		known[absolute_path(path)] = true
 	}
 	for path in asked {
-		if !strings.has_suffix(path, ".odin-prover") {
+		if !strings.has_suffix(path, ".1prover") {
 			add(paths, &known, path)
 			continue
 		}
@@ -249,7 +249,7 @@ add_files_of_proofs :: proc(paths: ^[dynamic]string) {
 	slice.sort(paths[:])
 }
 
-is_source :: proc(name: string) -> bool { return strings.has_suffix(name, ".odin") || strings.has_suffix(name, ".odin-prover") }
+is_source :: proc(name: string) -> bool { return strings.has_suffix(name, ".odin") || strings.has_suffix(name, ".1prover") }
 
 Section :: struct {
 	name: string,

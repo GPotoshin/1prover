@@ -27,7 +27,7 @@ def units():
     for path in sorted((ROOT / "test").iterdir()):
         if path.name == "toccata":
             yield from (str(p.relative_to(ROOT)) for p in sorted(path.iterdir()) if p.is_dir())
-        elif path.is_dir() or path.suffix in (".odin", ".odin-prover"):
+        elif path.is_dir() or path.suffix in (".odin", ".1prover"):
             yield str(path.relative_to(ROOT))
 
 
@@ -73,7 +73,7 @@ def run(unit, args, extra=()):
 def negative_inventory():
     # check_status_wrong is an executable test driver with no contract.
     return Counter((str(p.relative_to(ROOT)), name)
-                   for p in (ROOT / NEGATIVE).rglob("*.odin*") if p.suffix in (".odin", ".odin-prover")
+                   for p in (ROOT / NEGATIVE).rglob("*") if p.suffix in (".odin", ".1prover")
                    for name in re.findall(r"(?m)^\s*(\w+_wrong)\s*::", p.read_text())
                    if name != "check_status_wrong")
 
@@ -113,6 +113,43 @@ def audit(result):
 
 def declared(results):
     return [r for s in results for r in s["rows"] if r["file"].startswith("test/") and r["result"] != "found"]
+
+
+def compare_proofs(previous, results):
+    """Keep the original examples visible when new helper lemmas change the denominator."""
+    def inventory(units):
+        rows = declared(s for s in units if s["unit"] != NEGATIVE)
+        by_name = {}
+        for r in rows:
+            path = re.sub(r"\.odin-prover$", ".1prover", r["file"])
+            key = path, r["name"]
+            if key in by_name:
+                raise ValueError(f"ambiguous declaration {path} {r['name']}")
+            by_name[key] = r
+        return by_name
+
+    before, after = inventory(previous), inventory(results)
+    if not before or any(s["error"] for s in previous):
+        raise ValueError("the baseline is empty or contains an incomplete run")
+    problems = []
+    proved = gained = 0
+    for key, old in before.items():
+        label = " ".join(key)
+        if key not in after:
+            problems.append(f"missing baseline declaration {label}")
+            continue
+        new = after[key]
+        if new["result"] == "proved":
+            proved += 1
+            gained += old["result"] != "proved"
+            if (old["result"] == "proved" and "if it terminates" not in old["notes"]
+                    and "if it terminates" in new["notes"]):
+                problems.append(f"new termination assumption for {label}")
+        elif old["result"] == "proved":
+            problems.append(f"lost proof of {label} ({new['result']})")
+    print(f"Outside `test/wrong`, {proved:,} of {len(before):,} baseline declarations proved "
+          f"({proved / len(before):.2%}), including {gained} newly proved.")
+    return problems
 
 
 def proof_rate(results):
@@ -206,13 +243,18 @@ def main():
     parser.add_argument("-b", "--budget", type=int, default=5000)
     parser.add_argument("-t", "--timeout", type=int, default=240)
     parser.add_argument("--only", default="", help="comma separated unit prefixes")
-    parser.add_argument("--binary", default=os.environ.get("ODIN_PROVER", str(ROOT / "odin-prover")))
+    parser.add_argument("--binary", default=os.environ.get("PROVER", str(ROOT / "1prover")))
     parser.add_argument("--write", action="store_true")
     parser.add_argument("--dump", type=Path)
     parser.add_argument("--from", dest="saved", type=Path)
+    parser.add_argument("--baseline", type=Path, help="check for missing declarations and lost proofs against a previous full JSON dump")
     parser.add_argument("--date", default=time.strftime("%Y-%m-%d"))
     parser.add_argument("--negative", action="store_true", help="check the negative inventory in all three modes")
     args = parser.parse_args()
+    if args.baseline and (args.only or args.negative):
+        parser.error("--baseline needs a full audit")
+    if args.baseline and args.dump and args.baseline.resolve() == args.dump.resolve():
+        parser.error("choose a separate --dump path to preserve the baseline")
     if args.jobs < 1 or args.workers < 1 or args.timeout < 1 or args.budget < 0:
         parser.error("jobs, workers and timeout must be positive, budget must be nonnegative")
     if args.negative:
@@ -254,12 +296,18 @@ def main():
     if args.dump:
         args.dump.write_text(json.dumps(dict(config=config, results=results), indent=1))
     problems = [f"{s['unit']} — {e}" for s in results for e in audit(s)]
+    if args.baseline:
+        try:
+            previous = json.loads(args.baseline.read_text())["results"]
+            problems.extend(compare_proofs(previous, results))
+        except (OSError, KeyError, TypeError, ValueError) as error:
+            parser.error(f"cannot compare proof inventories ({error})")
     if Counter(s["unit"] for s in results) != Counter(chosen):
         problems.append("unit inventory does not match the selected suite")
     if not args.only:
         # Count independently of solver strategy, imports and inferred lemmas.
         identities = {(r["file"], r["line"], r["name"]) for r in declared(results)}
-        if len(identities) < 1880 or len(identities) != len(declared(results)):
+        if len(identities) < 1938 or len(identities) != len(declared(results)):
             problems.append(f"declared inventory changed or incomplete ({len(identities)} unique entries)")
     if args.write and not problems:
         status(results, config, problems)

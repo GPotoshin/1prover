@@ -21,10 +21,10 @@ its reason. On 2026-12-28 that is the list to read first; the sections below are
    `/tmp/gal/<name>.mlw`. **All 123 of the 124 batch names already have their source in `/tmp/gal`**, fetched once
    on 2026-12-27, so a port needs no network at all.
 2. `test/toccata/<name>/<name>.odin` with `/* @Verif ... */` above the procedure, and the invariants **directly above the
-   `for`** — not inside the body, not after the first statement (odin-prover says "there is no loop right below"). That rule cost
+   `for`** — not inside the body, not after the first statement (1prover says "there is no loop right below"). That rule cost
    two rounds on `bubble_sort`.
 3. `examples.odin` with a `main` that calls it and asserts something, and `odin run test/toccata/<name>` to see it.
-4. `./odin-prover test/toccata/<name> -all -no-cache`.
+4. `./1prover test/toccata/<name> -all -no-cache`.
 
 ### Where the sources come from, and why that cost a morning
 
@@ -54,7 +54,7 @@ not in `examples_in_progress/`, and wayback is currently refusing us. It stays u
 
 Every entry below has a folder `test/toccata/<name>/` with `<name>.odin` (the port, with `/* @Verif */` clauses) and
 `examples.odin` (a `main` that runs it). Every folder parses and every example runs. Folders that are not fully proved
-carry a `FRICTIONS.md` saying what odin-prover reported and what the proof would need.
+carry a `FRICTIONS.md` saying what 1prover reported and what the proof would need.
 
 The entries, by batch (see `GALLERY_BATCHES.md` for the full list):
 
@@ -67,7 +67,7 @@ The entries, by batch (see `GALLERY_BATCHES.md` for the full list):
 - **Batch 7** — verifythis II: `verifythis_2017_maximum_sum_submatrix`, `verifythis_2017_odd_even_transposition_sort`, `verifythis_2017_odd_even_sort_rearranging`, `verifythis_2017_pair_insertion_sort`, `verifythis_2017_tree_buffer`, `verifythis_2018_array_based_queuing_lock_1`, `verifythis_2018_array_based_queuing_lock_2`, `verifythis_2018_register_allocation`, `verifythis_2018_le_rouge_et_le_noir_1`, `verifythis_2018_le_rouge_et_le_noir_2`, `verifythis_2018_mind_the_gap_1`, `verifythis_2018_mind_the_gap_2`, `verifythis_2019_cartesian_trees`, `verifythis_2019_ghc_sort`, `verifythis_2021_dll_to_bst`, `verifythis_2021_lexicographic_permutations_1`.
 - **Batch 8** — the rest: `verifythis_2021_lexicographic_permutations_2`, `verifythis_2021_shearsort`, `verifythis_2021_shearsort_modified`, `verifythis_2024_challenge0`, `verifythis_2024_challenge1`, `verifythis_fm2012_LRS`, `verifythis_PrefixSumRec`, `verifythis_fm2012_treedel`, `WP_revisited`, `warshall_algorithm`, `white_and_black_balls`, `wrap_lines`.
 
-To check any folder: `./odin-prover test/toccata/<name> -all -no-cache` and `odin run test/toccata/<name>`.
+To check any folder: `./1prover test/toccata/<name> -all -no-cache` and `odin run test/toccata/<name>`.
 
 ## The 23 folders that were ported for verification only
 

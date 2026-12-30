@@ -10,7 +10,7 @@ import "core:slice"
 /*
 Memory is never freed piece by piece, it goes away with its arena:
 
-	permanent_arena          until odin-prover ends: files, logs, results
+	permanent_arena          until 1prover ends: files, logs, results
 	type_arena               a fixed gigabyte of address space for the types, see below
 	Package.arena            everything about one package
 	context.temp_allocator   with begin_scratch() until the end of a block, or until the main process waits for the next job.
@@ -62,7 +62,7 @@ types_in_arena :: proc() -> []Type {
 // check in front is only there to say what happened: 'new' would panic with nothing but a failed allocation.
 add_type_to_arena :: proc(type: Type) -> ^Type {
 	if virtual.arena_total_used(&types_arena) + uint(size_of(Type)) > TYPE_ARENA_BYTES {
-		fmt.eprintfln("odin-prover can't keep more types: the %d MB of the arena for them are used up, after %d of them", TYPE_ARENA_BYTES >> 20, len(types_in_arena()))
+		fmt.eprintfln("1prover can't keep more types: the %d MB of the arena for them are used up, after %d of them", TYPE_ARENA_BYTES >> 20, len(types_in_arena()))
 		os.exit(1)
 	}
 	added := new(Type, type_arena_allocator)

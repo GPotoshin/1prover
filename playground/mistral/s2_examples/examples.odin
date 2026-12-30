@@ -1,7 +1,7 @@
 package s2_examples
 
 // S2: small programs, each with one typical mistake and the contract that the
-// correct program would satisfy. odin-prover has to find the input.
+// correct program would satisfy. 1prover has to find the input.
 
 /* @Verif
 exact_sum :: pred(a: []int, n: int) -> int { 0 if n <= 0 else exact_sum(a, n - 1) + a[n - 1] }

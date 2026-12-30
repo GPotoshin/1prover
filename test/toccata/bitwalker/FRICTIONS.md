@@ -1,5 +1,13 @@
 # What was in the way
 
+## Verification on 30 December 2026
+
+7 of 10 declarations proved. `peek` is not proved. `peekthenpoke` is not proved. `pokethenpeek` is not proved.
+
+The byte update now distinguishes positions in other bytes from other bits in the same byte. The remaining stream proofs also need the relationship between the stream ordering and the bits of the returned word.
+
+## Earlier notes from the port
+
 Notes from porting [bitwalker](https://toccata.gitlabpages.inria.fr/toccata/gallery/bitwalker.en.html): reading and writing bit fields in a stream of bytes. Six of the ten procedures are proved; the four that move multi-bit fields are not.
 
 - `poke_64bit`, `peek_64bit`, `peek_8bit`, `poke_8bit`, `peek_8bit_array`, `poke_8bit_array` are all **proved**.

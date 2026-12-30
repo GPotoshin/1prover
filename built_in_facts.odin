@@ -6,7 +6,7 @@ import "core:fmt"
 import "core:strings"
 
 /*
-What odin-prover knows about the slices x and y, and doesn't have to be proved:
+What 1prover knows about the slices x and y, and doesn't have to be proved:
 
 	is_permutation(x, y)        the same elements, each one as many times, in any order
 	is_permutation(x, y, l, u)  the same for the elements from l to u - 1, all others are equal

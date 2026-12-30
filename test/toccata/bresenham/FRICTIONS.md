@@ -1,5 +1,13 @@
 # What was in the way
 
+## Verification on 30 December 2026
+
+2 of 2 declarations proved.
+
+The closest-pixel argument now uses a separate lemma over mathematical integers. It bounds every alternative ordinate using the distance to the two neighbouring integers.
+
+## Earlier notes from the port
+
 Notes from porting [bresenham](https://toccata.gitlabpages.inria.fr/toccata/gallery/bresenham.en.html). 2 proved in 0.4 s. The original asserts in the loop that the point is the best one. Here
 the rows are returned, and the ensures is about all of them, with the same two invariants, one assert and one lemma.
 
@@ -13,7 +21,7 @@ the rows are returned, and the ensures is about all of them, with the same two i
 
 ## Earlier sweep on 28 December 2026
 
-Run with `./odin-prover test/toccata/bresenham -all -no-cache -jobs:1 -budget:20000`
+Run with `./1prover test/toccata/bresenham -all -no-cache -jobs:1 -budget:20000`
 
 - `closest` — **not proved** — maybe what it says isn't always true
 - `line` — **not proved** — it relies on closest, and that isn't proved

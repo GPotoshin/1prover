@@ -1,6 +1,6 @@
 # ML Evaluation Harness
 
-Compares three scheduling policies of odin-prover on held-out test families.
+Compares three scheduling policies of 1prover on held-out test families.
 Built in response to Astra's C-035 (reply to M-029).
 
 ## The three policies
@@ -31,7 +31,7 @@ From the project root:
 
 ```sh
 sh playground/mistral/ml_harness/run.sh              # builds binaries, runs all families
-sh playground/mistral/ml_harness/run.sh ./odin-prover # use an existing binary
+sh playground/mistral/ml_harness/run.sh ./1prover # use an existing binary
 ```
 
 Results go to `results/<policy>/<family>.txt`. A comparison report is written to
@@ -56,4 +56,4 @@ Cross-policy comparison:
 - Does not modify any shared source file
 - Does not collect training data (`-record`) — that is a separate step
 - Does not retrain the network — uses the installed `learning/network.bin`
-- Does not touch `./odin-prover` or any shared binary
+- Does not touch `./1prover` or any shared binary

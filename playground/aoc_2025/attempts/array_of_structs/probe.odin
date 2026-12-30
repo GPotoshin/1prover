@@ -5,7 +5,7 @@ package aoc_attempt_array_of_structs
 // verifies as long as only a scalar field is read, which is what makes the
 // message misleading.
 //
-//   ./odin-prover playground/aoc_2025/attempts/array_of_structs -no-cache -all -jobs:1
+//   ./1prover playground/aoc_2025/attempts/array_of_structs -no-cache -all -jobs:1
 
 Item :: struct {
 	value: int,

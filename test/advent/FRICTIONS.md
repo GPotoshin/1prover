@@ -1,9 +1,9 @@
 # Advent of Code 2015, days 1 to 25: what was in the way
 
 Every day is written from the rules, with small examples of its own in [main.odin](main.odin). `odin run test/advent` runs them,
-`./odin-prover test/advent` proves them.
+`./1prover test/advent` proves them.
 
-## What odin-prover learned here
+## What 1prover learned here
 
 | day | in the way | now |
 | --- | --- | --- |
@@ -25,7 +25,7 @@ fixed array is answered with an example after 2 s instead of 5 s, because the sm
 
 Only day 10 has written loop invariants, and day 25 a `use`.
 
-## What odin-prover can't see
+## What 1prover can't see
 
 Day 22 was proved and wrong. If the poison defeats the boss at the beginning of a round then the wizard has won, but the clause made them
 cast one more spell, and so did the program. Both came from the same misunderstanding. An example in `main` found it. A proof

@@ -44,7 +44,7 @@ Runs :: struct {
 SUPPORT := #load("running/support.odin", string)
 MOST_BUILDS :: 12
 
-// The files that belong together, only one if each of them is a program, and none if there are only lemmas in .odin-prover files
+// The files that belong together, only one if each of them is a program, and none if there are only lemmas in .1prover files
 files_with :: proc(source: ^Source_File) -> []^Odin_File {
 	if source.file == nil do return nil
 	for _, name in source.names do if strings.contains(name, "@") do return slice.clone([]^Odin_File{source.file})
@@ -184,7 +184,7 @@ write_library :: proc(folder: string, source: ^Source_File, files: []^Odin_File,
 	g.tree = parse_odin(source.path, verifier.file.src)
 	text := strings.builder_make()
 	theorems: [dynamic]^Theorem
-	// Without the lemmas that odin-prover has found: they come and go, and every process has to give the same numbers to the pieces.
+	// Without the lemmas that 1prover has found: they come and go, and every process has to give the same numbers to the pieces.
 	for theorem in verifier.all do if !theorem.is_discovered && (theorem.lit != nil || theorem.lemma != nil) {
 		its := source_of(line_of(theorem))
 		if its == nil || theorem.real != nil && theorem.owner != source.owner || theorem.is_about_axioms do continue
@@ -331,7 +331,7 @@ constants_in_code :: proc(theorem: ^Theorem) -> (numbers: [dynamic]i128, floats:
 }
 
 // The same shape as FF_Where_it_broke and FF_Broken_Report in running/support.odin. Only the shapes have to be the same, and the names are
-// different because these files go into the same package as the support library when odin-prover proves something about itself.
+// different because these files go into the same package as the support library when 1prover proves something about itself.
 FF_Place :: enum { Code, Requires, Clause }
 
 FF_Report :: struct {

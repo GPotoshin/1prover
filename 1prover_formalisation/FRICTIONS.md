@@ -1,8 +1,8 @@
-# Self-verification of odin-prover
+# Self-verification of 1prover
 
 ## 28 December 2026 · Three more kernel targets, and what actually blocks the rest
 
-`sh odin-prover_formalisation/check.sh ./odin-prover` is green in all fourteen checks:
+`sh 1prover_formalisation/check.sh ./1prover` is green in all fourteen checks:
 **61 direct kernel proofs, four proved imports and two trusted imports — 65 proved, 2 trusted**
 (was 58 and 62). Three targets were added, none of them weakened to fit:
 
@@ -63,7 +63,7 @@ arithmetic half of `bits.odin` (`subtract_known`, `int_to_bits`, `known_bits`,
 `text_of_type_name` (`fmt`), `source_of_theorem` (writes the global `verifier`).
 
 **Where the next proofs are.**
-`python3 odin-prover_formalisation/coverage.py` prints how many of the kernel's
+`python3 1prover_formalisation/coverage.py` prints how many of the kernel's
 procedures each sidecar targets (61 of 1596 today) and `--list` prints every
 untargeted one, by file. The largest files with no target at all are `guesses.odin`
 (56 procedures), `products.odin` (54), `formulas.odin` (54, blocked by `Term`),
@@ -94,7 +94,7 @@ every verdict and diagnostic). Findings worth having on record:
 ## 28 December 2026 · Kernel follow-up to M-041
 
 The uncached self-check now has **58 direct kernel proofs, four proved imports and two
-trusted imports**. Run `sh odin-prover_formalisation/check.sh ./odin-prover` to check
+trusted imports**. Run `sh 1prover_formalisation/check.sh ./1prover` to check
 each sidecar, the combined inventory, diagnostics, assumptions and trust notes.
 The earlier entries below describe older builds.
 
@@ -123,7 +123,7 @@ The exact layout calculation excludes ABI padding and custom alignment.
 ## 27 December 2026 · Late night follow-up
 
 Still **55 proved, 2 trusted** — no new targets this round, but `quotient_of`
-(witnesses.odin-prover) is strengthened from one clause to five plus a loop invariant:
+(witnesses.1prover) is strengthened from one clause to five plus a loop invariant:
 `rest <= a` (every `without_atom` step packs a nonzero chunk out and lowers the value,
 carried by `invariant rest <= a` on the loop), `b == 0 ==> rest == a`,
 `b == 0 && a == 0 ==> ok`, `b == 0 && a != 0 ==> !ok`, beside the original
@@ -151,13 +151,13 @@ those loops.
 ## 27 December 2026 · Predicates follow-up
 
 **46 selected kernel procedures and 6 imported dependencies: 50 proved, 2 trusted.**
-`predicates.odin-prover` adds five targets that the rebuilt engine's read-only views
+`predicates.1prover` adds five targets that the rebuilt engine's read-only views
 make provable — scalar field reads through one pointer hop, nil tests and promoted
 fields: `is_inductive` (unions.odin), `is_map_type` (maps.odin), `is_list`
 (lists.odin), `is_known` (libraries.odin, reads a `Runs` by value) and `is_about_code`
 (queue.odin, reads a `Check` by value). All five proved uncached with no notes;
-`sh odin-prover_formalisation/check.sh ./odin-prover` is green in all eleven checks,
-`make wrong` exits 0, and the combined `collections odin-prover_formalisation` run
+`sh 1prover_formalisation/check.sh ./1prover` is green in all eleven checks,
+`make wrong` exits 0, and the combined `collections 1prover_formalisation` run
 shows nothing unproved.
 
 One real finding, kept visible rather than contracted away: **`is_list` dereferences
@@ -175,7 +175,7 @@ block in the same run.** `is_exact_type`'s clause calling `is_just_a_name` made
 clause calling `is_map_type` broke `is_map_type` the same way. Clause calls are safe
 for parameters whose types load fully (strings, scalars — `basic_name`,
 `strings.has_suffix`); record parameters are not. Both targets were left out, with
-the reasons written in `predicates.odin-prover`. Also left out: `is_polymorphic`
+the reasons written in `predicates.1prover`. Also left out: `is_polymorphic`
 (iterates the `arguments` slice field and dereferences `inside`), `exact_function_named`
 (an enum where an int is expected, as an array index), and the `^Theorem` readers
 `name_of_result`, `line_of`, `quick_job`, `is_proved_as_before` (the view covers
@@ -187,24 +187,24 @@ promoted scalar fields such as `state`, but not pointer fields such as `owner`,
 **41 selected kernel procedures proved**. Four imported procedures also proved and two
 imported SIMD byte searches remain trusted. The combined result is **45 proved, 2 trusted**.
 `time_of` still assumes finite floats. The three name helpers retain the trust notes
-listed below. Run `sh odin-prover_formalisation/check.sh ./odin-prover` for the
+listed below. Run `sh 1prover_formalisation/check.sh ./1prover` for the
 per-file, combined and overlapping inputs with the cache disabled.
 
-- `views.odin-prover` adds seven proofs. Read-only views support nil tests,
+- `views.1prover` adds seven proofs. Read-only views support nil tests,
   scalar fields through a nested pointer and promoted fields through `using`.
   Code must establish that both the outer and inner pointers are non-nil before
   a promoted read. Taking an address or writing through the view remains unsupported.
-- `intervals.odin-prover` proves the type bounds in `limits_of`. Booleans have
+- `intervals.1prover` proves the type bounds in `limits_of`. Booleans have
   bounds [0, 1]. Unknown widths return `ANYTHING`. A full positional constant
   record is readable. A mutable global cannot supply a constant value.
-- `core.odin-prover` proves that interval union has ordered endpoints when either
+- `core.1prover` proves that interval union has ordered endpoints when either
   input does. This gives `product_of` ordered endpoints even for an initially
   empty accumulator. It also proves exact zero when one factor is [0, 0].
   General product containment remains open. `numbers_test.odin` checks all
   2,025 small boxes plus overflow and unbounded endpoints.
-- `report.odin-prover` proves `note_time`, including which metadata survives ties.
+- `report.1prover` proves `note_time`, including which metadata survives ties.
   The field named `time` no longer hides the import in `time.Duration`.
-- `witnesses.odin-prover` relates `gcd` to the Euclidean recurrence on nonnegative
+- `witnesses.1prover` relates `gcd` to the Euclidean recurrence on nonnegative
   inputs and proves when it is zero.
 
 Open targets include `without_dollars` (allocating string replacement), `is_provable`
@@ -216,25 +216,25 @@ All **31 selected procedures in the actual kernel and 6 imported dependencies** 
 and 3 at the evening check: 35 proved and 2 trusted. Only `time_of` carries a qualification (finite
 floats), and only `index_byte` and `last_index_byte` are trusted, because their bodies are SIMD
 (`simd.u8x16`), which the verifier cannot execute; the name helpers that prove through them say so in
-their notes. Run `sh odin-prover_formalisation/check.sh ./odin-prover` after building. It checks every
+their notes. Run `sh 1prover_formalisation/check.sh ./1prover` after building. It checks every
 file separately, then the directory and an overlapping list of inputs. It checks names, rejects cached
 results and any trusted or qualified verdict other than the ones named above, and fails on conditional
 termination. [Timings and scope](../HISTORY/KERNEL-2026-12-27.md).
 
 | Sidecar | Direct targets | Imported dependencies |
 |---|---:|---|
-| `core.odin-prover` | 7 | `has_suffix` |
-| `more.odin-prover` | 11 | `has_prefix` |
-| `samples.odin-prover` | 2 | |
-| `witnesses.odin-prover` | 5 | `contains`, `linear_search` |
-| `limits.odin-prover` | 3 | |
-| `names.odin-prover` | 3 | `index_byte`, `last_index_byte` (trusted) |
+| `core.1prover` | 7 | `has_suffix` |
+| `more.1prover` | 11 | `has_prefix` |
+| `samples.1prover` | 2 | |
+| `witnesses.1prover` | 5 | `contains`, `linear_search` |
+| `limits.1prover` | 3 | |
+| `names.1prover` | 3 | `index_byte`, `last_index_byte` (trusted) |
 
 New since the late evening check:
 
 - **`without_file`**, **`name_in_file`** (names.odin) and **`odin_name`** (code_of_clauses.odin) — the
   name helpers, previously blocked on `strings.index_byte` and `strings.last_index_byte`. Their clauses
-  are now in `collections/core/strings/strings.odin-prover`, marked `trusted` with the full spec (result
+  are now in `collections/core/strings/strings.1prover`, marked `trusted` with the full spec (result
   is -1 or an index of `c`, and no earlier, respectively later, occurrence exists). check.sh allows
   exactly these two trusted results and the `trusting ...` notes they put on the three helpers; every
   other verdict must still be proved and bare. `playground/opus_codex/review/check_collections.py` was
@@ -244,7 +244,7 @@ New since the late evening check:
 New since the evening check, all proved without notes or cache:
 
 - **`breaks_ensures`** (explain.odin) — was blocked because `strings.has_prefix` had no clauses reachable
-  from this package; the clauses in `collections/core/strings/strings.odin-prover` closed that, and
+  from this package; the clauses in `collections/core/strings/strings.1prover` closed that, and
   `has_prefix` is now verified as a dependency of this run. A call uses only the clauses of the callee,
   never its body (calls.odin), so a callee whose body is unsupported can still be used once its own
   clauses are proved somewhere.
@@ -284,17 +284,17 @@ field read** — the whole parameter may not be compared, passed on or written t
 
 All **23 selected procedures in the actual kernel and 3 imported dependencies** proved.
 Only `time_of` carries a qualification. Its floating-point operations assume finite values.
-Run `sh odin-prover_formalisation/check.sh ./odin-prover` after building. It checks every file separately,
+Run `sh 1prover_formalisation/check.sh ./1prover` after building. It checks every file separately,
 then the directory and an overlapping list of inputs. It checks names, rejects cached or trusted results
 and fails on conditional termination. [Timings and scope](../HISTORY/KERNEL-2026-12-27.md).
 
 | Sidecar | Direct targets | Imported dependencies |
 |---|---:|---|
-| `core.odin-prover` | 7 | `has_suffix` |
-| `more.odin-prover` | 8 | |
-| `samples.odin-prover` | 2 | |
-| `witnesses.odin-prover` | 3 | `contains`, `linear_search` |
-| `limits.odin-prover` | 3 | |
+| `core.1prover` | 7 | `has_suffix` |
+| `more.1prover` | 8 | |
+| `samples.1prover` | 2 | |
+| `witnesses.1prover` | 3 | `contains`, `linear_search` |
+| `limits.1prover` | 3 | |
 
 `is_atom_in` now passes a full fixed-array view to a read-only call. `without_atom` iterates the
 array returned by `atoms_in` once. The contract checks first-match removal, including duplicates
@@ -309,20 +309,20 @@ of records whose slice fields remain opaque. This leaves writes and access to th
 These were the first targets to move forward.
 
 - **`is_built_in_call`** (bits.odin) — was blocked because its clause called `basic_type`, which takes `^Type` (F12).
-  The clause now calls `basic_name` (string in, enum out) instead, which has no such parameter. Moved from `limits.odin-prover`
-  to `more.odin-prover`.
-- **`basic_name`** (types.odin) — was in `limits.odin-prover` as an example of a blocked target; it is a plain string switch
-  with no `^Type` parameter and proves directly. Moved to `more.odin-prover`.
+  The clause now calls `basic_name` (string in, enum out) instead, which has no such parameter. Moved from `limits.1prover`
+  to `more.1prover`.
+- **`basic_name`** (types.odin) — was in `limits.1prover` as an example of a blocked target; it is a plain string switch
+  with no `^Type` parameter and proves directly. Moved to `more.1prover`.
 - **`part_of_place`** (choices.odin) — was blocked by "a loop over the runes of a string is not supported"; the actual
   rune loop now proves with a fresh rune and a byte width between one and four per step.
 - **`end_of_float`** (clause_parser.odin) — was blocked by calling `digits`, which had a loop and no clauses; now proves.
-  Already in `more.odin-prover`.
+  Already in `more.1prover`.
 - **`time_of`** (choices.odin) — new target. `Recorded_Try` has only scalar fields (`u8`, `bool`, `u16`), so F12 does
   not apply. Proves with the caveat "if no float is NaN or infinite".
 - **`new_name_of`** (built_in_facts.odin) — new target. A plain string switch mapping short pred names to long forms.
-- **`number`, `truth`** (samples.odin) — new targets in `samples.odin-prover`. Sample constructors returning a struct with
+- **`number`, `truth`** (samples.odin) — new targets in `samples.1prover`. Sample constructors returning a struct with
   an anonymous `enum u8` field; the enum works fine.
-- **`atoms_in`** (witnesses.odin) — new target in `witnesses.odin-prover`. Extracts four 16-bit atoms from a u64 by shifting.
+- **`atoms_in`** (witnesses.odin) — new target in `witnesses.1prover`. Extracts four 16-bit atoms from a u64 by shifting.
 
 ### First attempts at additional targets
 
@@ -340,7 +340,7 @@ These were the first targets to move forward.
 ### Two proof files in one package made the run library declare `FF_Place` twice
 
 `running/support.odin` is copied into the run library as package `ff_library`, and so are the files of the verified
-package. odin-prover's own `libraries.odin` declares `FF_Place`, `FF_Report` and `Explore` to read the report of a run
+package. 1prover's own `libraries.odin` declares `FF_Place`, `FF_Report` and `Explore` to read the report of a run
 through the dynamic library, so both copies landed in one package:
 
 ```
@@ -350,9 +350,9 @@ libraries.odin:303: Redeclaration of 'FF_Place' in this scope
 Only the layout matters across that boundary, never the name, so `running/support.odin` now says
 `FF_Where_it_broke` and `FF_Broken_Report`, and `libraries.odin` notes that its two names mirror them. This is what
 self-verification costs: the verified package is the same package as the support library, so every top-level name of
-`support.odin` is a name that odin-prover's own source may not use.
+`support.odin` is a name that 1prover's own source may not use.
 
-**Still open, and worth a rule:** the collision is only visible when a library has to be built at all. `core.odin-prover`
+**Still open, and worth a rule:** the collision is only visible when a library has to be built at all. `core.1prover`
 proved everything from clauses alone, so no library was ever made, and the bug waited for the first target that needed
 runs. Any user package that has a `FF_` name would hit the same wall.
 
@@ -373,9 +373,9 @@ unchanged. A `make` whose length is an untyped constant is still a different sto
 
 The first version of the `numbers.minus` contract claimed `x == max(i128) ==> result == max(i128)`, and the run library
 answered with a counterexample at once: `minus(max, max)` is `min`. That is the whole point of runs, and it worked on
-odin-prover's own code.
+1prover's own code.
 
-The good version is in `more.odin-prover` and proves in 110 ms. Writing it also showed why it needs five clauses: the
+The good version is in `more.1prover` and proves in 110 ms. Writing it also showed why it needs five clauses: the
 endpoints of an interval are **also** the values `min(i128)` and `max(i128)`, so `minus` saturates whenever an
 intermediate value is an endpoint, even for inputs that are nowhere near the ends. The exact clause therefore has to
 say `y != min(i128) + 1` — that is where `-y` becomes `max(i128)`, a sentinel that means "+infinity" to
@@ -399,7 +399,7 @@ flags — not a change of `plus`.
 ### F12 and wide arithmetic
 
 Earlier builds rejected `Type.params` and `Attempt.checks` just for appearing in a record.
-The read-only cases now pass in `limits.odin-prover`. The next step is supporting length queries
+The read-only cases now pass in `limits.1prover`. The next step is supporting length queries
 on opaque slices while preserving alias and mutation checks.
 
 Earlier builds also rejected `u128` in `power_modulo`. The product of two reduced residues can

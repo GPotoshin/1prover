@@ -8,7 +8,7 @@ import "z3"
 
 /*
 What could be true in every round of a loop? Every schema in here looks for one kind of answer, and none of them has to be right: what isn't true is
-taken away again by a proof, see use_candidates(). What they mean is in schemas.odin, and odin-prover -schemas says how useful they are.
+taken away again by a proof, see use_candidates(). What they mean is in schemas.odin, and 1prover -schemas says how useful they are.
 
 To add one, give it a name and a meaning there, write a procedure that sets g.schema and calls guess(), and add it to GUESSES.
 */

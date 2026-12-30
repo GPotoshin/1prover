@@ -13,7 +13,7 @@ that is declared in a clause. For Z3 it is a list, so what goes from x to x[1:] 
 	x[0]        what is in the first node
 	x[1:]       the next node
 
-What len(x), x[i], x[i:], x[:i] and {..x, a} are is in built_in.odin-prover.
+What len(x), x[i], x[i:], x[:i] and {..x, a} are is in built_in.1prover.
 */
 
 LIST :: "List_Of"

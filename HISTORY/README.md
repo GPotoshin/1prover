@@ -1,10 +1,10 @@
-# odin-prover research history
+# 1prover research history
 
-This folder preserves the reasoning behind odin-prover, including the paths that failed. It exists so nobody has to rediscover the same verifier limitations, proof dead ends, or measurement traps. Read this before cleaning up old experiments, and record new conclusions here before deleting their raw logs.
+This folder preserves the reasoning behind 1prover, including the paths that failed. It exists so nobody has to rediscover the same verifier limitations, proof dead ends, or measurement traps. Read this before cleaning up old experiments, and record new conclusions here before deleting their raw logs.
 
 ## The short version
 
-odin-prover is an experimental verifier for Odin. It reads clauses from `@Verif` comments or adjacent `.odin-prover` files, executes each procedure symbolically once, turns every proof obligation into a Z3 query, and searches for counterexamples when a proof fails. The design target is few handwritten clauses, useful failures, and a long-term budget near 1 s per 1000 lines. The useful identity of the project is not "a finished verifier"; it is a fast feedback loop for turning ordinary Odin contracts into proofs.
+1prover is an experimental verifier for Odin. It reads clauses from `@Verif` comments or adjacent `.1prover` files, executes each procedure symbolically once, turns every proof obligation into a Z3 query, and searches for counterexamples when a proof fails. The design target is few handwritten clauses, useful failures, and a long-term budget near 1 s per 1000 lines. The useful identity of the project is not "a finished verifier"; it is a fast feedback loop for turning ordinary Odin contracts into proofs.
 
 The strongest ideas that survived repeated use:
 
@@ -36,11 +36,11 @@ The [27 December kernel report](KERNEL-2026-12-27.md) covers current collection 
 
 ### 24 December 2026 — clause parser, Z3, first ports
 
-The project began with a clause parser and a Z3 connection, then sorting examples, whole-directory runs, examples, and large Why3/Toccata ports such as `prover`, `path_resolution`, `sudoku`, `colis`, and `symbolic`. Proofs moved into separate processes and a cache; `.odin-prover` sidecars and bit-vector support followed. Automatic lemmas and one general induction were the major proof-search advances. Several real unsoundness bugs were found and closed; their lessons are in [FRICTIONS_AND_FIXES.md](FRICTIONS_AND_FIXES.md).
+The project began with a clause parser and a Z3 connection, then sorting examples, whole-directory runs, examples, and large Why3/Toccata ports such as `prover`, `path_resolution`, `sudoku`, `colis`, and `symbolic`. Proofs moved into separate processes and a cache; `.1prover` sidecars and bit-vector support followed. Automatic lemmas and one general induction were the major proof-search advances. Several real unsoundness bugs were found and closed; their lessons are in [FRICTIONS_AND_FIXES.md](FRICTIONS_AND_FIXES.md).
 
 ### 25 December 2026 — collections, self-formalisation, Advent, reals
 
-odin-prover was pointed at its own kernel and at real Odin `core:` procedures. This produced useful proofs and unusually valuable failures: an interval-soundness bug in odin-prover's own `numbers.odin`, a missing nil guard in `line_in_file`, and several unsupported Odin features that now define the roadmap. Exact-real arithmetic and floating-point error bounds made sum-of-floats specifications practical. A data-oriented optimisation pass showed that compact structs did not speed proofs; avoiding repeated work did.
+1prover was pointed at its own kernel and at real Odin `core:` procedures. This produced useful proofs and unusually valuable failures: an interval-soundness bug in 1prover's own `numbers.odin`, a missing nil guard in `line_in_file`, and several unsupported Odin features that now define the roadmap. Exact-real arithmetic and floating-point error bounds made sum-of-floats specifications practical. A data-oriented optimisation pass showed that compact structs did not speed proofs; avoiding repeated work did.
 
 ### 26 December 2026 — coordination, control flow, and the last ten ports
 
@@ -77,11 +77,11 @@ listed in [STATE-2026-12-27.md](STATE-2026-12-27.md). The one thing that was red
 
 The port of the whole Why3 gallery has its own record: [GALLERY_PORT.md](GALLERY_PORT.md) — where the sources come from
 (the GitHub mirror of Why3, not the unreachable gallery site), the rule about where a loop invariant goes, and the list of
-things odin-prover still refuses, in its own words.
+things 1prover still refuses, in its own words.
 
 **The name.** Until 27 December 2026 this project was called **fafnir**, after the dragon. That name was already taken,
-so it is now **odin-prover**. Every file, path, message, clause-sidecar extension (`.fafnir` → `.odin-prover`), cache file
-(`fafnir.cbor` → `odin-prover.cbor`), environment variable (`FAFNIR` → `ODIN_PROVER`) and line of prose in this repository
+so it is now **1prover**. Every file, path, message, clause-sidecar extension (`.fafnir` → `.1prover`), cache file
+(`fafnir.cbor` → `1prover.cbor`), environment variable (`FAFNIR` → `PROVER`) and line of prose in this repository
 was renamed in one pass, and the numbers in these documents are unchanged. Only three things still say fafnir: the
-checkout directory's own name, the archived binaries under `playground/logs/archive/` and `playground/mistral/odin-prover-f2`
+checkout directory's own name, the archived binaries under `playground/logs/archive/` and `playground/mistral/1prover-f2`
 (compiled before the rename, so their bytes are old), and git history.

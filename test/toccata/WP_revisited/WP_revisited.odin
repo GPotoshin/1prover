@@ -141,7 +141,7 @@ valid_fmla :: pred(f: ^Fmla) -> bool { forall sigma: map[string]int :: eval_fmla
 
 /* @Verif
 // Why3's `fresh_from (f:fmla) : ident`. The source leaves it unimplemented and states only `fresh_in_fmla (fresh_from f) f`
-// as an axiom; the name is a counter there and a constant here, because a global counter cannot be written in odin-prover
+// as an axiom; the name is a counter there and a constant here, because a global counter cannot be written in 1prover
 // ("assigning to 'counter', which isn't a local variable, isn't supported"). The freshness itself is the axiom, and it is
 // not claimed.
 requires f != nil
@@ -320,7 +320,7 @@ wp :: proc(s: ^Stmt, q: ^Fmla) -> ^Fmla {
 /* @Verif
 trusted
 // Why3's `valid_wp` and `monotonicity`: the calculus is sound, so every state that satisfies `wp s q` satisfies q after
-// running s, and implication is preserved. The Why3 proof rests on the three axioms about `abstract_effects`; odin-prover has
+// running s, and implication is preserved. The Why3 proof rests on the three axioms about `abstract_effects`; 1prover has
 // no axiomatic constants, so this is stated as an assumption, marked `trusted`, and not proved.
 ensures result == 0
 */

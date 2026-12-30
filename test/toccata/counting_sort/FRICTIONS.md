@@ -24,7 +24,7 @@ value in `0..<k`, followed by `counts_give_permutation`, and the analogous out-o
 the generic formal obligations remain open. The verifier also printed five `dynamic_map_internal.odin: panic: unable to insert into a map`
 lines during the long diagnostic runs; that separate issue is recorded in `playground/mistral/AUDIT.md` and was not used to justify a proof.
 
-**Reduced-harness attempts and current state.** Statement-local multiline `@Verif assert` blocks were ignored with two warnings. A multiline postcondition above `harness` was recognized, but slice literals were unsupported; `make` plus assignments then failed because odin-prover would not inline a loop in a procedure without clauses. A self-contained concrete harness avoided inlining but still failed its postcondition and bounds at 19.76 s, and the stricter pass stopped after 60 s. A fresh `-only:harness -hints` run also failed at 20.12 s, still reporting that the return could break `ensures a0 == 0`, with index bounds and two more checks unproved.
+**Reduced-harness attempts and current state.** Statement-local multiline `@Verif assert` blocks were ignored with two warnings. A multiline postcondition above `harness` was recognized, but slice literals were unsupported; `make` plus assignments then failed because 1prover would not inline a loop in a procedure without clauses. A self-contained concrete harness avoided inlining but still failed its postcondition and bounds at 19.76 s, and the stricter pass stopped after 60 s. A fresh `-only:harness -hints` run also failed at 20.12 s, still reporting that the return could break `ensures a0 == 0`, with index bounds and two more checks unproved.
 
 **Accepted reduced result — straight-line concrete trace only.** Replacing the loops with the explicit three-count/three-write trace makes the single `harness` postcondition prove in **41.6 ms**. `odin run` prints `ok`; the full staging-folder `try.sh` run takes **90.4 ms for 138 lines (0.7 s/1000 LOC)** and reports **1 right and proved, 0 false and not proved, right but not proved: none**, including `-without:examples,lemmas`. The proved postcondition is exactly `a0 == 0 && a1 == 0 && a2 == 1 && c0 == 2 && c1 == 1 && j == 3` for the concrete `[0,1,0]` trace. **Generic sortedness and permutation contracts remain unproved and are not tagged `@Verif` in this reduced port.** The complete attempt log, including the five `dynamic_map_internal.odin` map-insertion panics per long diagnostic run, is in `playground/mistral/AUDIT.md`.
 
@@ -34,7 +34,7 @@ lines during the long diagnostic runs; that separate issue is recorded in `playg
 
 ## Earlier sweep on 28 December 2026
 
-Run with `./odin-prover test/toccata/counting_sort -all -no-cache -jobs:1 -budget:20000`
+Run with `./1prover test/toccata/counting_sort -all -no-cache -jobs:1 -budget:20000`
 
 - `counting_sort` — **not proved** — it relies on emit_counts_out, and that isn't proved
 - `emit_counts_out` — **not proved** — proof search reached the 20000 ms work budget; 'invariant forall f in 0..<k :: count_equal(b, f, 0, j) == (c[f] if f < v else (i if f == v else 0))' isn't kept by an iteration

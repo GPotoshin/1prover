@@ -9,7 +9,7 @@ Notes from porting [mergesort_array](https://toccata.gitlabpages.inria.fr/toccat
 
 ## Earlier sweep on 28 December 2026
 
-Run with `./odin-prover test/toccata/mergesort_array -all -no-cache -jobs:1 -budget:20000`
+Run with `./1prover test/toccata/mergesort_array -all -no-cache -jobs:1 -budget:20000`
 
 - `bottom_up_mergesort` — **not proved** — maybe 'invariant is_permutation(old(a), a)' isn't kept by an iteration
 - `merge` — **not proved** — maybe the return breaks 'ensures forall v: Zahl :: count_equal(a, v, l, r) == count_equal(tmp, v, l, m) + count_equal(tmp, v, m, r)'

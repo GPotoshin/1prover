@@ -5,7 +5,7 @@ package aoc_attempt_slice_alias
 // cannot be verified at all. Two different messages are produced for the same
 // limitation.
 //
-//   ./odin-prover playground/aoc_2025/attempts/slice_alias -no-cache -all -jobs:1
+//   ./1prover playground/aoc_2025/attempts/slice_alias -no-cache -all -jobs:1
 
 // @Verif requires len(a) <= 10
 // @Verif ensures result == len(a)

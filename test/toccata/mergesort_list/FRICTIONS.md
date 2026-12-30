@@ -15,7 +15,7 @@ Notes from porting [mergesort_list](https://toccata.gitlabpages.inria.fr/toccata
 
 ## Earlier sweep on 28 December 2026
 
-Run with `./odin-prover test/toccata/mergesort_list -all -no-cache -jobs:1 -budget:20000`
+Run with `./1prover test/toccata/mergesort_list -all -no-cache -jobs:1 -budget:20000`
 
 - `merge` — **not proved** — maybe the return breaks 'ensures sorted(result)'
 - `merge_aux` — **not proved** — maybe the call of merge_aux breaks its 'requires sorted(reverse(acc))'

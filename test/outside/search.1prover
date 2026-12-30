@@ -1,5 +1,5 @@
 // Proofs about search.odin. Run them with
-//	./odin-prover test/outside
+//	./1prover test/outside
 package search
 
 @(Verify=search.odin:binary_search#6c81035d66a7be59)

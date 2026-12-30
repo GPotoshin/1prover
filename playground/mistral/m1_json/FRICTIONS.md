@@ -18,7 +18,7 @@ stream, not for silence: everything now goes to stderr.
 ## H2. `-h` wrote usage to stdout even with `-json`
 
 `flags.parse_or_exit` prints a help request to stdout and exits 0. It has no
-parameter for the stream, so `odin-prover -json -h` produced 37 lines of usage on
+parameter for the stream, so `1prover -json -h` produced 37 lines of usage on
 stdout — not JSON, and an editor reading stdout would break on it.
 
 The fix scans the arguments before parsing: when both `-json` and a help flag
@@ -29,7 +29,7 @@ changing the flags package.
 ## H3. A missing file gave an empty stdout and exit 1
 
 ```
-$ odin-prover missing.odin -json > out.json
+$ 1prover missing.odin -json > out.json
 $ python3 -c 'import json; json.load(open("out.json"))'
 json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
 ```

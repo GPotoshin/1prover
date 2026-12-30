@@ -15,10 +15,10 @@ Command, under `quiet.sh`:
 
 ```sh
 odin run playground/mistral/counting_sort_modular_wrong -thread-count:2
-ODIN_PROVER=playground/mistral/odin-prover-f2 sh playground/opus_codex/try.sh playground/mistral/counting_sort_modular_wrong
+PROVER=playground/mistral/1prover-f2 sh playground/opus_codex/try.sh playground/mistral/counting_sort_modular_wrong
 ```
 
-Runtime printed `ok`. Normal odin-prover reported **11 proved, 2 not proved** and rejected both mutations with concrete counterexamples:
+Runtime printed `ok`. Normal 1prover reported **11 proved, 2 not proved** and rejected both mutations with concrete counterexamples:
 
 - `count_equal_write_wrong`: `a = [0], j = 0, v = 1, f = 0`.
 - `counts_give_permutation_wrong`: `a = [4], b = [4], k = 5`.

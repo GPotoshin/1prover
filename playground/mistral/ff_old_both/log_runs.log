@@ -1,12 +1,12 @@
-/Users/giorno/projects/odin-prover/playground/mistral/ff_old_both/ff_old_repro.odin(46:101) Error: Undeclared name: ff_old_a 
-/Users/giorno/projects/odin-prover/playground/mistral/ff_old_both/ff_old_repro.odin(46:112) Error: Cannot assign value 'ff_f_3' of type 'int' to 'u8' in a procedure argument 
-/Users/giorno/projects/odin-prover/playground/mistral/ff_old_both/ff_old_repro.odin(97:101) Error: Undeclared name: ff_old_a 
-/Users/giorno/projects/odin-prover/playground/mistral/ff_old_both/ff_old_repro.odin(97:112) Error: Cannot assign value 'ff_f_9' of type 'int' to 'u8' in a procedure argument 
+/Users/giorno/projects/1prover/playground/mistral/ff_old_both/ff_old_repro.odin(46:101) Error: Undeclared name: ff_old_a 
+/Users/giorno/projects/1prover/playground/mistral/ff_old_both/ff_old_repro.odin(46:112) Error: Cannot assign value 'ff_f_3' of type 'int' to 'u8' in a procedure argument 
+/Users/giorno/projects/1prover/playground/mistral/ff_old_both/ff_old_repro.odin(97:101) Error: Undeclared name: ff_old_a 
+/Users/giorno/projects/1prover/playground/mistral/ff_old_both/ff_old_repro.odin(97:112) Error: Cannot assign value 'ff_f_9' of type 'int' to 'u8' in a procedure argument 
 
-/Users/giorno/projects/odin-prover/playground/mistral/ff_old_both/ff_old_repro.odin(10970:110) Error: Undeclared name: ff_old_a 
-/Users/giorno/projects/odin-prover/playground/mistral/ff_old_both/ff_old_repro.odin(10970:121) Error: Cannot assign value 'ff_f_2167' of type 'int' to 'u8' in a procedure argument 
-/Users/giorno/projects/odin-prover/playground/mistral/ff_old_both/ff_old_repro.odin(11021:110) Error: Undeclared name: ff_old_a 
-/Users/giorno/projects/odin-prover/playground/mistral/ff_old_both/ff_old_repro.odin(11021:121) Error: Cannot assign value 'ff_f_2173' of type 'int' to 'u8' in a procedure argument 
+/Users/giorno/projects/1prover/playground/mistral/ff_old_both/ff_old_repro.odin(10970:110) Error: Undeclared name: ff_old_a 
+/Users/giorno/projects/1prover/playground/mistral/ff_old_both/ff_old_repro.odin(10970:121) Error: Cannot assign value 'ff_f_2167' of type 'int' to 'u8' in a procedure argument 
+/Users/giorno/projects/1prover/playground/mistral/ff_old_both/ff_old_repro.odin(11021:110) Error: Undeclared name: ff_old_a 
+/Users/giorno/projects/1prover/playground/mistral/ff_old_both/ff_old_repro.odin(11021:121) Error: Cannot assign value 'ff_f_2173' of type 'int' to 'u8' in a procedure argument 
 
 playground/mistral/ff_old_both/ff_old_repro.odin     2.69 s  1 not proved
 

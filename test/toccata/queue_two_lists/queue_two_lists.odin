@@ -46,7 +46,7 @@ joined_ok :: pred(a, b, r: ^List($T)) -> bool {
 }
 */
 
-// No clause here: the empty queue of Why3's `create ()` is the zero value, and odin-prover can't type a proc that only takes a
+// No clause here: the empty queue of Why3's `create ()` is the zero value, and 1prover can't type a proc that only takes a
 // typeid.
 create :: proc($T: typeid) -> (result: Queue(T)) {
 	return {}

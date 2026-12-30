@@ -18,7 +18,7 @@ Make the repository understandable and maintainable without losing the lessons o
 - Do not delete the only copy of a result before its conclusion and reproducer are recorded in `HISTORY/`.
 - Do not delete source, tests, user-authored notes, or active binaries without an explicit entry in this plan and Opus approval.
 - Do not use destructive git operations.
-- Do not replace `./odin-prover` or a worker-owned binary during the process.
+- Do not replace `./1prover` or a worker-owned binary during the process.
 - Keep `playground/opus_codex/` coordination files and `playground/mistral/AUDIT.md` until their durable summaries are complete.
 - Every migrated example gets a focused Odin check and `try.sh` run. A non-passing experiment stays in playground or is archived as evidence, not copied into `test/` as if accepted.
 
@@ -48,11 +48,11 @@ Create `/README.md` with the first visible content being:
 
 Then a dense, accurate guide:
 
-- what odin-prover is and what it is not;
+- what 1prover is and what it is not;
 - quick-start build and run;
 - a minimal verified example;
-- clause syntax (`@Verif`, `.odin-prover`, multiline blocks);
-- feature catalogue with short examples: automatic checks, loops/invariants, predicates, lemmas, `old`, `at`, `Nat`/`Zahl`, exact `Real`, built-ins, `.odin-prover` hashes;
+- clause syntax (`@Verif`, `.1prover`, multiline blocks);
+- feature catalogue with short examples: automatic checks, loops/invariants, predicates, lemmas, `old`, `at`, `Nat`/`Zahl`, exact `Real`, built-ins, `.1prover` hashes;
 - CLI/tool table;
 - test layout and commands;
 - known limitations and failure categories;
@@ -76,15 +76,15 @@ No unverified example is put in the README; each nontrivial snippet is tested fi
 - fixed diagnostics: `localize-*.log`; preserve exact counts/timings in `HISTORY/FRICTIONS_AND_FIXES.md`;
 - duplicate `try_sh.log`, `hints.log`, `without_isolation.log`, `strict_*.log` once their conclusions are in history;
 - `playground/mistral/full-ffold-test.log` only after its summary and regression result are recorded;
-- generated `odin-prover.dSYM` and `playground/odin-prover_dbg.dSYM` if reproducible;
-- old binaries `playground/odin-prover_head` (~29 MB), `playground/odin-prover_dbg` (~30 MB), and their dSYMs, if no script still names them;
+- generated `1prover.dSYM` and `playground/1prover_dbg.dSYM` if reproducible;
+- old binaries `playground/1prover_head` (~29 MB), `playground/1prover_dbg` (~30 MB), and their dSYMs, if no script still names them;
 - stale `.DS_Store` and other editor/OS artefacts;
 - superseded mirror/index text files (for example large raw gallery HTML), keeping provenance and the selected-source list.
 
 ### Do not delete without separate discussion
 
-- `playground/mistral/odin-prover-f2` while it is the current accepted test binary;
-- source `.odin`, proof `.odin-prover`, test directories, or anything under `playground/opus_codex/`;
+- `playground/mistral/1prover-f2` while it is the current accepted test binary;
+- source `.odin`, proof `.1prover`, test directories, or anything under `playground/opus_codex/`;
 - any raw log that is the only evidence for an unresolved bug (map panic, bit-vector errors, strict `use`).
 
 ## Phase 4 — logging convention
@@ -128,13 +128,13 @@ Candidate source: `playground/core_real_proofs/`.
 
 Migrate only files that currently pass in full:
 
-- `diff.odin-prover` — 2/2;
-- `deflate.odin-prover` — 2/2;
-- `table.odin-prover` — 1/1;
-- `decimal.odin-prover` — 3/3;
-- `core_bytes.odin-prover` / `bytes_full.odin-prover` — only the passing subset;
-- `core_slice.odin-prover` — only the passing subset;
-- `core_bits.odin-prover` — `rotate_left8/64`, if hashes remain valid.
+- `diff.1prover` — 2/2;
+- `deflate.1prover` — 2/2;
+- `table.1prover` — 1/1;
+- `decimal.1prover` — 3/3;
+- `core_bytes.1prover` / `bytes_full.1prover` — only the passing subset;
+- `core_slice.1prover` — only the passing subset;
+- `core_bits.1prover` — `rotate_left8/64`, if hashes remain valid.
 
 Keep partial files in playground or archive them as “partial, expected unsupported” evidence. Do not make `test/` green by weakening a contract.
 
@@ -143,13 +143,13 @@ Destination proposal:
 ```text
 test/core_library/
   README.md       # exact expected status per file
-  core_bits.odin-prover
-  core_bytes.odin-prover
-  core_slice.odin-prover
-  diff.odin-prover
-  deflate.odin-prover
-  table.odin-prover
-  decimal.odin-prover
+  core_bits.1prover
+  core_bytes.1prover
+  core_slice.1prover
+  diff.1prover
+  deflate.1prover
+  table.1prover
+  decimal.1prover
 ```
 
 The README tells the next person which files are full proofs, which are partial, and which blockers remain.
@@ -163,13 +163,13 @@ Candidate source: `playground/self_formalisation/`.
 - `report_util` — only `line_in_file_scalar` is a positive proof; `line_in_file` is intentionally wrong until nil is guarded;
 - `did_you_mean` and the `leave_out_*` bisections are historical repros, not positive tests.
 
-Destination proposal: `test/self_formalisation/` only for the positive cases, with a README explaining that this is evidence about odin-prover's own kernel, not a proof of the whole executable.
+Destination proposal: `test/self_formalisation/` only for the positive cases, with a README explaining that this is evidence about 1prover's own kernel, not a proof of the whole executable.
 
 ### Other playground proofs
 
 Review but do not automatically migrate:
 
-- `playground/odin-prover_proofs/` (hash anchors/drift, core library);
+- `playground/1prover_proofs/` (hash anchors/drift, core library);
 - `playground/advent_of_code_2026/`;
 - selected LeetCode/Codeforces examples, only if they add a feature not already covered by `test/`;
 - `playground/cf` and `playground/isolated` are experiment archives, not test material by default.
@@ -180,9 +180,9 @@ Before declaring cleanup complete:
 
 ```sh
 odin check <each new test package> -no-entry-point -thread-count:2
-ODIN_PROVER=<accepted new binary> sh playground/opus_codex/try.sh test/<new-folder>
+PROVER=<accepted new binary> sh playground/opus_codex/try.sh test/<new-folder>
 sh playground/type_audit/check.sh <accepted new binary>
-ODIN_PROVER=<accepted new binary> sh playground/opus_codex/try.sh test/wrong
+PROVER=<accepted new binary> sh playground/opus_codex/try.sh test/wrong
 ```
 
 Then a full non-destructive `test/` run, recording exact counts and any known unproved cases. Preserve the previous full summary for comparison.
@@ -202,7 +202,7 @@ Then a full non-destructive `test/` run, recording exact counts and any known un
 1. Approve deleting the listed logs/binaries after history summaries, or should everything move to `HISTORY/evidence/` first?
 2. Is `playground/logs/current` + `archive` acceptable, or do you want a different logging layout?
 3. Which collections/self-formalisation proofs are approved for `test/` beyond the explicitly green candidates above?
-4. Should `playground/mistral/odin-prover-f2` remain until the next whole-suite replacement?
+4. Should `playground/mistral/1prover-f2` remain until the next whole-suite replacement?
 5. May the root README and HISTORY edits be committed later, or should they remain uncommitted like the current tree?
 
 ## Progress · 2026-12-26
@@ -215,5 +215,5 @@ Then a full non-destructive `test/` run, recording exact counts and any known un
 - **Phase 5, collections started.** `test/collections/bytes` migrated from `playground/collections/bytes_real`: 5/5 proved normally and strictly, `try.sh` accepts, `odin run` passes.
 - **Phase 5, generic slices added.** `test/collections/slices` holds the five passing generic `core:slice` procedures: 5/5 normal and strict. `reverse` (needs an invariant) and `binary_search_by` (`<==>` parser limitation) stay in playground and are documented in the folder README.
 - **Phase 5, self-formalisation started.** `test/self_formalisation/leave_out_int` migrated from `playground/self_formalisation/leave_out_int`: 1/1 proved normally and strictly, `try.sh` accepts, `odin run` passes. Its `main` covers middle/last/empty cases; the README limits the claim to the documented length property.
-- **Phase 5, remaining candidates measured with the worker binary.** `slice_mono` is 7/8 (`reverse_int` unproved; the stored-invariant variant proves). `bits_real` is 3/5 (`is_power_of_two_int` and `next_power_of_two_u64` unproved, with a `context` runtime complaint). `core_real_proofs/slice_more.odin-prover` is blocked by the false-positive `is_disjoint` message on read-only `core:slice:equal`; do not migrate it before the accepted binary is checked.
-- **Phase 6 not yet run.** The full `test/` suite has not been re-run after the counting-sort replacement and the new bytes folder. Wait for the accepted `./odin-prover`, then record the new full-run row in `HISTORY/PERFORMANCE.md`.
+- **Phase 5, remaining candidates measured with the worker binary.** `slice_mono` is 7/8 (`reverse_int` unproved; the stored-invariant variant proves). `bits_real` is 3/5 (`is_power_of_two_int` and `next_power_of_two_u64` unproved, with a `context` runtime complaint). `core_real_proofs/slice_more.1prover` is blocked by the false-positive `is_disjoint` message on read-only `core:slice:equal`; do not migrate it before the accepted binary is checked.
+- **Phase 6 not yet run.** The full `test/` suite has not been re-run after the counting-sort replacement and the new bytes folder. Wait for the accepted `./1prover`, then record the new full-run row in `HISTORY/PERFORMANCE.md`.

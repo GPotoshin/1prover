@@ -1,4 +1,4 @@
-"""Run from the checkout with python3 playground/opus_codex/review/check.py PATH_TO_ODIN_PROVER."""
+"""Run from the checkout with python3 playground/opus_codex/review/check.py PATH_TO_PROVER."""
 
 import json
 import os

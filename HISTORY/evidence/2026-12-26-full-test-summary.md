@@ -1,6 +1,6 @@
 # Full test run after ff_old_a fix — summary
 
-Command: /tmp/odin-prover-ffold-mistral test -all -no-cache -jobs:2 -times
+Command: /tmp/1prover-ffold-mistral test -all -no-cache -jobs:2 -times
 Raw log archived at playground/logs/archive/2026-12-26/logs/full-ffold-test.log
 
   test/wrong/wrong.odin:198: smallest_wrong

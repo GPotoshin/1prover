@@ -3,7 +3,7 @@ package sf
 // The little programs of "Software Foundations", which are all about one or two variables and a loop: subtraction up to
 // zero, addition by counting up, parity, square root, factorial, and two walks along a list.
 //
-// Why3 has mutable references for the variables. Odin has no reference to an int that odin-prover can verify, so a program that
+// Why3 has mutable references for the variables. Odin has no reference to an int that 1prover can verify, so a program that
 // changes its two variables takes them by value and gives their new values back. The clauses are the original's, with the
 // results in place of `!x` and the arguments in place of `old !x`.
 

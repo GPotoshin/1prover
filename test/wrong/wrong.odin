@@ -1,6 +1,6 @@
-// Everything here that is called _wrong is false. If odin-prover proves one of these then it can prove anything, so that is a bug in odin-prover: 'make wrong' shows them.
+// Everything here that is called _wrong is false. If 1prover proves one of these then it can prove anything, so that is a bug in 1prover: 'make wrong' shows them.
 //
-// Most of them are about a[i:] with an i that isn't in a. Until 26 December 2026 odin-prover believed that every length is one, also in a branch
+// Most of them are about a[i:] with an i that isn't in a. Until 26 December 2026 1prover believed that every length is one, also in a branch
 // that isn't taken, and with that i <= len(a) was true everywhere.
 package wrong
 

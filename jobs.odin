@@ -128,7 +128,7 @@ take_token :: proc(wait: bool) -> ^Tokens {
 }
 
 fail_to_start :: proc(what: string) -> ! {
-	fmt.eprintfln("odin-prover can't start a proof: %s", what)
+	fmt.eprintfln("1prover can't start a proof: %s", what)
 	os.exit(1)
 }
 
@@ -287,7 +287,7 @@ finish_theorem :: proc(job: ^Theorem_Job) -> (again: bool) {
 	}
 	if is_unknown {
 		job.result = {state = .Not_Tried}
-		job.result.log = fmt.aprintf("%s: NOT VERIFIED in %s: odin-prover or Z3 crashed\n", place(line_of(job.theorem)), job.theorem.name)
+		job.result.log = fmt.aprintf("%s: NOT VERIFIED in %s: 1prover or Z3 crashed\n", place(line_of(job.theorem)), job.theorem.name)
 	}
 	if job.result.needs_bits {
 		job.theorem.has_bits = true
@@ -387,11 +387,11 @@ hints_of :: proc(theorem: ^Theorem) -> []^Clause {
 }
 
 
-// For this run of odin-prover, and main() deletes it at the end.
+// For this run of 1prover, and main() deletes it at the end.
 folder_of_runs :: proc() -> string {
 	if runs_folder == "" {
 		base, _ := os.temp_directory(context.allocator)
-		runs_folder = fmt.aprintf("%s/odin-prover_%d", strings.trim_right(base, "/"), process_id(), allocator = permanent_allocator)
+		runs_folder = fmt.aprintf("%s/1prover_%d", strings.trim_right(base, "/"), process_id(), allocator = permanent_allocator)
 		os.make_directory_all(runs_folder)
 	}
 	return runs_folder

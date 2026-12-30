@@ -9,8 +9,8 @@ import "core:time"
 /*
 Every guess at an invariant comes from a schema, and every attempt at a proof from a strategy. Is each of them worth its time?
 
-	odin-prover -schemas test               counts what each of them has achieved, and proves again without it what has used it
-	odin-prover -without:cut-off,ordered    does without some of them. What is proved then is still right, but there may be less of it
+	1prover -schemas test               counts what each of them has achieved, and proves again without it what has used it
+	1prover -without:cut-off,ordered    does without some of them. What is proved then is still right, but there may be less of it
 
 To add a schema, give it a name and a meaning here and write a procedure that sets g.schema to it and guesses, for the
 table GUESSES in guesses.odin.

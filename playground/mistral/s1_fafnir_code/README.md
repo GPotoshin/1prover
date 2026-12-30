@@ -1,7 +1,7 @@
 # S1 for Fafnir's own code — false conjectures
 
 Part of the S1 audit series. This folder attaches **false clauses** to
-odin-prover's own source procedures via `@(Verify=...)` annotations.
+1prover's own source procedures via `@(Verify=...)` annotations.
 If the prover proves any of them, that is a soundness bug.
 
 ## What is tested

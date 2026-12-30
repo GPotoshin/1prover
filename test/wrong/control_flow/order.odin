@@ -1,6 +1,6 @@
 package wrong
 
-// What odin-prover has proved until 26 December 2026, although Odin does something else.
+// What 1prover has proved until 26 December 2026, although Odin does something else.
 
 Large :: struct { a, b, c, d, e: int }
 

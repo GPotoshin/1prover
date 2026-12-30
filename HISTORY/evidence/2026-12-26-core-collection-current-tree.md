@@ -1,13 +1,13 @@
 # `collections/core` against the current tree — 2026-12-26
 
-No `./odin-prover` existed, so the current source was built to a separate path. The user's `./odin-prover`
-and the worker binary `playground/mistral/odin-prover-f2` were not replaced.
+No `./1prover` existed, so the current source was built to a separate path. The user's `./1prover`
+and the worker binary `playground/mistral/1prover-f2` were not replaced.
 
 ## Build
 
 ```sh
-odin build . -out:/tmp/odin-prover-mistral-new -extra-linker-flags:"-lc++" -debug
-codesign -s - -f /tmp/odin-prover-mistral-new
+odin build . -out:/tmp/1prover-mistral-new -extra-linker-flags:"-lc++" -debug
+codesign -s - -f /tmp/1prover-mistral-new
 ```
 
 Build succeeded. It emitted the known stack-pointer warnings in `calls.odin`,
@@ -24,7 +24,7 @@ Binary SHA-256:
 ## Run
 
 ```sh
-HOME=/tmp/odin-prover-new-home /tmp/odin-prover-mistral-new collections/core \
+HOME=/tmp/1prover-new-home /tmp/1prover-mistral-new collections/core \
   -all -no-cache -jobs:2 -times
 ```
 
@@ -37,14 +37,14 @@ HOME=/tmp/odin-prover-new-home /tmp/odin-prover-mistral-new collections/core \
 Strict `-without:examples,lemmas`: same 49 proved / 13 trusted / 2 not verified, 2.14 s.
 No `_wrong … proved` line.
 
-`ODIN_PROVER=/tmp/odin-prover-mistral-new sh playground/opus_codex/try.sh collections/core` reports:
+`PROVER=/tmp/1prover-mistral-new sh playground/opus_codex/try.sh collections/core` reports:
 
 ```text
 == 49 right and proved, 0 false and not proved, right but not proved:
    _unix_type_bits _dos_attributes_from_unix
 ```
 
-Old worker binary `playground/mistral/odin-prover-f2` on the same folder: identical verdicts,
+Old worker binary `playground/mistral/1prover-f2` on the same folder: identical verdicts,
 49 proved / 13 trusted / 2 not verified, 2.96 s. The current build is not a semantic
 improvement for this collection.
 

@@ -51,7 +51,7 @@ The distinction matters for reproducing the runs in [the debugger notes](test/DE
 ## How to measure progress
 
 1. Run `make release`, then `python3 test/verdicts.py --dump /tmp/odin-results.json --write`. This runs the test units independently with one solver slot each. Compare by source location and name. Separate imports and inferred lemmas from the declared inventory. A timeout, empty output, missing reason, lost declaration or proved negative control must fail the audit.
-2. Run `make wrong` in the three modes and the scripts in `playground/opus_codex/review` for reporting, IEEE arithmetic, kernel, collections and Mistral’s regression cases. Run `sh odin-prover_formalisation/check.sh ./odin-prover`. Preserve the exact trusted inventory when comparing results.
+2. Run `make wrong` in the three modes and the scripts in `playground/opus_codex/review` for reporting, IEEE arithmetic, kernel, collections and Mistral’s regression cases. Run `sh 1prover_formalisation/check.sh ./1prover`. Preserve the exact trusted inventory when comparing results.
 3. For throughput, measure release builds with `-no-cache -jobs:4` on an idle machine. Report wall time, source lines, proofs, assumptions and unresolved checks together. Use the same budget, examples and machine for comparisons. Report warm incremental performance separately. A smaller budget that loses proofs is a change in coverage.
 4. Count physical lines in the root Odin package, `running/*.odin` and `z3/*.odin`. The handoff baseline is 31,824 lines. A 20% reduction requires at most 25,459. Exclude generated reports and external library code from this comparison. Removing comments, moving code to other folders or packing statements onto one line does not count.
 

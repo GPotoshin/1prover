@@ -8,7 +8,7 @@ package there_and_back_again
 // 2. Palindrome. Given a list of length n, decide whether it reads the same both ways, in ceil(n/2) recursive calls and
 //    with no auxiliary list.
 //
-// The original builds `list ('a, 'a)` with `combine x (reverse y0)`. odin-prover has no tuple, so a pair is a small struct.
+// The original builds `list ('a, 'a)` with `combine x (reverse y0)`. 1prover has no tuple, so a pair is a small struct.
 // `pairs x z` below is `combine x (reverse z)`, written as the recursion that walks x and the *end* of z at the same time --
 // `last` and `init` do the reversing without ever building the reversed list, which is the point of the puzzle.
 

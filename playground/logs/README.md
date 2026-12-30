@@ -1,4 +1,4 @@
-# odin-prover logs
+# 1prover logs
 
 This directory separates active evidence from historical evidence. It does not replace `HISTORY/`: every archived log must have a conclusion or manifest entry there.
 

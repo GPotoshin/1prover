@@ -16,7 +16,7 @@ without `with`.
 
 ## Checks
 
-`ODIN_PROVER=/tmp/odin-prover-m5 sh playground/mistral/m5_no_params/check.sh` — 9 of 9:
+`PROVER=/tmp/1prover-m5 sh playground/mistral/m5_no_params/check.sh` — 9 of 9:
 int, string, named result, no result at all, a parameterised procedure
 (unchanged), a return inside a loop, a loop invariant break, and the JSON
 details. `try.sh test/control_flow`: 34 right and proved, 0 false. The M1 and M3

@@ -9,7 +9,7 @@
 
 # The verdict sweep: what is done, what is left, and what it found
 
-Written 2026-12-28, when the sweep was handed over. `./odin-prover` is the build of 28 December 09:44, the
+Written 2026-12-28, when the sweep was handed over. `./1prover` is the build of 28 December 09:44, the
 machine is an 8-core M1, and the shell is zsh (no `timeout`, `sed -i ''`).
 
 > **Status, 28 December 14:10 — done.** The gate passes on the build of 13:54: `python3 test/verdicts.py --from /tmp/verify3.json` reports *235 units, 1822 declarations, 1842 rows, 0 audit errors* and exits 0. The numbers, the refusal breakdown and the negative control are in [STATUS.md](STATUS.md) and in the README. Two of the findings below changed with that build: the runs that never ended now end, and `-timeout` now writes a JSON report (`interrupted: true`) instead of nothing. The sections under "Observations" are the record of what the 09:44 build did, and are marked where the new one differs.
@@ -55,7 +55,7 @@ python3 test/verdicts.py --write --dump /tmp/verdicts2.json -j 4 -b 20000 -t 150
 
 - `/tmp/verdicts2.log` grows one line per unit (`wc -l` out of 235); `/tmp/verdicts2.json` is written when it
   ends, and `test/STATUS.md` with it. **It prints in unit order, so a slow early unit holds the log at one
-  line for a while — check `ps -axo pid,etime,command | grep 'odin-prover test'` before believing it is stuck.**
+  line for a while — check `ps -axo pid,etime,command | grep '1prover test'` before believing it is stuck.**
 - `/tmp/append_frictions.py` reads `/tmp/verdicts.json` (the 5 s-budget run) and must be pointed at
   `/tmp/verdicts2.json` (20 s budget) before it is used.
 - `/tmp/sweep.json` is the first sweep (100 s wall clock per unit, `-budget:5000`): 230 units, 1222 proved,
@@ -80,7 +80,7 @@ Nothing is committed. The tree also has unrelated pre-existing changes (`fafnir.
    the top of it: the counts, the table, and the "Runs that do not end on their own" section.
 5. **Make the gate pass:** `python3 test/verdicts.py --from /tmp/verdicts2.json` must exit 0. If a folder is
    still listed, its proposition is genuinely undocumented — add the reason by hand, do not lower the bar.
-6. **Fold the numbers into `playground/ODIN_PROVER_EVALUATION.md`** (a short appendix, "the suite's own verdict
+6. **Fold the numbers into `playground/PROVER_EVALUATION.md`** (a short appendix, "the suite's own verdict
    sheet", pointing at `test/STATUS.md`) and say what changed since the report was written.
 7. Commit only if the user asks.
 
@@ -115,11 +115,11 @@ nothing else alive. It never exits, so a caller that waits for the process gets 
 - `-timeout:N` does work: exit code **124** at N seconds, with the whole report on stderr and the line
   `-timeout: 1 proved, and this isn't finished: by_loop, solve`.
 - **`-json` wrote nothing at all when `-timeout` fired** (the file was empty), so anything that drives
-  odin-prover through `-json` — an editor, CI, a script — saw a stop as no output rather than as a refusal.
+  1prover through `-json` — an editor, CI, a script — saw a stop as no output rather than as a refusal.
   *Fixed in the 13:54 build:* a stopped run writes a report with `interrupted: true`, its rows and its messages.
 - Processes from earlier sessions were still alive after 14 hours, in state `UE`, and `kill -9` did not reap
-  them. The prover spawns children with its own argv (several `odin-prover test/toccata/x …` at once), so
-  `pkill -f 'odin-prover test'` is needed to clean up after an interrupted sweep.
+  them. The prover spawns children with its own argv (several `1prover test/toccata/x …` at once), so
+  `pkill -f '1prover test'` is needed to clean up after an interrupted sweep.
 
 ### 2. `wrong` is a verdict about the clause, not about the prover — and `-try` proves it in seconds
 

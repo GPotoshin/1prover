@@ -1,6 +1,6 @@
 # `ff_old_a` isolation — 2026-12-26
 
-Binary: `playground/mistral/odin-prover-f2`. Each odin-prover run used a fresh `HOME`, `-all -no-cache -jobs:2 -times`, and a 30-second process-group timeout. All three packages pass:
+Binary: `playground/mistral/1prover-f2`. Each 1prover run used a fresh `HOME`, `-all -no-cache -jobs:2 -times`, and a 30-second process-group timeout. All three packages pass:
 
 ```sh
 odin check FOLDER -no-entry-point -thread-count:2

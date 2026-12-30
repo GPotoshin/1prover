@@ -1,16 +1,16 @@
-# AoC 2025 solutions and odin-prover results
+# AoC 2025 solutions and 1prover results
 
 ## Scope
 
 This directory contains twelve self-contained Odin packages, `day01/` through `day12/`, for Advent of Code 2025. Both computational parts are implemented where they exist. Day 12 has no separate computational part 2; its second star is the event finale.
 
-The checker is this repository's `./odin-prover` (fafnir). `check_all.sh` runs every package's executable tests followed by normal and strict fafnir checks, and keeps each prover run next to its package as `fafnir.txt` and `fafnir-strict.txt`.
+The checker is this repository's `./1prover` (fafnir). `check_all.sh` runs every package's executable tests followed by normal and strict fafnir checks, and keeps each prover run next to its package as `fafnir.txt` and `fafnir-strict.txt`.
 
 Two further artefacts support the numbers below:
 
 - `reference.py` is a second implementation of all twelve samples, written in Python from the puzzle statements. It derives the same answers independently, so a wrong Odin result cannot agree with a copied constant by accident. It only covers the samples.
 - `attempts/` holds twelve minimal repros for what the prover refused when the contracts were pushed into the solver cores. `FRICTIONS.md` explains each one.
-- `../ODIN_PROVER_EVALUATION.md` measures the prover itself on three axes — ergonomics, coverage of idiomatic Odin, and speed — using this suite as the input.
+- `../PROVER_EVALUATION.md` measures the prover itself on three axes — ergonomics, coverage of idiomatic Odin, and speed — using this suite as the input.
 
 The unauthenticated official pages exposed part 1 but not part 2. Part 2 behavior was therefore cross-checked against public references cited in the source files. No personalized puzzle input was supplied, so the executable results below are official/public samples and edge tests, not personalized answers.
 
@@ -76,8 +76,8 @@ python3 playground/aoc_2025/reference.py  # the same sample answers, second impl
 Or check one package directly:
 
 ```sh
-./odin-prover playground/aoc_2025/day01 -no-cache -all -jobs:1
-./odin-prover playground/aoc_2025/day01 -no-cache -all -jobs:1 -without:examples,lemmas
+./1prover playground/aoc_2025/day01 -no-cache -all -jobs:1
+./1prover playground/aoc_2025/day01 -no-cache -all -jobs:1 -without:examples,lemmas
 odin run playground/aoc_2025/day01 -out:playground/aoc_2025/day01/.aoc_check -thread-count:1
 rm -f playground/aoc_2025/day01/.aoc_check
 ```
@@ -86,6 +86,6 @@ And the repros for what the prover refused:
 
 ```sh
 for d in playground/aoc_2025/attempts/*/; do
-	./odin-prover "$d" -no-cache -all -jobs:1 -budget:5000
+	./1prover "$d" -no-cache -all -jobs:1 -budget:5000
 done
 ```

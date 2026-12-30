@@ -8,7 +8,7 @@ Notes from porting the amortized queue, and what became of them.
 | `real_client`                           | 20.5 s, no answer | 30 ms |
 | `client` with the original's invariants | 700 ms          | 80 ms  |
 
-## Solved in odin-prover
+## Solved in 1prover
 
 1. **There was no way to count steps.** Now there are ghost variables: `ghost clock: Zahl` next to the definitions, and
    `ghost clock += 1` between two statements. They only exist in clauses, and the code can't use them.
@@ -29,7 +29,7 @@ Notes from porting the amortized queue, and what became of them.
 - Definitions, ghost variables and procedures are known in the whole package.
 - The four lemmas about lists in [queue.odin](queue.odin) are used without a `use` and proved without help. They still have to be
   written: without them `real_push` and `real_pop` aren't proved.
-- Invariants of a type can't be in a .odin-prover file, and they say nothing about the elements of a slice or behind a pointer.
+- Invariants of a type can't be in a .1prover file, and they say nothing about the elements of a slice or behind a pointer.
 
 ## Search with a 5,000 ms budget on 28 December
 

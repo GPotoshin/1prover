@@ -30,7 +30,7 @@ predates the mutual recursion changes.
   premises of `body_grows`, `body_agrees` and `model_agrees` cannot be evaluated by that
   runner. All three are included in the static proof count.
 
-## Original port notes on odin-prover-f2
+## Original port notes on 1prover-f2
 
 The rest of this file records the earlier experiments and code. Its commands, limitations,
 proposed next steps and timings refer to that snapshot.
@@ -38,7 +38,7 @@ proposed next steps and timings refer to that snapshot.
 Source: <https://release.di.ubi.pt/diadem/logicgallery/>
 Why3 pages: `formula`, `booltheory`, `setstheory`, `cnf`, `hornify`, `horn`.
 Working folder: `test/logicgallery/`.
-Binary used for these observations: `playground/mistral/odin-prover-f2` (the accepted shared `./odin-prover` was not present).
+Binary used for these observations: `playground/mistral/1prover-f2` (the accepted shared `./1prover` was not present).
 All runs used a fresh temporary `HOME`, `-all -no-cache -jobs:2`, unless a focused command says otherwise.
 
 ### First successful checks
@@ -50,13 +50,13 @@ All runs used a fresh temporary `HOME`, `-all -no-cache -jobs:2`, unless a focus
 | `cnf.odin` constructors and literals | 15/15 proved | 112 ms |
 | `cnf.odin` `implication_free` | proved | 88–121 ms |
 
-The formula proof is a useful result: odin-prover handles a recursive tagged struct with `^Formula` children, enum dispatch, and a total evaluation predicate over `[]bool`.
+The formula proof is a useful result: 1prover handles a recursive tagged struct with `^Formula` children, enum dispatch, and a total evaluation predicate over `[]bool`.
 
 ## Earlier frictions
 
 ### 1. A boolean result cannot be compared with `nil`
 
-The first `evaluate_formula` contract had `ensures result != nil`. odin-prover refused it with:
+The first `evaluate_formula` contract had `ensures result != nil`. 1prover refused it with:
 
 ```text
 NOT VERIFIED in evaluate_formula: '!=' doesn't work here, 'result' is bool and 'nil' is Nil
@@ -73,7 +73,7 @@ The first `assign_formula` contract was:
 ensures forall i in 0..<len(values) :: eval_formula(result, values[i:]) == eval_formula(expression, values[i:])
 ```
 
-That is not the intended theorem: shifting `values` changes the assignment for variable `0`. odin-prover produced the correct counterexample (`expression = Var 0`, `values = [true, false]`, result `Prop true`). The fix is to compare the same slice:
+That is not the intended theorem: shifting `values` changes the assignment for variable `0`. 1prover produced the correct counterexample (`expression = Var 0`, `values = [true, false]`, result `Prop true`). The fix is to compare the same slice:
 
 ```text
 ensures eval_formula(result, values) == eval_formula(expression, values)
@@ -83,7 +83,7 @@ Lesson: this was a specification bug, not a verifier bug. It is recorded because
 
 ### 3. Recursive datatypes have no automatic well-formedness
 
-Without a `well_formed_*` precondition, odin-prover correctly found formulas with `left == nil` or `right == nil` and reported nil dereferences and failed calls:
+Without a `well_formed_*` precondition, 1prover correctly found formulas with `left == nil` or `right == nil` and reported nil dereferences and failed calls:
 
 ```text
 WRONG in to_nnf: it stops in the statement that begins here, a pointer is nil
@@ -98,17 +98,17 @@ Those are not false proofs; the procedures really do dereference nil for a malfo
 - `well_formed_clause_cnf`
 - `well_formed_formula_cnf`
 
-Every transformation requires the corresponding predicate and promises the result’s predicate. This is verbose, and it is the main ergonomic cost of using pointer-based ADTs instead of Why3’s by-value algebraic datatypes. A future odin-prover feature could infer “all recursive children are non-nil” from a datatype declaration, but no such feature exists here.
+Every transformation requires the corresponding predicate and promises the result’s predicate. This is verbose, and it is the main ergonomic cost of using pointer-based ADTs instead of Why3’s by-value algebraic datatypes. A future 1prover feature could infer “all recursive children are non-nil” from a datatype declaration, but no such feature exists here.
 
 ### 4. `decreases size(phi)` does not see through a synthesized constructor
 
-`to_nnf` originally handled `FNeg_wi (FAnd_wi a b)` by calling `to_nnf(wi_negation(a))` and `to_nnf(wi_negation(b))`. odin-prover rejected the termination proof:
+`to_nnf` originally handled `FNeg_wi (FAnd_wi a b)` by calling `to_nnf(wi_negation(a))` and `to_nnf(wi_negation(b))`. 1prover rejected the termination proof:
 
 ```text
 NOT PROVED in to_nnf: maybe the call of to_nnf makes nothing smaller
 ```
 
-The new formula `wi_negation(a)` is logically smaller, but odin-prover does not relate `size_formula_with_implication(wi_negation(a))` to `size_formula_with_implication(FAnd_wi a b)` through the allocating constructor. The workaround is a direct recursive helper:
+The new formula `wi_negation(a)` is logically smaller, but 1prover does not relate `size_formula_with_implication(wi_negation(a))` to `size_formula_with_implication(FAnd_wi a b)` through the allocating constructor. The workaround is a direct recursive helper:
 
 ```text
 to_nnf_negated(phi):
@@ -120,7 +120,7 @@ to_nnf_negated(phi):
 
 This is also the clearer algorithm. The friction remains: a `decreases` clause on a pure `pred` does not automatically justify a recursive call on a constructor-built argument.
 
-### 5. `distribute_cnf` needed the right connective, and odin-prover caught it
+### 5. `distribute_cnf` needed the right connective, and 1prover caught it
 
 The first contract used `&&`:
 
@@ -128,7 +128,7 @@ The first contract used `&&`:
 eval_formula_cnf(result, values) == (eval_formula_cnf(left, values) && eval_formula_cnf(right, values))
 ```
 
-The Why3 `distr` specification uses `\*/`, which is disjunction, because distribution turns `(A) ∨ (B)` into clauses. odin-prover produced the counterexample `left = ¬⊥`, `right = ⊥`, result `¬⊥ ∨ ⊥`, which is true while `left && right` is false. Fixed to `||`. This is a specification bug that the verifier caught with a concrete example; record it as a success of counterexample generation, not a verifier defect.
+The Why3 `distr` specification uses `\*/`, which is disjunction, because distribution turns `(A) ∨ (B)` into clauses. 1prover produced the counterexample `left = ¬⊥`, `right = ⊥`, result `¬⊥ ∨ ⊥`, which is true while `left && right` is false. Fixed to `||`. This is a specification bug that the verifier caught with a concrete example; record it as a success of counterexample generation, not a verifier defect.
 
 ### 6. Recursive ADT transformations are slow and their termination is not accepted
 
@@ -154,9 +154,9 @@ distribute_cnf  not proved  43.72 s
   NOT PROVED: maybe the call of distribute_cnf makes nothing smaller
 ```
 
-Removing all `decreases` clauses and hoping odin-prover inferred the structural recursion made all three hit 60 seconds without a verdict, so the explicit `decreases` were restored. The issue is not simply a missing timeout:
+Removing all `decreases` clauses and hoping 1prover inferred the structural recursion made all three hit 60 seconds without a verdict, so the explicit `decreases` were restored. The issue is not simply a missing timeout:
 
-- a call on `phi.left` is structurally smaller, but odin-prover does not use that to discharge `decreases size_formula_with_implication(phi)` across the mutually recursive `to_nnf` / `to_nnf_negated` pair;
+- a call on `phi.left` is structurally smaller, but 1prover does not use that to discharge `decreases size_formula_with_implication(phi)` across the mutually recursive `to_nnf` / `to_nnf_negated` pair;
 - `well_formed_formula_with_implication(phi)` is not unfolded enough at the `nnf_and` call to prove that both children are non-nil;
 - the `left.left` / `left.right` calls in `distribute_cnf` are smaller, but the proof does not connect the recursive `size_formula_cnf` pred to the fields under `decreases size_formula_cnf(left) + size_formula_cnf(right)`.
 
@@ -170,11 +170,11 @@ This is a real performance and proof-engineering friction for the 1 s/1000-line 
 proved ... if it terminates
 ```
 
-odin-prover does not prove termination of `new_clone`-based recursive procedures automatically here. For `assign_formula` the recursion is structural on the input, so a `decreases` clause tied to a size predicate should be possible; it has not been added yet. Until then, do not describe these as unconditional proofs.
+1prover does not prove termination of `new_clone`-based recursive procedures automatically here. For `assign_formula` the recursion is structural on the input, so a `decreases` clause tied to a size predicate should be possible; it has not been added yet. Until then, do not describe these as unconditional proofs.
 
 ### 8. Why3’s higher-order assignment is not directly representable
 
-Why3 evaluates formulas with a function `f : i -> t`. odin-prover has no general function-typed parameter for this style, so the port uses `values: []bool` and a total lookup predicate. This is a deliberate semantic model, not a verifier error. It does mean the ported contracts are about slice assignments, not arbitrary functions. The same adaptation will be needed for the set-theory and Horn pages.
+Why3 evaluates formulas with a function `f : i -> t`. 1prover has no general function-typed parameter for this style, so the port uses `values: []bool` and a total lookup predicate. This is a deliberate semantic model, not a verifier error. It does mean the ported contracts are about slice assignments, not arbitrary functions. The same adaptation will be needed for the set-theory and Horn pages.
 
 ## First port results
 
@@ -185,7 +185,7 @@ Why3 evaluates formulas with a function `f : i -> t`. odin-prover has no general
 - `hornify.odin`: `flatten_clause` proved; `hornify_formula`’s semantic postcondition is unproved.
 - `horn.odin`: constructors and `convert_right_side_atomic` proved (6/6); `horn_satisfiable` is executable but has no formal postcondition.
 - The local `main` runs successfully (`odin run test/logicgallery` prints `logicgallery: ok`) and exercises formula evaluation, all eight assignments through CNF conversion, Hornify, rejection of a two-positive clause, and a satisfiable/unsatisfiable Horn pair.
-- The whole-folder odin-prover run is not accepted: the hard CNF transformations dominate it. Focused `-only` runs are the current verification method.
+- The whole-folder 1prover run is not accepted: the hard CNF transformations dominate it. Focused `-only` runs are the current verification method.
 
 ## Proposed work at that point
 
@@ -195,7 +195,7 @@ Why3 evaluates formulas with a function `f : i -> t`. odin-prover has no general
 4. Decide whether the two alternate CNF implementations (`T_CPS`, `T_Defunctionalized`) can be represented at all; if not, keep the coverage gap explicit.
 5. Keep every unsupported or unproved piece visible; do not weaken a contract to make the folder green.
 
-### 9. odin-prover does not support `^bool` or arrays of structs as struct fields
+### 9. 1prover does not support `^bool` or arrays of structs as struct fields
 
 The first Hornify flattening passed a `^bool` flag:
 
@@ -213,7 +213,7 @@ of a type that can't be in a struct (like a slice), isn't supported
 A dynamic-array field is also unsupported, and `&` on a `[dynamic]T` parameter was rejected as
 `'&' on this type isn't supported` in `hornify_formula`. The workaround is a caller-provided
 `[]Cnf_Literal` buffer plus scalar parameters; the recursive helper returns the updated count and
-flags. This keeps the code inside odin-prover’s model but is noticeably more verbose than the Why3
+flags. This keeps the code inside 1prover’s model but is noticeably more verbose than the Why3
 version.
 
 ### 10. A constructor contract needs `result != nil` explicitly
@@ -231,7 +231,7 @@ constructors; a `kind` clause does not imply non-nil to the caller.
 ensures result.kind == .Variable && result.variable == index
 ```
 
-but the procedure has no `index` parameter. odin-prover reported:
+but the procedure has no `index` parameter. 1prover reported:
 
 ```text
 NOT VERIFIED in convert_right_side_atomic: 'index' isn't known here
@@ -250,7 +250,7 @@ ensures ok ==> eval_horn_clause(result, values) == eval_formula_cnf(phi, values)
 ```
 
 The missing link is a postcondition on `flatten_clause` that connects the scan buffer to
-`eval_clause_cnf`; without it, odin-prover knows only the bounds. This is the next proof step, not a
+`eval_clause_cnf`; without it, 1prover knows only the bounds. This is the next proof step, not a
 verifier defect.
 
 `horn_satisfiable` in `horn.odin` is deliberately an executable port only: it is bounded by
@@ -261,12 +261,12 @@ on a satisfiable `Top -> x, x -> y` set and an unsatisfiable `Top -> x, x -> y, 
 
 ## Earlier whole-folder timeout
 
-`ODIN_PROVER=playground/mistral/odin-prover-f2 sh playground/opus_codex/try.sh test/logicgallery` gives:
+`PROVER=playground/mistral/1prover-f2 sh playground/opus_codex/try.sh test/logicgallery` gives:
 
 ```text
 == 1. odin run test/logicgallery
 logicgallery: ok
-== 2. playground/mistral/odin-prover-f2 test/logicgallery
+== 2. playground/mistral/1prover-f2 test/logicgallery
 STOPPED after a minute
 == 3. The same without examples and lemmas, only to find something false that is proved.
 STOPPED after a minute
@@ -281,7 +281,7 @@ transformations are made cheap enough. Do not present this folder as accepted.
 
 Every gallery **page** has a port, but two alternate CNF implementations are not ported:
 `T_CPS` and `T_Defunctionalized`. The first needs procedure-typed parameters/continuations, which
-odin-prover does not support; the second duplicates the entire transformation with continuation ADTs.
+1prover does not support; the second duplicates the entire transformation with continuation ADTs.
 The primary `T` algorithm is ported. The `horn` page’s helper modules are represented by the
 executable algorithm and its data types, not by a line-by-line proof of every helper lemma.
 This is recorded rather than hidden; do not describe the folder as a complete proof of the

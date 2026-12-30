@@ -5,7 +5,7 @@ Concrete model of the gallery's Bool / BoolImplementation theory.
 
 Why3 leaves t abstract, with bot, top, and the operations /\,\/, ->*, neg. Here t is bool:
 bot is false, top is true, and the operations are Odin's boolean operators. This preserves the
-laws the gallery uses while giving odin-prover concrete formulas it can reason about.
+laws the gallery uses while giving 1prover concrete formulas it can reason about.
 */
 
 // @Verif ensures result == (left && right)

@@ -5,7 +5,7 @@ ACSL contracts. Ported to `test/boldo/<name>/` with `/* @Verif ... */` clauses a
 
 ## Numbers
 
-`./odin-prover test/boldo -all -no-cache`: **22 files, 13 procedures: 11 proved, 2 not proved, 0 wrong**, 3.4 s for 266 lines
+`./1prover test/boldo -all -no-cache`: **22 files, 13 procedures: 11 proved, 2 not proved, 0 wrong**, 3.4 s for 266 lines
 (12.8 s per 1000). All eleven `odin run test/boldo/<name>` work.
 
 | example | ACSL contract | what is in the port | result |
@@ -32,7 +32,7 @@ assert(r2 == -xy + (hx + tx)*(hy + ty))
 ```
 
 are true of the reals (they are ring identities) and false of the machine (`hx*hy + hx*ty != hx*(hy+ty)` after rounding),
-and odin-prover answered
+and 1prover answered
 
 ```
 test/boldo/dekker/dekker.odin:25: WRONG in dekker: it stops here, runtime assertion: r2 == ff_add(...)
@@ -47,7 +47,7 @@ Dekker's contract, which is exactly about the bracketing, stays unproved: in the
 Two more that are worth knowing:
 
 - **Malcolm cannot be ported.** The loop `while (A != A+1) A *= 2` ends because `2^53 + 1 == 2^53` in double precision.
-  With floats as reals the condition is always true, so the loop never ends in the model. odin-prover does not hang — it says
+  With floats as reals the condition is always true, so the loop never ends in the model. 1prover does not hang — it says
   "there is a loop on line 16, and without an invariant the proof knows nothing about what it does" and "20000 runs of the
   code don't break it" — but no clause can be proved, and an invariant cannot be written because the fact it needs is not
   in the vocabulary. The port is there to make that concrete.
@@ -83,7 +83,7 @@ Everything else in the repository was left alone.
 
 ## Earlier sweep on 28 December 2026
 
-Run with `./odin-prover test/boldo -all -no-cache -jobs:1 -budget:20000`
+Run with `./1prover test/boldo -all -no-cache -jobs:1 -budget:20000`
 
 - `dekker` — **not proved** — maybe the return breaks 'ensures x*y == xy + result'
 - `malcolm1` — **not proved** — maybe the return breaks 'ensures result == 2'

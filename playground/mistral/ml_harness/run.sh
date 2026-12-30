@@ -3,11 +3,11 @@
 # Revised per Astra's C-036/C-037/C-038/C-039.
 #
 # Policies:
-#   fallback    — ./odin-prover -untrained: no learned table, no network.
+#   fallback    — ./1prover -untrained: no learned table, no network.
 #   table_only  — private build with TRUST :: 0: learned table, network ignored.
-#   table_model — ./odin-prover (default, TRUST :: 1): learned table + network.
+#   table_model — ./1prover (default, TRUST :: 1): learned table + network.
 #
-# The installed ./odin-prover (Astra's tested release) is used for fallback and
+# The installed ./1prover (Astra's tested release) is used for fallback and
 # table_model. Only table_only needs a private build from a /tmp copy.
 #
 # Usage from the project root:
@@ -26,12 +26,12 @@ mkdir -p "$RESULTS"
 cd "$ROOT" || exit 1
 
 # ── Use the installed binary for fallback and table_model ───────────────────
-MAIN_BIN="$ROOT/odin-prover"
-[ -x "$MAIN_BIN" ] || { echo "No ./odin-prover — ask Astra to install the release"; exit 1; }
+MAIN_BIN="$ROOT/1prover"
+[ -x "$MAIN_BIN" ] || { echo "No ./1prover — ask Astra to install the release"; exit 1; }
 echo "Using installed binary: $MAIN_BIN"
 
 # ── Build table_only (TRUST=0) from a private copy ──────────────────────────
-TABLE_ONLY_BIN=/tmp/odin-prover-ml-table-only
+TABLE_ONLY_BIN=/tmp/1prover-ml-table-only
 if [ ! -x "$TABLE_ONLY_BIN" ]; then
 	echo "Building table_only (TRUST=0)..."
 	COPY=/tmp/fafnir-trust0-$$
@@ -40,7 +40,7 @@ if [ ! -x "$TABLE_ONLY_BIN" ]; then
 	cp -r learning "$COPY/" 2>/dev/null
 	cp -r running "$COPY/" 2>/dev/null
 	cp -r z3 "$COPY/" 2>/dev/null
-	cp built_in.odin-prover "$COPY/" 2>/dev/null
+	cp built_in.1prover "$COPY/" 2>/dev/null
 	sed -i '' 's/^TRUST :: 1 /TRUST :: 0 /' "$COPY/choices.odin"
 	grep -q 'TRUST :: 0' "$COPY/choices.odin" || { echo "FAIL: TRUST not set"; rm -rf "$COPY"; exit 1; }
 	(cd "$COPY" && odin build . -out:"$TABLE_ONLY_BIN" -extra-linker-flags:"-lc++" -debug 2>&1 | grep -vE 'Warning|Suggestion|address|call to|\^|~' || true)

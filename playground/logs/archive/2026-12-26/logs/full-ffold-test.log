@@ -274,7 +274,7 @@ test/prover/prover.odin                                          4.05 s  38 prov
   select_formula   proved         109.4 ms  if it terminates
   refute           proved          59.7 ms  if it terminates, relying on the axiom choice
   choice           supposed
-test/resolution/resolution.odin-prover                              120.9 ms  17 proved
+test/resolution/resolution.1prover                              120.9 ms  17 proved
   resolve            proved           5.6 ms
   derive_ab          proved           5.9 ms
   derive_a           proved           5.5 ms
@@ -292,17 +292,17 @@ test/resolution/resolution.odin-prover                              120.9 ms  17
   opposites          proved           4.0 ms
   weakening          proved           4.0 ms
   entailment         proved           4.2 ms
-test/resolution/completeness.odin-prover                            178.4 ms  5 proved
+test/resolution/completeness.1prover                            178.4 ms  5 proved
   subclause       proved           8.5 ms
   refutation      proved         139.8 ms
   no_new_literal  proved           8.2 ms
   path_invariant  proved          12.5 ms
   complete        proved           9.5 ms
-test/resolution/decision.odin-prover                                 39.0 ms  3 proved
+test/resolution/decision.1prover                                 39.0 ms  3 proved
   unit_effect  proved          13.4 ms
   denial       proved          12.6 ms
   decision     proved          13.0 ms
-test/resolution/tseitin.odin-prover                                 218.2 ms  8 proved
+test/resolution/tseitin.1prover                                 218.2 ms  8 proved
   root_value        proved           9.4 ms
   extension         proved          52.3 ms
   unique_extension  proved          93.0 ms
@@ -311,7 +311,7 @@ test/resolution/tseitin.odin-prover                                 218.2 ms  8 
   unchanged         proved          12.7 ms
   preserve_inputs   proved          10.8 ms
   bijection         proved          15.1 ms
-test/resolution/search.odin-prover                                  359.6 ms  6 proved
+test/resolution/search.1prover                                  359.6 ms  6 proved
   found                proved         181.5 ms
   contained            proved          62.3 ms
   hypotheses           proved          77.6 ms
@@ -727,7 +727,7 @@ test/toccata/euler_sieve/euler_sieve.odin                       29.50 s  25 prov
   euler_sieve       proved          15.07 s
 test/toccata/ewd673/ewd673.odin                                 13.5 ms  1 proved
   s  proved          13.5 ms  trusting int_max
-test/toccata/f_puzzle/f_puzzle.odin-prover                          311.6 ms  3 proved (3 with axioms), 1 supposed
+test/toccata/f_puzzle/f_puzzle.1prover                          311.6 ms  3 proved (3 with axioms), 1 supposed
   is_at_least   proved          14.6 ms  relying on the axiom f_grows
   is_monotonic  proved         172.3 ms  relying on the axiom f_grows
   f_is_n        proved          11.5 ms  relying on the axiom f_grows
@@ -838,7 +838,7 @@ test/toccata/multiprecision/signed.odin                        424.7 ms  2 prove
 test/toccata/multiprecision/sub.odin                             1.47 s  2 proved
   sub       proved         631.5 ms  trusting sub_u64
   sub_limb  proved         839.1 ms  trusting sub_u64
-test/toccata/multiprecision/lemmas.odin-prover                        3.69 s  2 proved
+test/toccata/multiprecision/lemmas.1prover                        3.69 s  2 proved
   power_of_sum    proved         143.2 ms
   value_of_parts  proved           3.54 s
 test/toccata/my_cosine/my_cosine.odin                           32.1 ms  1 proved
@@ -962,7 +962,7 @@ test/toccata/tree_of_list/tree_of_list.odin                    191.9 ms  2 prove
 test/toccata/word_common_factor/word_common_factor.odin        465.7 ms  2 proved
   power_of_sum   proved          23.2 ms
   common_factor  proved         442.5 ms
-test/together/together.odin-prover                                  900.7 ms  9 proved
+test/together/together.1prover                                  900.7 ms  9 proved
   even_is_right  proved          53.0 ms  together with odd_is_right
   odd_is_right   proved          31.3 ms  together with even_is_right
   not_more       proved         217.7 ms  together with not_more_of
@@ -2006,51 +2006,51 @@ test/wrong/own_names/own_names.odin:40: WRONG in own_assert_wrong: the return br
   length_wrong      not proved     476.2 ms
   own_delete_wrong  not verified
   own_assert_wrong  not proved     778.7 ms
-test/wrong/together/together.odin-prover                              1.57 s  17 not proved
+test/wrong/together/together.1prover                              1.57 s  17 not proved
 
-test/wrong/together/together.odin-prover:6: NOT PROVED in again_wrong: maybe what it says isn't always true
+test/wrong/together/together.1prover:6: NOT PROVED in again_wrong: maybe what it says isn't always true
   20000 runs of the code don't break it, so it may be right and only need another clause
 
-test/wrong/together/together.odin-prover:7: NOT PROVED in again2_wrong: maybe what it says isn't always true
+test/wrong/together/together.1prover:7: NOT PROVED in again2_wrong: maybe what it says isn't always true
   20000 runs of the code don't break it, so it may be right and only need another clause
 
-test/wrong/together/together.odin-prover:11: NOT PROVED in up_wrong: maybe what it says isn't always true
+test/wrong/together/together.1prover:11: NOT PROVED in up_wrong: maybe what it says isn't always true
   20000 runs of the code don't break it, so it may be right and only need another clause
 
-test/wrong/together/together.odin-prover:14: NOT PROVED in short_wrong: maybe what it says isn't always true
+test/wrong/together/together.1prover:14: NOT PROVED in short_wrong: maybe what it says isn't always true
   20000 runs of the code don't break it, so it may be right and only need another clause
 
-test/wrong/together/together.odin-prover:15: NOT PROVED in long_wrong: maybe what it says isn't always true
+test/wrong/together/together.1prover:15: NOT PROVED in long_wrong: maybe what it says isn't always true
   20000 runs of the code don't break it, so it may be right and only need another clause
 
-test/wrong/together/together.odin-prover:18: WRONG in below_wrong: what it says isn't always true
+test/wrong/together/together.1prover:18: WRONG in below_wrong: what it says isn't always true
   with x = -5
 
-test/wrong/together/together.odin-prover:19: WRONG in below2_wrong: what it says isn't always true
+test/wrong/together/together.1prover:19: WRONG in below2_wrong: what it says isn't always true
   with x = -5
 
-test/wrong/together/together.odin-prover:22: WRONG in first_wrong: what it says isn't always true
+test/wrong/together/together.1prover:22: WRONG in first_wrong: what it says isn't always true
   with x = 7
 
-test/wrong/together/together.odin-prover:23: WRONG in second_wrong: what it says isn't always true
+test/wrong/together/together.1prover:23: WRONG in second_wrong: what it says isn't always true
   with x = 7
 
-test/wrong/together/together.odin-prover:24: WRONG in third_wrong: what it says isn't always true
+test/wrong/together/together.1prover:24: WRONG in third_wrong: what it says isn't always true
   with x = 7
 
-test/wrong/together/together.odin-prover:10: NOT PROVED in down_wrong: it relies on up_wrong, and that isn't proved
+test/wrong/together/together.1prover:10: NOT PROVED in down_wrong: it relies on up_wrong, and that isn't proved
 
-test/wrong/together/together.odin-prover:28: NOT PROVED in even_wrong: it relies on first_wrong, never_even_wrong, never_odd_wrong, odd_wrong, and that isn't proved
+test/wrong/together/together.1prover:28: NOT PROVED in even_wrong: it relies on first_wrong, never_even_wrong, never_odd_wrong, odd_wrong, and that isn't proved
 
-test/wrong/together/together.odin-prover:29: NOT PROVED in odd_wrong: it relies on even_wrong, first_wrong, never_even_wrong, never_odd_wrong, and that isn't proved
+test/wrong/together/together.1prover:29: NOT PROVED in odd_wrong: it relies on even_wrong, first_wrong, never_even_wrong, never_odd_wrong, and that isn't proved
 
-test/wrong/together/together.odin-prover:30: NOT PROVED in never_even_wrong: it relies on even_wrong, never_odd_wrong, odd_wrong, and that isn't proved
+test/wrong/together/together.1prover:30: NOT PROVED in never_even_wrong: it relies on even_wrong, never_odd_wrong, odd_wrong, and that isn't proved
 
-test/wrong/together/together.odin-prover:31: NOT PROVED in never_odd_wrong: it relies on even_wrong, never_even_wrong, odd_wrong, and that isn't proved
+test/wrong/together/together.1prover:31: NOT PROVED in never_odd_wrong: it relies on even_wrong, never_even_wrong, odd_wrong, and that isn't proved
 
-test/wrong/together/together.odin-prover:50: NOT PROVED in same_wrong: it relies on even_wrong, never_even_wrong, never_odd_wrong, odd_wrong, and that isn't proved
+test/wrong/together/together.1prover:50: NOT PROVED in same_wrong: it relies on even_wrong, never_even_wrong, never_odd_wrong, odd_wrong, and that isn't proved
 
-test/wrong/together/together.odin-prover:51: NOT PROVED in all_same_wrong: it relies on even_wrong, never_even_wrong, never_odd_wrong, odd_wrong, and that isn't proved
+test/wrong/together/together.1prover:51: NOT PROVED in all_same_wrong: it relies on even_wrong, never_even_wrong, never_odd_wrong, odd_wrong, and that isn't proved
   again_wrong       not proved     492.0 ms
   again2_wrong      not proved     500.4 ms
   down_wrong        not proved       4.0 ms  without up_wrong
@@ -2096,23 +2096,23 @@ not proved:
   test/wrong/own_names/own_names.odin:38: own_assert_wrong
   test/toccata/base64/base64.odin:72: decode
   test/toccata/base64/base64.odin:103: decode_encode
-  test/wrong/together/together.odin-prover:6: again_wrong
-  test/wrong/together/together.odin-prover:7: again2_wrong
-  test/wrong/together/together.odin-prover:10: down_wrong
-  test/wrong/together/together.odin-prover:11: up_wrong
-  test/wrong/together/together.odin-prover:14: short_wrong
-  test/wrong/together/together.odin-prover:15: long_wrong
-  test/wrong/together/together.odin-prover:18: below_wrong
-  test/wrong/together/together.odin-prover:19: below2_wrong
-  test/wrong/together/together.odin-prover:22: first_wrong
-  test/wrong/together/together.odin-prover:23: second_wrong
-  test/wrong/together/together.odin-prover:24: third_wrong
-  test/wrong/together/together.odin-prover:28: even_wrong
-  test/wrong/together/together.odin-prover:29: odd_wrong
-  test/wrong/together/together.odin-prover:30: never_even_wrong
-  test/wrong/together/together.odin-prover:31: never_odd_wrong
-  test/wrong/together/together.odin-prover:50: same_wrong
-  test/wrong/together/together.odin-prover:51: all_same_wrong
+  test/wrong/together/together.1prover:6: again_wrong
+  test/wrong/together/together.1prover:7: again2_wrong
+  test/wrong/together/together.1prover:10: down_wrong
+  test/wrong/together/together.1prover:11: up_wrong
+  test/wrong/together/together.1prover:14: short_wrong
+  test/wrong/together/together.1prover:15: long_wrong
+  test/wrong/together/together.1prover:18: below_wrong
+  test/wrong/together/together.1prover:19: below2_wrong
+  test/wrong/together/together.1prover:22: first_wrong
+  test/wrong/together/together.1prover:23: second_wrong
+  test/wrong/together/together.1prover:24: third_wrong
+  test/wrong/together/together.1prover:28: even_wrong
+  test/wrong/together/together.1prover:29: odd_wrong
+  test/wrong/together/together.1prover:30: never_even_wrong
+  test/wrong/together/together.1prover:31: never_odd_wrong
+  test/wrong/together/together.1prover:50: same_wrong
+  test/wrong/together/together.1prover:51: all_same_wrong
   test/primitive_recursion/primitive_recursion.odin:37: plus_is_right
   test/primitive_recursion/primitive_recursion.odin:42: times_is_right
   test/primitive_recursion/primitive_recursion.odin:49: power_of_is_right

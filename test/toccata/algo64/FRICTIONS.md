@@ -4,13 +4,13 @@ Notes from porting [algo64](https://toccata.gitlabpages.inria.fr/toccata/gallery
 quicksort, CACM 4(7), July 1961, pages 321-322), mirror source:
 https://github.com/kit-ty-kate/why3/blob/master/examples/algo64.mlw (module Algo64).
 
-**The one real friction: an overflow in `random`.** The first odin-prover run found `random` WRONG with the
+**The one real friction: an overflow in `random`.** The first 1prover run found `random` WRONG with the
 counterexample m = 0, n = max(int): the implementation `rand.int_range(m, n + 1)` computes n + 1, which
 overflows at n = max(int), and the runtime assertion of `int_range` stops the program. The old contract
 `requires m <= n` allowed that input, so the contract was false, not just unproved, and the proofs of
 `partition`, `quicksort` and `qs` were blocked with it. The fix is the minimal truthful precondition
 `requires m <= n && n < max(int)`; no contract was deleted or weakened elsewhere. At the only call site
-(`partition`) the new precondition follows from `n < len(a)`, which odin-prover proves itself. `main()` now also
+(`partition`) the new precondition follows from `n < len(a)`, which 1prover proves itself. `main()` now also
 checks the boundary n = max(int) - 1 at runtime; n = max(int) itself is excluded by the contract.
 
 **What was ported.** The Why3 source takes `partition` as a `val` (an assumed contract, with the pivot as a
@@ -36,13 +36,13 @@ single element m == n, parts touching both ends), 500 random whole-slice sorts c
 `slice.sort`, and 500 random subrange sorts, each checked against every clause. A planted mutation (dropping
 the second recursive call) is caught by the assertions.
 
-**odin-prover result.** Proved, with
-`ODIN_PROVER=playground/mistral/odin-prover-f2 sh playground/opus_codex/try.sh playground/mistral/toccata-next/algo64`:
+**1prover result.** Proved, with
+`PROVER=playground/mistral/1prover-f2 sh playground/opus_codex/try.sh playground/mistral/toccata-next/algo64`:
 `odin run` prints `ok`, then `random` proved in about 9 ms, `partition` in about 1.3-1.6 s, `quicksort` in
 about 0.6-0.7 s and `qs` in about 11 ms, all "trusting int_range". The summary says "4 right and proved,
 0 false and not proved, right but not proved: none", and the second run without examples and lemmas says the
 same. No invariants were needed, neither for the loops of `partition` nor for the recursion of `quicksort`:
-odin-prover finds the loop facts and the decreases (`n - m`) by itself, as it does in `test/toccata/hoare`.
+1prover finds the loop facts and the decreases (`n - m`) by itself, as it does in `test/toccata/hoare`.
 
 **What was not ported, and why.**
 - The `val partition` with its ghost ref `x`: realized by the real partition of algo63 (see above). The
@@ -50,12 +50,12 @@ odin-prover finds the loop facts and the decreases (`n - m`) by itself, as it do
   algo63/FRICTIONS.md).
 - The `qs_partition` predicate and the two `assert`s after the recursive calls: they only help the Why3
   solvers combine the permutation facts of the two recursive calls; the ported ensures of `quicksort`
-  state the end result directly, and odin-prover combines call results itself.
+  state the end result directly, and 1prover combines call results itself.
 - The `variant { n - m }` of `quicksort`: both recursive calls make `n - m` smaller (j < n and m < i from
-  the partition contract), and odin-prover finds the decreases itself, as the odin-prover result above shows.
+  the partition contract), and 1prover finds the decreases itself, as the 1prover result above shows.
 
 **Unsupported verifier features.** None remaining. All proofs say "trusting int_range": they use the trusted
-clause for `core:math/rand` from `collections/core/math/rand/rand.odin-prover`, which is a trusted assumption by
+clause for `core:math/rand` from `collections/core/math/rand/rand.1prover`, which is a trusted assumption by
 design, not an unproved obligation of this folder.
 
 - **`examples.odin`**: the runnable check (`main` and the helpers only it needs) lives in `examples.odin`, so `algo64.odin` is the port and its clauses only. `odin run test/toccata/algo64` exits 0 and `odin check` sees nothing but the verified code.

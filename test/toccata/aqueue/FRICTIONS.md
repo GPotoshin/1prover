@@ -4,9 +4,9 @@ Notes from porting [the amortized queue](https://toccata.gitlabpages.inria.fr/to
 next program? **They didn't, at first: none of the 5 procedures was proved.** Now all are, with 4 `requires`, 5 `ensures` and 2 invariants of the type, and nothing that only helps
 the proof. Why3 has 3, 5 and 1.
 
-It takes 0.46 s, or 0.05 s once odin-prover knows how. The old queue in `amortization` had needed four lemmas and a loop invariant by hand. Without them it's proved now as well.
+It takes 0.46 s, or 0.05 s once 1prover knows how. The old queue in `amortization` had needed four lemmas and a loop invariant by hand. Without them it's proved now as well.
 
-## Solved in odin-prover
+## Solved in 1prover
 
 1. **Invariants of generic types were ignored.** `Queue(int)` had none of what was written above `Queue($T)`.
 2. **No guess for a loop that builds a list.** What the loop has built so far and what is left of the input together make the result. That is tried now for every recursive pred with a second parameter.

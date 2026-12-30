@@ -1,7 +1,7 @@
 # S1: forty false lemmas (2026-12-26)
 
 `playground/mistral/s1_lemmas`. Forty statements that sound right, each with a
-witness computed in ordinary Odin. The question is what odin-prover does with them.
+witness computed in ordinary Odin. The question is what 1prover does with them.
 
 **24 wrong, 7 with no example, 9 proved.** Every `WRONG` was a real
 counterexample (24 of 24 confirmed). Every `proved` is a false statement.

@@ -103,7 +103,7 @@ identity :: proc(l: int) -> []int {
 
 /* @Verif
 // Why3's `val permute (l: int) : (p: array int, ghost invp: array int)`, as the cyclic shift i -> i + 1 and its
-// inverse. Why3 leaves it unimplemented. Why3 hands the two arrays back as results; odin-prover cannot take two slices back
+// inverse. Why3 leaves it unimplemented. Why3 hands the two arrays back as results; 1prover cannot take two slices back
 // from one call ("a different number of names and results isn't supported"), so they are written into given arrays.
 requires l > 0
 requires len(p) == l && len(invp) == l

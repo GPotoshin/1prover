@@ -13,11 +13,11 @@ word representation. These are integer proofs only. Raw pointer arithmetic remai
 
 ## Original porting notes
 
-Status on 2026-12-27 02:05, with `/tmp/odin-prover-now collections/base -no-cache`:
+Status on 2026-12-27 02:05, with `/tmp/1prover-now collections/base -no-cache`:
 **1 file, 2 procedures: 2 proved, 0 not proved, 0 trusted** (45 ms).
 
 ```sh
-./odin-prover collections/base -all -no-cache
+./1prover collections/base -all -no-cache
 ```
 
 | file | target | clause |
@@ -42,7 +42,7 @@ between 3 and 26 lines that does not mention a pointer, a `transmute`, `raw_data
 - **the map and allocator internals** (`dynamic_map_internal.odin`, `default_temp_allocator_arena.odin`): pointers,
   `uintptr` arithmetic and virtual memory calls throughout.
 - **the 128-bit helpers** (`internal_i128.odin`): `floattidf`, `udivmodti4`, `divti3`… are real algorithms, but they
-  need `u128`, which is not supported (see the same gap in `odin-prover_formalisation/FRICTIONS.md` and F9 on the board).
+  need `u128`, which is not supported (see the same gap in `1prover_formalisation/FRICTIONS.md` and F9 on the board).
   `floattidf` alone would be a fine target once that exists.
 - **`random_generator_chacha8.odin`**: pure `u32` arithmetic in principle, but the block function is written against
   `[]byte` and `rawptr` buffers, so it is the same wall.
@@ -53,7 +53,7 @@ between 3 and 26 lines that does not mention a pointer, a `transmute`, `raw_data
 blocked, in order, by two different things:
 
 1. **`assert` was executed instead of being assumed.** `base:runtime` declares `assert` and `ensure` itself, in
-   `core_builtin.odin`, marked `@builtin` — so `find_procedure("assert")` found a real body and odin-prover tried to run it,
+   `core_builtin.odin`, marked `@builtin` — so `find_procedure("assert")` found a real body and 1prover tried to run it,
    including its `#caller_expression(condition)` default parameter:
    `NOT VERIFIED in assert: a value of another type isn't supported`, and then
    `align_forward_uint calls 'assert' on line 40, which has no clauses, so it is executed there`.
@@ -67,7 +67,7 @@ blocked, in order, by two different things:
 2. **Bit-vector arithmetic about powers of two.** With `assert` assumed, the clauses
    `result >= ptr`, `result % align == 0`, `result - ptr < align` (given `align & (align - 1) == 0`) were not proved:
    55 s of Z3 per clause, then "maybe the return breaks". The step that is missing is `align & (align - 1) == 0` ⇒
-   `align == 2^k`, which no clause says today. It is left in `base/runtime/internal.odin-prover` as a comment, so the next
+   `align == 2^k`, which no clause says today. It is left in `base/runtime/internal.1prover` as a comment, so the next
    person starts where this stopped instead of from nothing.
 
 ## Numbers

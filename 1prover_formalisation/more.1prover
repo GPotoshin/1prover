@@ -27,12 +27,12 @@ ensures result >= 0 && result < FOLDS
 @(Verify=../choices.odin:part_of_place:3#95eabe671b6c9532)
 invariant 0 <= sum && sum < 1_000_003
 
-// Moved up from limits.odin-prover: basic_type is no longer called from the clause,
+// Moved up from limits.1prover: basic_type is no longer called from the clause,
 // so the F12 blocker (Type has a slice field) no longer applies.
 @(Verify=../bits.odin:is_built_in_call#a9403ba08250f3a4)
 ensures result == (name == "min" || name == "max" || name == "clamp" || name == "abs" || name == "card" || name == "count_trailing_zeros" || name == "count_leading_zeros" || name == "count_ones" || basic_name(name) != .None)
 
-// Moved up from limits.odin-prover: a plain string switch, no ^Type parameter.
+// Moved up from limits.1prover: a plain string switch, no ^Type parameter.
 @(Verify=../types.odin:basic_name#dc95fa0ac6818f73)
 ensures (result != .None) == (name == "int" || name == "bool" || name == "string" || name == "u8" || name == "byte" || name == "u16" || name == "u32" || name == "u64" || name == "uint" || name == "uintptr" || name == "u128" || name == "i8" || name == "i16" || name == "i32" || name == "rune" || name == "i64" || name == "i128" || name == "f32" || name == "f64")
 
@@ -58,7 +58,7 @@ ensures name == "count" ==> result == "count_equal"
 ensures name == "set" ==> result == "with_element"
 ensures !(name == "permut" || name == "exchange" || name == "disjoint" || name == "count" || name == "set") ==> result == ""
 
-// strings.has_prefix has had clauses in collections/core/strings/strings.odin-prover
+// strings.has_prefix has had clauses in collections/core/strings/strings.1prover
 // since the evening run, so this is no longer blocked.
 @(Verify=../explain.odin:breaks_ensures#c2cd5e96c983bb30)
 ensures result == (strings.has_prefix(what, "the return breaks ") || what == NOT_ALWAYS_TRUE)
@@ -72,7 +72,7 @@ ensures result == (type.is_slice || type.is_procedure)
 @(Verify=../log.odin:is_name_byte#bb2ac6ac2af56c31)
 ensures result == (b == '_' || b >= '0' && b <= '9' || (b | 32) >= 'a' && (b | 32) <= 'z')
 
-// Moved to names.odin-prover: without_file, name_in_file and odin_name prove there
+// Moved to names.1prover: without_file, name_in_file and odin_name prove there
 // through the trusted clauses of strings.index_byte and strings.last_index_byte.
 // Blocked: without_dollars calls strings.replace_all, which allocates; no clauses.
 // Type metadata, interval bounds and note_time are now covered in views,

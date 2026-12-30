@@ -14,8 +14,8 @@ Run [check_collections.py](../playground/opus_codex/review/check_collections.py)
 
 ## Historical status board (2026-12-27 23:10)
 
-**Suite:** `./odin-prover collections -no-cache -all` → **30 files, 146 procedures: 133 proved, 13 trusted, 0 failures**.
-**Review:** `python3 playground/opus_codex/review/check_collections.py ./odin-prover` passes (inventory 133/13, standalone bits 42).
+**Suite:** `./1prover collections -no-cache -all` → **30 files, 146 procedures: 133 proved, 13 trusted, 0 failures**.
+**Review:** `python3 playground/opus_codex/review/check_collections.py ./1prover` passes (inventory 133/13, standalone bits 42).
 
 ### Closed this evening (kernel builds fixed them)
 
@@ -70,10 +70,10 @@ Suite now: **30 files, 146 procedures: 133 proved, 13 trusted, 0 failures**;
 
 ## 27 December 2026 · Late night — fresh rebuild, `get` closes, signed bitfield inserts
 
-Rebuilt `./odin-prover` again from the quiet working-tree source (the previous
+Rebuilt `./1prover` again from the quiet working-tree source (the previous
 build had started while the kernel fixes were still landing) and installed it.
 Suite now: **30 files, 142 procedures: 129 proved, 13 trusted, 0 failures**;
-`python3 playground/opus_codex/review/check_collections.py ./odin-prover` passes
+`python3 playground/opus_codex/review/check_collections.py ./1prover` passes
 with the inventory updated to 129/13 and the standalone bits count to 42.
 
 - **Friction 4 (mixed-sign `uint` vs `int`) is FIXED** — `slice.get` proves both
@@ -109,13 +109,13 @@ with the inventory updated to 129/13 and the standalone bits count to 42.
    space and reinterprets with `i8(r)`. Three spec forms were tried — sign-bit
    case split, `Zahl` mathematical-integer arithmetic, exact body restatement —
    and none closed. The intended contract is preserved in the `// Blocked:`
-   comment in `bits.odin-prover`.
+   comment in `bits.1prover`.
 
 ## 27 December 2026 · Kernel follow-up
 
 The inventory at the time of this note was **119 proved and 13 trusted** (superseded
 by the late-night section above: 129 proved, 13 trusted). Run
-`python3 playground/opus_codex/review/check_collections.py ./odin-prover` to check the
+`python3 playground/opus_codex/review/check_collections.py ./1prover` to check the
 inventory and trust set both here and after moving the collection tree.
 
 - `time.diff` now proves under its existing bounds on the inputs. Converting to a
@@ -136,7 +136,7 @@ New proofs this round (all in sidecar files under `collections/core/time/` and f
 `time.duration_nanoseconds`, `time.duration_truncate`, `time.clock_from_seconds`,
 `math.sign_bit_i16`, `math.sign_bit_i32`, `strconv.is_integer_negative`.
 One new trusted: `time.diff` (see friction 2 below). Everything that did **not** work is listed
-below and marked as a `// Blocked:` comment in the corresponding `.odin-prover` file.
+below and marked as a `// Blocked:` comment in the corresponding `.1prover` file.
 
 ### New frictions
 
@@ -152,7 +152,7 @@ below and marked as a `// Blocked:` comment in the corresponding `.odin-prover` 
    Casts **from** a distinct type work (`i64(d)` in `duration_nanoseconds` proved), and
    arithmetic on distinct values works (`duration_truncate` proved); only the
    value→distinct conversion is modelled as a call. `diff` is kept as `trusted` with its
-   literal contract in `collections/core/time/time.odin-prover`.
+   literal contract in `collections/core/time/time.1prover`.
 
 3. **Constants that don't fit the default signed int can't be typed** —
    `core:math/math.odin:635` (`sign_bit_int`) and `:642` (`sign_bit_i64`): the mask
@@ -182,7 +182,7 @@ every i64 operand to `[min(i64)/2, max(i64)/2]` made `interval_mod` and
 
 ## 27 December 2026 · Evening check
 
-`./odin-prover collections -all -no-cache` gives **105 proved and 11 trusted** in 25 files.
+`./1prover collections -all -no-cache` gives **105 proved and 11 trusted** in 25 files.
 The earlier build had 93 proved and 13 trusted. All 116 selected targets have a verdict.
 
 - Four new runtime proofs cover three alignment routines and the `uintptr` power-of-two test.
@@ -196,9 +196,9 @@ The earlier build had 93 proved and 13 trusted. All 116 selected targets have a 
 
 ## Original porting notes
 
-Historical status (older `./odin-prover`, before the current-tree build): `./odin-prover -no-cache collections`: **55 files, 84 procedures and lemmas: 58 proved, 18 trusted, 1 not proved, 7 not verified** (2.03 s for 36,013 lines).
+Historical status (older `./1prover`, before the current-tree build): `./1prover -no-cache collections`: **55 files, 84 procedures and lemmas: 58 proved, 18 trusted, 1 not proved, 7 not verified** (2.03 s for 36,013 lines).
 
-Every newly ported `.odin-prover` file in `collections/core/` (`archive`, `bytes`, `compress/bzip2`, `compress/deflate`, `compress/shoco`, `diff`, `encoding/asn1`, `math/bits`, `odin/tokenizer`, `slice_more`, `strconv/decimal`, `text/scanner`, `text/table`, `unicode/utf16`) **passes 100%** on its target procedures.
+Every newly ported `.1prover` file in `collections/core/` (`archive`, `bytes`, `compress/bzip2`, `compress/deflate`, `compress/shoco`, `diff`, `encoding/asn1`, `math/bits`, `odin/tokenizer`, `slice_more`, `strconv/decimal`, `text/scanner`, `text/table`, `unicode/utf16`) **passes 100%** on its target procedures.
 
 Below are the remaining failures in `collections/core/slice/` and the frictions hit when formalising additional `core:` packages.
 
@@ -209,12 +209,12 @@ Below are the remaining failures in `collections/core/slice/` and the frictions 
 1. **`is_sorted` name collision in `core:slice/sort.odin` & `hodgepodge_sort.odin`:**
    - `sort.odin:116` (`sort_by_runtime`), `sort.odin:122` (`sort_by_constant`), and `hodgepodge_sort.odin:463` (`hodgepodge_insertion_sort`) all fail with:
      `its clauses can't use 'is_sorted', because it changes one of its parameters`
-   - **Cause:** `built_in.odin-prover` defines `is_sorted :: pred(...)`, while `core:slice/sort.odin:261` also defines `is_sorted :: proc(array: $T/[]$E) -> bool`. odin-prover's `procedures_in_clauses` lookup resolves `is_sorted` in `sort.odin`'s clauses to the Odin `proc` (which isn't pure / collides with the `pred` name) instead of the `built_in` `pred`!
+   - **Cause:** `built_in.1prover` defines `is_sorted :: pred(...)`, while `core:slice/sort.odin:261` also defines `is_sorted :: proc(array: $T/[]$E) -> bool`. 1prover's `procedures_in_clauses` lookup resolves `is_sorted` in `sort.odin`'s clauses to the Odin `proc` (which isn't pure / collides with the `pred` name) instead of the `built_in` `pred`!
 2. **`sort.odin:262` (`is_sorted` proc):** `anything but a plain name here isn't supported` (`statements.odin:117`) on `hodgepodge_is_sorted(([]E)(array), struct{}{}, .Ordered)`.
 3. **`sort.odin:14` (`cmp`):** `'<' on these types isn't supported` (polymorphic `$E` with `where ORD(E)`).
 4. **`slice.odin:753` (`min`):** `'min' on these types isn't supported` (`builtin.min(res, v)` on polymorphic `$T`).
 5. **`hodgepodge_sort.odin:488` (`hodgepodge_greater`):** `a 'when' about something that isn't known isn't supported` (causes `hodgepodge_is_sorted` to fail transitively).
-6. **`slice.odin:99` (`swap`):** `size_of(E)` in `when size_of(E) > 8` fails because `expressions.odin:208` calls `basic_type(plain_name(e.args[0]))`, which misses `verifier.type_names` (`E`). (Currently worked around in `collections/core/slice/search.odin-prover` with `trusted` on `swap`.)
+6. **`slice.odin:99` (`swap`):** `size_of(E)` in `when size_of(E) > 8` fails because `expressions.odin:208` calls `basic_type(plain_name(e.args[0]))`, which misses `verifier.type_names` (`E`). (Currently worked around in `collections/core/slice/search.1prover` with `trusted` on `swap`.)
 
 ---
 
@@ -249,22 +249,22 @@ Below are the remaining failures in `collections/core/slice/` and the frictions 
 - **`or_return`:** blocks `core:encoding/hex.decode_sequence`.
 - **`simd.u8x16`:** blocks `core:bytes.index_byte` and `last_index_byte` (and transitively `core:strings.index_byte` / `last_index_byte`).
 - **`runtime.memory_prefix_length`:** blocks `core:strings.prefix_length` (no clauses in `collections/`).
-- **`^Decimal != nil` in clauses:** odin-prover treats `^Struct` params as non-nil values (`'a' is Decimal and 'nil' is Nil`), which is fine once known, but needs a clearer hint.
+- **`^Decimal != nil` in clauses:** 1prover treats `^Struct` params as non-nil values (`'a' is Decimal and 'nil' is Nil`), which is fine once known, but needs a clearer hint.
 
-### 2.6 `.odin-prover` authoring & `-try` runner frictions
+### 2.6 `.1prover` authoring & `-try` runner frictions
 - **Computing `:line` offsets by hand:** When a loop fails without invariants, printing the exact copy-pasteable `@(Verify=file:proc:N)` header would save manual line counting from `proc`.
-- **`:line` blocks not auto-hashed / cache miss:** Line-level anchors like `@(Verify=target.odin:sum_to:3)` stayed un-hashed, and unchanged `.odin-prover` files sometimes re-ran instead of hitting the cache.
+- **`:line` blocks not auto-hashed / cache miss:** Line-level anchors like `@(Verify=target.odin:sum_to:3)` stayed un-hashed, and unchanged `.1prover` files sometimes re-ran instead of hitting the cache.
 - **`-try` import clash on `core:strconv/decimal`:** `core:io/util.odin(3:1) Error: 'strconv' refers to...`.
 
 ---
 
 ## 2026-12-26 — current-tree build against `collections/core`
 
-There was no `./odin-prover` in the tree, so I built the current source to `/tmp/odin-prover-mistral-new`:
+There was no `./1prover` in the tree, so I built the current source to `/tmp/1prover-mistral-new`:
 
 ```sh
-odin build . -out:/tmp/odin-prover-mistral-new -extra-linker-flags:"-lc++" -debug
-codesign -s - -f /tmp/odin-prover-mistral-new
+odin build . -out:/tmp/1prover-mistral-new -extra-linker-flags:"-lc++" -debug
+codesign -s - -f /tmp/1prover-mistral-new
 ```
 
 Build succeeded with the existing stack-pointer warnings in `calls.odin`, `procedures_in_clauses.odin`, `statements.odin`, `types.odin`, and `definitions.odin`.
@@ -285,7 +285,7 @@ Strict `-without:examples,lemmas` gives the same verdict counts in 2.14 s. No `_
 The acceptance script agrees:
 
 ```text
-ODIN_PROVER=/tmp/odin-prover-mistral-new sh playground/opus_codex/try.sh collections/core
+PROVER=/tmp/1prover-mistral-new sh playground/opus_codex/try.sh collections/core
 == 49 right and proved, 0 false and not proved, right but not proved:
    _unix_type_bits _dos_attributes_from_unix
 ```
@@ -313,7 +313,7 @@ _dos_attributes_from_unix  not verified
 
 Cause: `Entry_Type :: enum u8` in `core:archive/common.odin:46` is rejected as `the type 'Entry_Type' isn't supported`. This is not simply the explicit-enum-backing limitation: an isolated `enum u8` package with the same shape proves (`identity` and a switch over the members). The blocker is in the archive package context — the type is not resolved there. F8 on the task board is adjacent, but the minimal repro is the archive package, not `enum u8` alone. Until it is resolved, the two procedures cannot be verified at all.
 
-### Comparison with `playground/mistral/odin-prover-f2`
+### Comparison with `playground/mistral/1prover-f2`
 
 The old worker binary gives exactly the same verdicts on `collections/core` (49 proved, 13 trusted, 2 not verified); only timings differ. The current-tree build is therefore not a semantic improvement for this collection, but it reproduces the result and builds cleanly.
 
@@ -330,7 +330,7 @@ The old worker binary gives exactly the same verdicts on `collections/core` (49 
 
 ## What is proved now
 
-Nine targets were added to `collections/core/math/bits/bits.odin-prover`, all proved:
+Nine targets were added to `collections/core/math/bits/bits.1prover`, all proved:
 
 | target | what its clauses say |
 |---|---|
@@ -351,7 +351,7 @@ Two things had to be written to get there, both worth knowing:
 
 ## The bug: no run library could be built for a package of `core:`
 
-Any target that needs runs (`WRONG` examples, loop invariants, or a proof that failed once) makes odin-prover write
+Any target that needs runs (`WRONG` examples, loop invariants, or a proof that failed once) makes 1prover write
 `ff_support.odin` and `ff_extra.odin` **into the folder of the verified package** and build it there with `-overlay`.
 For `test/` folders that is fine. For `core:math/bits` it is not:
 
@@ -377,7 +377,7 @@ Checked afterwards: `test/wrong` 48 proved / 132 wrong / 99 not proved / 5 not v
 lines about the same 124 procedures as before and no `_wrong` proved (the summary moved one statement from "not proved" to
 "wrong" and back in the two runs I compared, but the counterexamples themselves are the same), `test/toccata/{counting_sort,
 bit_fields, bignum, binary_sqrt, algo64, all_distinct}` all unchanged, `test/together` 9/9, `test/control_flow` 34 right and 0
-false, and the six acceptance scripts (`s1`, `s2`, `m1`, `m3`, `m5`, the type audit) plus `odin-prover_formalisation/check.sh` all
+false, and the six acceptance scripts (`s1`, `s2`, `m1`, `m3`, `m5`, the type audit) plus `1prover_formalisation/check.sh` all
 pass.
 
 ## What is still in the way, exactly
@@ -400,7 +400,7 @@ arithmetic that can overflow and is wrapped in `ff_sub`. `ff_sub(a, b: $T, ...)`
 3. `ff_enter()` in a procedure without a `context` — insert it only where `context` exists, or make it contextless.
 
 Also seen, smaller: a **syntax** error in generated text is reported at the original path and matched no piece
-(`bits.odin(1246:18) Syntax Error: Expected a comma, got a newline`), so `first` was all odin-prover could say; and Odin's errors that
+(`bits.odin(1246:18) Syntax Error: Expected a comma, got a newline`), so `first` was all 1prover could say; and Odin's errors that
 continue on the next line are cut (`'strconv' refers to ` — the reason itself is on the line below), which is what made this bug
 look like a mystery for an hour.
 
@@ -408,12 +408,12 @@ look like a mystery for an hour.
 
 # 2026-12-27, later: 23 more procedures across bits, utf8, deflate
 
-Starting point: `./odin-prover collections -no-cache` gave **23 files, 77 procedures: 64 proved, 11 trusted, 2 not proved**.
+Starting point: `./1prover collections -no-cache` gave **23 files, 77 procedures: 64 proved, 11 trusted, 2 not proved**.
 After this session: **24 files, 100 procedures: 84 proved, 13 trusted, 3 not proved**.
 
 ## What was added
 
-### `collections/core/math/bits/bits.odin-prover` — 20 new targets, 17 proved, 2 trusted, 1 not proved
+### `collections/core/math/bits/bits.1prover` — 20 new targets, 17 proved, 2 trusted, 1 not proved
 
 | target | result | clause |
 |---|---|---|
@@ -425,7 +425,7 @@ After this session: **24 files, 100 procedures: 84 proved, 13 trusted, 3 not pro
 | `bitfield_insert_uint` | proved, 81 ms | same clause as `bitfield_insert_u64` with `requires bits < 64 && offset + bits <= 64` |
 | `bitfield_extract_uint` | **not proved** | same clause as `bitfield_extract_u64`; fails the same way — `maybe the return breaks 'ensures result == ...'`. Consistent with `bitfield_extract_u64` also not proving; there is no rule yet for which widths prove and which don't |
 
-### `collections/core/unicode/utf8/utf8.odin-prover` — new file, 1 proved
+### `collections/core/unicode/utf8/utf8.1prover` — new file, 1 proved
 
 | target | result | clause |
 |---|---|---|
@@ -433,7 +433,7 @@ After this session: **24 files, 100 procedures: 84 proved, 13 trusted, 3 not pro
 | `valid_rune` | **blocked** | uses `MAX_RUNE`, which is `unicode.MAX_RUNE` — an imported constant. `'MAX_RUNE', which isn't a parameter or a local variable, isn't supported` (section 2.1). `SURROGATE_MIN`/`SURROGATE_MAX` are defined locally in utf8.odin and would be fine |
 | `rune_size` | **blocked** | same `MAX_RUNE` blocker |
 
-### `collections/core/compress/deflate/deflate.odin-prover` — 2 new targets, both proved
+### `collections/core/compress/deflate/deflate.1prover` — 2 new targets, both proved
 
 | target | result | clause |
 |---|---|---|
@@ -441,7 +441,7 @@ After this session: **24 files, 100 procedures: 84 proved, 13 trusted, 3 not pro
 | `compress_zlib_bound` | proved, 35 ms | same clause; the body is just `return compress_raw_bound(len)` |
 | `compress_gzip_bound` | **blocked** | uses `size_of(Gzip_Header)`; `Gzip_Header` contains `Gzip_Header_Flags`, a `distinct bit_set` over an `enum u8`. `'Gzip_Header', which isn't a parameter or a local variable, isn't supported` (section 2.5) |
 
-### `collections/core/strconv/decimal/decimal.odin-prover` — 1 attempted, blocked
+### `collections/core/strconv/decimal/decimal.1prover` — 1 attempted, blocked
 
 `rounded_integer` has a loop, so it needs a run library. The run library cannot be built for `core:` packages
 (cyclic import, see the 01:40 entry above). The proof also fails with `maybe a pointer is nil at its field 'decimal_point'`.
@@ -450,7 +450,7 @@ Left as a comment in the file.
 ## Notes
 
 - **Hashes are auto-generated.** Writing `@(Verify=core:math/bits/bits.odin:is_power_of_two_u8)` without a `#hash`
-  suffix works: odin-prover resolves the procedure, computes the hash, and writes it back into the `.odin-prover` file.
+  suffix works: 1prover resolves the procedure, computes the hash, and writes it back into the `.1prover` file.
   This makes adding new targets much faster — no manual hash computation needed.
 - **Named return values** are referenced by their name in clauses (e.g. `is_pot` for `is_power_of_two_u8`'s
   `(is_pot: bool)` return), not as `result`. Un-named single returns use `result`.
@@ -464,15 +464,15 @@ Left as a comment in the file.
 
 ---
 
-# 2026-12-27 — session review: what this iteration of odin-prover feels like from the collections side
+# 2026-12-27 — session review: what this iteration of 1prover feels like from the collections side
 
 An assessment after adding 23 targets (20 proved, 2 trusted, 1 not proved) across `core:math/bits`,
 `core:unicode/utf8`, and `core:compress/deflate`.
 
 ## What works well
 
-- **The `.odin-prover` sidecar format is a pleasure to work with.** Auto-generated hashes (write
-  `@(Verify=...:proc_name)` without `#hash`, odin-prover fills it in) remove all the tedium from adding targets.
+- **The `.1prover` sidecar format is a pleasure to work with.** Auto-generated hashes (write
+  `@(Verify=...:proc_name)` without `#hash`, 1prover fills it in) remove all the tedium from adding targets.
   Named return values referenced by name in clauses (`is_pot`, `sum`, `carry_out`) read naturally.
 - **The prover handles one-line bitwise/arithmetic procedures extremely well.** Most of the session's
   20 new proofs took 3–30 ms each. The `is_power_of_two` family, rotate variants, and endian identity

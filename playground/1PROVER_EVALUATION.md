@@ -1,4 +1,4 @@
-# odin-prover: ergonomics, coverage of idiomatic Odin, and speed
+# 1prover: ergonomics, coverage of idiomatic Odin, and speed
 
 An evaluation from the Advent of Code 2025 suite (`playground/aoc_2025/`), its
 twelve runnable repros (`playground/aoc_2025/attempts/`), and about thirty probe
@@ -6,7 +6,7 @@ procedures written for this report. It is a measurement of behaviour, not a
 soundness audit: it says what the tool did, not what it can never do.
 
 Environment: Apple M1, 8 cores, macOS 15.6.1, idle machine. Binary: the
-`./odin-prover` at the repository root, built 28 December 09:44 (commit
+`./1prover` at the repository root, built 28 December 09:44 (commit
 `2916b3e`). Every measurement uses `-no-cache` and `-jobs:1` unless the text says
 otherwise; times are the prover's own totals unless a row says wall clock, and
 one invocation costs about 0.08 s of startup.
@@ -299,21 +299,21 @@ of the program where the interesting invariant lives.
 ```sh
 # per-package table (sequential, idle machine)
 for d in playground/aoc_2025/day*; do
-	/usr/bin/time -p ./odin-prover "$d" -no-cache -all -jobs:1
+	/usr/bin/time -p ./1prover "$d" -no-cache -all -jobs:1
 done
 
 # whole suite in one invocation, parallel
-/usr/bin/time -p ./odin-prover playground/aoc_2025/day* -no-cache -all -jobs:8
+/usr/bin/time -p ./1prover playground/aoc_2025/day* -no-cache -all -jobs:8
 
 # cache effect
-./odin-prover playground/aoc_2025/day01 -all -jobs:1   # cold, then again warm
+./1prover playground/aoc_2025/day01 -all -jobs:1   # cold, then again warm
 
 # the coverage matrix and the -try demo
-./odin-prover playground/aoc_2025/attempts/coverage_matrix -no-cache -all -jobs:1
-./odin-prover playground/aoc_2025/attempts/try_finds_bug -no-cache -try -jobs:1
+./1prover playground/aoc_2025/attempts/coverage_matrix -no-cache -all -jobs:1
+./1prover playground/aoc_2025/attempts/try_finds_bug -no-cache -try -jobs:1
 
 # exit codes
-./odin-prover playground/aoc_2025/day09 -no-cache -all -jobs:1 -only:lower_bound; echo $?
+./1prover playground/aoc_2025/day09 -no-cache -all -jobs:1 -only:lower_bound; echo $?
 ```
 
 The `-annotate`, `-try` and exit-code observations are also reproducible from

@@ -4,7 +4,7 @@ This package adapts the [six Why3 gallery pages](https://release.di.ubi.pt/diade
 The formulas, transformations and solver share one set of Odin types. Start with
 [main.odin](main.odin) for executable examples and [horn.odin](horn.odin) for the satisfiability proof.
 
-## What odin-prover checks
+## What 1prover checks
 
 The proofs assume enum values are declared members. A cast from an arbitrary integer or a
 malformed representation needs a separate validity check before entering this model.
@@ -45,13 +45,13 @@ and a line-by-line translation of the Why3 helper lemmas are outside this port.
 ## Run from the repository root
 
 Use a binary built from sources with structural termination inference for mutual recursion.
-Set `ODIN_PROVER` to its path if the release binary is older.
+Set `PROVER` to its path if the release binary is older.
 
 ```sh
 odin run test/logicgallery -out:/tmp/logicgallery -thread-count:2
-"${ODIN_PROVER:-./odin-prover}" test/logicgallery -all -jobs:2 -no-cache -untrained -no-ideas
-"${ODIN_PROVER:-./odin-prover}" test/logicgallery -all -jobs:2 -no-cache -without:examples,lemmas
-"${ODIN_PROVER:-./odin-prover}" test/logicgallery -all -jobs:2 -no-cache -stable:3
+"${PROVER:-./1prover}" test/logicgallery -all -jobs:2 -no-cache -untrained -no-ideas
+"${PROVER:-./1prover}" test/logicgallery -all -jobs:2 -no-cache -without:examples,lemmas
+"${PROVER:-./1prover}" test/logicgallery -all -jobs:2 -no-cache -stable:3
 odin run playground/opus_codex/review/cnf -out:/tmp/check-logic -thread-count:2
 ```
 

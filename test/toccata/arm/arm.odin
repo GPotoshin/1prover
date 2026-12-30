@@ -11,8 +11,8 @@ the assembly-level proof of the same sort. The original also declares the regist
 and pc and the accessors mem_ldr and mem_str, but nothing in the example uses them, so they
 are left out here.
 
-odin-prover does not support '^int' or '^bool', and it tries nil for parameters that point to a
-plain record, which the original's refs never are. So memory is a '^map[int]int' (which odin-prover
+1prover does not support '^int' or '^bool', and it tries nil for parameters that point to a
+plain record, which the original's refs never are. So memory is a '^map[int]int' (which 1prover
 never fills with nil) and the registers and the flag are plain values that the instructions
 read and return, rather than refs that they write.
 */

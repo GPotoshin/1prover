@@ -6,7 +6,7 @@ loop. Why3 has 18: 2 `requires`, 12 `ensures` and 4 `variant`.
 The specification is one line: `clamp(result, alpha, beta) == clamp(evaluate(g), alpha, beta)`. Why3 says the same with three cases for a
 game (below alpha, in between, above beta) and two for a list of moves.
 
-## Solved in odin-prover
+## Solved in 1prover
 
 1. **A loop through a list that calculates a maximum** had no invariant. For `max(first, rest)`, `min` and `+` there is a guess now: what was
    calculated so far, together with the rest of the list, is the result for the whole list.

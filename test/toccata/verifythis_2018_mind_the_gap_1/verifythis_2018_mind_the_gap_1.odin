@@ -2,7 +2,7 @@ package verifythis_2018_mind_the_gap_1
 
 // VerifyThis 2018: "mind the gap", first solution (Why3 gallery, examples/verifythis_2018_mind_the_gap_1.mlw).
 // A gap buffer: an array with a hole data[l..r) in it, and the content is what is outside the hole, so moving the
-// cursor is copying one character into the hole. Why3 keeps the content as a ghost sequence in the record; odin-prover
+// cursor is copying one character into the hole. Why3 keeps the content as a ghost sequence in the record; 1prover
 // can't have a slice in a struct, so the content is the predicate contents_at, and the record keeps only l, r and the
 // growth constant K.
 

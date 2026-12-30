@@ -16,10 +16,10 @@ characterization, checks that the whole word is read, and checks `get` letter by
 `in_r2`, `length`), 4 lemmas with 1 requires + 1 ensures each, 2 ensures for `get`, and per state 1 requires + 1 ensures +
 1 decreases. The Odin code itself is unchanged from the first port; every fix below is a clause.
 
-**odin-prover result.** `ODIN_PROVER=playground/mistral/odin-prover-f2 sh playground/opus_codex/try.sh playground/mistral/toccata-next/dfa_example`:
+**1prover result.** `PROVER=playground/mistral/1prover-f2 sh playground/opus_codex/try.sh playground/mistral/toccata-next/dfa_example`:
 
 - `odin run` prints `ok`, exit 0.
-- `odin-prover -all -no-cache -jobs:2`: **1 file, 7 procedures and lemmas: 7 proved** (77 ms for 129 lines) — `zero_w_in_r1`,
+- `1prover -all -no-cache -jobs:2`: **1 file, 7 procedures and lemmas: 7 proved** (77 ms for 129 lines) — `zero_w_in_r1`,
   `one_w_in_r1`, `zero_w_in_r2`, `one_w_in_r2`, `get`, `astate1` (23.7 ms), `astate2` (22.4 ms). No WRONG, nothing not proved.
 - The same with `-without:examples,lemmas`: **7 right and proved, 0 false and not proved, right but not proved: none**.
 
@@ -27,7 +27,7 @@ characterization, checks that the whole word is read, and checks `get` letter by
 
 1. **The nil stream.** The runner of the code tries `s = nil` for a `^Stream` parameter, and the real code dereferences `s.state`
    in `get`, so the run stops and the claim is WRONG. The obvious `requires s != nil` does not parse: a pointer that is written
-   through (here `s`, because `get` advances it and the states call `get`) is read by odin-prover as *the variable of its caller,
+   through (here `s`, because `get` advances it and the states call `get`) is read by 1prover as *the variable of its caller,
    never nil*, and the clause parser rejects comparing that with nil ("'s' is Stream and 'nil' is Nil"). What works is a requires
    that reads the stream: `requires s.state == s.state`. Symbolically it is trivially true (the model already treats a changed
    pointer as never nil); concretely the compiled requires dereferences `s`, so an input with `s = nil` stops inside the requires
@@ -37,7 +37,7 @@ characterization, checks that the whole word is read, and checks `get` letter by
    the proof only knows the callee's ensures, and the four lemmas could not be used because their `requires z != nil` had no
    fact behind it. `get` only returns `ok` when the word at its entry is not nil, so its ensures now says so:
    `ensures ok ==> old(s.state) != nil && c == old(s.state).c && s.state == old(s.state).next` (strengthened, nothing removed).
-   With that fact the four lemmas bridge each state to the other, and odin-prover proves the mutual recursion modularly, each state
+   With that fact the four lemmas bridge each state to the other, and 1prover proves the mutual recursion modularly, each state
    from the other's ensures. Result at this point: 7 proved, *2 if they terminate*.
 3. **Termination.** The original's `variant { length input.state }` is now `decreases length(s.state)` on both states, with a
    `length` pred over the word as in `dyck`. Every recursive call happens after `get` has consumed one letter, so the measure

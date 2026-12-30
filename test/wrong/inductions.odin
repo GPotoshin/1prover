@@ -1,4 +1,4 @@
-// Two inductions in one proof can go in a circle. Until 26 December 2026 odin-prover let them: what is to be proved for (x, y) needed (y, x), because that has a
+// Two inductions in one proof can go in a circle. Until 26 December 2026 1prover let them: what is to be proved for (x, y) needed (y, x), because that has a
 // smaller first number, and that needed (x, y), because that has a smaller second one.
 package wrong
 

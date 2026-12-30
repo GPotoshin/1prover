@@ -1,4 +1,4 @@
-# odin-prover for somebody who is new here
+# 1prover for somebody who is new here
 
 Written by Opus on 26 December 2026. Every source file begins with a comment about its idea, so this only says in which order to read them, what
 they can't tell you, and what has already gone wrong.
@@ -11,7 +11,7 @@ they can't tell you, and what has already gone wrong.
 4. **Messages that are true.** `WRONG` is only said with an input that broke a run of the real code. Everything else is `NOT PROVED`.
 5. **Little code.** No special cases: a rule that only helps one example isn't wanted, the general one behind it is.
 
-odin-prover is written in Odin and only knows Odin. Examples from C, Java or WhyML are translated, never supported.
+1prover is written in Odin and only knows Odin. Examples from C, Java or WhyML are translated, never supported.
 
 ## The way of one run
 
@@ -68,7 +68,7 @@ make wrong
 That one prints nothing if all is well: every `_wrong` in there is false. It takes some minutes, for one folder there is `try.sh FOLDER`.
 
 ```sh
-./odin-prover test/toccata -no-cache
+./1prover test/toccata -no-cache
 ```
 
 Everything in there has to be proved. A change of the proofs themselves needs all of `test/`, where only `test/wrong`, `test/test.odin` and
@@ -78,7 +78,7 @@ Everything in there has to be proved. A change of the proofs themselves needs al
   `test/`, a difference below 5 % is noise.
 - Times only mean something if nothing else is running. There are three of us on 8 cores with 8 GB, so use `-jobs:2` for everyday work, and
   `quiet.sh` for whole folders, for `-o:speed` builds and for measuring.
-- `-no-cache` for every comparison. For a really fresh start give it another home: `HOME=$(mktemp -d) ./odin-prover ...`.
+- `-no-cache` for every comparison. For a really fresh start give it another home: `HOME=$(mktemp -d) ./1prover ...`.
 
 ## Traps
 
@@ -87,7 +87,7 @@ Everything in there has to be proved. A change of the proofs themselves needs al
 - `-only:NAME` takes the lemmas above for granted, also the wrong ones. Something that is only proved with `-only` isn't proved.
 - All `.odin` files of a folder are one package. Each experiment needs a folder of its own.
 - After linking, macOS wants a signature: `codesign -s - -f NAME`. Without it the binary dies with exit code 139 and prints nothing. `make` does it.
-- `learning/network.bin` and `built_in.odin-prover` are compiled in, so they only change something after a build.
+- `learning/network.bin` and `built_in.1prover` are compiled in, so they only change something after a build.
 - What a pred returns is only known if it is opened. `-> int` overflows as in Odin, `-> Zahl` and `-> Nat` are exact.
 - Lemmas that need each other are proved together, see `prove_together` in `packages`. Nobody counts before all of them are right.
 - A proof that suddenly takes no time at all is more often a contradiction in the path than a success. Ask it for `ensures 1 == 2`.
@@ -95,10 +95,10 @@ Everything in there has to be proved. A change of the proofs themselves needs al
 ## Clauses that are worth something
 
 `ensures result >= 0` is proved for a procedure that always returns 0. Say what the code calculates, with a pred that a reader would believe at once,
-and then let odin-prover tell you if that is enough:
+and then let 1prover tell you if that is enough:
 
 ```sh
-./odin-prover FILE -mutate
+./1prover FILE -mutate
 ```
 
 It makes small mistakes in the code and lists the ones that nobody would notice. When a proof fails:
@@ -108,14 +108,14 @@ It makes small mistakes in the code and lists the ones that nobody would notice.
 - `-ask:"12: x > 0"` tells if something is always true at a line.
 - `-hints` lists what isn't needed anymore. Then take it out.
 
-An invariant in a `.odin-prover` file is anchored at the line of its `for`, counted from the line of the procedure, which is 1:
+An invariant in a `.1prover` file is anchored at the line of its `for`, counted from the line of the procedure, which is 1:
 
 ```
 @(Verify=solutions.odin:waypoint_distance:3)
 invariant 0 <= position && position < 6
 ```
 
-Leave out the hash behind it, odin-prover adds that itself.
+Leave out the hash behind it, 1prover adds that itself.
 
 ## Style
 

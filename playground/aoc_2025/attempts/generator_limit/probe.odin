@@ -8,7 +8,7 @@ package aoc_attempt_generator_limit
 //
 // This is the day 3 greedy (`max_joltage_part2`) reduced to its core.
 //
-//   ./odin-prover playground/aoc_2025/attempts/generator_limit -no-cache -all -jobs:1
+//   ./1prover playground/aoc_2025/attempts/generator_limit -no-cache -all -jobs:1
 
 // The isolated form of the same precondition proves at once.
 // @Verif requires 12 <= len(a) && len(a) <= 100

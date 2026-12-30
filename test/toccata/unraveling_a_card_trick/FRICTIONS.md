@@ -11,7 +11,7 @@ Notes from porting [unraveling_a_card_trick](https://toccata.gitlabpages.inria.f
 
 ## Earlier sweep on 28 December 2026
 
-Run with `./odin-prover test/toccata/unraveling_a_card_trick -all -no-cache -jobs:1 -budget:20000`
+Run with `./1prover test/toccata/unraveling_a_card_trick -all -no-cache -jobs:1 -budget:20000`
 
 - `card_trick` — **not proved** — maybe the return breaks 'ensures length(result) == n * m'
 - `shuffle_stacks` — **not proved** — maybe the return breaks 'ensures shuffle(rev(a, nil), rev(b, nil), result)'

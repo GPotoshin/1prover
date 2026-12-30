@@ -1,8 +1,8 @@
-# Porting the whole Why3 gallery: what it took, and what odin-prover still cannot do
+# Porting the whole Why3 gallery: what it took, and what 1prover still cannot do
 
 This is the record of porting the Toccata Why3 gallery (<https://toccata.gitlabpages.inria.fr/toccata/gallery/why3.en.html>,
 218 entries) into `test/toccata/`, one folder per example. It is written for whoever repeats this: the sources, the
-mistakes, the frictions that were odin-prover's fault, and the ones that were ours.
+mistakes, the frictions that were 1prover's fault, and the ones that were ours.
 
 Written 27 December 2026, after the port of the 124 entries that were still missing.
 
@@ -52,7 +52,7 @@ invariant 0 <= i && i <= len(a)
 for i < len(a) { ... }
 ```
 
-Put it one line lower and odin-prover says `there is no loop right below, so only assert, use, label and ghost can be here`.
+Put it one line lower and 1prover says `there is no loop right below, so only assert, use, label and ghost can be here`.
 The message is clear once you know it, and it is the single most common mistake in a fresh port: it cost two rounds on
 `bubble_sort` and one on `insertion_sort` before it went into `GALLERY_STATUS.md`.
 
@@ -60,9 +60,9 @@ Everything else about a port is mechanical: `requires`/`ensures` above the `proc
 clauses, and a folder is `<name>.odin` (the port plus its clauses, no `main`) plus `examples.odin` (`package <name>`,
 one `main` that calls the code on small inputs and asserts something true) plus `FRICTIONS.md` when anything is open.
 
-## 3. What odin-prover refused, in its own words
+## 3. What 1prover refused, in its own words
 
-These are the frictions that are odin-prover's fault, grouped by what a porter runs into. Each is quoted from a real run and
+These are the frictions that are 1prover's fault, grouped by what a porter runs into. Each is quoted from a real run and
 each has a folder under `test/toccata/` where it happened.
 
 ### 3.1 Soundness, not friction: two shapes that must be fixed
@@ -82,7 +82,7 @@ port was in flight.
 
 ### 3.2 Language gaps, in the order they block a port
 
-| what the Why3 original does | what odin-prover says | what ports do instead |
+| what the Why3 original does | what 1prover says | what ports do instead |
 |---|---|---|
 | `~x` on an integer | `NOT VERIFIED: '~' on this type isn't supported` (also `'~' doesn't work on this type` in a pred) | **fixed on 27 December**: `~x` is calculated as `-x-1`, which is what it is in two's complement, and it proves in a body and in a clause |
 | `p.next = r` (a field through a pointer) | `assigning to 'next' of something other than a local struct isn't supported`, and the workaround `p^ = Node{...}` gives `anything but a plain name here isn't supported` | keep an index array and model `next` as `map loc loc`, i.e. do not port the algorithm but its data layout. `linked_list_rev`, `schorr_waite`, `list_removal` all stop here |
@@ -112,7 +112,7 @@ These cost more than the missing feature, because they send a porter looking in 
 ### 3.4 The one shape behind most open goals
 
 Four of the unproved ports (`relabel`, `there_and_back_again`, `tower_of_hanoi`, `toy_compiler`) need the same thing:
-**a recursive pred that unfolds once across a call, or into another pred**. Why3 gets it from `variant { t }`. odin-prover
+**a recursive pred that unfolds once across a call, or into another pred**. Why3 gets it from `variant { t }`. 1prover
 unfolds a recursive pred for a concrete argument but not through a call boundary, so a statement about `append`/`take`/
 `drop`/`compile`/`compute` cannot be used where the next function needs it. That, not any single missing operator, is
 what stands between the current tree and a much higher proved count.
@@ -176,4 +176,4 @@ The results land in `/tmp/sweep2.tsv` as
 `/tmp/sweep_logs/<name>.log`. `runstate` is `runs`, `BROKEN`, `TIMEOUT` or `noexample`.
 
 `sweep2.sh`/`one_folder.sh` are throwaway scripts of this session; the durable command is the one in `README.md`,
-`./odin-prover test/toccata -all -jobs:2`. What the throwaway scripts add is the per-folder classification and the caps.
+`./1prover test/toccata -all -jobs:2`. What the throwaway scripts add is the per-folder classification and the caps.

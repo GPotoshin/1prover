@@ -3,9 +3,9 @@ package quicksort
 // Quicksort, four ways: Bentley's partition, the three-way partition, both of them after a shuffle, and the traditional
 // two-pointer partition.
 //
-// Why3's `permut_sub a b l r` is odin-prover's `is_permutation(a, b, l, r)` and `sorted_sub a l r` is `is_sorted(a, l, r)`.
+// Why3's `permut_sub a b l r` is 1prover's `is_permutation(a, b, l, r)` and `sorted_sub a l r` is `is_sorted(a, l, r)`.
 // Why3 also names the array at a label (`a at L`) and asserts that the permutation is still the same one after each swap;
-// odin-prover has no labels, so those asserts stay as comments and the permutation clause is the one of the whole procedure.
+// 1prover has no labels, so those asserts stay as comments and the permutation clause is the one of the whole procedure.
 
 /* @Verif
 // What is true of the array after the partition: the same elements in l..r, smaller ones before m, bigger ones after it,

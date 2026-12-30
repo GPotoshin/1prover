@@ -18,7 +18,7 @@ Packages are the ones of Odin. An Odin file that needs one only for its clauses 
 
 	// @Verif import "../order"
 
-Packages with a collection, like core:slice, are only looked at if there are .odin-prover files about them, here in collections/core/slice.
+Packages with a collection, like core:slice, are only looked at if there are .1prover files about them, here in collections/core/slice.
 Only what these name is in the text.
 
 The files of a directory can also be programs of their own, for 'odin run file.odin -file'. If more than one of them declares the
@@ -86,7 +86,7 @@ locate_collections :: proc(inputs: []string) -> bool {
 		path := absolute_path(input)
 		if !os.is_directory(path) do path = directory_of(path)
 		for {
-			if os.exists(fmt.tprintf("%s/built_in.odin-prover", path)) && os.is_directory(fmt.tprintf("%s/collections", path)) {
+			if os.exists(fmt.tprintf("%s/built_in.1prover", path)) && os.is_directory(fmt.tprintf("%s/collections", path)) {
 				root := fmt.aprintf("%s/collections/", path)
 				if found != "" && found != root do return false
 				found = root
@@ -129,7 +129,7 @@ read_directory :: proc(path: string) -> ^Directory {
 	for info in infos {
 		if strings.has_prefix(info.name, ".") || info.type == .Directory do continue
 		name := info.name if path == "." else fmt.aprintf("%s/%s", strings.trim_right(path, "/"), info.name)
-		if strings.has_suffix(info.name, ".odin-prover") do if proofs := read_proof_file(name); proofs != nil do append(&directory.proof_files, proofs)
+		if strings.has_suffix(info.name, ".1prover") do if proofs := read_proof_file(name); proofs != nil do append(&directory.proof_files, proofs)
 		if !strings.has_suffix(info.name, ".odin") do continue
 		file := read_odin_file(name)
 		if file.tree != nil && !is_for_this_system(file.tree, info.name) && !asked_files[absolute_path(name)] do continue
@@ -338,7 +338,7 @@ load_package :: proc(directory: ^Directory, is_imported := false, name := "") ->
 	return pkg
 }
 
-// A .odin-prover file without blocks belongs to its directory, and one with some to the code that they are about.
+// A .1prover file without blocks belongs to its directory, and one with some to the code that they are about.
 belongs_here :: proc(proofs: ^Proof_File, directory: ^Directory) -> bool {
 	if proofs == built_ins do return false
 	here := absolute_path(directory.path)

@@ -9,7 +9,7 @@ import "core:strconv"
 import "core:strings"
 
 /*
-The clauses of an Odin file can also be in .odin-prover files. These start with the package and what it imports, then come preds, lemmas,
+The clauses of an Odin file can also be in .1prover files. These start with the package and what it imports, then come preds, lemmas,
 axioms and types, and then blocks that say what code they are about:
 
 	@(Verify=search.odin:binary_search#5d0c3a5f1e0b9c27)
@@ -19,7 +19,7 @@ axioms and types, and then blocks that say what code they are about:
 	@(Verify=search.odin:binary_search:5#99b1c0f4d2a86e35)
 	invariant 0 <= low
 
-The path starts at the directory of the .odin-prover file, or it has a collection, like core:slice/sort.odin. After it there is the name of a
+The path starts at the directory of the .1prover file, or it has a collection, like core:slice/sort.odin. After it there is the name of a
 procedure, and for what is about a line of it also which one, the first line is 1: the one with the 'for', or the statement or '}' that
 asserts, uses and labels are put in front of. A line of the file is fine too, that becomes this when the hash is added.
 
@@ -64,7 +64,7 @@ known_proof_files: map[string]^Proof_File
 
 built_ins: ^Proof_File
 
-// Nodes and obligations only have a line. In a .odin-prover file these are counted from (index + 1) * OUTSIDE.
+// Nodes and obligations only have a line. In a .1prover file these are counted from (index + 1) * OUTSIDE.
 OUTSIDE :: 1 << 32
 
 place :: proc(line: int) -> string {
@@ -108,7 +108,7 @@ read_proof_file :: proc(path: string) -> ^Proof_File {
 		known_proof_files[absolute] = nil
 		return nil
 	}
-	// Verifying odin-prover itself also discovers the source of the embedded prelude.
+	// Verifying 1prover itself also discovers the source of the embedded prelude.
 	// Only reuse an identical copy. Other packages can use the same file name.
 	if built_ins != nil && filepath.base(path) == built_ins.name && string(content) == built_ins.content {
 		known_proof_files[absolute] = built_ins

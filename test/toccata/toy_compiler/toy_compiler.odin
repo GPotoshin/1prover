@@ -4,7 +4,7 @@ package toy_compiler
 // that the machine computes the same value.
 //
 // Why3's `type expr = Cte int | Plus expr expr | Minus expr expr | Mult expr expr` and `type asm = Push int | Add | Sub | Mul`
-// are tagged values; odin-prover has no variant type, so each is a tag field plus the fields only that tag uses. `code` is a list,
+// are tagged values; 1prover has no variant type, so each is a tag field plus the fields only that tag uses. `code` is a list,
 // as in the original, and `compile` carries the code that runs *after* this expression, which is how `++` is avoided:
 //     compile e ++ r   is   compile(e, r)
 //
@@ -12,7 +12,7 @@ package toy_compiler
 //     soundness_gen e s r: compute s (compile e ++ r) = compute (Cons (eval_expr e) s) r
 // is `soundness_gen` below; `soundness` follows from it with r = Nil.
 
-// odin-prover has no enum members inside a pred ("'Cte' isn't known here"), so the tags are plain numbers: 0 Cte, 1 Plus,
+// 1prover has no enum members inside a pred ("'Cte' isn't known here"), so the tags are plain numbers: 0 Cte, 1 Plus,
 // 2 Minus, 3 Mult for an expression, and 0 Push, 1 Add, 2 Sub, 3 Mul for an instruction. The names are for the Odin code.
 CTE, PLUS, MINUS, MULT :: 0, 1, 2, 3
 PUSH, ADD, SUB, MUL :: 0, 1, 2, 3
@@ -95,7 +95,7 @@ soundness :: lemma(e: ^Expr) {
 */
 
 // The same compiler as a writable procedure: `compile(e, r)` above is this with the tail code as an argument, which is
-// why there is no list append and no address of a local in it (odin-prover: "'&' on this type isn't supported").
+// why there is no list append and no address of a local in it (1prover: "'&' on this type isn't supported").
 // @Verif requires is_expr(e)
 // @Verif ensures result == compile(e, r)
 compile_to :: proc(e: ^Expr, r: ^Asm) -> ^Asm {

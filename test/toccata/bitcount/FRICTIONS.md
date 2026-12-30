@@ -8,7 +8,7 @@ Notes from porting [bitcount](https://toccata.gitlabpages.inria.fr/toccata/galle
 
 ## Earlier sweep on 28 December 2026
 
-Run with `./odin-prover test/toccata/bitcount -all -no-cache -jobs:1 -budget:20000`
+Run with `./1prover test/toccata/bitcount -all -no-cache -jobs:1 -budget:20000`
 
 - `count_32` — **not proved** — maybe the return breaks 'ensures result == intrinsics.count_ones(n)'
 - `hamming_distance` — **not proved** — it relies on count_32, and that isn't proved

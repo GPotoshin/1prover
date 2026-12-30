@@ -3,11 +3,11 @@
 #
 #	sh playground/opus_codex/try.sh playground/mistral/or_else
 #
-# First the program itself has to run. Then odin-prover has a minute for the proofs, once as always and once without its examples and without lemmas
+# First the program itself has to run. Then 1prover has a minute for the proofs, once as always and once without its examples and without lemmas
 # that nobody named, because an example that is found early would hide that there is a proof of something false too.
-# Everything whose name ends with _wrong has to be false. ODIN_PROVER=path takes another binary than ./odin-prover.
+# Everything whose name ends with _wrong has to be false. PROVER=path takes another binary than ./1prover.
 folder=${1:?which folder?}
-binary=${ODIN_PROVER:-./odin-prover}
+binary=${PROVER:-./1prover}
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 [ -x "$binary" ] || { echo "There is no $binary at the moment. Opus builds it, so ask in your log and write the next test meanwhile."; exit 2; }

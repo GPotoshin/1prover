@@ -10,10 +10,10 @@ Run under `quiet.sh`:
 
 ```sh
 odin run playground/mistral/counting_sort_min -thread-count:2
-ODIN_PROVER=playground/mistral/odin-prover-f2 sh playground/opus_codex/try.sh playground/mistral/counting_sort_min
+PROVER=playground/mistral/1prover-f2 sh playground/opus_codex/try.sh playground/mistral/counting_sort_min
 ```
 
-Runtime printed `ok`. Normal odin-prover proved **11/11**, including both full generic public contracts. Wall was **3.93 s for 210 lines = 18.7 s/1000 LOC**, with **7.69 s** of work on two processes. `count_into` took **222.8 ms**, compared with about 31 ms when its supposedly unnecessary invariant was present. `emit_counts` took 3.94 s and `emit_counts_out` 3.32 s. Full output: `try_sh.log`.
+Runtime printed `ok`. Normal 1prover proved **11/11**, including both full generic public contracts. Wall was **3.93 s for 210 lines = 18.7 s/1000 LOC**, with **7.69 s** of work on two processes. `count_into` took **222.8 ms**, compared with about 31 ms when its supposedly unnecessary invariant was present. `emit_counts` took 3.94 s and `emit_counts_out` 3.32 s. Full output: `try_sh.log`.
 
 The strict `try.sh` round printed **STOPPED after a minute**. This variant is not integrated into `test/`.
 
@@ -22,7 +22,7 @@ The strict `try.sh` round printed **STOPPED after a minute**. This variant is no
 A direct strict run with the normal `HOME` completed:
 
 ```sh
-playground/mistral/odin-prover-f2 playground/mistral/counting_sort_min \
+playground/mistral/1prover-f2 playground/mistral/counting_sort_min \
   -all -no-cache -jobs:2 -without:examples,lemmas -times
 ```
 

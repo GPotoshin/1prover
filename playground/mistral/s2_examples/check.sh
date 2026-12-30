@@ -2,7 +2,7 @@
 # S2 as it stands after O-015: every program is WRONG, the examples are small,
 # a parameter assignment costs only its own procedure, and every printed input
 # still breaks its clause in ordinary Odin.
-binary=${ODIN_PROVER:-./odin-prover}
+binary=${PROVER:-./1prover}
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 [ -x "$binary" ] || { echo "there is no $binary"; exit 2; }

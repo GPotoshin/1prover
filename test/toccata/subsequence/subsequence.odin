@@ -3,7 +3,7 @@ package subsequence
 // Subsequence (Why3 gallery, examples/subsequence.mlw).
 //
 // Why3 states it with a ghost function f: 'subsequence v u f' holds when f takes every character of v to a character of u,
-// in a strictly increasing way, and 'is_subsequence v u' when such an f exists. odin-prover clauses have no function values, so
+// in a strictly increasing way, and 'is_subsequence v u' when such an f exists. 1prover clauses have no function values, so
 // the port says the same thing with the recursion those f's describe: from place i of v and place j of u, the rest of v is
 // a subsequence of the rest of u when it is empty, or when the next character is taken from both, or when it is taken from
 // u alone.

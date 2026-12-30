@@ -65,6 +65,16 @@ is_valid :: pred(t: string) -> bool {
 	(padding(t) == 1 ==> number(t[len(t) - 2]) % 4 == 0) &&
 	(padding(t) == 2 ==> number(t[len(t) - 3]) % 16 == 0)
 }
+
+digits_in_group :: lemma(t: string, i, n: Zahl) {
+	requires is_valid(t) && 0 <= i && i < len(t) / 4 && n == len(t) / 4 * 3 - padding(t)
+	ensures number(t[4*i]) < 64 && number(t[4*i+1]) < 64
+	ensures 3*i+1 < n ==> number(t[4*i+2]) < 64
+	ensures 3*i+2 < n ==> number(t[4*i+3]) < 64
+	ensures 3*i+1 >= n ==> t[4*i+2] == '=' && number(t[4*i+1]) % 16 == 0
+	ensures 3*i+2 >= n ==> t[4*i+3] == '='
+	ensures 3*i+2 == n ==> number(t[4*i+2]) % 4 == 0
+}
 */
 
 // @Verif requires is_valid(t)
@@ -72,8 +82,11 @@ is_valid :: pred(t: string) -> bool {
 decode :: proc(t: string) -> string {
 	missing := 0
 	if len(t) > 0 && t[len(t) - 1] == '=' do missing = 2 if t[len(t) - 2] == '=' else 1
+	// @Verif assert missing == padding(t)
 	s := make([]u8, len(t) / 4 * 3 - missing)
+	// @Verif invariant forall j in 0..<i :: is_group(string(s), t, j)
 	for i in 0..<len(t) / 4 {
+		// @Verif use digits_in_group(t, i, len(s))
 		a, b, c, d := number(t[4 * i]), number(t[4 * i + 1]), number(t[4 * i + 2]), number(t[4 * i + 3])
 		s[3 * i] = a * 4 + b / 16
 		if 3 * i + 1 < len(s) do s[3 * i + 1] = b % 16 * 16 + c / 4

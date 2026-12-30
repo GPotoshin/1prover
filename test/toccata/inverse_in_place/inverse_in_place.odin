@@ -5,7 +5,7 @@ package inverse_in_place
 // Paskevich. Each orbit is turned round where it lies, and a negative value -x-1 marks a position already visited: when
 // the outer loop comes to it, -x-1 is turned back into x.
 //
-// Why3 writes ~ x for -x-1 and keeps that notation throughout. odin-prover has no ~ over a clause value or over an int here,
+// Why3 writes ~ x for -x-1 and keeps that notation throughout. 1prover has no ~ over a clause value or over an int here,
 // so every ~ x of the original is written -x - 1, which is the same number: -1 is ~ 0, -m - 1 is ~ m.
 // The predicate loopinvariant is the original's, with olda the array as it was.
 

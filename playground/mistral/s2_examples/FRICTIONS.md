@@ -59,7 +59,7 @@ neither could I:
 | `-o:speed` | same |
 | `-vet` | same |
 
-Every one wraps. There is no overflow trap to reproduce, so the sentence odin-prover
+Every one wraps. There is no overflow trap to reproduce, so the sentence 1prover
 prints is true of every build, and `-o:speed` is not needed to replay it. The
 mistake was mine: I had only seen a **bounds** check stop a run (`copy_prefix`),
 and generalised it to arithmetic.

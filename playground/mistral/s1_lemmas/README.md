@@ -1,8 +1,8 @@
 # S1 — forty false lemmas that sound right
 
 Each lemma is false, has a witness computed by ordinary Odin in `replay.odin`,
-and was handed to odin-prover to see what it says. The interesting cases are the ones
-odin-prover **proves**: a false statement with a proof is worse than a missed example.
+and was handed to 1prover to see what it says. The interesting cases are the ones
+1prover **proves**: a false statement with a proof is worse than a missed example.
 
 *Status after O-015 (2026-12-27)*: the float proofs now carry the note "if no
 float is NaN or infinite" on every one, enums no longer pretend that `int(Kind.A)`
@@ -15,23 +15,23 @@ The union lemma was replaced: `v == v` is legal Odin, so it was never false.
 | --- | --- |
 | `lemmas.odin` | the forty lemmas, all in `@Verif` blocks |
 | `replay.odin` | one witness per lemma, evaluated by real Odin; prints `BREAKS` |
-| `odin-prover_run.log` | the run this table is made from (2026-12-27) |
+| `1prover_run.log` | the run this table is made from (2026-12-27) |
 | `FRICTIONS.md` | what the run says about the verifier |
 
 ## Run
 
 ```sh
-./odin-prover playground/mistral/s1_lemmas -all -no-cache -jobs:2
+./1prover playground/mistral/s1_lemmas -all -no-cache -jobs:2
 odin run playground/mistral/s1_lemmas -out:/tmp/s1run -thread-count:2
 ```
 
 ## The forty
 
-`proved` means odin-prover claimed the false lemma. `wrong` means it found a
+`proved` means 1prover claimed the false lemma. `wrong` means it found a
 counterexample. `no example` means it refused the proof but could not show the
 value.
 
-| # | Lemma | The witness | odin-prover |
+| # | Lemma | The witness | 1prover |
 | --- | --- | --- | --- |
 | 1 | `a + b == b + a` | `a="b", b="a"` | wrong |
 | 2 | `a[0] == a[len(a)-1]` | `a="ab"` | wrong |

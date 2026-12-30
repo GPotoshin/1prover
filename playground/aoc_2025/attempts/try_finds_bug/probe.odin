@@ -4,7 +4,7 @@ package aoc_attempt_try_finds_bug
 // breaks the clause. This lower bound has the classic off-by-one (an inclusive
 // `hi` treated as exclusive), and a concrete refutation arrives in about 0.6 s:
 //
-//   ./odin-prover playground/aoc_2025/attempts/try_finds_bug -no-cache -try -jobs:1
+//   ./1prover playground/aoc_2025/attempts/try_finds_bug -no-cache -try -jobs:1
 //
 //   probe.odin:8: WRONG in buggy_lower_bound: the return breaks 'ensures
 //   forall i in result..<len(a) :: a[i] >= value'

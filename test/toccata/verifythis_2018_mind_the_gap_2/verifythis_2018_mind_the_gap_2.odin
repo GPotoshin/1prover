@@ -1,7 +1,7 @@
 package verifythis_2018_mind_the_gap_2
 
 // VerifyThis 2018: "mind the gap", second solution (Why3 gallery, examples/verifythis_2018_mind_the_gap_2.mlw).
-// Why3 has a record `buffer { mutable data; mutable l; mutable r }` and a global `val b: buffer`. odin-prover can't have a
+// Why3 has a record `buffer { mutable data; mutable l; mutable r }` and a global `val b: buffer`. 1prover can't have a
 // slice in a struct, so the array is a parameter and the record keeps l and r; the content is not stored at all, it is
 // `contents b i`, exactly as in the original: the elements in front of the hole, then the ones behind it.
 

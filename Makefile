@@ -32,7 +32,7 @@ z3-check:
 		fi; \
 	done; \
 	echo "z3: ERROR: no libz3.a found, and z3/libz3.a does not resolve."; \
-	echo "z3: odin-prover links Z3 statically through z3/libz3.a (see z3/z3.odin)."; \
+	echo "z3: 1prover links Z3 statically through z3/libz3.a (see z3/z3.odin)."; \
 	echo "z3: Install Z3 5.1 from https://github.com/Z3Prover/z3/releases (the binary"; \
 	echo "z3: packages ship bin/libz3.a), then either:"; \
 	echo "z3:   cp /path/to/z3/bin/libz3.a z3/libz3.a"; \
@@ -40,20 +40,20 @@ z3-check:
 	echo "z3: or point the build at it: make Z3_CANDIDATES=/path/to/libz3.a"; \
 	exit 1
 
-odin-prover: z3-check $(wildcard *.odin learning/* running/*) built_in.odin-prover z3/z3.odin Makefile
-	odin build . -extra-linker-flags:"-lc++" -out:odin-prover
-	codesign -s - -f ./odin-prover
+1prover: z3-check $(wildcard *.odin learning/* running/*) built_in.1prover z3/z3.odin Makefile
+	odin build . -extra-linker-flags:"-lc++" -out:1prover
+	codesign -s - -f ./1prover
 
 # Takes a lot longer to build, and loads the files three times as fast. The proofs take as long, that is mostly Z3.
 .PHONY: release
 release: z3-check
-	odin build . -o:speed -extra-linker-flags:"-lc++" -out:odin-prover
-	codesign -s - -f ./odin-prover
+	odin build . -o:speed -extra-linker-flags:"-lc++" -out:1prover
+	codesign -s - -f ./1prover
 
 # The negative controls must all be present and stay unproved, even
 # when the example generator and automatic lemmas are disabled.
 .PHONY: wrong
-wrong: odin-prover
+wrong: 1prover
 	@python3 test/verdicts.py --negative --workers 4 -b 60000
 
 # Every proposition in test/, and the verdict the prover gives it: proved, or refused with a
@@ -63,12 +63,12 @@ wrong: odin-prover
 # `make verdicts VERDICTS_ARGS="--only test/toccata/ropes -j 1"` for one of them.
 VERDICTS_ARGS ?= -j 4
 .PHONY: verdicts
-verdicts: odin-prover
+verdicts: 1prover
 	python3 test/verdicts.py --write $(VERDICTS_ARGS)
 
 # The prover's own source, proved by itself. Every sidecar target must prove, and the two
 # trusted SIMD byte searches are the only ones allowed to say so. Also runs the per-file,
 # combined and overlapping inventories, with the cache disabled.
 .PHONY: self
-self: odin-prover
-	sh odin-prover_formalisation/check.sh ./odin-prover
+self: 1prover
+	sh 1prover_formalisation/check.sh ./1prover

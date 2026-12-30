@@ -5,16 +5,33 @@ package fibonacci
 /* @Verif
 before :: pred(n: Zahl) -> Nat { 1 if n == 0 else fib(n - 1) }
 of_sum :: lemma(n, m: Nat) { ensures fib(n + m + 1) == fib(n + 1) * fib(m + 1) + fib(n) * fib(m) }
+
+double_step :: lemma(k, a, b: Zahl) {
+	requires k >= 1 && a == before(k) && b == fib(k)
+	use of_sum(k - 1, k - 1)
+	use of_sum(k - 1, k)
+	use of_sum(k, k)
+	use grows(1, k)
+	assert fib(k + 1) == a + b
+	ensures 0 <= a && b >= 1
+	ensures a * a + b * b == fib(2 * k - 1)
+	ensures b * (a + (a + b)) == fib(2 * k)
+	ensures (a + b) * (a + b) + b * b == fib(2 * k + 1)
+}
 */
 
 // @Verif requires 0 <= n && fib(Zahl(n) + 1) <= max(int)
 // @Verif ensures a == before(n) && b == fib(n)
 fast :: proc(n: int) -> (a, b: int) {
 	if n == 0 do return 1, 0
+	if n == 1 do return 0, 1
+	// @Verif use grows(n / 2 + 1, Zahl(n) + 1)
 	a, b = fast(n / 2)
+	// @Verif use double_step(n / 2, a, b)
+	// @Verif use grows(n, Zahl(n) + 1)
+	// @Verif use grows(n - 1, n)
+	// @Verif assert Zahl(a) + a + b <= fib(n)
 	c := a + b
-	// @Verif use of_sum(n / 2 - 1, n / 2)
-	// @Verif use of_sum(n / 2 - 1, n / 2 - 1)
 	if n % 2 == 0 do return a * a + b * b, b * (a + c)
 	return b * (a + c), c * c + b * b
 }

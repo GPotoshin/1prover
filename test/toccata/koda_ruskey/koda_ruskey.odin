@@ -24,7 +24,7 @@ What is here, module by module:
 - `KodaRuskey`: `enum` and `main`, as the procedures `enumerate` and `koda_ruskey` (`enum` is a keyword in Odin). The
   ghost `visited` and `map_of_array` are left out: see the comment above `koda_ruskey`.
 - `CountCorrect`: `product`, the local `let rec copy` that it is built with, and its predicates. `product_all` and its
-  `enum n f` are not here: they are about a `seq coloring`, and a slice of slices is not a type that odin-prover accepts
+  `enum n f` are not here: they are about a `seq coloring`, and a slice of slices is not a type that 1prover accepts
   (see below and FRICTIONS.md).
 */
 
@@ -51,7 +51,7 @@ Stack :: struct {
 /* @Verif
 // ---- KodaRuskey_Spec ----
 
-// `decreases f` on a pred that goes down the forest: odin-prover can also guess it, but saying it keeps the recursion on the
+// `decreases f` on a pred that goes down the forest: 1prover can also guess it, but saying it keeps the recursion on the
 // subtrees of the node that it is about, which is what makes every pred here total.
 
 size_forest :: pred(f: ^Forest) -> Nat { decreases f  0 if f == nil else 1 + size_forest(f.left) + size_forest(f.right) }
@@ -138,14 +138,14 @@ in_range_stack :: pred(st: ^Stack, n: Zahl) -> bool { decreases st  st == nil ||
 
 /*
 The lemmas of `Lemmas`, none of them a clause here, with what each establishes. The first two are about numbers only and
-odin-prover gets them from the types: `size_forest` and `count_forest` return a `Nat`, which is an exact non-negative integer,
+1prover gets them from the types: `size_forest` and `count_forest` return a `Nat`, which is an exact non-negative integer,
 so there is nothing left to prove.
   size_forest_nonneg         size_forest f >= 0, for every forest
   count_forest_nonneg        count_forest f >= 1
   size_stack_nonneg          size_stack st >= 0, which is what makes `decreases size_stack st` enough below
   count_stack_nonneg         count_stack st >= 1, which is what says the walk makes one colouring per step
 
-The rest are inductions that Why3 hands to SMT and that nothing in odin-prover can state, because they are about `Cons`-ing a
+The rest are inductions that Why3 hands to SMT and that nothing in 1prover can state, because they are about `Cons`-ing a
 forest onto a stack, about `c[i <- Black]`, or about the meaning of `sub`:
   mem_app                    mem_stack n (st1 ++ st2) -> mem_stack n st1 || mem_stack n st2
   white_forest_equiv         white_forest f c <-> every number of f is White in c
@@ -162,13 +162,13 @@ forest onto a stack, about `c[i <- Black]`, or about the meaning of `sub`:
 
 `sub` is the relation that says where the walk is: `sub st f0 c` means that `st` is where `enum` stands in `f0` while it
 colours `c`, by the three rules Sub_reflex, Sub_brother and Sub_append. It is inductive and its rules build a bigger
-forest out of a smaller one, so no pred can be its least fixpoint -- odin-prover's preds are functions that go down, and this
+forest out of a smaller one, so no pred can be its least fixpoint -- 1prover's preds are functions that go down, and this
 one has nothing that goes down. Everything that is about it is left out with it: sub_not_nil, sub_empty, sub_mem,
 sub_weaken1, sub_weaken2, not_mem_st, sub_frame, sub_no_rep, sub_no_rep2, sub_valid_coloring_f1, sub_valid_coloring,
 sub_Cons_N and the `let rec lemma` sub_valid_coloring_white.
 
 `stored_solutions` is about a `seq coloring`, the colourings that the walk has stored so far and that they are all
-different, and a sequence of colourings is a `[][]Color` here. odin-prover does not take a slice inside of another type (it
+different, and a sequence of colourings is a `[][]Color` here. 1prover does not take a slice inside of another type (it
 says "'[]Color' inside of another type isn't supported"), so this and the two lemmas that build it up, `stored_trans1`
 and `stored_trans2`, are not here either.
 
@@ -183,7 +183,7 @@ and not a program, so it is a comment and not a procedure.
 // KodaRuskey's `enum`: the walk. `bits` is the colouring being built, `f0` the whole forest (the original's ghost `f0`,
 // an argument here because Odin has no ghost), and `st` the stack of subtrees still to be done.
 //
-// The clauses below are the part of the original's contract that odin-prover can prove. The rest of it is here, as it stands in
+// The clauses below are the part of the original's contract that 1prover can prove. The rest of it is here, as it stands in
 // Why3, because it is what the walk is about:
 //
 //     requires st <> Nil                                   here
@@ -203,7 +203,7 @@ and not a program, so it is a comment and not a procedure.
 // is not less is the original's `size_stack_nonneg`; here it follows from `size_forest` and `size_stack` being `Nat`.
 //
 // The three `ensures` and the two `requires` that are missing are the walk's real statement, and none of them is proved
-// here: each needs `sub`, or one of the four induction lemmas above, or both. What odin-prover says when they are written down
+// here: each needs `sub`, or one of the four induction lemmas above, or both. What 1prover says when they are written down
 // is not a counterexample but a gap -- "maybe the call of enumerate breaks its 'requires any_stack(st, bits)'" at the
 // `Cons f1 (Cons f2 st')` call, where `any_forest f1` has to come from `any_forest (N i f1 f2)`, and "maybe an index of
 // 'bits' is out of bounds" at `if bits[i] == .White`, since without `sub` nothing says that a number still on the stack is
@@ -211,7 +211,7 @@ and not a program, so it is a comment and not a procedure.
 // checks the count, the validity and the return to white at run time instead.
 //
 // The `assert`s of the original (`sub st f0 bits.elts`, `disjoint_stack f1 st'`, `white_forest f1 bits.elts`, one per step
-// of the argument) are not written out: they are the proof that the original needs, and odin-prover looks for its own.
+// of the argument) are not written out: they are the proof that the original needs, and 1prover looks for its own.
 /* @Verif
 requires size_forest(f0) == len(bits)
 requires valid_nums_forest(f0, len(bits))
@@ -287,8 +287,8 @@ forest. The original's `N i f1 f2`, which it builds where it needs it, is a node
 `is_product i f1 f2 c1 c2 r` with `node` for `N i f1 f2`.
 
 `product_all` and CountCorrect's own `enum n f` (`colorings_of`, which would be every valid colouring of a forest) are
-not here: both are about a `seq coloring`, odin-prover has no slice inside of another type, and a sequence of colourings is
-exactly that. A flattened `[]Color` of len(s1) * n would fit into odin-prover, but that is another representation of a
+not here: both are about a `seq coloring`, 1prover has no slice inside of another type, and a sequence of colourings is
+exactly that. A flattened `[]Color` of len(s1) * n would fit into 1prover, but that is another representation of a
 sequence and not the one the code has, so it is not written here. FRICTIONS.md says it too.
 */
 

@@ -2083,7 +2083,7 @@
     "lines": 95,
     "result": "unknown",
     "reasons": [
-      ": the package in /Users/giorno/projects/odin-prover/collections/core/math/rand is broken",
+      ": the package in /Users/giorno/projects/1prover/collections/core/math/rand is broken",
       ": 'e' is a constant of the package and also a variable in here, that isn't supported"
     ]
   },
@@ -3371,7 +3371,7 @@
     "lines": 1663,
     "result": "unknown",
     "reasons": [
-      ": the package in /Users/giorno/projects/odin-prover/collections/core/math/rand is broken",
+      ": the package in /Users/giorno/projects/1prover/collections/core/math/rand is broken",
       ": 'e' is a constant of the package and also a variable in here, that isn't supported"
     ]
   },

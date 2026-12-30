@@ -10,7 +10,7 @@ ropes with `concat`, `split`, `delete`, `insert` and the `is_short` merging of t
 - Proved: `str_len` (2.3 s), `concat` (0.6 s) and `concat2` (0.7 s), so every clause of the first half of the source holds.
 - `NOT PROVED in split: maybe the call of split makes nothing smaller`, on `a, b := split(rope.right, i - rope.weight)`,
   with `12219 runs of the code have ended, so probably a decreases or an invariant is missing`. The source's `decreases`
-  is `variant { r }`, the rank of the rope in the sum type, which odin-prover has no counterpart for on a pointer tree; the
+  is `variant { r }`, the rank of the rope in the sum type, which 1prover has no counterpart for on a pointer tree; the
   port says `decreases rope_len(rope)` and the recursive call on a child that is a single node is not smaller in that
   measure (`rope_len` of the child is `rope_len` of the parent minus the sibling).
 - `NOT PROVED in insert: maybe the call of concat breaks its 'requires rope_len(left) + rope_len(right) <= max(int)'`,

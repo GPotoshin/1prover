@@ -8,7 +8,7 @@ import "z3"
 /*
 What Z3 has refuted once stays refuted. So a proof is remembered together with its question: a hash of everything that was asserted, where a
 name is only the number of its first appearance. It is still the same one after something was renamed or moved, or if another strategy or a
-newer odin-prover asks. The text behind the hash says everything that has a meaning, and the hash is one that nobody can find twice.
+newer 1prover asks. The text behind the hash says everything that has a meaning, and the hash is one that nobody can find twice.
 */
 
 Fingerprint :: distinct [2]u64 // {} if there is none

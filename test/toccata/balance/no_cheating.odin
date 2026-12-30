@@ -21,7 +21,7 @@ ensures result == (.Left if sum(balls, left) > sum(balls, right) else .Right if 
 weigh :: proc(balls: []u32, left, right: Balls) -> Outcome {
 	// @Verif ghost weighings = weighings - 1
 	weight :: proc(balls: []u32, set: Balls) -> (total: int) {
-		for i in 0..<8 do if i in set do total += int(balls[i])
+		for i in 0..<8 do total += int(balls[i]) if i in set else 0
 		return
 	}
 	a, b := weight(balls, left), weight(balls, right)

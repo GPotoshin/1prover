@@ -11,7 +11,7 @@ already the largest (descending). Three steps, as the source has them: find the 
 suffix the last element greater than the one before it, swap them, and reverse the suffix.
 
 The rest of that Why3 file is about a *generator*: `Permut.permut` collects every permutation of a into a queue of lists,
-and `ArrayListConversions` moves between arrays and lists to feed it. Odin has no list of arrays that odin-prover can model
+and `ArrayListConversions` moves between arrays and lists to feed it. Odin has no list of arrays that 1prover can model
 (two slices in a result: "a different number of names and results isn't supported"), so the port is the `next` step
 itself, plus a counter that walks the whole sequence with it.
 */

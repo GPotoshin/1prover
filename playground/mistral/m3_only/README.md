@@ -20,7 +20,7 @@ What the chosen one relies on is still proved — silently. That is the point of
 ## How it is checked
 
 ```sh
-ODIN_PROVER=/tmp/odin-prover-m3 sh playground/mistral/m3_only/check.sh
+PROVER=/tmp/1prover-m3 sh playground/mistral/m3_only/check.sh
 ```
 
 Thirteen checks, all passing:

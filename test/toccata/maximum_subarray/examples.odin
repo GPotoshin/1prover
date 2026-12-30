@@ -38,4 +38,9 @@ main :: proc() {
 	// subarray has product 1 (prod returns 1 when lo == hi), so the answer is 1.
 	p2 := [?]int{-2, 0, -1}
 	assert(max_prod(p2[:]) == 1)
+
+	// The negative suffix becomes the new maximum on the second sign change.
+	p3 := [?]int{0, -2, 3, -4, 0}
+	assert(max_prod(p3[:]) == 24)
+	assert(max_prod(p3[:0]) == 1)
 }

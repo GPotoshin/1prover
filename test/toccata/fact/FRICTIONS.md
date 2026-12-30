@@ -8,7 +8,7 @@ Both refusals are about that `pred`, and both come down to one step — `fact_re
 
 ## Earlier sweep on 28 December 2026
 
-Run with `./odin-prover test/toccata/fact -all -no-cache -jobs:1 -budget:20000`
+Run with `./1prover test/toccata/fact -all -no-cache -jobs:1 -budget:20000`
 
 - `fact_imp` — **not proved** — maybe 'invariant r == fact(y)' isn't kept by an iteration
 - `fact_rec` — **not proved** — maybe the return breaks 'ensures result == fact(x)'

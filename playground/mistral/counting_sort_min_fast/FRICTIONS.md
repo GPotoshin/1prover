@@ -19,11 +19,11 @@ Command, run under `quiet.sh` with no competing proof work:
 
 ```sh
 odin run playground/mistral/counting_sort_min_fast -thread-count:2
-ODIN_PROVER=playground/mistral/odin-prover-f2 sh playground/opus_codex/try.sh playground/mistral/counting_sort_min_fast
+PROVER=playground/mistral/1prover-f2 sh playground/opus_codex/try.sh playground/mistral/counting_sort_min_fast
 ```
 
 - Runtime: `ok` (original harness, 11 edge cases, and 30 deterministic cross-checks against `slice.sort`).
-- Normal odin-prover: **11/11 proved**, including both full generic public contracts.
+- Normal 1prover: **11/11 proved**, including both full generic public contracts.
 - Wall: **3.74 s for 213 lines = 17.6 s/1000 LOC**; work: **7.27 s** on two processes.
 - Slowest procedures: `emit_counts` 3.81 s, `emit_counts_out` 3.23 s, `count_into` 31.3 ms.
 - Strict `try.sh` round: **STOPPED after a minute**. Therefore this is not integrated into `test/`.

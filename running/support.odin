@@ -828,7 +828,7 @@ ff_guess :: proc(holds: bool, id: int) {
 	if ff.is_lost || !holds && !ff_has_no_number() do ff.wrong[id] = true
 }
 
-// The numbers of a loop at the beginning of a round. odin-prover looks for equations between them.
+// The numbers of a loop at the beginning of a round. 1prover looks for equations between them.
 FF_SAMPLES :: 400
 FF_NUMBERS :: 8
 FF_Samples :: struct {

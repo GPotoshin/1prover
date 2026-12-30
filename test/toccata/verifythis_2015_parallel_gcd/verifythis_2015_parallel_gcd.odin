@@ -10,11 +10,11 @@ package verifythis_2015_parallel_gcd
 // which is a refinement of any interleaving of them: neither step can happen unless the other's guard still holds.
 //
 // The `Interleaving` module of the same file models one thread step with a program counter and a fair scheduler; that is
-// concurrency odin-prover has no vocabulary for, so it is described in FRICTIONS.md instead.
+// concurrency 1prover has no vocabulary for, so it is described in FRICTIONS.md instead.
 
 /* @Verif
 divides :: pred(d, u: Zahl) -> bool { d != 0 && u % d == 0 }
-// gcd is not in odin-prover's vocabulary, so it is the recursion Euclid's algorithm is: gcd a b = a when b is 0
+// gcd is not in 1prover's vocabulary, so it is the recursion Euclid's algorithm is: gcd a b = a when b is 0
 gcd :: pred(a, b: Nat) -> Nat { decreases b  a if b == 0 else gcd(b, a % b) }
 gcd_sub :: lemma(a, b: Nat) { requires a >= b ensures gcd(a, b) == gcd(a - b, b) }
 gcd_sym :: lemma(a, b: Nat) { gcd(a, b) == gcd(b, a) }

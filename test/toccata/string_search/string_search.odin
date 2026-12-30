@@ -5,7 +5,7 @@ package string_search
 // character.
 //
 // The Why3 'bad_shift_table' is a record with the pattern and a map from characters to shifts, with an invariant that
-// keeps the map small. A odin-prover struct cannot hold a string, so the pattern and the table are two parameters, and the
+// keeps the map small. A 1prover struct cannot hold a string, so the pattern and the table are two parameters, and the
 // table is an array of 256 shifts where 0 means "not in the pattern" (Why3's map has entries only for the characters of
 // the pattern, all of them at least 1).
 

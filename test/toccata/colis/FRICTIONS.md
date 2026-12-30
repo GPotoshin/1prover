@@ -1,5 +1,13 @@
 # Proof obligations for colis
 
+## Verification on 30 December 2026
+
+52 of 54 declarations proved. `split` is trusted. `run_builtin` is trusted.
+
+The short-circuit case of `three_or_from_left` uses the actual result as the witness. The continuing case still covers every pair of intermediate results.
+
+## Earlier notes from the port
+
 ## Search with a 5,000 ms budget on 28 December
 
 The semantic uniqueness lemma `one_result` and the reassociation lemmas
@@ -13,7 +21,7 @@ and `run_program` needs both `one_result` and `run`.
 
 ## The open propositions, on 2026-12-28
 
-`./odin-prover test/toccata/colis -all -no-cache -jobs:1 -budget:5000` settles 42 of 54 propositions and leaves these open, with its own words:
+`./1prover test/toccata/colis -all -no-cache -jobs:1 -budget:5000` settles 42 of 54 propositions and leaves these open, with its own words:
 
 - `and_and` — **not proved**: without three_and_from_left
 - `one_result` — **not proved**: search budget exhausted

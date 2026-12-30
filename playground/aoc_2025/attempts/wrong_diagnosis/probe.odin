@@ -6,7 +6,7 @@ package aoc_attempt_wrong_diagnosis
 // input), but 917 ms for `return 0` is a lot, and the missing `0 <= i` case shows
 // how easy it is to get a green-looking contract wrong.
 //
-//   ./odin-prover playground/aoc_2025/attempts/wrong_diagnosis -no-cache -all -jobs:1
+//   ./1prover playground/aoc_2025/attempts/wrong_diagnosis -no-cache -all -jobs:1
 
 /* @Verif
 bits :: pred(n: Nat) -> Zahl { 0 if n == 0 else n % 2 + bits(n / 2) }

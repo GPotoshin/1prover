@@ -4,11 +4,11 @@ Notes from porting [add_list](https://toccata.gitlabpages.inria.fr/toccata/galle
 and floats, summed once recursively and once with a loop. Mirror source:
 https://github.com/kit-ty-kate/why3/blob/master/examples/add_list.mlw. @RESULT@
 
-## odin-prover result
+## 1prover result
 
-Proved with `ODIN_PROVER=playground/mistral/odin-prover-f2 sh playground/opus_codex/try.sh playground/mistral/toccata-next/add_list`:
+Proved with `PROVER=playground/mistral/1prover-f2 sh playground/opus_codex/try.sh playground/mistral/toccata-next/add_list`:
 `sum_rec` proved (29.5 ms) and `sum_imp` proved (44.4 ms), "2 right and proved, 0 false and not proved, right but not
-proved: none", also without examples and lemmas. `odin run` prints `add_list: all assertions hold`. odin-prover tags both
+proved: none", also without examples and lemmas. `odin run` prints `add_list: all assertions hold`. 1prover tags both
 procedures "if no float is NaN or infinite", its standard caveat for any procedure that computes with f64; the claimed
 `ensures` is about the integer sum only, which is proved.
 
@@ -26,7 +26,7 @@ procedures "if no float is NaN or infinite", its standard caveat for any procedu
 
 - 120 lines of Odin as ported (64 now that the example is in `examples.odin`), 5 handwritten clauses: 2 preds (`int_of`, `add_int`), 2 `ensures` (`si == add_int(l)` on each
   procedure) and 1 loop `invariant` (`si + add_int(ll) == add_int(l)` on `sum_imp`). `sum_rec` needs no invariant;
-  odin-prover proves it by induction over the list.
+  1prover proves it by induction over the list.
 - Why3 has 2 functions, 2 procedures with a `returns`, 2 loop invariants, 2 variants and 4 asserts.
 
 ## What is not the same
@@ -36,13 +36,13 @@ procedures "if no float is NaN or infinite", its standard caveat for any procedu
   and the recursive and the loop version can even differ (on `[1.0, 1e16, -1e16]` they give `1.0` and `0.0`). So Why3's
   exact-real equality `sf = add_real l` is false for Odin f64 and is not claimed, and neither is an error bound: a first
   version claimed `abs(sf - add_real(l)) <= (count(l) - 1) * EPS * add_abs(l)` with exact-`Real` preds
-  (`real_of`/`add_real`/`abs_of`/`add_abs`/`count`), but odin-prover rejects it, saying a pred about exact real numbers is
+  (`real_of`/`add_real`/`abs_of`/`add_abs`/`count`), but 1prover rejects it, saying a pred about exact real numbers is
   something no program can calculate exactly, and that contract also blocked the integer proof. So the float sum is only
   tested at run time in `main`, not claimed in any clause. Why3 exact-real equality and error bounds are not formally
   claimed for Odin f64 here.
 - **The integer sum is claimed exactly** (`si == add_int(l)` on both procedures), because wrapping int addition is
   associative, so the pred and both versions agree even where an int overflows. This needed one written loop invariant
-  on `sum_imp`, `si + add_int(ll) == add_int(l)`; odin-prover did not guess it.
+  on `sum_imp`, `si + add_int(ll) == add_int(l)`; 1prover did not guess it.
 
 ## What remains unsupported
 

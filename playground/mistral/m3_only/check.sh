@@ -1,7 +1,7 @@
 #!/bin/sh
 # What M3 promises: with -only:NAME, nothing is printed about other procedures.
-# What NAME relies on is still proved; it is just not reported. ODIN_PROVER=path takes another binary.
-binary=${ODIN_PROVER:-./odin-prover}
+# What NAME relies on is still proved; it is just not reported. PROVER=path takes another binary.
+binary=${PROVER:-./1prover}
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 [ -x "$binary" ] || { echo "there is no $binary"; exit 2; }

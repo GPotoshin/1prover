@@ -7,7 +7,7 @@ import "core:strings"
 import "core:time"
 
 /*
-What odin-prover says about something that isn't proved. There are only two things that it can know:
+What 1prover says about something that isn't proved. There are only two things that it can know:
 
 	WRONG       a run of the real code has broken a clause, or has stopped, see runs.odin. That is shown with its input.
 	NOT PROVED  no run has done that. Then most of the time a clause is missing: about a loop the proof only knows its invariants, and

@@ -68,6 +68,35 @@ empty :: proc(x: int) -> int { return x }
         report = check(1, cases)
         assert {t["name"]: t["result"] for t in report["theorems"]} == {
             "both": "proved", "either": "wrong", "empty": "not verified"}
+        # Array equality is bounded by the Odin length, including inside
+        # records. Every scalar field must agree as well.
+        arrays = Path(work) / "array_cases.odin"
+        arrays.write_text("""package array_cases
+
+Pair :: struct { coords: [2]u8, z: u8 }
+
+// @Verif ensures result == p.coords.x && result == p.coords.r
+first :: proc(p: Pair) -> u8 { return p.coords[0] }
+
+// @Verif ensures result == p
+duplicate :: proc(p: Pair) -> Pair { return Pair{{p.coords.r, p.coords.y}, p.z} }
+
+// @Verif ensures result == p
+swapped :: proc(p: Pair) -> Pair { return Pair{{p.coords.y, p.coords.x}, p.z} }
+
+// @Verif ensures result == p
+changed :: proc(p: Pair) -> Pair { return Pair{p.coords, p.z + 1} }
+
+// @Verif ensures result == a.z
+outside :: proc(a: [2]u8) -> u8 { return a.x }
+
+// @Verif ensures result == a.x
+too_long :: proc(a: [5]u8) -> u8 { return a[0] }
+""")
+        report = check(1, arrays)
+        assert {t["name"]: t["result"] for t in report["theorems"]} == {
+            "first": "proved", "duplicate": "proved", "swapped": "wrong", "changed": "wrong",
+            "outside": "not verified", "too_long": "not verified"}
         # The nonempty branch repeats len(a) > 0 after checking pop.
         # The empty branch must retain its counterexample even when batched.
         for mode in [(), ("-checks",)]:
@@ -88,4 +117,4 @@ empty :: proc(x: int) -> int { return x }
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1] if len(sys.argv) > 1 else "./odin-prover").resolve())
+    main(Path(sys.argv[1] if len(sys.argv) > 1 else "./1prover").resolve())

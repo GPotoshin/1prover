@@ -1,7 +1,7 @@
 ok
 == 1. odin run playground/mistral/counting_sort_min_fast
 ok
-== 2. playground/mistral/odin-prover-f2 playground/mistral/counting_sort_min_fast
+== 2. playground/mistral/1prover-f2 playground/mistral/counting_sort_min_fast
 playground/mistral/counting_sort_min_fast/counting_sort.odin     7.27 s  11 proved
   count_below_le           proved          29.4 ms
   count_below_all          proved          30.0 ms

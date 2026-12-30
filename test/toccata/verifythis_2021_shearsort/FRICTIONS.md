@@ -12,11 +12,11 @@ snake-order sort of an n by n matrix, the sequential form of the Why3 parallel d
 - `NOT PROVED in sort_slice: maybe 'invariant forall i1 in 0..<i, k in i1..<i :: a[i1] <= a[k]' isn't kept by an
   iteration`, with `40000 runs of the code don't break it`. The insertion sort is the `val sort` that Why3 leaves
   abstract, so the source never proves it; the invariants here are the three that make the swap keep the sorted prefix,
-  and odin-prover does not carry them past the `a[j], a[j-1] = a[j-1], a[j]` swap.
+  and 1prover does not carry them past the `a[j], a[j-1] = a[j-1], a[j]` swap.
 - `NOT PROVED in sort_row: maybe the return breaks 'ensures row_sorted(m, n, row, ascending)'` and
   `... maybe 'invariant forall i in 0..<n, k in 0..<j :: i != row ==> m[i * n + k] == old(m[i * n + k])' isn't kept by an
   iteration` (638 s for that procedure alone): the row is copied into a slice, sorted there, reversed for a descending
-  row, and copied back, exactly as the source does it, and the two copy loops are what odin-prover cannot join up with the
+  row, and copied back, exactly as the source does it, and the two copy loops are what 1prover cannot join up with the
   `row_sorted` predicate over the flat matrix.
 - `NOT PROVED in sort_column: maybe 'invariant forall k in 0..<i, l in 0..<n :: l != col ==> m[k * n + l] ==
   old(m[k * n + l])' isn't kept by an iteration` (316 s), and the same shape for `transpose`, `sort_all_rows`,

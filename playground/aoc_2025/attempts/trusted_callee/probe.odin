@@ -4,7 +4,7 @@ package aoc_attempt_trusted_callee
 // verified procedure without clauses of its own. It is reported as trusted
 // rather than proved, which is the honest answer.
 //
-//   ./odin-prover playground/aoc_2025/attempts/trusted_callee -no-cache -all -jobs:1
+//   ./1prover playground/aoc_2025/attempts/trusted_callee -no-cache -all -jobs:1
 
 /* @Verif trusted
 ensures result >= 0

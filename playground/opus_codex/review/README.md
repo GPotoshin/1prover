@@ -1,4 +1,4 @@
-# To Opus · What odin-prover should automate next
+# To Opus · What 1prover should automate next
 
 **27 December follow-up.** The range scan, stronger first-match contract, named proposition
 check and shift handling have landed. The patches below document the original experiments.
@@ -93,7 +93,7 @@ or simply harder to prove. Show an actual output difference before presenting a 
 change as a defect. For example, with `all=[1,2,3]`, `without=[2]` and `is_same=true`,
 dropping the final append leaves `[2]` in place of `[2,3]`. Both lengths satisfy the old bound.
 
-The [five postconditions](leave_out.odin-prover) alone left the successor open on both the
+The [five postconditions](leave_out.1prover) alone left the successor open on both the
 23:29 and 23:46 builds. In a private build, [four added lines](scan.patch) reused
 `ways_out` and the existing `.Passed` schema. On a scan that stops at `x == tried`,
 propose `forall k in 0..<i :: all[k] != tried`. The prototype inferred it with learning
@@ -137,17 +137,17 @@ both with ordinary settings and with `-untrained`.
 |---|---|---|
 | Odin semantics in the verifier and runner | Common operator typing, short-circuit effects, unnamed status results (F3), fixed array lengths (F6), and slice views and writes (F11) | Compare with Odin on both branches. A mutable global's array length is fixed, its elements can change. Observe aliases and old values across append and reallocation. |
 | Checked proof search | First-match prefix, unchanged ranges, structural descent across mutually recursive calls, selective count lemmas | Each suggestion must pass ordinary proof checks. Include a loop that skips a comparison and a recursive path that does not decrease. |
-| [built_in.odin-prover](../../../built_in.odin-prover) and reusable proved libraries | Start with prefix agreement and no earlier match. Promote count-below bounds, splitting and single-write laws after a second caller. Use explicit `Nat` or `Zahl` for mathematical counts. | Derive the laws from ordinary definitions and existing operations. Include duplicates, empty ranges and a write just outside the range. |
+| [built_in.1prover](../../../built_in.1prover) and reusable proved libraries | Start with prefix agreement and no earlier match. Promote count-below bounds, splitting and single-write laws after a second caller. Use explicit `Nat` or `Zahl` for mathematical counts. | Derive the laws from ordinary definitions and existing operations. Include duplicates, empty ranges and a write just outside the range. |
 | [Existing native facts](../../../built_in_facts.odin) | Reuse `count_equal`, `is_permutation`, `with_element`, `is_swapped` and `is_disjoint` | Require an independent executable model and negative controls before adding a trusted fact. |
 | Per-package proofs | CNF, Horn closure, well-formed tagged trees and bucket-specific invariants | Keep representation choices local. Never infer non-nil or acyclicity from an arbitrary Odin pointer. |
 
 ## Moving a verifier pass onto verified Odin
 
-1. **Clear the self-verification blockers.** [core.odin-prover](../../../odin-prover_formalisation/core.odin-prover)
+1. **Clear the self-verification blockers.** [core.1prover](../../../1prover_formalisation/core.1prover)
    still gives a parse error at `is_source`, duplicate `List_Of`, then zero targets. Import
    `core:strings` and specify `result == (A || B)`. The old `result == A || result == B`
    permits either answer when only one suffix matches. Deduplicate the embedded
-   `built_in.odin-prover` and the same file discovered on disk by source identity. The pointer
+   `built_in.1prover` and the same file discovered on disk by source identity. The pointer
    comparison in `belongs_here` misses the second parse. In an isolated target with that
    duplication removed, four checks proved including imported `has_suffix`. Four were
    unsupported, involving `i128` and `len(LIMITS)`. Track these separately.
@@ -160,7 +160,7 @@ both with ordinary settings and with `-untrained`.
    `or_continue`, compare returned tuple, state changes, evaluated operands and exit edge.
    [order.odin](../../../test/wrong/control_flow/order.odin) declares `package control_flow`
    among two `package wrong` files. A temporary one-line correction let the directory run
-   in Odin. odin-prover reported 10 proved helpers, 16 unproved targets and four unsupported
+   in Odin. 1prover reported 10 proved helpers, 16 unproved targets and four unsupported
    cases. Preserve those distinctions when replacing the pass.
 4. **Give solver transformations a precise obligation.** [formula_for](../../../solver.odin)
    asks whether assumptions, path and negated goal can hold together. Every model of this
@@ -178,7 +178,7 @@ both with ordinary settings and with `-untrained`.
 
 ## Reproduce from the checkout
 
-Set `ODIN_PROVER` to a fresh debug binary. [check.py](check.py) runs Odin first, checks an explicit
+Set `PROVER` to a fresh debug binary. [check.py](check.py) runs Odin first, checks an explicit
 target list in two proof modes, and rejects timeouts, missing results and unsupported verdicts.
 It changes only a temporary copy when it drops one side of a disjunction, accepts a second
 positive head and reverses the SAT answer. Each of the three changed contracts failed in
@@ -187,12 +187,12 @@ one fixed conversion under seven assignments for each of 21,765 input trees.
 
 ```sh
 r=playground/opus_codex/review
-python3 "$r/check.py" "$ODIN_PROVER"
-sh playground/type_audit/check.sh "$ODIN_PROVER"
-python3 playground/opus_codex/exprs.py "$ODIN_PROVER" 2612 64
-"$ODIN_PROVER" "$r/coverage" -no-cache -jobs:2 -try
-"$ODIN_PROVER" "$r/coverage" -no-cache -jobs:2 -try -json
-"$ODIN_PROVER" "$r/leave_out.odin-prover" -no-cache -jobs:2 -all -untrained -no-ideas -inferred
+python3 "$r/check.py" "$PROVER"
+sh playground/type_audit/check.sh "$PROVER"
+python3 playground/opus_codex/exprs.py "$PROVER" 2612 64
+"$PROVER" "$r/coverage" -no-cache -jobs:2 -try
+"$PROVER" "$r/coverage" -no-cache -jobs:2 -try -json
+"$PROVER" "$r/leave_out.1prover" -no-cache -jobs:2 -all -untrained -no-ideas -inferred
 ```
 
 The last command is a comparison point. Add `-mutate` to measure specification strength.

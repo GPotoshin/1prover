@@ -1,5 +1,11 @@
 # What was in the way
 
+## Verification on 30 December 2026
+
+All seven declarations proved. Each position contributes either its weight or zero to the total. The solver can check this expression directly against the sum specification. The blind solvers still use only the balance outcomes and their original weighing budgets.
+
+## Earlier notes from the port
+
 Notes from porting the puzzles with a balance. Nothing in here is written only to help with a proof: no assert, no `use`, no lemma, no
 invariant. The whole folder takes about 5 s of work, at first one of the procedures got no proof in 350 s.
 
@@ -12,7 +18,7 @@ invariant. The whole folder takes about 5 s of work, at first one of the procedu
 
 ## Earlier sweep on 28 December 2026
 
-Run with `./odin-prover test/toccata/balance -all -no-cache -jobs:1 -budget:20000`
+Run with `./1prover test/toccata/balance -all -no-cache -jobs:1 -budget:20000`
 
 - `solve3_blind` — **not proved** — it relies on weigh, and that isn't proved
 - `solve8_blind` — **not proved** — it relies on solve3_blind, weigh, and that isn't proved

@@ -36,7 +36,7 @@ only ever holds numbers of that kind. Two halves of Why3's postcondition are mis
       and with it the optimality half, `result >= sum_from(...)` for every other solution;
     - `inv table`, that an entry of the table is the best for the key it was stored under.
 
-Both need a fact about the table and an induction that odin-prover does not carry out here; FRICTIONS.md has
+Both need a fact about the table and an induction that 1prover does not carry out here; FRICTIONS.md has
 the messages and what they would need.
 */
 

@@ -4,7 +4,7 @@ Run the Odin examples and check each verifier verdict and diagnostic with the fo
 The suite includes intentionally false claims and unsupported operations.
 
 ```sh
-python3 playground/opus_codex/review/check_mistral_guards.py ./odin-prover
+python3 playground/opus_codex/review/check_mistral_guards.py ./1prover
 ```
 
 ## Slice fields in a read-only record
@@ -51,7 +51,7 @@ layout information the verifier does not have.
 | `grows(i, j, x)` | proved | `within(j, i) && contains(i, x) ==> contains(j, x)` |
 | `walk_range(lo, hi)` | proved | the loop invariant is `within(Interval{lo, hi}, Interval{lo, i})`, a struct built inside the clause |
 | `triangle(n)` | proved | `0 + … + n == n * (n + 1) / 2` from two invariants, the range one being `0 <= i && i <= n` |
-| `length_wrong(i)` | **wrong** | `i.hi - i.lo` overflows at `lo = min(int), hi = 0`; the tool prints the numbers. This is the same shape as odin-prover's own `interval_add_sound` bug |
+| `length_wrong(i)` | **wrong** | `i.hi - i.lo` overflows at `lo = min(int), hi = 0`; the tool prints the numbers. This is the same shape as 1prover's own `interval_add_sound` bug |
 
 Two boundaries worth knowing, both found while writing these:
 

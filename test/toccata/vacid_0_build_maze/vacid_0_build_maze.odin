@@ -17,7 +17,7 @@ as stubs:
 
 \t- union-find is a `parent` array where every element points at one that is not bigger, so the roots
 \t  are the fixpoints and following `parent` always goes down (that is also what makes `find` end). Why3
-\t  keeps that array and the number of classes in one record; odin-prover can't have a slice inside a struct,
+\t  keeps that array and the number of classes in one record; 1prover can't have a slice inside a struct,
 \t  so a procedure is handed `parent` and `count` and gives back the count it changed, and no struct is
 \t  left at all;
 \t- the graph is not stored at all. The loop invariant of the Why3 program says

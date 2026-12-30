@@ -20,7 +20,7 @@ main :: proc() {
 	check(&mistakes, 4, first_coin(proc(n: int) -> bool { return n * n % 1000 == 1 }, 1000), 1)
 	check(&mistakes, 4, first_coin(proc(n: int) -> bool {
 		digest: [16]u8
-		hash.hash_string_to_buffer(.Insecure_MD5, fmt.tprintf("odin-prover%d", n), digest[:])
+		hash.hash_string_to_buffer(.Insecure_MD5, fmt.tprintf("1prover%d", n), digest[:])
 		return digest[0] == 0
 	}, 100000) > 0, true)
 	check(&mistakes, 5, is_nice("aeixx"), true)

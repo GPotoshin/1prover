@@ -7,7 +7,7 @@ package proper_cuts
 // says what a cut is with two predicates: `cut_of` for l1 ++ l2 = l and `has` for a pair being in the list of cuts.
 //
 // Why3 also proves `distinct` of the resulting list and that `cons x` is injective; those are the clauses of `distinct_cuts`
-// and of `cons_all`, and odin-prover gets the second one as a `forall ... <-> exists ...` clause.
+// and of `cons_all`, and 1prover gets the second one as a `forall ... <-> exists ...` clause.
 
 List :: struct($T: typeid) {
 	first: T,

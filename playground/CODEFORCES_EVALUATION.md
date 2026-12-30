@@ -1,19 +1,19 @@
-# odin-prover for Codeforces — Evaluation Report
+# 1prover for Codeforces — Evaluation Report
 
-Tested on 2026-12-26 using `./odin-prover -no-cache` on standalone packages under `playground/cf/`. All work was done strictly inside `playground/`.
+Tested on 2026-12-26 using `./1prover -no-cache` on standalone packages under `playground/cf/`. All work was done strictly inside `playground/`.
 
 ## Executive Summary
 
-odin-prover is **surprisingly effective as a pre-submission bug catcher and specification prover** for Codeforces Div. 2 A–C problems, especially when combining SMT verification with `-try` fuzzing:
+1prover is **surprisingly effective as a pre-submission bug catcher and specification prover** for Codeforces Div. 2 A–C problems, especially when combining SMT verification with `-try` fuzzing:
 
-1. **Bug-finding (`-run` + `-try`) is immediately practical for contests.** On a 6-problem buggy Codeforces suite (`playground/cf/buggy_cf/solution.odin`), odin-prover caught **5 out of 6** classic WA/overflow bugs with exact minimal counterexamples in seconds:
+1. **Bug-finding (`-run` + `-try`) is immediately practical for contests.** On a 6-problem buggy Codeforces suite (`playground/cf/buggy_cf/solution.odin`), 1prover caught **5 out of 6** classic WA/overflow bugs with exact minimal counterexamples in seconds:
    - `CF 4A` (`w % 2 == 0` forgetting `w > 2`): caught `w = 2`.
    - `CF 1A` (`i32` overflow on `rows * cols`): caught `n = 1000000000, m = 1000000000, a = 1 -> -1486618624`.
    - `CF 1352C` (off-by-one `k + k / (n - 1)`): caught `n = 2, k = 1 -> 2`.
    - `CF 489C` (forgetting `m = 1, s = 0` edge case): caught `m = 1, s = 0 -> false`.
    - `CF 433B` (`i32` prefix sum overflow): caught `v = [10^9, 10^9, 10^9] -> -1294967296`.
 2. **Math, greedy, DP, and binary-search-on-answer proofs are fast and clean.** `CF 4A` (145 ms), `CF 158B` (82 ms), `CF 1A` (1.94 s work / 560 ms wall), `CF 1352C` binary search, `CF 455A` Boredom DP (165 ms), `CF 166E` Tetrahedron modular DP (39.4 ms), `CF 489B` BerSU Ball (81.7 ms, **and proved with 0 manual invariants**), `CF 433B` prefix sums (9.83 s work / 5.33 s wall), and `CF 489C` largest/smallest digit construction (56.2 ms wall) all proved cleanly.
-3. **Where odin-prover struggles for Codeforces:**
+3. **Where 1prover struggles for Codeforces:**
    - **Nested loops with recursive `pred` specs** (`CF 279B` Books sliding window): both full optimality and validity timed out / stopped after heavy Z3 work (27 min on `cf279b_valid`).
    - **Non-linear `%` + `/` identities** (`CF 1352C` closed-form `k + (k - 1) / (n - 1)`): Z3 couldn't prove `(k + (k - 1) / (n - 1)) % n != 0` without a helper lemma, though `-try` confirmed 20,000 runs passed.
    - **`map[int]int` + recursive `pred` on slices, and mutating existing map keys** (`CF 4C` Registration System): combining `map[int]int` with recursive slice `pred` hung (>45 s), and even without the recursive `pred`, updating `counts[id] = c + 1` in the `if c, ok := counts[id]; ok` branch failed to preserve `counts[x] >= 1` (`14.52 s` work).
@@ -61,7 +61,7 @@ Running 5 loop problems with **zero manual invariants** (`playground/cf/cf_zero_
 
 ## Practical Takeaways for Competitive Programming
 
-1. **Best use case:** Writing a quick `@Verif` contract for constraints (`1 <= n <= 10^9`), overflow-free `Zahl` postconditions, and edge cases (`n=1, s=0, m=1`), then running `odin-prover` (or `odin-prover -try` for instant feedback). It catches 32-bit overflow, off-by-one division, and boundary-case WAs in <1 s.
+1. **Best use case:** Writing a quick `@Verif` contract for constraints (`1 <= n <= 10^9`), overflow-free `Zahl` postconditions, and edge cases (`n=1, s=0, m=1`), then running `1prover` (or `1prover -try` for instant feedback). It catches 32-bit overflow, off-by-one division, and boundary-case WAs in <1 s.
 2. **Strengths:** `Zahl` arbitrary-precision arithmetic makes overflow reasoning effortless; `decreases` on mutually recursive `pred`s works great for DP specs; `-hints` cleanly trims redundant loop invariants.
 3. **Friction points observed:**
    - Range syntax is `..=` (not `..<=`), and `pred` uses Odin-style `name :: pred(...) -> T { expr }`.

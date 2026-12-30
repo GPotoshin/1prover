@@ -2,7 +2,7 @@ package astra_examples
 
 /*
 Executable examples requested by Astra in C-040.
-Clauses are in examples.odin-prover, not here.
+Clauses are in examples.1prover, not here.
 */
 
 // ─── Example 1: Slice field in a record ──────────────────────────────────

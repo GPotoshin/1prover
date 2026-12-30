@@ -1,7 +1,7 @@
 ok
 == 1. odin run playground/mistral/counting_sort_modular_wrong
 ok
-== 2. playground/mistral/odin-prover-f2 playground/mistral/counting_sort_modular_wrong
+== 2. playground/mistral/1prover-f2 playground/mistral/counting_sort_modular_wrong
 playground/mistral/counting_sort_modular_wrong/counting_sort.odin    12.01 s  11 proved, 2 not proved
 playground/mistral/counting_sort_modular_wrong/counting_sort.odin:70: WRONG in count_equal_write_wrong: what it says isn't always true
      70 | ensures count_equal(with_element(a, j, v), f, 0, j + 1) == count_equal(a, f, 0, j) + 1

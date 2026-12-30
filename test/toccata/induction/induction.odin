@@ -4,7 +4,7 @@ package induction
 // The original starts from the theory Hyps, whose predicate `p` is only given by three axioms:
 //     H0: p 0                      H1: p 1                      H2: forall n. 0 <= n -> p n -> p (n+2)
 // and then shows `forall n. 0 <= n -> p n` three ways: by cloning int.SimpleInduction, by cloning int.Induction, and by
-// three lemma functions (one recursive, two with a while loop). odin-prover has no axiomatic predicates, so `p` is the
+// three lemma functions (one recursive, two with a while loop). 1prover has no axiomatic predicates, so `p` is the
 // recursion those axioms describe: an even-or-odd number. That makes H0, H1 and H2 provable lemmas, and the goal is the
 // same one, still only reachable by induction.
 

@@ -49,7 +49,7 @@ of the chosen procedure names another one. The result is what was asked for.
 ## K5. A typo in `-only:` exited 0
 
 ```
-$ odin-prover file -only:couting_sort
+$ 1prover file -only:couting_sort
 -only: there is no procedure or lemma 'couting_sort', did you mean 'counting_sort'?
 $ echo $?
 0

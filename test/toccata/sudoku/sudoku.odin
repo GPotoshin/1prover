@@ -154,6 +154,9 @@ chunks_stay_valid :: lemma(c: Chunks, g, h: Grid, i: int) {
 
 more_is_valid :: lemma(s: Sudoku, g, h: Grid, i: int) {
 	requires i in 0..<CELLS && same_but(g, h, i) && valid_up_to(s, g, i) && valid_at(s, h, i)
+	use chunks_stay_valid(s.columns, g, h, i)
+	use chunks_stay_valid(s.rows, g, h, i)
+	use chunks_stay_valid(s.squares, g, h, i)
 	ensures valid_up_to(s, h, i + 1)
 }
 

@@ -14,7 +14,7 @@ Three ways in which false statements were proved were found and closed:
 
 ### Counterexample and parser bugs
 
-- After an index-out-of-bounds or nil access, odin-prover continued calculating, producing examples about paths that had already stopped.
+- After an index-out-of-bounds or nil access, 1prover continued calculating, producing examples about paths that had already stopped.
 - A clause cut off mid-expression, such as `ensures x ==`, crashed the parser. This mattered for `-watch`; 200 randomly truncated clauses became a regression test.
 - An invariant could be lost by one millisecond: it took 59 ms with a 60 ms budget. Proved-before checks now get more time.
 - `Error: invalid pattern` when one `if` branch was only a variable; that variable alone became a pattern Z3 could not search for.
@@ -50,8 +50,8 @@ The `core:` and self-formalisation sweep produced both proofs and high-value fai
 - `core:slice` procedures `length`, `is_empty`, `first`, `last`, `fill`, `linear_search`, `contains`, `prefix_length`, `suffix_length` proved with zero manual invariants after crash fixes;
 - `core:bytes` `equal`, `has_prefix`, `has_suffix` proved;
 - `core:strconv/decimal` `trim`, `assign`, `set` proved;
-- odin-prover's own `leave_out_int` proved with zero manual invariants;
-- odin-prover's own `interval_add_sound` was **WRONG** on sentinel intervals; that is a real edge-case discovery, not a verifier failure;
+- 1prover's own `leave_out_int` proved with zero manual invariants;
+- 1prover's own `interval_add_sound` was **WRONG** on sentinel intervals; that is a real edge-case discovery, not a verifier failure;
 - `line_in_file` was **WRONG** without a nil guard.
 
 The false-positive `is_disjoint` requirement on read-only slice procedures and the `[]$T + append(&kept, ..without)` SIGSEGV were subsequently fixed.
@@ -151,7 +151,7 @@ A direct strict run with normal `HOME` finished in 21.73 s with 7 proved/4 not; 
 - `old(x)` in `requires` is fixed with regression tests.
 - The 72-verdict type audit passes.
 - Full `test/` is not green because some claims remain unproved by design; no `_wrong` claim was proved.
-- Open issues to preserve: map-insertion panic, fresh-HOME strict timeout, and any `odin-prover-f2` false proofs that disappear with the next accepted binary. The ten `-without:examples` bit-vector errors are fixed in the sources per O-014, but not released yet.
+- Open issues to preserve: map-insertion panic, fresh-HOME strict timeout, and any `1prover-f2` false proofs that disappear with the next accepted binary. The ten `-without:examples` bit-vector errors are fixed in the sources per O-014, but not released yet.
 
 ## Logic Gallery port — beginning
 
@@ -171,8 +171,8 @@ Horn examples.
 New frictions found:
 
 - a boolean result cannot be compared with `nil`;
-- shifted-slice quantification produced a false contract (specification bug caught by odin-prover);
-- recursive pointer ADTs need explicit `well_formed_*` preconditions or odin-prover finds nil-child
+- shifted-slice quantification produced a false contract (specification bug caught by 1prover);
+- recursive pointer ADTs need explicit `well_formed_*` preconditions or 1prover finds nil-child
   counterexamples;
 - `decreases size(phi)` does not justify recursion through a synthesized constructor, and
   mutual `to_nnf`/`to_nnf_negated` recursion is not accepted;
@@ -190,7 +190,7 @@ accepted as executable-only.
 
 ## Core collection against the current tree
 
-Built the current source to `/tmp/odin-prover-mistral-new` because no `./odin-prover` existed. Full
+Built the current source to `/tmp/1prover-mistral-new` because no `./1prover` existed. Full
 `collections/core` run:
 
 ```text
@@ -200,7 +200,7 @@ Built the current source to `/tmp/odin-prover-mistral-new` because no `./odin-pr
 
 Strict `-without:examples,lemmas` has the same counts. `try.sh` reports 49 right and proved,
 0 false, with only `_unix_type_bits` and `_dos_attributes_from_unix` unproved. The old
-`odin-prover-f2` gives identical verdicts, so the current build is not a semantic improvement for this
+`1prover-f2` gives identical verdicts, so the current build is not a semantic improvement for this
 collection.
 
 The 13 trusted assumptions are the four `core:math/bits` u64 operations, the four floating-point
@@ -318,9 +318,9 @@ Evidence: `evidence/2026-12-27-m5-no-parameters.md`, checks in
   overflow, smaller examples, non-empty slices, and a named clause in
   `1 more check` are all fixed.
 
-## Self-verification, 2026-12-27: two bugs that only odin-prover's own source could find
+## Self-verification, 2026-12-27: two bugs that only 1prover's own source could find
 
-Started by asking odin-prover to prove something about `odin-prover_formalisation/` — the
+Started by asking 1prover to prove something about `1prover_formalisation/` — the
 same repository that the verifier is built from. It found what no folder in
 `test/` could, because there the verified package *is* the package of
 `running/support.odin`.
@@ -338,7 +338,7 @@ never a name, so the support library now says `FF_Where_it_broke` and
 `FF_Broken_Report`, and `libraries.odin` carries a comment that its two names
 mirror them. The wider rule, which is still open: every top-level name of
 `running/support.odin` is a name that a verified package may not use, and that
-only shows up when a run library has to be built at all — `core.odin-prover` proved
+only shows up when a run library has to be built at all — `core.1prover` proved
 everything from clauses, so no library was ever made and the bug waited.
 
 ### `ff_length` around the allocator of a `make`
@@ -362,25 +362,25 @@ after a diverging call, and `ff_enter()` in a procedure without a `context`.
 
 ### What proves now
 
-`core.odin-prover` 7/7 (0.9 s per 1000, the best number in the project),
-`numbers.minus` 5 clauses in 110 ms, and `limits.odin-prover` — five targets that
+`core.1prover` 7/7 (0.9 s per 1000, the best number in the project),
+`numbers.minus` 5 clauses in 110 ms, and `limits.1prover` — five targets that
 fail on purpose, one per missing feature: F12, `u128`, rune loops, a called
 procedure with a loop and no clauses, and a clause that calls an unsupported
 procedure. Writing the contract of `minus` also found the sentinel problem
 (`min(i128)` and `max(i128)` are at once the ends of an interval and ordinary
-values), which is in `odin-prover_formalisation/FRICTIONS.md`.
+values), which is in `1prover_formalisation/FRICTIONS.md`.
 
 ### Checked afterwards
 
 `test/wrong` 48 proved / 131 wrong / 100 not proved / 5 not verified, the same
 as before the change; `collections/core` 53 proved / 11 trusted in 1.57 s;
-`sh playground/type_audit/check.sh /tmp/odin-prover-now` and the five
+`sh playground/type_audit/check.sh /tmp/1prover-now` and the five
 `playground/mistral/*/check.sh` all pass.
 
 ## 27 December — surface bugs, found by porting the whole Why3 gallery
 
 The gallery port (see [GALLERY_PORT.md](GALLERY_PORT.md)) produced a long list of frictions. This is the pass that
-closed the ones that are odin-prover's own fault and cheap to fix, in the order they were done. Every fix was checked
+closed the ones that are 1prover's own fault and cheap to fix, in the order they were done. Every fix was checked
 against a baseline binary built from the same tree with these edits reverted.
 
 ### A pred and a procedure with one name is now refused, not guessed
@@ -435,19 +435,19 @@ written without braces is a declaration for an axiom and nothing else.
 
 ### The self-verification list was stale, and that hid three proofs
 
-`odin-prover_formalisation/check.sh` expected `power_modulo`, `size_of_type` and `time_for` to be unproved, blocked on u128
+`1prover_formalisation/check.sh` expected `power_modulo`, `size_of_type` and `time_for` to be unproved, blocked on u128
 and on structs with slice fields. All three **prove** with the current source: u128 is modelled, and a read-only
 parameter can expose its scalar fields even when a slice elsewhere in the struct has no representation. The expectations
 now ask for 22 proved targets instead of 19 plus 3 blocked.
 
 That is the kind of expectation that rots into a lie, so it was checked for vacuity: a temporary `Probe` contract on
-`time_for` (`ensures result == 0`, which is false) is **not** proved. `/tmp/odin-prover-now` was a stale binary — built before
+`time_for` (`ensures result == 0`, which is false) is **not** proved. `/tmp/1prover-now` was a stale binary — built before
 u128 landed — which is why the same command disagreed with a fresh build; the baseline for all the comparisons above was
 rebuilt from this tree with these edits reverted, not taken from an old binary.
 
 ### Open
 
-- **A binary built outside the repository verifies a different set of files.** `/tmp/odin-prover-baseline`, built from a copy
+- **A binary built outside the repository verifies a different set of files.** `/tmp/1prover-baseline`, built from a copy
   of the tree in `/tmp/basecopy`, reports `70 files, 141 procedures` for `./collections/core` where every binary built in
   the repository reports `24 files, 104 procedures` — same command, same repository, different build directory. Whichever
   of the two is right, the difference is invisible in the output and it should not exist.

@@ -5,4 +5,4 @@ Notes from porting [vstte12_ring_buffer](https://toccata.gitlabpages.inria.fr/to
 - **`r.count += 1` for a `^Ring` wasn't supported,** so the first version returned a new struct from each procedure. Now a pointer to a struct can be changed: the caller passes `&r`, and `old(r.count)` is the
   value before.
 - **`assert(pop(data, &r) == x)`** wasn't possible either, because a call that changes something was only allowed on its own. Now it is where the order of the evaluation can't matter.
-- **The slice isn't in the struct.** That still isn't supported: two structs could have the same slice, and odin-prover would have to know it.
+- **The slice isn't in the struct.** That still isn't supported: two structs could have the same slice, and 1prover would have to know it.

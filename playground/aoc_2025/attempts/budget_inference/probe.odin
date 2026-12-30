@@ -9,7 +9,7 @@ package aoc_attempt_budget_inference
 // The task is day 4's count_accessible with an exact counting postcondition
 // instead of the bounds-only contract the verified version has.
 //
-//   ./odin-prover playground/aoc_2025/attempts/budget_inference -no-cache -all -jobs:1 -budget:5000
+//   ./1prover playground/aoc_2025/attempts/budget_inference -no-cache -all -jobs:1 -budget:5000
 
 /* @Verif
 cell_roll :: pred(cells: []u8, rows, cols, r, c: int) -> Zahl {

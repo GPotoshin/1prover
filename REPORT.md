@@ -1,11 +1,11 @@
-# odin-prover: report and overview
+# 1prover: report and overview
 
 25 December 2026. The times are from this Mac (4 fast and 4 slow cores, 4 proofs at once) unless it says otherwise. "Work" is what all processes
 needed together. The same proof can take up to 40 % longer when the Mac is busy or warm, so small differences mean nothing.
 
 ## In short
 
-- odin-prover reads Odin code with clauses in `// @Verif` comments, or in `.odin-prover` files next to it, and proves with Z3 that they hold for **all**
+- 1prover reads Odin code with clauses in `// @Verif` comments, or in `.1prover` files next to it, and proves with Z3 that they hold for **all**
   inputs. If they don't, it shows an example.
 - The first commit had one file that parsed clauses. Now there are 51 files with 19,500 lines, and 486 procedures and lemmas in `test/` are proved.
 - 50 ports of Why3 programs are in `test/toccata`, 15 sorts in `test/why3`, and the first 25 days of Advent of Code 2015. Of the largest one, multiprecision, only a part.
@@ -118,7 +118,7 @@ largest :: proc(a: []int) -> int {
 
 ### Strategies that make Z3's search smaller
 
-Z3 is a general solver. These use what odin-prover knows about the program:
+Z3 is a general solver. These use what 1prover knows about the program:
 
 | Strategy | What it does |
 |---|---|
@@ -160,7 +160,7 @@ In five of the ports, the attempts after the first one that found a proof were: 
 
 ### Cache and memory
 
-What is proved is kept in `~/.cache/odin-prover`, together with a hash of everything that the proof depends on. If nothing has changed then nothing is proved again.
+What is proved is kept in `~/.cache/1prover`, together with a hash of everything that the proof depends on. If nothing has changed then nothing is proved again.
 
 If something has changed, the cache still knows **how** it was proved: which invariants were needed, and for each check which strategy, which random numbers and which lemmas. The next
 proof begins with exactly these. Only what fails is searched for, see [memory.odin](memory.odin). This is never a reason to believe something: Z3 proves every check again.
@@ -234,7 +234,7 @@ A check of all clauses against their code showed three ways in which something f
 - **A lemma about `Zahl`, used with an `int`.** `x + x > x` is right for a `Zahl` and wrong for an `int`, but `use` gave it for the `int` too. Nothing in `test/` relied on that.
 - **A pred with a `Zahl` parameter calculated like an `int`** if it got one. So the clause said less than what was written. Advent day 15 was only proved because of that, and needed a lemma.
 
-And one in the counterexamples: after an index out of bounds or an access through nil odin-prover calculated on, so some examples were about runs that had stopped long before.
+And one in the counterexamples: after an index out of bounds or an access through nil 1prover calculated on, so some examples were about runs that had stopped long before.
 
 The clauses that said too little or assumed too much are corrected too. The worst ones: `worth` in alpha_beta was trusted with a false promise, the binary search could return 77 for "not there",
 and nobody promised that the register allocation only uses the registers it has.
@@ -252,7 +252,7 @@ Since then there is a test for it: `ensures 1 == 2` is added to each of 465 theo
 - **Counterexamples that can't happen.** In the search for examples `is_permutation`, `is_swapped` and `count_equal` had no meaning, so after a sort the slice could contain anything. Now they
   are written out exactly there, numbers near the limits of `int` are tried too, and an example is a run from the start if there is one with up to 3 rounds of every loop. The hint about a bound
   that is enough also covers the numbers in a slice. For `twoSum` without its bound this takes 5 s instead of 15 s.
-- **odin-prover could wait forever.** If the process that looks for small examples answered after exactly the time that it was given, odin-prover read the answer from its own standard input. It's an old
+- **1prover could wait forever.** If the process that looks for small examples answered after exactly the time that it was given, 1prover read the answer from its own standard input. It's an old
   mistake, and a test that didn't end in 14 minutes showed it.
 - **A clause that breaks off**, like `ensures x ==` or `ensures -`, crashed the parser. That happens all the time with `-watch`. 200 clauses that were cut off at random places work now.
 - **An invariant could be lost by a millisecond.** It took 59 ms and had 60. If it was proved before then it gets more time now, and Advent day 15 is
@@ -264,7 +264,7 @@ Since then there is a test for it: `ensures 1 == 2` is added to each of 465 theo
   - An attempt could take 10 times as long as it should, because Z3 doesn't always notice that its time is over. Now it's at most 3 times.
   - With 55 lemmas, 6,000 instances of them were written down before Z3 even began. Now it stops at 2,000.
 - **Wrong guesses of invariants** get 50 ms instead of 150 ms at first. The right ones take 5 to 40 ms, and what was only too slow gets another chance.
-- **A crash and a mistake that came up on the way:** an import of a package that can't be read, and starting odin-prover in the directory of the files, where
+- **A crash and a mistake that came up on the way:** an import of a package that can't be read, and starting 1prover in the directory of the files, where
   nothing could be proved because the built-in definitions were there twice.
 
 Tried and thrown away: a new context of Z3 for each attempt (three proofs of registers were lost), and proofs without Z3's theory of strings (12 proofs of colis were lost).
@@ -272,7 +272,7 @@ Tried and thrown away: a new context of Z3 for each attempt (three proofs of reg
 ### Loading
 
 Reading all of `test/` takes 105 ms instead of 260 ms, because the absolute path of a file is only looked up once. With `make release` it's 35 ms. So when everything
-is in the cache, `./odin-prover test/toccata` takes 45 ms instead of 246 ms. The proofs take as long as before. More about that is in `DATA_ORIENTED_PLAN.md`.
+is in the cache, `./1prover test/toccata` takes 45 ms instead of 246 ms. The proofs take as long as before. More about that is in `DATA_ORIENTED_PLAN.md`.
 
 ### More processes
 
@@ -280,9 +280,9 @@ AVL trees: 7.8 s with one, 3.5 s with two, 1.7 s with four, 1.2 s with eight.
 
 ### Compared with Why3
 
-Its times are from its web pages: on another computer, replaying proofs that were already found. odin-prover's include the search.
+Its times are from its web pages: on another computer, replaying proofs that were already found. 1prover's include the search.
 
-| Port | Why3 | odin-prover | Work |
+| Port | Why3 | 1prover | Work |
 |---|---|---|---|
 | amortization | 0.39 s | 0.40 s | 1.1 s |
 | esterel | 2.1 to 2.4 s | 1.5 s | 4.5 s |
@@ -296,14 +296,14 @@ Its times are from its web pages: on another computer, replaying proofs that wer
 | my_cosine | 0.25 s | 0.03 s | 0.04 s |
 | hoare (algo63, 64, 65) | not on the page | 0.31 s | 0.92 s |
 
-| 21 Why3 programs | Why3 | odin-prover |
+| 21 Why3 programs | Why3 | 1prover |
 |---|---|---|
 | clauses that only help a proof | 196 | 115 |
 | all clauses and definitions | 464 | 387 |
 
 The newest ports, where every keyword counts (`requires`, `ensures`, `invariant`, `variant` or `decreases`, `assert`, `writes`, lemmas and axioms):
 
-| | Why3 | odin-prover |
+| | Why3 | 1prover |
 |---|---|---|
 | algo63, algo64, algo65 | 36, 15, 18 | 4, 2, 4 |
 | alpha_beta | 18 | 6 |
@@ -317,7 +317,7 @@ The newest ports, where every keyword counts (`requires`, `ensures`, `invariant`
 multiprecision can't be compared like that, because Why3's procedures come in more variants. Adding has 212 clauses there in 622 lines. Here 19 procedures for adding, subtracting,
 multiplying and dividing have 49 with the two lemmas, and one of them is an invariant.
 
-log_sum_exp isn't quite the same theorem: Why3 proves it for any precision and any `exp` with a known error, odin-prover for `f64` and `core:math`.
+log_sum_exp isn't quite the same theorem: Why3 proves it for any precision and any `exp` with a known error, 1prover for `f64` and `core:math`.
 
 path_resolution goes the other way: 31 helper clauses against 20. But Why3 needs 50 steps by hand there, which aren't counted.
 
@@ -325,7 +325,7 @@ path_resolution goes the other way: 31 helper clauses against 20. But Why3 needs
 
 1. The parser for clauses and the connection to Z3, then sorting: insertion, selection, merge and quick sort, on arrays and lists.
 2. Whole directories, times, examples, and the bigger ports: prover, path_resolution, sudoku, colis, symbolic.
-3. Proofs in several processes, the cache, `.odin-prover` files, bits (esterel).
+3. Proofs in several processes, the cache, `.1prover` files, bits (esterel).
 4. Automatic lemmas and induction, packages as in Odin, axioms (f_puzzle), sudoku2.
 5. Overloading, built-in preds, `collections/`, twoSum, balance, register allocation, unions.
 6. Advent of Code days 1 to 25, better explanations, AVL trees with generics.
@@ -374,13 +374,13 @@ exist was only "nothing to prove".
 ## How far it can be trusted
 
 - **Broken on purpose.** About 1,700 small mistakes in the code of `test/`. The ones that are still proved were read one by one. That is how the mistake with recursive functions was found.
-- **Counterexamples in real Odin.** 80 procedures with a random mistake, with the final version: 77 examples could be tried, and all 77 do in real Odin what odin-prover says. The others are about
+- **Counterexamples in real Odin.** 80 procedures with a random mistake, with the final version: 77 examples could be tried, and all 77 do in real Odin what 1prover says. The others are about
   invariants or a broken `requires`, which a running program doesn't show.
 - **Luck.** `value_at` in avl isn't proved with every random seed. `fill` in queens took 1 to 9 s with other seeds, and 29 s once when everything else ran at the same time. For a few other proofs the time depends on them: `in_two_parts` in path_resolution takes 0.2 s or 7.6 s.
 - **Checked with samples:** the errors of `exp`, `ln`, `log2` and `sqrt` that are trusted, with 40,000 numbers each, and every line that is used above or below them.
 - **Trusted, not proved:** `slice.sort_by` (two versions, about 3,000 lines), `split` and `run_builtin` in colis, and `is_possible` in symbolic, which asks Z3. Supposed: the axioms of f_puzzle and prover.
-- **Also relied on:** Z3, odin-prover's own translation, and that no slice has more than 2^60 elements.
-- **My own mistakes.** The first version of the memory proved wrong code: an invariant that wasn't true anymore was still used. `-mutate` showed it within a minute. Now odin-prover
+- **Also relied on:** Z3, 1prover's own translation, and that no slice has more than 2^60 elements.
+- **My own mistakes.** The first version of the memory proved wrong code: an invariant that wasn't true anymore was still used. `-mutate` showed it within a minute. Now 1prover
   checks at the end that every invariant it used has a proof. For 513 small mistakes in 14 ports the
   result was compared with and without the memory: it never proved anything that isn't right.
 - **A wrong clause can be proved.** Advent day 22 was proved and still wrong, because its clause had the same mistake as the code. Running examples found it.
@@ -398,13 +398,13 @@ Not proved in `test/`: `test.odin`, which is wrong, `twoSum`, which overflows fo
 ## What to do next
 
 1. The first proof of something new. It takes four times as long as the next one, because most attempts fail.
-2. Slices inside of structs. odin-prover has to know then which structs share one.
+2. Slices inside of structs. 1prover has to know then which structs share one.
 3. Maps, because most of the Advent days would use them in normal Odin code.
 
 ## Try it
 
 ```bash
-./odin-prover test
+./1prover test
 ```
 
 | Option | |

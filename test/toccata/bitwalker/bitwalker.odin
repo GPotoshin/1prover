@@ -76,7 +76,11 @@ ensures nth8_stream(addr, pos) == flag
 ensures forall i in 0..<8 * len(addr) :: i != pos ==> nth8_stream(addr, i) == old(nth8_stream(addr, i))
 */
 poke_8bit_array :: proc(addr: []u8, pos: int, flag: bool) {
-	addr[pos / 8] = poke_8bit(addr[pos / 8], uint(pos % 8), flag)
+	byte := pos / 8
+	left := uint(pos % 8)
+	addr[byte] = poke_8bit(addr[byte], left, flag)
+	// @Verif assert forall i in 0..<8 * len(addr) :: i / 8 != byte ==> addr[i / 8] == old(addr[i / 8])
+	// @Verif assert forall i in 0..<8 * len(addr) :: i != pos && i / 8 == byte ==> i % 8 != pos % 8
 }
 
 // peek: the 'width' bits from 'start' on, in the low bits of the word, the last of them the lowest

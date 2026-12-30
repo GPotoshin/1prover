@@ -1,6 +1,6 @@
 === ff_old_requires odin check ===
 odin_exit=0
-=== ff_old_requires odin-prover ===
+=== ff_old_requires 1prover ===
 playground/mistral/ff_old_requires/ff_old_repro.odin   289.5 ms  1 proved
   touch  proved         289.5 ms
 
@@ -12,10 +12,10 @@ find files: 0.8 ms
 load files: 3.2 ms
 prove: 219.2 ms
 clean the cache: 0.2 ms
-odin-prover_exit=0
+1prover_exit=0
 === ff_old_ensures odin check ===
 odin_exit=0
-=== ff_old_ensures odin-prover ===
+=== ff_old_ensures 1prover ===
 playground/mistral/ff_old_ensures/ff_old_repro.odin     2.49 s  1 not proved
 
 playground/mistral/ff_old_ensures/ff_old_repro.odin:15: WRONG in touch: the return breaks 'ensures forall f in 0..<k :: count_equal(a, f, 0, len(a)) == count_equal(old(a), f, 0, len(a))'
@@ -36,10 +36,10 @@ find files: 0.6 ms
 load files: 3.5 ms
 prove: 1.39 s
 clean the cache: 0.2 ms
-odin-prover_exit=1
+1prover_exit=1
 === ff_old_both odin check ===
 odin_exit=0
-=== ff_old_both odin-prover ===
+=== ff_old_both 1prover ===
 playground/mistral/ff_old_both/ff_old_repro.odin     2.01 s  1 not proved
 
 playground/mistral/ff_old_both/ff_old_repro.odin:15: NOT PROVED in touch: maybe the return breaks 'ensures forall f in 0..<k :: count_equal(a, f, 0, len(a)) == count_equal(old(a), f, 0, len(a))'
@@ -60,4 +60,4 @@ find files: 0.6 ms
 load files: 3.1 ms
 prove: 1.93 s
 clean the cache: 0.2 ms
-odin-prover_exit=1
+1prover_exit=1

@@ -2,7 +2,7 @@
 
 Each batch is one working session. The method is in `GALLERY_STATUS.md`: `sh test/toccata/port_helper.sh <name>`
 gives the Why3 source at `/tmp/gal/<name>.mlw`; the port is `test/toccata/<name>/<name>.odin` + `examples.odin`,
-checked with `./odin-prover test/toccata/<name> -all -no-cache` and `odin run test/toccata/<name>`.
+checked with `./1prover test/toccata/<name> -all -no-cache` and `odin run test/toccata/<name>`.
 
 **The sources are already downloaded: 123 of the 124 names are in `/tmp/gal/<name>.mlw`.** Nothing here needs the
 network, and nothing here should fetch: eight sessions fetching the same host is what got our address rate-limited.

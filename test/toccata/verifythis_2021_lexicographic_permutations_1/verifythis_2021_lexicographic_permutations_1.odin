@@ -107,7 +107,7 @@ sort :: proc(a: []int) {
 }
 
 // All the permutations of a, in lexicographic order, into out: rows of len(a) elements. Returns how many there are.
-// (no clauses: `rows * len(a) <= len(out)` is not enough for odin-prover to bound `out[head + k]`, and the ensure about
+// (no clauses: `rows * len(a) <= len(out)` is not enough for 1prover to bound `out[head + k]`, and the ensure about
 // every row being a permutation needs the slice arithmetic it cannot do.)
 permut :: proc(a: []int, out: []int, rows: int) -> (result: int) {
 	n := len(a)

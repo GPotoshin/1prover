@@ -4,6 +4,11 @@ package power
 power :: pred(x, n: Zahl) -> Zahl { 1 if n <= 0 else x * power(x, n - 1) }
 fits :: pred(x, n: Zahl) -> bool { forall k in 0..=n :: abs(power(x, k)) <= max(int) }
 
+halve :: lemma(q, e: Zahl) {
+	requires q >= 1 && e > 0
+	ensures (2 * q) * (e / 2) == q * e - (q if e % 2 == 1 else 0)
+}
+
 factor_bound :: lemma(q, e: Nat) { requires 1 <= e ensures q <= q * e }
 of_sum :: lemma(x: Zahl, n, m: Nat) { ensures power(x, n + m) == power(x, n) * power(x, m) }
 of_square :: lemma(x: Zahl, n: Nat) { ensures power(x * x, n) == power(x, 2 * n) }
@@ -41,6 +46,7 @@ fast_exp_by_loop :: proc(x, n: int) -> int {
 	// @Verif invariant 0 <= e && e <= n && q >= 1 && q * e <= n && p == power(x, q) && r == power(x, n - q * e)
 	for e > 0 {
 		// @Verif use factor_bound(q, e)
+		// @Verif use halve(q, e)
 		// @Verif assert abs(power(x, 2 * q)) <= max(int)
 		// @Verif use of_sum(x, q, q)
 		// @Verif use of_sum(x, n - q * e, q)

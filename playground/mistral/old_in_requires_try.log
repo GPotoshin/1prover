@@ -1,6 +1,6 @@
 == 1. odin run test/old_in_requires
 ok
-== 2. /tmp/odin-prover-ffold-mistral test/old_in_requires
+== 2. /tmp/1prover-ffold-mistral test/old_in_requires
 test/old_in_requires/old_in_requires.odin   404.6 ms  1 proved
   old_in_requires  proved         404.6 ms
 1 file, 1 procedures and lemmas: 1 proved

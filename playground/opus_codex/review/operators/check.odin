@@ -63,7 +63,7 @@ main :: proc() {
 		assert(min_literal_wrong(x) == (i + 1) % 256)
 	}
 	assert(max_literal_wrong(255) == 0 && min_literal_wrong(255) == 0)
-	// Leave zero to odin-prover's instrumented runner. Never divide by zero in this program.
+	// Leave zero to 1prover's instrumented runner. Never divide by zero in this program.
 	for i in -128..=127 {
 		if i == 0 do continue
 		assert(floor_wrong(i) == 0 && remainder_wrong(i) == 0 && guarded(i) == 0)

@@ -10,15 +10,15 @@ import "core:time"
 /*
 What was found out about some code is worth more than one run, and more than one computer.
 
-	odin-prover -keep src              writes src/odin-prover.cbor: for every theorem the strategies, seeds and invariants that prove it, and what
+	1prover -keep src              writes src/1prover.cbor: for every theorem the strategies, seeds and invariants that prove it, and what
 	                              else is always true in its loops. Whoever verifies the code later begins with that, also after changes
-	odin-prover -annotate:copy src     writes a copy of the code into another directory, with everything in it that was found. The invariants that
+	1prover -annotate:copy src     writes a copy of the code into another directory, with everything in it that was found. The invariants that
 	                              a proof needs are clauses there, so the copy is proved without a guess, and the rest are comments
 
 The file can only make a proof faster. Every check is still proved again, so it doesn't matter who has written it, or if it is outdated.
 */
 
-KNOWLEDGE_FILE :: "odin-prover.cbor"
+KNOWLEDGE_FILE :: "1prover.cbor"
 KNOWLEDGE_FORMAT :: 2
 MOST_FACTS :: 8 // of a loop that nothing needs
 
@@ -96,7 +96,7 @@ keep_knowledge :: proc() {
 	}
 }
 
-WRITTEN_BY :: "// Written by odin-prover -annotate, and written again the next time."
+WRITTEN_BY :: "// Written by 1prover -annotate, and written again the next time."
 
 // Does 'stronger' already say what 'weaker' says? Not a proof, only what the text shows: 'best_i <= i' is in
 // '0 <= best_i && best_i <= i', so the second line adds nothing a reader needs.
@@ -154,7 +154,7 @@ write_annotated :: proc(directory: string) {
 			if len(lines) == 0 do continue
 			path := fmt.aprintf("%s/%s", strings.trim_right(directory, "/"), below(source.path, options.file_name))
 			if before, error := os.read_entire_file(path, context.allocator); error == nil && !strings.has_prefix(string(before), WRITTEN_BY) {
-				log_line("%s is there already, and it isn't written by odin-prover -annotate, so it stays as it is", path)
+				log_line("%s is there already, and it isn't written by 1prover -annotate, so it stays as it is", path)
 				continue
 			}
 			b: strings.Builder

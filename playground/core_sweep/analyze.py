@@ -3,7 +3,7 @@ import json
 from collections import Counter, defaultdict
 from pathlib import Path
 
-data = json.loads(Path("/Users/giorno/projects/odin-prover/playground/core_sweep/results.json").read_text())
+data = json.loads(Path("/Users/giorno/projects/1prover/playground/core_sweep/results.json").read_text())
 
 print(f"Total packages tested: {len(data)}")
 by_status = Counter(r["crash"] or r["result"] for r in data)

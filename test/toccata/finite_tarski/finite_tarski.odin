@@ -3,7 +3,7 @@ package finite_tarski
 // Tarski's fixed point theorem on a finite chain (Why3 gallery, examples/finite_tarski.mlw, module Tarski_while).
 //
 // Why3 states it for a partial order with a finite set 'a', an element 'e' below everything and a monotone f: then the
-// iteration x := f x from e stops at a fixpoint that is below every other one. odin-prover clauses have no order relations and
+// iteration x := f x from e stops at a fixpoint that is below every other one. 1prover clauses have no order relations and
 // no sets with a cardinal, so the port keeps the chain 0 <= 1 <= ... <= len(f) - 1, where 'f' is a monotone map given as
 // an array, and the iteration of the while loop is the port of the program. 'b := remove !x !b' (the ghost set whose
 // cardinal the variant is) has no counterpart: the bound is on the position in the chain instead.

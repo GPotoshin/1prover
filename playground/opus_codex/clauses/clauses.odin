@@ -1,7 +1,7 @@
 /*
 Everything that clauses can say, in one file that runs and that is proved:
 
-	./odin-prover playground/opus_codex/clauses -all
+	./1prover playground/opus_codex/clauses -all
 
 A clause is a comment that begins with @Verif: above a procedure, or inside of it above a loop or a line. In it are Odin's own expressions,
 and a few words more:
@@ -39,7 +39,7 @@ find :: proc(a: []int, x: int) -> (at: int, ok: bool) {
 // @Verif ensures forall k in 0..<len(a) :: k != i && k != j ==> a[k] == old(a[k])
 swap :: proc(a: []int, i, j: int) { a[i], a[j] = a[j], a[i] }
 
-// is_sorted and is_permutation are there already, the others are listed in built_in.odin-prover.
+// is_sorted and is_permutation are there already, the others are listed in built_in.1prover.
 // @Verif ensures is_sorted(a) && is_permutation(a, old(a))
 sort :: proc(a: []int) {
 	for i in 1..<len(a) do for j := i; j > 0 && a[j - 1] > a[j]; j -= 1 do a[j - 1], a[j] = a[j], a[j - 1]

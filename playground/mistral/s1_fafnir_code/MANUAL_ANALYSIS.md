@@ -1,6 +1,6 @@
 # Manual analysis: the 4 unverifiable procedures
 
-These procedures cannot be checked by odin-prover (NOT VERIFIED). This document
+These procedures cannot be checked by 1prover (NOT VERIFIED). This document
 records a manual code review for bugs the prover cannot catch.
 
 ## 1. `limits_of` (numbers.odin:20-29)

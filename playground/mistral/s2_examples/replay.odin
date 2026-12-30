@@ -1,6 +1,6 @@
 package s2_examples
 
-// Replays the input that odin-prover printed for every WRONG example, in ordinary
+// Replays the input that 1prover printed for every WRONG example, in ordinary
 // Odin, and evaluates the clause there. A clause that holds in real Odin would
 // mean the example was not a counterexample.
 //

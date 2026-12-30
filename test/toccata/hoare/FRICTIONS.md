@@ -6,7 +6,7 @@ invariant, assert or `decreases` at all. Why3 has 36 + 15 + 18 (`requires`, `ens
 
 `quicksort` and `find` were proved at the first try. All of the changes were for `partition`, or for things that aren't about proving.
 
-## Solved in odin-prover
+## Solved in 1prover
 
 1. **A folder in `collections/` without clauses counted as broken**, so `import "core:math/rand"` didn't work before there was a file for it.
 2. **Default and named parameters** weren't understood, and `rand.int_range(m, n + 1)` has one. Not yet for a group with left-out arguments.
@@ -14,7 +14,7 @@ invariant, assert or `decreases` at all. Why3 has 36 + 15 + 18 (`requires`, `ens
 4. **Three new guesses for loops**: what a scan like `for a[i] <= x do i += 1` has passed, that `x` is still `a[f]`, and what is true at the end of
    `for { ... if i >= j do break ... }`. With these the loops of `partition` need no invariant.
 5. **`decreases` for procedures that call each other or themselves on a part**: `n - m` is found.
-6. **`odin-prover` crashed when Z3 was interrupted** while an attempt was just ending. The two threads now agree on who is last.
+6. **`1prover` crashed when Z3 was interrupted** while an attempt was just ending. The two threads now agree on who is last.
 7. **A lost attempt was silent.** If an attempt crashes, or Z3 doesn't accept a formula, there is a NOTE now.
 
 ## Still there

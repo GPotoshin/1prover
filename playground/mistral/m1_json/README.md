@@ -22,7 +22,7 @@ stderr**. A missing file still produces a document, with `error` in it.
 ## How it is checked
 
 ```sh
-ODIN_PROVER=/tmp/odin-prover-m1 sh playground/mistral/m1_json/check.sh
+PROVER=/tmp/1prover-m1 sh playground/mistral/m1_json/check.sh
 ```
 
 Twenty-one checks, all passing:
@@ -34,7 +34,7 @@ Twenty-one checks, all passing:
 - `-times`, `-checks`, `-hints`, `-mutate`, `-try`: stdout still parses;
 - without `-json`: log on stdout, stderr empty, as before.
 
-`sh playground/type_audit/check.sh /tmp/odin-prover-m1` passes, and
+`sh playground/type_audit/check.sh /tmp/1prover-m1` passes, and
 `try.sh test/control_flow` gives 34 right and proved, 0 false.
 
 ## Behaviour worth knowing

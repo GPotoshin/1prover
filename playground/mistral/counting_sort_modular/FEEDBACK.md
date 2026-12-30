@@ -1,15 +1,15 @@
-# odin-prover feedback from a hard proof
+# 1prover feedback from a hard proof
 
 Written 2026-12-26 by the worker that produced `playground/mistral/counting_sort_modular/` (generic counting sort, modular
 built-in `count_equal` strategy). Everything below was hit while proving two real procedures to full contracts, not
-synthesised. Intended for whoever works on odin-prover next.
+synthesised. Intended for whoever works on 1prover next.
 
-Verifier used: `playground/mistral/odin-prover-f2` (never `./odin-prover`). All runs: `-jobs:2 -no-cache`, fresh `HOME`.
+Verifier used: `playground/mistral/1prover-f2` (never `./1prover`). All runs: `-jobs:2 -no-cache`, fresh `HOME`.
 Machine: Apple Silicon macOS, otherwise mostly idle.
 
 **What the proof had to do.** `in_place_counting_sort(a, k)` with `requires 0 < k && k_values(a,k)` and
 `ensures is_sorted(a) && is_permutation(old(a), a)`, plus the out-of-place `counting_sort(a, b, k)`. Result: 11/11 proved
-in 7.31 s for 217 lines. So this is not a complaint that odin-prover cannot do it — it is a list of the places where it cost
+in 7.31 s for 217 lines. So this is not a complaint that 1prover cannot do it — it is a list of the places where it cost
 more than it should have.
 
 Items are ordered by how much they would have changed this session.
@@ -86,7 +86,7 @@ With it in scope, the same invariant step that failed goes through unchanged.
 same way other auto-lemmas are generated. It is generic in `a, j, v, f`, so it can be cached once per element type. An
 `is_permutation`-over-`store` companion would probably pay off the same way for in-place permutation proofs.
 
-Note the asymmetry this exposed: odin-prover has `copied`-store facts for the copy idiom, and a single-element `store` fact,
+Note the asymmetry this exposed: 1prover has `copied`-store facts for the copy idiom, and a single-element `store` fact,
 but nothing that composes them into "the chunk `[0, j+1)` after writing `v` at `j`". That composition is the missing
 rung.
 
@@ -198,7 +198,7 @@ if it is the candidate/attempt cache, a silent failure there could also explain 
 Recorded because these are the reasons the proof was possible at all:
 
 1. **Counterexamples are the best feature.** My `count_below_step` was genuinely false — `v + 1` overflows at
-   `v = max(int)` — and odin-prover produced `a = [-9223372036854775807], v = 9223372036854775807, n = 1` in about 3 s. I would
+   `v = max(int)` — and 1prover produced `a = [-9223372036854775807], v = 9223372036854775807, n = 1` in about 3 s. I would
    have shipped that lemma. It also caught the `algo63` `random` overflow. This is a bug-finder, not just a checker.
 2. **The built-in vocabulary is the right one.** `count_equal` / `is_permutation` / `is_sorted` / `is_disjoint` /
    `with_element` map directly onto sorting contracts, and `counts_give_permutation` proved in **11.5 ms** from the
@@ -231,9 +231,9 @@ Recorded because these are the reasons the proof was possible at all:
 Repro command for anything here:
 
 ```sh
-cd /Users/giorno/projects/odin-prover
+cd /Users/giorno/projects/1prover
 odin run playground/mistral/counting_sort_modular -thread-count:2
-ODIN_PROVER=playground/mistral/odin-prover-f2 sh playground/opus_codex/try.sh playground/mistral/counting_sort_modular
+PROVER=playground/mistral/1prover-f2 sh playground/opus_codex/try.sh playground/mistral/counting_sort_modular
 ```
 
 The full attempt log for the proof itself, including every failed invariant and exact error, is in

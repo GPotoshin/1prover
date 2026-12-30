@@ -5,7 +5,7 @@ package aoc_attempt_array_slice
 // `buf: [8]int; s := buf[:]` and `use(buf[:], i)` are ordinary Odin; day 11
 // needs the second form for its memo tables.
 //
-//   ./odin-prover playground/aoc_2025/attempts/array_slice -no-cache -all -jobs:1
+//   ./1prover playground/aoc_2025/attempts/array_slice -no-cache -all -jobs:1
 
 // @Verif requires 0 <= i && i < len(s)
 // @Verif ensures result == s[i]

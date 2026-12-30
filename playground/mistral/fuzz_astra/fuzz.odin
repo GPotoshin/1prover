@@ -3,7 +3,7 @@ package fuzz_astra
 /*
 Fuzz targets for Astra's recent changes (22:52-23:00).
 Only using types the prover supports.
-Clauses are in fuzz.odin-prover.
+Clauses are in fuzz.1prover.
 */
 
 // ─── Word order relaxation: overflow edge cases ──────────────────────────

@@ -4748,30 +4748,30 @@ test/toccata/euler_sieve/euler_sieve.odin                       38.48 s  25 prov
   euler_sieve, 1.3 ms of 250 ms: Recursive, with other random numbers, with strict patterns, 40 stopped, test/toccata/euler_sieve/euler_sieve.odin:219, 'invariant (h <= (len(a) - 1 - h) / (2 * h + 1)) == (product(h, h) < len(a))' isn't kept by an iteration
 test/toccata/ewd673/ewd673.odin                                 19.4 ms  1 proved
   s, 16.9 ms of 60 ms: Everything, guesses, 17 proved 18 example 27 proved 28 proved 37 proved 38 example 47 proved 48 proved
-test/toccata/f_puzzle/f_puzzle.odin-prover                          336.8 ms  3 proved (3 with axioms), 1 supposed
-  is_at_least, 7.0 ms of 60 ms: Unfold, 0 gave up, test/toccata/f_puzzle/f_puzzle.odin-prover:15, what it says isn't always true
-  is_at_least, 6.3 ms of 15 ms: Unfold_With_Lemmas, variant 1, 0 proved, test/toccata/f_puzzle/f_puzzle.odin-prover:15, what it says isn't always true
-  is_monotonic, 5.9 ms of 60 ms: Unfold, 0 gave up, test/toccata/f_puzzle/f_puzzle.odin-prover:17, what it says isn't always true
-  is_monotonic, 16.6 ms of 15 ms: Unfold_With_Lemmas, variant 1, 0 paused, test/toccata/f_puzzle/f_puzzle.odin-prover:17, what it says isn't always true
-  is_monotonic, 15.4 ms of 30 ms: Unfold_With_Lemmas, variant 1, 0 paused, test/toccata/f_puzzle/f_puzzle.odin-prover:17, what it says isn't always true
-  is_monotonic, 17.0 ms of 15 ms: Unfold_With_Lemmas, variant 2, 0 paused, test/toccata/f_puzzle/f_puzzle.odin-prover:17, what it says isn't always true
-  is_monotonic, 30.5 ms of 60 ms: Unfold_With_Lemmas, variant 1, 0 paused, test/toccata/f_puzzle/f_puzzle.odin-prover:17, what it says isn't always true
-  is_monotonic, 5.6 ms of 120 ms: Unfold_Hypothesis, 0 gave up, test/toccata/f_puzzle/f_puzzle.odin-prover:17, what it says isn't always true
-  is_monotonic, 3.7 ms of 15 ms: Recursive, 0 example, test/toccata/f_puzzle/f_puzzle.odin-prover:17, what it says isn't always true
-  is_monotonic, 17.3 ms of 15 ms: Unfold_With_Lemmas, variant 3, 0 paused, test/toccata/f_puzzle/f_puzzle.odin-prover:17, what it says isn't always true
-  is_monotonic, 17.9 ms of 15 ms: Unfold_With_Lemmas, variant 4, 0 paused, test/toccata/f_puzzle/f_puzzle.odin-prover:17, what it says isn't always true
-  is_monotonic, 17.0 ms of 15 ms: Unfold_With_Lemmas, 0 paused, test/toccata/f_puzzle/f_puzzle.odin-prover:17, what it says isn't always true
-  is_monotonic, 13.1 ms of 30 ms: Unfold_With_Lemmas, variant 2, 0 proved, test/toccata/f_puzzle/f_puzzle.odin-prover:17, what it says isn't always true
-  is_monotonic, 14.1 ms of 30 ms: Unfold_With_Lemmas, variant 4, 0 stopped, test/toccata/f_puzzle/f_puzzle.odin-prover:17, what it says isn't always true
-  f_is_n, 4.9 ms of 60 ms: Unfold, 0 gave up, test/toccata/f_puzzle/f_puzzle.odin-prover:19, what it says isn't always true
-  f_is_n, 3.8 ms of 15 ms: Unfold_With_Lemmas, variant 2, 0 proved, test/toccata/f_puzzle/f_puzzle.odin-prover:19, what it says isn't always true
-  the axioms, 5.2 ms of 60 ms: Unfold, 0 gave up, test/toccata/f_puzzle/f_puzzle.odin-prover:13, the axioms contradict each other
-  the axioms, 16.6 ms of 15 ms: Everything, 0 paused, test/toccata/f_puzzle/f_puzzle.odin-prover:13, the axioms contradict each other
-  the axioms, 15.3 ms of 30 ms: Everything, 0 paused, test/toccata/f_puzzle/f_puzzle.odin-prover:13, the axioms contradict each other
-  the axioms, 16.8 ms of 15 ms: Unfold_With_Lemmas, variant 1, 0 paused, test/toccata/f_puzzle/f_puzzle.odin-prover:13, the axioms contradict each other
-  the axioms, 18.4 ms of 15 ms: Unfold_With_Lemmas, 0 paused, test/toccata/f_puzzle/f_puzzle.odin-prover:13, the axioms contradict each other
-  the axioms, 45.6 ms of 60 ms: Unfold_With_Lemmas, variant 1, 0 paused, test/toccata/f_puzzle/f_puzzle.odin-prover:13, the axioms contradict each other
-  the axioms, 12.5 ms of 60 ms: Everything, 0 example, test/toccata/f_puzzle/f_puzzle.odin-prover:13, the axioms contradict each other
+test/toccata/f_puzzle/f_puzzle.1prover                          336.8 ms  3 proved (3 with axioms), 1 supposed
+  is_at_least, 7.0 ms of 60 ms: Unfold, 0 gave up, test/toccata/f_puzzle/f_puzzle.1prover:15, what it says isn't always true
+  is_at_least, 6.3 ms of 15 ms: Unfold_With_Lemmas, variant 1, 0 proved, test/toccata/f_puzzle/f_puzzle.1prover:15, what it says isn't always true
+  is_monotonic, 5.9 ms of 60 ms: Unfold, 0 gave up, test/toccata/f_puzzle/f_puzzle.1prover:17, what it says isn't always true
+  is_monotonic, 16.6 ms of 15 ms: Unfold_With_Lemmas, variant 1, 0 paused, test/toccata/f_puzzle/f_puzzle.1prover:17, what it says isn't always true
+  is_monotonic, 15.4 ms of 30 ms: Unfold_With_Lemmas, variant 1, 0 paused, test/toccata/f_puzzle/f_puzzle.1prover:17, what it says isn't always true
+  is_monotonic, 17.0 ms of 15 ms: Unfold_With_Lemmas, variant 2, 0 paused, test/toccata/f_puzzle/f_puzzle.1prover:17, what it says isn't always true
+  is_monotonic, 30.5 ms of 60 ms: Unfold_With_Lemmas, variant 1, 0 paused, test/toccata/f_puzzle/f_puzzle.1prover:17, what it says isn't always true
+  is_monotonic, 5.6 ms of 120 ms: Unfold_Hypothesis, 0 gave up, test/toccata/f_puzzle/f_puzzle.1prover:17, what it says isn't always true
+  is_monotonic, 3.7 ms of 15 ms: Recursive, 0 example, test/toccata/f_puzzle/f_puzzle.1prover:17, what it says isn't always true
+  is_monotonic, 17.3 ms of 15 ms: Unfold_With_Lemmas, variant 3, 0 paused, test/toccata/f_puzzle/f_puzzle.1prover:17, what it says isn't always true
+  is_monotonic, 17.9 ms of 15 ms: Unfold_With_Lemmas, variant 4, 0 paused, test/toccata/f_puzzle/f_puzzle.1prover:17, what it says isn't always true
+  is_monotonic, 17.0 ms of 15 ms: Unfold_With_Lemmas, 0 paused, test/toccata/f_puzzle/f_puzzle.1prover:17, what it says isn't always true
+  is_monotonic, 13.1 ms of 30 ms: Unfold_With_Lemmas, variant 2, 0 proved, test/toccata/f_puzzle/f_puzzle.1prover:17, what it says isn't always true
+  is_monotonic, 14.1 ms of 30 ms: Unfold_With_Lemmas, variant 4, 0 stopped, test/toccata/f_puzzle/f_puzzle.1prover:17, what it says isn't always true
+  f_is_n, 4.9 ms of 60 ms: Unfold, 0 gave up, test/toccata/f_puzzle/f_puzzle.1prover:19, what it says isn't always true
+  f_is_n, 3.8 ms of 15 ms: Unfold_With_Lemmas, variant 2, 0 proved, test/toccata/f_puzzle/f_puzzle.1prover:19, what it says isn't always true
+  the axioms, 5.2 ms of 60 ms: Unfold, 0 gave up, test/toccata/f_puzzle/f_puzzle.1prover:13, the axioms contradict each other
+  the axioms, 16.6 ms of 15 ms: Everything, 0 paused, test/toccata/f_puzzle/f_puzzle.1prover:13, the axioms contradict each other
+  the axioms, 15.3 ms of 30 ms: Everything, 0 paused, test/toccata/f_puzzle/f_puzzle.1prover:13, the axioms contradict each other
+  the axioms, 16.8 ms of 15 ms: Unfold_With_Lemmas, variant 1, 0 paused, test/toccata/f_puzzle/f_puzzle.1prover:13, the axioms contradict each other
+  the axioms, 18.4 ms of 15 ms: Unfold_With_Lemmas, 0 paused, test/toccata/f_puzzle/f_puzzle.1prover:13, the axioms contradict each other
+  the axioms, 45.6 ms of 60 ms: Unfold_With_Lemmas, variant 1, 0 paused, test/toccata/f_puzzle/f_puzzle.1prover:13, the axioms contradict each other
+  the axioms, 12.5 ms of 60 ms: Everything, 0 example, test/toccata/f_puzzle/f_puzzle.1prover:13, the axioms contradict each other
 test/toccata/fenwick/fenwick.odin                                2.30 s  6 proved
   of_children, 11.8 ms of 60 ms: Unfold, 0 proved, test/toccata/fenwick/fenwick.odin:17, what it says isn't always true
   without_first, 9.3 ms of 60 ms: Unfold, 0 gave up, test/toccata/fenwick/fenwick.odin:19, what it says isn't always true
@@ -6270,67 +6270,67 @@ test/toccata/multiprecision/sub.odin                             1.38 s  2 prove
   sub_limb, 49.7 ms of 250 ms: Unfold, 39 proved, test/toccata/multiprecision/sub.odin:20, the return breaks 'ensures borrow <= 1'
   sub_limb, 53.5 ms of 250 ms: Unfold, with other random numbers, 39 stopped, test/toccata/multiprecision/sub.odin:20, the return breaks 'ensures borrow <= 1'
   sub_limb, 3.0 ms of 30 ms: Recursive, 0 gave up, test/toccata/multiprecision/sub.odin:17, 
-test/toccata/multiprecision/lemmas.odin-prover                        4.81 s  2 proved
-  power_of_sum, 69.5 ms of 60 ms: Unfold, 0 no answer, test/toccata/multiprecision/lemmas.odin-prover:3, what it says isn't always true
-  power_of_sum, 19.7 ms of 15 ms: Unfold_With_Lemmas, variant 6, 0 paused, test/toccata/multiprecision/lemmas.odin-prover:3, what it says isn't always true
-  power_of_sum, 16.7 ms of 15 ms: Unfold_With_Lemmas, 0 paused, test/toccata/multiprecision/lemmas.odin-prover:3, what it says isn't always true
-  power_of_sum, 17.4 ms of 15 ms: Unfold_With_Lemmas, lean, 0 paused, test/toccata/multiprecision/lemmas.odin-prover:3, what it says isn't always true
-  power_of_sum, 5.1 ms of 15 ms: Unfold_Hypothesis, lean, 0 needs more, test/toccata/multiprecision/lemmas.odin-prover:3, what it says isn't always true
-  power_of_sum, 23.5 ms of 120 ms: Products, 0 proved, test/toccata/multiprecision/lemmas.odin-prover:3, what it says isn't always true
-  value_of_parts, 71.3 ms of 60 ms: Unfold, 0 no answer, test/toccata/multiprecision/lemmas.odin-prover:5, what it says isn't always true
-  value_of_parts, 16.9 ms of 15 ms: Unfold_With_Lemmas, variant 6, 0 paused, test/toccata/multiprecision/lemmas.odin-prover:5, what it says isn't always true
-  value_of_parts, 16.8 ms of 15 ms: Unfold_With_Lemmas, 0 paused, test/toccata/multiprecision/lemmas.odin-prover:5, what it says isn't always true
-  value_of_parts, 9.8 ms of 15 ms: Unfold_Hypothesis, lean, 0 needs more, test/toccata/multiprecision/lemmas.odin-prover:5, what it says isn't always true
-  value_of_parts, 16.8 ms of 15 ms: Unfold_With_Lemmas, lean, variant 2, 0 paused, test/toccata/multiprecision/lemmas.odin-prover:5, what it says isn't always true
-  value_of_parts, 16.4 ms of 15 ms: Unfold_With_Lemmas, lean, variant 3, 0 paused, test/toccata/multiprecision/lemmas.odin-prover:5, what it says isn't always true
-  value_of_parts, 17.5 ms of 15 ms: Unfold_With_Lemmas, lean, variant 4, 0 paused, test/toccata/multiprecision/lemmas.odin-prover:5, what it says isn't always true
-  value_of_parts, 16.4 ms of 15 ms: Unfold_With_Lemmas, lean, variant 5, 0 paused, test/toccata/multiprecision/lemmas.odin-prover:5, what it says isn't always true
-  value_of_parts, 49.1 ms of 120 ms: Products, 0 gave up, test/toccata/multiprecision/lemmas.odin-prover:5, what it says isn't always true
-  value_of_parts, 8.6 ms of 15 ms: Recursive, lean, 0 needs more, test/toccata/multiprecision/lemmas.odin-prover:5, what it says isn't always true
-  value_of_parts, 17.0 ms of 30 ms: Unfold_With_Lemmas, variant 6, 0 paused, test/toccata/multiprecision/lemmas.odin-prover:5, what it says isn't always true
-  value_of_parts, 23.8 ms of 30 ms: Unfold_With_Lemmas, 0 paused, test/toccata/multiprecision/lemmas.odin-prover:5, what it says isn't always true
-  value_of_parts, 15.7 ms of 30 ms: Unfold_With_Lemmas, lean, variant 2, 0 paused, test/toccata/multiprecision/lemmas.odin-prover:5, what it says isn't always true
-  value_of_parts, 16.8 ms of 30 ms: Unfold_With_Lemmas, lean, variant 3, 0 paused, test/toccata/multiprecision/lemmas.odin-prover:5, what it says isn't always true
-  value_of_parts, 17.1 ms of 30 ms: Unfold_With_Lemmas, lean, variant 4, 0 paused, test/toccata/multiprecision/lemmas.odin-prover:5, what it says isn't always true
-  value_of_parts, 15.9 ms of 30 ms: Unfold_With_Lemmas, lean, variant 5, 0 paused, test/toccata/multiprecision/lemmas.odin-prover:5, what it says isn't always true
-  value_of_parts, 21.2 ms of 15 ms: Products, variant 1, 0 paused, test/toccata/multiprecision/lemmas.odin-prover:5, what it says isn't always true
-  value_of_parts, 17.4 ms of 15 ms: Products, variant 2, 0 paused, test/toccata/multiprecision/lemmas.odin-prover:5, what it says isn't always true
-  value_of_parts, 20.1 ms of 15 ms: Products, variant 3, 0 paused, test/toccata/multiprecision/lemmas.odin-prover:5, what it says isn't always true
-  value_of_parts, 484.8 ms of 250 ms: Unfold, with other random numbers, 0 paused, test/toccata/multiprecision/lemmas.odin-prover:5, what it says isn't always true
-  value_of_parts, 518.2 ms of 250 ms: Unfold, 0 paused, test/toccata/multiprecision/lemmas.odin-prover:5, what it says isn't always true
-  value_of_parts, 32.8 ms of 30 ms: Unfold_With_Lemmas, variant 1, 0 paused, test/toccata/multiprecision/lemmas.odin-prover:5, what it says isn't always true
+test/toccata/multiprecision/lemmas.1prover                        4.81 s  2 proved
+  power_of_sum, 69.5 ms of 60 ms: Unfold, 0 no answer, test/toccata/multiprecision/lemmas.1prover:3, what it says isn't always true
+  power_of_sum, 19.7 ms of 15 ms: Unfold_With_Lemmas, variant 6, 0 paused, test/toccata/multiprecision/lemmas.1prover:3, what it says isn't always true
+  power_of_sum, 16.7 ms of 15 ms: Unfold_With_Lemmas, 0 paused, test/toccata/multiprecision/lemmas.1prover:3, what it says isn't always true
+  power_of_sum, 17.4 ms of 15 ms: Unfold_With_Lemmas, lean, 0 paused, test/toccata/multiprecision/lemmas.1prover:3, what it says isn't always true
+  power_of_sum, 5.1 ms of 15 ms: Unfold_Hypothesis, lean, 0 needs more, test/toccata/multiprecision/lemmas.1prover:3, what it says isn't always true
+  power_of_sum, 23.5 ms of 120 ms: Products, 0 proved, test/toccata/multiprecision/lemmas.1prover:3, what it says isn't always true
+  value_of_parts, 71.3 ms of 60 ms: Unfold, 0 no answer, test/toccata/multiprecision/lemmas.1prover:5, what it says isn't always true
+  value_of_parts, 16.9 ms of 15 ms: Unfold_With_Lemmas, variant 6, 0 paused, test/toccata/multiprecision/lemmas.1prover:5, what it says isn't always true
+  value_of_parts, 16.8 ms of 15 ms: Unfold_With_Lemmas, 0 paused, test/toccata/multiprecision/lemmas.1prover:5, what it says isn't always true
+  value_of_parts, 9.8 ms of 15 ms: Unfold_Hypothesis, lean, 0 needs more, test/toccata/multiprecision/lemmas.1prover:5, what it says isn't always true
+  value_of_parts, 16.8 ms of 15 ms: Unfold_With_Lemmas, lean, variant 2, 0 paused, test/toccata/multiprecision/lemmas.1prover:5, what it says isn't always true
+  value_of_parts, 16.4 ms of 15 ms: Unfold_With_Lemmas, lean, variant 3, 0 paused, test/toccata/multiprecision/lemmas.1prover:5, what it says isn't always true
+  value_of_parts, 17.5 ms of 15 ms: Unfold_With_Lemmas, lean, variant 4, 0 paused, test/toccata/multiprecision/lemmas.1prover:5, what it says isn't always true
+  value_of_parts, 16.4 ms of 15 ms: Unfold_With_Lemmas, lean, variant 5, 0 paused, test/toccata/multiprecision/lemmas.1prover:5, what it says isn't always true
+  value_of_parts, 49.1 ms of 120 ms: Products, 0 gave up, test/toccata/multiprecision/lemmas.1prover:5, what it says isn't always true
+  value_of_parts, 8.6 ms of 15 ms: Recursive, lean, 0 needs more, test/toccata/multiprecision/lemmas.1prover:5, what it says isn't always true
+  value_of_parts, 17.0 ms of 30 ms: Unfold_With_Lemmas, variant 6, 0 paused, test/toccata/multiprecision/lemmas.1prover:5, what it says isn't always true
+  value_of_parts, 23.8 ms of 30 ms: Unfold_With_Lemmas, 0 paused, test/toccata/multiprecision/lemmas.1prover:5, what it says isn't always true
+  value_of_parts, 15.7 ms of 30 ms: Unfold_With_Lemmas, lean, variant 2, 0 paused, test/toccata/multiprecision/lemmas.1prover:5, what it says isn't always true
+  value_of_parts, 16.8 ms of 30 ms: Unfold_With_Lemmas, lean, variant 3, 0 paused, test/toccata/multiprecision/lemmas.1prover:5, what it says isn't always true
+  value_of_parts, 17.1 ms of 30 ms: Unfold_With_Lemmas, lean, variant 4, 0 paused, test/toccata/multiprecision/lemmas.1prover:5, what it says isn't always true
+  value_of_parts, 15.9 ms of 30 ms: Unfold_With_Lemmas, lean, variant 5, 0 paused, test/toccata/multiprecision/lemmas.1prover:5, what it says isn't always true
+  value_of_parts, 21.2 ms of 15 ms: Products, variant 1, 0 paused, test/toccata/multiprecision/lemmas.1prover:5, what it says isn't always true
+  value_of_parts, 17.4 ms of 15 ms: Products, variant 2, 0 paused, test/toccata/multiprecision/lemmas.1prover:5, what it says isn't always true
+  value_of_parts, 20.1 ms of 15 ms: Products, variant 3, 0 paused, test/toccata/multiprecision/lemmas.1prover:5, what it says isn't always true
+  value_of_parts, 484.8 ms of 250 ms: Unfold, with other random numbers, 0 paused, test/toccata/multiprecision/lemmas.1prover:5, what it says isn't always true
+  value_of_parts, 518.2 ms of 250 ms: Unfold, 0 paused, test/toccata/multiprecision/lemmas.1prover:5, what it says isn't always true
+  value_of_parts, 32.8 ms of 30 ms: Unfold_With_Lemmas, variant 1, 0 paused, test/toccata/multiprecision/lemmas.1prover:5, what it says isn't always true
   value_of_parts, 268.9 ms: 20000 runs, 0 clauses are broken
-  value_of_parts, 17.2 ms of 15 ms: Unfold_With_Lemmas, lean, variant 6, 0 paused, test/toccata/multiprecision/lemmas.odin-prover:5, what it says isn't always true
-  value_of_parts, 33.5 ms of 30 ms: Recursive, 0 paused, test/toccata/multiprecision/lemmas.odin-prover:5, what it says isn't always true
-  value_of_parts, 31.5 ms of 60 ms: Unfold_With_Lemmas, variant 1, 0 paused, test/toccata/multiprecision/lemmas.odin-prover:5, what it says isn't always true
-  value_of_parts, 17.1 ms of 15 ms: Unfold_Hypothesis, 0 paused, test/toccata/multiprecision/lemmas.odin-prover:5, what it says isn't always true
-  value_of_parts, 124.9 ms of 120 ms: Unfold_With_Lemmas, lean, 0 paused, test/toccata/multiprecision/lemmas.odin-prover:5, what it says isn't always true
-  value_of_parts, 31.0 ms of 60 ms: Unfold_With_Lemmas, 0 paused, test/toccata/multiprecision/lemmas.odin-prover:5, what it says isn't always true
-  value_of_parts, 16.4 ms of 15 ms: Unfold_With_Lemmas, variant 2, 0 paused, test/toccata/multiprecision/lemmas.odin-prover:5, what it says isn't always true
-  value_of_parts, 16.6 ms of 15 ms: Unfold_With_Lemmas, variant 3, 0 paused, test/toccata/multiprecision/lemmas.odin-prover:5, what it says isn't always true
-  value_of_parts, 16.5 ms of 15 ms: Unfold_With_Lemmas, variant 4, 0 paused, test/toccata/multiprecision/lemmas.odin-prover:5, what it says isn't always true
-  value_of_parts, 16.6 ms of 15 ms: Unfold_With_Lemmas, variant 5, 0 paused, test/toccata/multiprecision/lemmas.odin-prover:5, what it says isn't always true
-  value_of_parts, 92.7 ms of 120 ms: Unfold_With_Lemmas, lean, variant 2, 0 paused, test/toccata/multiprecision/lemmas.odin-prover:5, what it says isn't always true
-  value_of_parts, 251.1 ms of 500 ms: Unfold, 0 paused, test/toccata/multiprecision/lemmas.odin-prover:5, what it says isn't always true
-  value_of_parts, 64.6 ms of 120 ms: Unfold_With_Lemmas, 0 paused, test/toccata/multiprecision/lemmas.odin-prover:5, what it says isn't always true
-  value_of_parts, 100.6 ms of 120 ms: Unfold_With_Lemmas, variant 6, 0 paused, test/toccata/multiprecision/lemmas.odin-prover:5, what it says isn't always true
-  value_of_parts, 92.9 ms of 120 ms: Unfold_With_Lemmas, lean, variant 3, 0 paused, test/toccata/multiprecision/lemmas.odin-prover:5, what it says isn't always true
-  value_of_parts, 97.2 ms of 120 ms: Unfold_With_Lemmas, lean, variant 4, 0 paused, test/toccata/multiprecision/lemmas.odin-prover:5, what it says isn't always true
-  value_of_parts, 95.5 ms of 120 ms: Unfold_With_Lemmas, lean, variant 5, 0 paused, test/toccata/multiprecision/lemmas.odin-prover:5, what it says isn't always true
-  value_of_parts, 127.3 ms of 120 ms: Unfold_With_Lemmas, lean, variant 6, 0 paused, test/toccata/multiprecision/lemmas.odin-prover:5, what it says isn't always true
-  value_of_parts, 62.2 ms of 60 ms: Products, variant 1, 0 paused, test/toccata/multiprecision/lemmas.odin-prover:5, what it says isn't always true
-  value_of_parts, 33.1 ms of 30 ms: Products, variant 2, 0 paused, test/toccata/multiprecision/lemmas.odin-prover:5, what it says isn't always true
-  value_of_parts, 32.7 ms of 30 ms: Products, variant 3, 0 paused, test/toccata/multiprecision/lemmas.odin-prover:5, what it says isn't always true
-  value_of_parts, 143.0 ms of 250 ms: Unfold_With_Lemmas, lean, 0 paused, test/toccata/multiprecision/lemmas.odin-prover:5, what it says isn't always true
-  value_of_parts, 139.4 ms of 250 ms: Unfold_With_Lemmas, 0 paused, test/toccata/multiprecision/lemmas.odin-prover:5, what it says isn't always true
-  value_of_parts, 63.1 ms of 60 ms: Unfold_With_Lemmas, lean, variant 1, 0 paused, test/toccata/multiprecision/lemmas.odin-prover:5, what it says isn't always true
-  value_of_parts, 127.9 ms of 120 ms: Unfold_With_Lemmas, variant 2, 0 paused, test/toccata/multiprecision/lemmas.odin-prover:5, what it says isn't always true
-  value_of_parts, 130.4 ms of 120 ms: Unfold_With_Lemmas, variant 3, 0 paused, test/toccata/multiprecision/lemmas.odin-prover:5, what it says isn't always true
-  value_of_parts, 126.5 ms of 120 ms: Unfold_Hypothesis, 0 paused, test/toccata/multiprecision/lemmas.odin-prover:5, what it says isn't always true
-  value_of_parts, 128.1 ms of 120 ms: Unfold_With_Lemmas, variant 4, 0 paused, test/toccata/multiprecision/lemmas.odin-prover:5, what it says isn't always true
-  value_of_parts, 126.6 ms of 120 ms: Unfold_With_Lemmas, variant 5, 0 paused, test/toccata/multiprecision/lemmas.odin-prover:5, what it says isn't always true
-  value_of_parts, 111.0 ms of 120 ms: Products, variant 2, 0 proved, test/toccata/multiprecision/lemmas.odin-prover:5, what it says isn't always true
-  value_of_parts, 109.8 ms of 120 ms: Products, variant 3, 0 stopped, test/toccata/multiprecision/lemmas.odin-prover:5, what it says isn't always true
+  value_of_parts, 17.2 ms of 15 ms: Unfold_With_Lemmas, lean, variant 6, 0 paused, test/toccata/multiprecision/lemmas.1prover:5, what it says isn't always true
+  value_of_parts, 33.5 ms of 30 ms: Recursive, 0 paused, test/toccata/multiprecision/lemmas.1prover:5, what it says isn't always true
+  value_of_parts, 31.5 ms of 60 ms: Unfold_With_Lemmas, variant 1, 0 paused, test/toccata/multiprecision/lemmas.1prover:5, what it says isn't always true
+  value_of_parts, 17.1 ms of 15 ms: Unfold_Hypothesis, 0 paused, test/toccata/multiprecision/lemmas.1prover:5, what it says isn't always true
+  value_of_parts, 124.9 ms of 120 ms: Unfold_With_Lemmas, lean, 0 paused, test/toccata/multiprecision/lemmas.1prover:5, what it says isn't always true
+  value_of_parts, 31.0 ms of 60 ms: Unfold_With_Lemmas, 0 paused, test/toccata/multiprecision/lemmas.1prover:5, what it says isn't always true
+  value_of_parts, 16.4 ms of 15 ms: Unfold_With_Lemmas, variant 2, 0 paused, test/toccata/multiprecision/lemmas.1prover:5, what it says isn't always true
+  value_of_parts, 16.6 ms of 15 ms: Unfold_With_Lemmas, variant 3, 0 paused, test/toccata/multiprecision/lemmas.1prover:5, what it says isn't always true
+  value_of_parts, 16.5 ms of 15 ms: Unfold_With_Lemmas, variant 4, 0 paused, test/toccata/multiprecision/lemmas.1prover:5, what it says isn't always true
+  value_of_parts, 16.6 ms of 15 ms: Unfold_With_Lemmas, variant 5, 0 paused, test/toccata/multiprecision/lemmas.1prover:5, what it says isn't always true
+  value_of_parts, 92.7 ms of 120 ms: Unfold_With_Lemmas, lean, variant 2, 0 paused, test/toccata/multiprecision/lemmas.1prover:5, what it says isn't always true
+  value_of_parts, 251.1 ms of 500 ms: Unfold, 0 paused, test/toccata/multiprecision/lemmas.1prover:5, what it says isn't always true
+  value_of_parts, 64.6 ms of 120 ms: Unfold_With_Lemmas, 0 paused, test/toccata/multiprecision/lemmas.1prover:5, what it says isn't always true
+  value_of_parts, 100.6 ms of 120 ms: Unfold_With_Lemmas, variant 6, 0 paused, test/toccata/multiprecision/lemmas.1prover:5, what it says isn't always true
+  value_of_parts, 92.9 ms of 120 ms: Unfold_With_Lemmas, lean, variant 3, 0 paused, test/toccata/multiprecision/lemmas.1prover:5, what it says isn't always true
+  value_of_parts, 97.2 ms of 120 ms: Unfold_With_Lemmas, lean, variant 4, 0 paused, test/toccata/multiprecision/lemmas.1prover:5, what it says isn't always true
+  value_of_parts, 95.5 ms of 120 ms: Unfold_With_Lemmas, lean, variant 5, 0 paused, test/toccata/multiprecision/lemmas.1prover:5, what it says isn't always true
+  value_of_parts, 127.3 ms of 120 ms: Unfold_With_Lemmas, lean, variant 6, 0 paused, test/toccata/multiprecision/lemmas.1prover:5, what it says isn't always true
+  value_of_parts, 62.2 ms of 60 ms: Products, variant 1, 0 paused, test/toccata/multiprecision/lemmas.1prover:5, what it says isn't always true
+  value_of_parts, 33.1 ms of 30 ms: Products, variant 2, 0 paused, test/toccata/multiprecision/lemmas.1prover:5, what it says isn't always true
+  value_of_parts, 32.7 ms of 30 ms: Products, variant 3, 0 paused, test/toccata/multiprecision/lemmas.1prover:5, what it says isn't always true
+  value_of_parts, 143.0 ms of 250 ms: Unfold_With_Lemmas, lean, 0 paused, test/toccata/multiprecision/lemmas.1prover:5, what it says isn't always true
+  value_of_parts, 139.4 ms of 250 ms: Unfold_With_Lemmas, 0 paused, test/toccata/multiprecision/lemmas.1prover:5, what it says isn't always true
+  value_of_parts, 63.1 ms of 60 ms: Unfold_With_Lemmas, lean, variant 1, 0 paused, test/toccata/multiprecision/lemmas.1prover:5, what it says isn't always true
+  value_of_parts, 127.9 ms of 120 ms: Unfold_With_Lemmas, variant 2, 0 paused, test/toccata/multiprecision/lemmas.1prover:5, what it says isn't always true
+  value_of_parts, 130.4 ms of 120 ms: Unfold_With_Lemmas, variant 3, 0 paused, test/toccata/multiprecision/lemmas.1prover:5, what it says isn't always true
+  value_of_parts, 126.5 ms of 120 ms: Unfold_Hypothesis, 0 paused, test/toccata/multiprecision/lemmas.1prover:5, what it says isn't always true
+  value_of_parts, 128.1 ms of 120 ms: Unfold_With_Lemmas, variant 4, 0 paused, test/toccata/multiprecision/lemmas.1prover:5, what it says isn't always true
+  value_of_parts, 126.6 ms of 120 ms: Unfold_With_Lemmas, variant 5, 0 paused, test/toccata/multiprecision/lemmas.1prover:5, what it says isn't always true
+  value_of_parts, 111.0 ms of 120 ms: Products, variant 2, 0 proved, test/toccata/multiprecision/lemmas.1prover:5, what it says isn't always true
+  value_of_parts, 109.8 ms of 120 ms: Products, variant 3, 0 stopped, test/toccata/multiprecision/lemmas.1prover:5, what it says isn't always true
 test/toccata/my_cosine/my_cosine.odin                           40.7 ms  1 proved
   my_cosine, 11.7 ms of 60 ms: Unfold, 1 gave up, test/toccata/my_cosine/my_cosine.odin:11, the return breaks 'ensures abs(result - cos(x)) <= 1.0 / (1 << 23)'
   my_cosine, 0.0 ms: looked for lemmas, 0 are worth a try

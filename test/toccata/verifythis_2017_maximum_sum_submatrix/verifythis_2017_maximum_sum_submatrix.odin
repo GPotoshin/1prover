@@ -30,7 +30,7 @@ matrix_sum :: pred(m: []int, cols: Zahl, rl: Zahl, rh: Zahl, cl: Zahl, ch: Zahl)
 // @Verif ensures 0 <= lo && lo <= hi && hi <= len(a)
 // @Verif ensures result == array_sum(a, lo, hi)
 // @Verif ensures result >= 0
-// Why3 also proves that no range has a bigger sum. That claim is false as written when the sum overflows, and odin-prover
+// Why3 also proves that no range has a bigger sum. That claim is false as written when the sum overflows, and 1prover
 // finds such an input, so it is left out here; see FRICTIONS.md.
 maximum_subarray :: proc(a: []int) -> (result: int, lo: int, hi: int) {
 	lo, hi = 0, 0

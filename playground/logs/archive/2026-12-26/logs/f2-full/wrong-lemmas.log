@@ -989,56 +989,56 @@ test/wrong/own_names/own_names.odin:40: NOT PROVED in own_assert_wrong: maybe th
   length_wrong      not proved      11.6 ms
   own_delete_wrong  not verified
   own_assert_wrong  not proved      27.3 ms
-test/wrong/together/together.odin-prover         984.0 ms  17 not proved
+test/wrong/together/together.1prover         984.0 ms  17 not proved
 
-test/wrong/together/together.odin-prover:6: NOT PROVED in again_wrong: maybe what it says isn't always true
+test/wrong/together/together.1prover:6: NOT PROVED in again_wrong: maybe what it says isn't always true
   it couldn't be tried: examples are switched off
 
-test/wrong/together/together.odin-prover:7: NOT PROVED in again2_wrong: maybe what it says isn't always true
+test/wrong/together/together.1prover:7: NOT PROVED in again2_wrong: maybe what it says isn't always true
   it couldn't be tried: examples are switched off
 
-test/wrong/together/together.odin-prover:11: NOT PROVED in up_wrong: maybe what it says isn't always true
+test/wrong/together/together.1prover:11: NOT PROVED in up_wrong: maybe what it says isn't always true
   it couldn't be tried: examples are switched off
 
-test/wrong/together/together.odin-prover:15: NOT PROVED in long_wrong: maybe what it says isn't always true
+test/wrong/together/together.1prover:15: NOT PROVED in long_wrong: maybe what it says isn't always true
   it couldn't be tried: examples are switched off
 
-test/wrong/together/together.odin-prover:18: NOT PROVED in below_wrong: maybe what it says isn't always true
+test/wrong/together/together.1prover:18: NOT PROVED in below_wrong: maybe what it says isn't always true
   it couldn't be tried: examples are switched off
 
-test/wrong/together/together.odin-prover:19: NOT PROVED in below2_wrong: maybe what it says isn't always true
+test/wrong/together/together.1prover:19: NOT PROVED in below2_wrong: maybe what it says isn't always true
   it couldn't be tried: examples are switched off
 
-test/wrong/together/together.odin-prover:22: NOT PROVED in first_wrong: maybe what it says isn't always true
+test/wrong/together/together.1prover:22: NOT PROVED in first_wrong: maybe what it says isn't always true
   it couldn't be tried: examples are switched off
 
-test/wrong/together/together.odin-prover:23: NOT PROVED in second_wrong: maybe what it says isn't always true
+test/wrong/together/together.1prover:23: NOT PROVED in second_wrong: maybe what it says isn't always true
   it couldn't be tried: examples are switched off
 
-test/wrong/together/together.odin-prover:24: NOT PROVED in third_wrong: maybe what it says isn't always true
+test/wrong/together/together.1prover:24: NOT PROVED in third_wrong: maybe what it says isn't always true
   it couldn't be tried: examples are switched off
 
-test/wrong/together/together.odin-prover:28: NOT PROVED in even_wrong: maybe what it says isn't always true
+test/wrong/together/together.1prover:28: NOT PROVED in even_wrong: maybe what it says isn't always true
   it couldn't be tried: examples are switched off
 
-test/wrong/together/together.odin-prover:29: NOT PROVED in odd_wrong: maybe what it says isn't always true
+test/wrong/together/together.1prover:29: NOT PROVED in odd_wrong: maybe what it says isn't always true
   it couldn't be tried: examples are switched off
 
-test/wrong/together/together.odin-prover:30: NOT PROVED in never_even_wrong: maybe what it says isn't always true
+test/wrong/together/together.1prover:30: NOT PROVED in never_even_wrong: maybe what it says isn't always true
   it couldn't be tried: examples are switched off
 
-test/wrong/together/together.odin-prover:31: NOT PROVED in never_odd_wrong: maybe what it says isn't always true
+test/wrong/together/together.1prover:31: NOT PROVED in never_odd_wrong: maybe what it says isn't always true
   it couldn't be tried: examples are switched off
 
-test/wrong/together/together.odin-prover:50: NOT PROVED in same_wrong: maybe what it says isn't always true
+test/wrong/together/together.1prover:50: NOT PROVED in same_wrong: maybe what it says isn't always true
   it couldn't be tried: examples are switched off
 
-test/wrong/together/together.odin-prover:51: NOT PROVED in all_same_wrong: maybe what it says isn't always true
+test/wrong/together/together.1prover:51: NOT PROVED in all_same_wrong: maybe what it says isn't always true
   it couldn't be tried: examples are switched off
 
-test/wrong/together/together.odin-prover:10: NOT PROVED in down_wrong: it relies on up_wrong, and that isn't proved
+test/wrong/together/together.1prover:10: NOT PROVED in down_wrong: it relies on up_wrong, and that isn't proved
 
-test/wrong/together/together.odin-prover:14: NOT PROVED in short_wrong: it relies on long_wrong, and that isn't proved
+test/wrong/together/together.1prover:14: NOT PROVED in short_wrong: it relies on long_wrong, and that isn't proved
   again_wrong       not proved      19.8 ms
   again2_wrong      not proved      20.8 ms
   down_wrong        not proved       4.4 ms  without up_wrong
@@ -1080,23 +1080,23 @@ not proved:
   test/wrong/own_names/own_names.odin:24: length_wrong
   test/wrong/own_names/own_names.odin:32: own_delete_wrong
   test/wrong/own_names/own_names.odin:38: own_assert_wrong
-  test/wrong/together/together.odin-prover:6: again_wrong
-  test/wrong/together/together.odin-prover:7: again2_wrong
-  test/wrong/together/together.odin-prover:10: down_wrong
-  test/wrong/together/together.odin-prover:11: up_wrong
-  test/wrong/together/together.odin-prover:14: short_wrong
-  test/wrong/together/together.odin-prover:15: long_wrong
-  test/wrong/together/together.odin-prover:18: below_wrong
-  test/wrong/together/together.odin-prover:19: below2_wrong
-  test/wrong/together/together.odin-prover:22: first_wrong
-  test/wrong/together/together.odin-prover:23: second_wrong
-  test/wrong/together/together.odin-prover:24: third_wrong
-  test/wrong/together/together.odin-prover:28: even_wrong
-  test/wrong/together/together.odin-prover:29: odd_wrong
-  test/wrong/together/together.odin-prover:30: never_even_wrong
-  test/wrong/together/together.odin-prover:31: never_odd_wrong
-  test/wrong/together/together.odin-prover:50: same_wrong
-  test/wrong/together/together.odin-prover:51: all_same_wrong
+  test/wrong/together/together.1prover:6: again_wrong
+  test/wrong/together/together.1prover:7: again2_wrong
+  test/wrong/together/together.1prover:10: down_wrong
+  test/wrong/together/together.1prover:11: up_wrong
+  test/wrong/together/together.1prover:14: short_wrong
+  test/wrong/together/together.1prover:15: long_wrong
+  test/wrong/together/together.1prover:18: below_wrong
+  test/wrong/together/together.1prover:19: below2_wrong
+  test/wrong/together/together.1prover:22: first_wrong
+  test/wrong/together/together.1prover:23: second_wrong
+  test/wrong/together/together.1prover:24: third_wrong
+  test/wrong/together/together.1prover:28: even_wrong
+  test/wrong/together/together.1prover:29: odd_wrong
+  test/wrong/together/together.1prover:30: never_even_wrong
+  test/wrong/together/together.1prover:31: never_odd_wrong
+  test/wrong/together/together.1prover:50: same_wrong
+  test/wrong/together/together.1prover:51: all_same_wrong
   test/wrong/constants.odin:14: typed1_wrong
   test/wrong/constants.odin:17: typed2_wrong
   test/wrong/constants.odin:20: typed3_wrong

@@ -1,5 +1,5 @@
 package self_leave_out_int
-// A copy of odin-prover's own leave_out_int kernel. The point is not the algorithm but that the verifier
+// A copy of 1prover's own leave_out_int kernel. The point is not the algorithm but that the verifier
 // can prove a procedure that builds and shrinks a dynamic slice.
 /* @Verif
 requires is_disjoint(all, without)

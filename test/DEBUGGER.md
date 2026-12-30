@@ -7,10 +7,10 @@ Every stack in this file was printed by lldb on this machine, not read off the s
 ## Build one you can debug
 
 ```sh
-odin build . -debug -extra-linker-flags:"-lc++" -out:/tmp/odin-prover-debug     # 4 s, 34 MB
+odin build . -debug -extra-linker-flags:"-lc++" -out:/tmp/1prover-debug     # 4 s, 34 MB
 ```
 
-Do not overwrite `./odin-prover`: other sessions run sweeps against it. With `-debug`, lldb prints
+Do not overwrite `./1prover`: other sessions run sweeps against it. With `-debug`, lldb prints
 `main::note_time_up at jobs.odin:78:13` instead of a bare address, which is the whole point.
 The debug build is slower in wall-clock terms; the code paths are the same.
 
@@ -20,9 +20,9 @@ The debug build is slower in wall-clock terms; the code paths are the same.
 |---|---|
 | a breakpoint on a function | `br s -r '^main::write_report'` — **exact names do not resolve**: `br s -n main::write_report` says "pending, no locations", because the symbol is local and the resolver wants the mangled form. The regex form works. |
 | a breakpoint on a line | `br s -f jobs.odin -l 78` |
-| follow the run in a script | `lldb --batch -s script.lldb /tmp/odin-prover-debug`, with `run …`, then `bt 8` / `c` pairs |
+| follow the run in a script | `lldb --batch -s script.lldb /tmp/1prover-debug`, with `run …`, then `bt 8` / `c` pairs |
 | where is it now | `lldb -p PID --batch -o "thread backtrace" -o "detach"` |
-| which pid | `ps -axo pid,ppid,etime,command | grep 'odin-prover'` |
+| which pid | `ps -axo pid,ppid,etime,command | grep '1prover'` |
 
 Two traps:
 
@@ -50,9 +50,9 @@ calls `write_report` **inside** that path (main.odin:150), before the `-timeout`
 JSON is complete on a deadline, and the exit code carries the verdict. Measured:
 
 ```
-./odin-prover test/advent -all -no-cache -jobs:1 -budget:5000 -timeout:30 -json > /tmp/adv30.json
+./1prover test/advent -all -no-cache -jobs:1 -budget:5000 -timeout:30 -json > /tmp/adv30.json
 exit 124 · 17 389 bytes · valid JSON · "interrupted": true · 54 theorems · 17 messages
-./odin-prover test/advent -all -no-cache -jobs:1 -budget:5000 -timeout:60 -json
+./1prover test/advent -all -no-cache -jobs:1 -budget:5000 -timeout:60 -json
 exit 1   · 12 142 bytes · valid JSON · "interrupted": false · 54 theorems · 3 messages
 ```
 
@@ -72,7 +72,7 @@ a binary hash; this tree was rebuilt three times in one afternoon.
 ```
 
 and the process count swung between 5 and 18 inside one unit. Four units in parallel therefore put 20 to 70
-`odin-prover` processes on 8 cores — the "load ~70" Astra measured is the design, not a leak.
+`1prover` processes on 8 cores — the "load ~70" Astra measured is the design, not a leak.
 
 Where each level sits:
 

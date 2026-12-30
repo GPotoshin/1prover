@@ -1,10 +1,10 @@
 package aoc_attempt_coverage_matrix
 
-// One construct per procedure, to see which parts of idiomatic Odin odin-prover
-// can talk about. The verdicts are quoted in ../../../ODIN_PROVER_EVALUATION.md
+// One construct per procedure, to see which parts of idiomatic Odin 1prover
+// can talk about. The verdicts are quoted in ../../../PROVER_EVALUATION.md
 // §2.1.
 //
-//   ./odin-prover playground/aoc_2025/attempts/coverage_matrix -no-cache -all -jobs:1
+//   ./1prover playground/aoc_2025/attempts/coverage_matrix -no-cache -all -jobs:1
 
 import "core:strings"
 

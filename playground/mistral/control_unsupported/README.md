@@ -10,7 +10,7 @@
 - `stale_read`: an earlier identifier would be read after a later operand mutates it.
 
 ```sh
-odin build . -extra-linker-flags:"-lc++" -debug -out:playground/mistral/odin-prover-f2
-codesign -s - -f playground/mistral/odin-prover-f2
-playground/mistral/odin-prover-f2 playground/mistral/control_unsupported -all -no-cache -jobs:2
+odin build . -extra-linker-flags:"-lc++" -debug -out:playground/mistral/1prover-f2
+codesign -s - -f playground/mistral/1prover-f2
+playground/mistral/1prover-f2 playground/mistral/control_unsupported -all -no-cache -jobs:2
 ```

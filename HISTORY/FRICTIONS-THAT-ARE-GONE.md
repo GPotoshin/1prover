@@ -1,11 +1,11 @@
 # Frictions that are gone — audited 27 December 2026
 
 The repository carries 186 friction files and about 370 quoted diagnostics, many written against
-binaries that no longer exist (`odin-prover-f2` from 26 December, and earlier builds). This page is the
+binaries that no longer exist (`1prover-f2` from 26 December, and earlier builds). This page is the
 audit of which of those frictions are **no longer true**, with the evidence, and which ones only *look*
 gone because the message was reworded.
 
-Nothing here is guessed: every verdict below comes from a run of `./odin-prover` built from
+Nothing here is guessed: every verdict below comes from a run of `./1prover` built from
 `963f055` at 17:40 on 27 December, either against a probe file or against the folder the note is about.
 
 ## Method
@@ -24,8 +24,8 @@ Nothing here is guessed: every verdict below comes from a run of `./odin-prover`
 | "`'~'` on this type isn't supported" — the notes say the `~ x` of Knuth's algorithm had to become `-x - 1` | `test/toccata/inverse_in_place/FRICTIONS.md`, `HISTORY/FRICTIONS_AND_FIXES.md` | **gone**: `~x` is accepted in code and in clauses, as `-x - 1` | probe 01: `ensures result == ~x` with `result = ~x` → `1 proved` |
 | "an enum member is invisible inside a `pred`" — `'Cte' isn't known here / in the pred 'is_expr'` | `test/toccata/toy_compiler/FRICTIONS.md` | **gone**: both `.Cte` and `Kind.Var` work inside a `pred` used by a clause | probe 04: two preds over `Kind`, one `requires is_cte(k)` → `1 proved` |
 | "`'&='` isn't supported", "`'~='` isn't supported" | `playground/BUGS_AND_FRICTION.md` | **gone**: both are understood, and their results are proved | probe 11: `x &= 3` → `3`, `x ~= 1` → `6` → `2 proved` |
-| "`--help` is rejected" | `playground/BUGS_AND_FRICTION.md` | **gone**: `--help` prints the usage and the flag list | `./odin-prover --help` |
-| "`-assumptions` `SIGSEGV` at `tools.odin:140-165`" | `playground/BUGS_AND_FRICTION.md` | **gone**: runs, and reports what it is for | `./odin-prover /tmp/frict/01_tilde -assumptions` → `NOT NEEDED in bit_not: it is proved without 'x >= 1'` |
+| "`--help` is rejected" | `playground/BUGS_AND_FRICTION.md` | **gone**: `--help` prints the usage and the flag list | `./1prover --help` |
+| "`-assumptions` `SIGSEGV` at `tools.odin:140-165`" | `playground/BUGS_AND_FRICTION.md` | **gone**: runs, and reports what it is for | `./1prover /tmp/frict/01_tilde -assumptions` → `NOT NEEDED in bit_not: it is proved without 'x >= 1'` |
 | "only a **local** struct may have its fields written", "what it needs: `p.next = q` for a pointer parameter" | `test/toccata/list_removal/FRICTIONS.md`, `schorr_waite/FRICTIONS.md`, `schorr_waite_with_ghost_monitor/FRICTIONS.md` | **gone for a parameter**: `p.value = 1` and `p.next = q` are written and proved. Still refused for a pointer held in a local (`prev := p; prev.next = q`) and for a chained access (`p.next.next = q`), which is why those three algorithms still fail — they write through `p: ^Node` locals | probes 03 and 12: parameter writes → `2 proved`; local and chained writes → `NOT VERIFIED in link_local: assigning to 'next' of something other than a local struct isn't supported` |
 | "`decreases x` rejects `u64`" | `playground/BUGS_AND_FRICTION.md` | **gone**: a recursive `count_down(n: u64)` with `decreases n` proves | probe 13: `1 proved`, 7.6 ms |
 | "`make` only as `make([]T, n)`" | `test/toccata/resizable_array/FRICTIONS.md` and the batch notes | **half gone**: `make([dynamic]int, 0)` is accepted and proved; `make([dynamic]int, 0, 8)` is still refused | probe 02: `empty` → proved, `sized` → `anything but make([]T, n) isn't supported` |

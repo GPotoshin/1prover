@@ -26,7 +26,7 @@ ensures has_suffix(s, suffix) ==> res == s[:len(s) - len(suffix)]
 ensures !has_suffix(s, suffix) ==> res == s
 
 // The bodies of these two are SIMD (simd.u8x16), which the verifier cannot execute,
-// so their clauses are trusted without a proof. odin-prover_formalisation/check.sh
+// so their clauses are trusted without a proof. 1prover_formalisation/check.sh
 // allows exactly these two trusted results and rejects every other one.
 @(Verify=core:strings/strings.odin:index_byte#324316c4adfd1716)
 trusted

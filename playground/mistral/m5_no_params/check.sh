@@ -1,7 +1,7 @@
 #!/bin/sh
 # What M5 promises: a WRONG run of a procedure without parameters says what it returns.
-# ODIN_PROVER=path takes another binary than ./odin-prover.
-binary=${ODIN_PROVER:-./odin-prover}
+# PROVER=path takes another binary than ./1prover.
+binary=${PROVER:-./1prover}
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 [ -x "$binary" ] || { echo "there is no $binary"; exit 2; }

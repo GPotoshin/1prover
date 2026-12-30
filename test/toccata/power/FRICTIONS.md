@@ -1,5 +1,13 @@
 # What was in the way
 
+## Verification on 30 December 2026
+
+7 of 7 declarations proved.
+
+The halving lemma relates the doubled exponent weight to the odd bit removed by the loop.
+
+## Earlier notes from the port
+
 ## Recheck on 28 December 2026
 
 All six declarations prove in this run. The loop tracks the exponent with an unbounded ghost value. The `factor_bound` lemma isolates the nonlinear inequality needed before squaring. Integer product inspection no longer enables the real-number solver path. See [the audit](../../STATUS.md) for individual verdicts.
@@ -16,7 +24,7 @@ Notes from porting [power](https://toccata.gitlabpages.inria.fr/toccata/gallery/
 
 ## Earlier sweep on 28 December 2026
 
-Run with `./odin-prover test/toccata/power -all -no-cache -jobs:1 -budget:20000`
+Run with `./1prover test/toccata/power -all -no-cache -jobs:1 -budget:20000`
 
 - `fast_exp` — **not proved** — maybe the return breaks 'ensures result == power(x, n)'
 - `fast_exp_by_loop` — **not proved** — proof search reached the 20000 ms work budget; 'invariant q * e <= n' isn't kept by an iteration; 'invariant r == power(x, n - q * e)' isn't kept by an iteration

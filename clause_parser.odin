@@ -45,7 +45,7 @@ advance_token :: proc(parser: ^Clause_Parser) {
 		ahead := parser.s
 		scanner.next(&ahead)
 		if scanner.scan(&ahead) != scanner.Ident do break
-		// What odin-prover knows of a package of Odin, as intrinsics.count_ones, is built in without the name of the package.
+		// What 1prover knows of a package of Odin, as intrinsics.count_ones, is built in without the name of the package.
 		parser.text = parser.s.src[parser.pos if other.owner != nil else ahead.tok_pos:ahead.tok_end]
 		parser.s = ahead
 		break
@@ -782,7 +782,7 @@ make_parser :: proc(src: string, line: int) -> (parser: Clause_Parser) {
 	return
 }
 
-// A clause that odin-prover makes itself, or nil if it can't be one. Its names can start with a '#', which nobody else can write.
+// A clause that 1prover makes itself, or nil if it can't be one. Its names can start with a '#', which nobody else can write.
 clause_from :: proc(state: ^State, line: int, text: string) -> ^Ast_Node {
 	be_quiet()
 	parser := make_parser(strings.clone(text), line)

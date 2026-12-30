@@ -12,11 +12,11 @@ import "core:strings"
 import "core:time"
 
 /*
-For every package there is a file in ~/.cache/odin-prover with what is known about its theorems, as cbor. Each has two hashes:
+For every package there is a file in ~/.cache/1prover with what is known about its theorems, as cbor. Each has two hashes:
 
 	code_hash    finds it, also after the procedure got another name. Then how it was proved is a good start for the next proof.
 	certificate  has everything that the result can depend on: the code and the clauses, those of everything whose name is in there and
-	             so on, and when odin-prover was built. Only if it is the same then the result still counts. If what it calls is proved is
+	             so on, and when 1prover was built. Only if it is the same then the result still counts. If what it calls is proved is
 	             checked every time.
 
 What isn't proved is in there with its message, or the same few seconds would be lost each time.
@@ -27,7 +27,7 @@ Cache_File :: struct {
 	format: int,
 	file: string,
 	theorems: map[string]Cached_Theorem, // by the name of the procedure, or "lemma name"
-	places: map[string][]string, // the lines around the code of a block in a .odin-prover file, see find_line()
+	places: map[string][]string, // the lines around the code of a block in a .1prover file, see find_line()
 }
 
 Cached_Theorem :: struct {
@@ -141,9 +141,9 @@ certificate_of_failure :: proc(theorem: ^Theorem) -> string {
 	return hash_of(..texts[:])
 }
 
-// The lines in a .odin-prover file aren't moved.
+// The lines in a .1prover file aren't moved.
 have_places :: proc(theorem: ^Theorem, cached: Cached_Theorem) -> bool {
-	if !strings.contains(cached.failure, ".odin-prover:") do return true
+	if !strings.contains(cached.failure, ".1prover:") do return true
 	now := statements_of(theorem)
 	if len(now) != len(cached.statements) do return false
 	for statement, i in now do if statement.location != cached.statements[i].location do return false
@@ -363,7 +363,7 @@ delete_caches_without_file :: proc() {
 	}
 }
 
-cache_folder :: proc() -> string { home := os.get_env("LOCALAPPDATA" when ODIN_OS == .Windows else "HOME", context.allocator); return "" if home == "" else fmt.aprintf("%s/.cache/odin-prover", home) }
+cache_folder :: proc() -> string { home := os.get_env("LOCALAPPDATA" when ODIN_OS == .Windows else "HOME", context.allocator); return "" if home == "" else fmt.aprintf("%s/.cache/1prover", home) }
 
 read_cache_file :: proc(path: string) -> (cache: Cache_File, bytes: []byte) {
 	error: os.Error
@@ -373,7 +373,7 @@ read_cache_file :: proc(path: string) -> (cache: Cache_File, bytes: []byte) {
 	return
 }
 
-// Waits until no other odin-prover has it.
+// Waits until no other 1prover has it.
 lock_cache :: proc() -> Lock {
 	os.make_directory_all(cache_folder())
 	return lock_file(fmt.tprintf("%s/lock", cache_folder()))

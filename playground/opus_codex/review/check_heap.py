@@ -56,4 +56,4 @@ def main(binary):
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else ROOT / "odin-prover")
+    main(Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else ROOT / "1prover")

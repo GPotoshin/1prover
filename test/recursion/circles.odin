@@ -2,7 +2,7 @@ package recursion
 
 import "core:fmt"
 
-// Procedures that call each other. Nothing here says why that comes to an end, odin-prover finds it out for the whole circle.
+// Procedures that call each other. Nothing here says why that comes to an end, 1prover finds it out for the whole circle.
 
 // Each one calls the other one with less. The parameters don't need the same name.
 // @Verif requires n >= 0

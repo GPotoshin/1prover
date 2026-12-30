@@ -4,7 +4,7 @@ package aoc_attempt_unannotated_callee
 // loop of its own and no clauses. There is no in-place "assume this" knob
 // except the `trusted` clause (see ../trusted_callee).
 //
-//   ./odin-prover playground/aoc_2025/attempts/unannotated_callee -no-cache -all -jobs:1
+//   ./1prover playground/aoc_2025/attempts/unannotated_callee -no-cache -all -jobs:1
 //
 // -> NOT VERIFIED in sum_loop: a loop in a procedure without clauses isn't
 //    supported

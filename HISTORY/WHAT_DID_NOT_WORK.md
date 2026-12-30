@@ -123,7 +123,7 @@ The full wrong-folder run emitted ten `Error: bit-vector size must be greater th
 
 All ten remain not proved; none produced a false proof. The internal zero-width construction is still unidentified. Other focused shift procedures timed out at 20 s with no output, so whole-file localization was misleading.
 
-Lesson: Z3's error stream and odin-prover's proof stream have different buffering. Localize by procedure with a fresh `HOME` and a process-group timeout.
+Lesson: Z3's error stream and 1prover's proof stream have different buffering. Localize by procedure with a fresh `HOME` and a process-group timeout.
 
 ## 12. The `dynamic_map_internal` panics
 

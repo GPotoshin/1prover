@@ -1,5 +1,5 @@
---- a/collections/core/slice/search.odin-prover
-+++ b/collections/core/slice/search.odin-prover
+--- a/collections/core/slice/search.1prover
++++ b/collections/core/slice/search.1prover
 @@ -5,6 +5,7 @@
  
  @(Verify=core:slice/slice.odin:linear_search#82067ae03e819e4a)

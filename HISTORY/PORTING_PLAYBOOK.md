@@ -1,6 +1,6 @@
 # Porting playbook
 
-How to turn a Why3, Toccata, LeetCode, or Odin `core:` example into a odin-prover test without producing a proof of something false, and without leaving behind a harness that proves less than its name suggests.
+How to turn a Why3, Toccata, LeetCode, or Odin `core:` example into a 1prover test without producing a proof of something false, and without leaving behind a harness that proves less than its name suggests.
 
 This playbook is distilled from the ten Toccata ports and the counting-sort attempts. It assumes the commands in the repository root.
 
@@ -63,7 +63,7 @@ sh playground/opus_codex/try.sh test/<theme>/<name>
 What it checks:
 
 1. the Odin program runs;
-2. a normal odin-prover run finishes within 60 s and prints its verdicts;
+2. a normal 1prover run finishes within 60 s and prints its verdicts;
 3. a strict run with `-without:examples,lemmas` prints any `_wrong … proved`, which would be the most serious possible result;
 4. the summary counts right/proved, false/not-proved, and right-but-unproved procedures.
 

@@ -496,7 +496,7 @@ test/toccata/euler_sieve/euler_sieve.odin                       33.34 s  25 prov
   euler_sieve       proved          15.52 s
 test/toccata/ewd673/ewd673.odin                                 12.0 ms  1 proved
   s  proved          12.0 ms  trusting int_max
-test/toccata/f_puzzle/f_puzzle.odin-prover                          317.3 ms  3 proved (3 with axioms), 1 supposed
+test/toccata/f_puzzle/f_puzzle.1prover                          317.3 ms  3 proved (3 with axioms), 1 supposed
   is_at_least   proved          14.7 ms  relying on the axiom f_grows
   is_monotonic  proved         180.4 ms  relying on the axiom f_grows
   f_is_n        proved          10.7 ms  relying on the axiom f_grows
@@ -607,7 +607,7 @@ test/toccata/multiprecision/signed.odin                        477.1 ms  2 prove
 test/toccata/multiprecision/sub.odin                             1.37 s  2 proved
   sub       proved         577.5 ms  trusting sub_u64
   sub_limb  proved         788.3 ms  trusting sub_u64
-test/toccata/multiprecision/lemmas.odin-prover                        4.65 s  2 proved
+test/toccata/multiprecision/lemmas.1prover                        4.65 s  2 proved
   power_of_sum    proved         184.9 ms
   value_of_parts  proved           4.46 s
 test/toccata/my_cosine/my_cosine.odin                           32.3 ms  1 proved

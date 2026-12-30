@@ -16,7 +16,7 @@ twice_wrong :: proc(a: []int) {}
 // @Verif requires forall i, j in 0..<len(a) :: i != j ==> a[i] != a[j] || a[i] == 0
 // @Verif ensures forall v: int :: (exists i, j in 0..<len(a) :: i != j && a[i] == v && a[j] == v) ==> v == 0
 // The name is 'twice_only' and not 'twice': wrong.odin has a pred called twice, and a pred and a procedure with one
-// name is an ambiguity in every clause that mentions it, which odin-prover now refuses (see HISTORY/GALLERY_PORT.md).
+// name is an ambiguity in every clause that mentions it, which 1prover now refuses (see HISTORY/GALLERY_PORT.md).
 twice_only :: proc(a: []int) {}
 
 // @Verif ensures forall v: int :: (exists i in 0..<len(a), j in 0..<len(b) :: a[i] == v && b[j] == v + 1) ==> v < 0

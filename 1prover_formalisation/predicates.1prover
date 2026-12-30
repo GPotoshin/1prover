@@ -2,7 +2,7 @@
 // nil tests and promoted fields, the shapes the read-only views support.
 package main
 
-// Sibling of is_union (views.odin-prover): the same scalar read through ^Type.
+// Sibling of is_union (views.1prover): the same scalar read through ^Type.
 @(Verify=../unions.odin:is_inductive#b2fdd7a4e5242507)
 requires type != nil
 ensures result == (type.kind == .Pointer || type.kind == .Union)
@@ -23,7 +23,7 @@ ensures result == (check.candidate == 0 && !check.is_about_requires)
 ensures result == is_map_type(value.type)
 
 // is_polymorphic needs recursive slices of Type_Name and pointer traversal.
-// The enum lookup in exact_function_named is covered in functions.odin-prover.
+// The enum lookup in exact_function_named is covered in functions.1prover.
 
 // A Value's kind classification: these are the kinds that carry no type of
 // their own. The contract names all three, so it also rules out the others.

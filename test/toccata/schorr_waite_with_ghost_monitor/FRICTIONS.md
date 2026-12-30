@@ -14,7 +14,7 @@ All three declarations prove. The `step` contract now describes the transitions 
 
 ## Earlier sweep on 28 December 2026
 
-Run with `./odin-prover test/toccata/schorr_waite_with_ghost_monitor -all -no-cache -jobs:1 -budget:20000`
+Run with `./1prover test/toccata/schorr_waite_with_ghost_monitor -all -no-cache -jobs:1 -budget:20000`
 
 - `monitor` — **not proved** — maybe the call of monitor makes nothing smaller; maybe the return breaks 'ensures m.t == nil || m.t.mark'; maybe it never ends
 - `schorr_waite` — **not proved** — maybe the return breaks 'ensures root.mark'

@@ -12,7 +12,7 @@ Notes from porting [kleene_algebra](https://toccata.gitlabpages.inria.fr/toccata
 
 ## Earlier sweep on 28 December 2026
 
-Run with `./odin-prover test/toccata/kleene_algebra -all -no-cache -jobs:1 -budget:20000`
+Run with `./1prover test/toccata/kleene_algebra -all -no-cache -jobs:1 -budget:20000`
 
 - `assoc_mul` — **not proved** — maybe what it says isn't always true
 - `mul` — **not proved** — proof search reached the 20000 ms work budget; an index of 's1' is out of bounds; an index of 's2' is out of bounds

@@ -8,11 +8,11 @@ This batch preserves stale logs and old build artefacts. It is not a deletion li
 
 | Original path | Archived path | Reason |
 | --- | --- | --- |
-| `playground/odin-prover_head` | `binaries/odin-prover_head` | Old experiment binary; superseded and reproducible |
-| `playground/odin-prover_dbg` | `binaries/odin-prover_dbg` | Old debug binary; superseded and reproducible |
-| `playground/odin-prover_dbg.dSYM` | `binaries/odin-prover_dbg.dSYM/` | Debug symbols for the old binary |
+| `playground/1prover_head` | `binaries/1prover_head` | Old experiment binary; superseded and reproducible |
+| `playground/1prover_dbg` | `binaries/1prover_dbg` | Old debug binary; superseded and reproducible |
+| `playground/1prover_dbg.dSYM` | `binaries/1prover_dbg.dSYM/` | Debug symbols for the old binary |
 
-The active worker binary `playground/mistral/odin-prover-f2` was **not** moved. Opus requires it to stop being used once the new shared binary is accepted.
+The active worker binary `playground/mistral/1prover-f2` was **not** moved. Opus requires it to stop being used once the new shared binary is accepted.
 
 ### Fixed diagnostic logs
 
@@ -55,10 +55,10 @@ The replacement source in `test/toccata/counting_sort/counting_sort.odin` is SHA
 
 - `playground/opus_codex/` — active coordination.
 - `playground/mistral/AUDIT.md` — append-only audit.
-- `playground/mistral/odin-prover-f2` and its dSYM — active worker binary.
+- `playground/mistral/1prover-f2` and its dSYM — active worker binary.
 - `playground/mistral/counting_sort_*` — source experiments; the generic result is now integrated in `test/toccata/counting_sort`, the concrete harness is in `retired-tests/`.
 - `playground/mistral/ff_old_*` — current bug-fix evidence.
-- source, `.odin-prover` proofs, `test/`, and `collections/`.
+- source, `.1prover` proofs, `test/`, and `collections/`.
 
 ## Verification
 

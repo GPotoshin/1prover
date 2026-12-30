@@ -12,7 +12,7 @@ the same shearsort with the fixed number of rounds replaced by "stop when a roun
 
 - `NOT PROVED in sort_slice` (the same insertion-sort invariant as in `shearsort`), and
   `NOT PROVED in sort_row: maybe the return breaks 'ensures row_sorted(m, n, row, ascending)'`: the copy-out, sort,
-  reverse, copy-back of a row, and the `row_sorted` predicate over the flat matrix, which odin-prover will not join.
+  reverse, copy-back of a row, and the `row_sorted` predicate over the flat matrix, which 1prover will not join.
 - `NOT PROVED in sort_column` / `sort_all_columns` / `shear_sort`: the `nochange` flag of the source (a column that had
   to move, a round that changed nothing) needs the two facts the source carries with it — `nochange ==> the column is
   unchanged` and `permut (column m j) (column (old m) j)` — and the whole loop's termination rests on the number of
@@ -29,7 +29,7 @@ the same shearsort with the fixed number of rounds replaced by "stop when a roun
 
 ## Earlier sweep on 28 December 2026
 
-Run with `./odin-prover test/toccata/verifythis_2021_shearsort_modified -all -no-cache -jobs:1 -budget:20000`
+Run with `./1prover test/toccata/verifythis_2021_shearsort_modified -all -no-cache -jobs:1 -budget:20000`
 
 - `shear_sort` — **not proved** — maybe an iteration makes nothing smaller; maybe the return breaks 'ensures snake_order(m, n)'
 - `sort_all_columns` — **not proved** — proof search reached the 20000 ms work budget; 'invariant forall j in 0..<tid :: column_sorted(m, n, n, j)' isn't kept by an iteration; 'invariant nochange ==> forall i in 0..<n, j in 0..<n :: m[i * n + j] == old(m[i * n + j])' isn't kept by an iteration

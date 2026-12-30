@@ -1,4 +1,4 @@
-# Data-oriented design for odin-prover: the plan, and what came out
+# Data-oriented design for 1prover: the plan, and what came out
 
 24 December 2026. All five steps are done. The part about the time was measured before them.
 
@@ -40,8 +40,8 @@ hint that it changes the order of fields, and the holes in our structs show that
 | | Time | Who |
 |---|---|---|
 | Load all of `test/` | 254 ms | 150 ms the paths, 70 ms because the build isn't optimized, 34 ms the rest, spread over everything |
-| Prove, for example the sorts | 7.6 s | about 80 % Z3's search, 10 % Z3 getting ready, 10 % odin-prover and the start of the processes |
-| Execute a theorem | 3 to 6 ms | odin-prover |
+| Prove, for example the sorts | 7.6 s | about 80 % Z3's search, 10 % Z3 getting ready, 10 % 1prover and the start of the processes |
+| Execute a theorem | 3 to 6 ms | 1prover |
 | Start an attempt | 0.36 ms | the operating system, the same with 34 MB and with 66 MB of data |
 
 So smaller data can't make the proofs faster: they wait for Z3. That is also why starting the attempts doesn't get cheaper with less memory.
@@ -68,7 +68,7 @@ So smaller data can't make the proofs faster: they wait for Z3. That is also why
 
 ### 2. An optimized build
 
-`make release` takes 22 s instead of 1.2 s, so `make` stays as it was for working on odin-prover.
+`make release` takes 22 s instead of 1.2 s, so `make` stays as it was for working on 1prover.
 
 ### 3. Groups
 

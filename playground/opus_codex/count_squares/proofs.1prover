@@ -1,8 +1,8 @@
 /*
 A worked example: what count_squares calculates, and not only that it isn't negative. Without these three invariants it isn't proved.
 
-	./odin-prover playground/opus_codex/count_squares -no-cache
-	./odin-prover playground/opus_codex/count_squares -mutate       notices 17 of 17 small mistakes
+	./1prover playground/opus_codex/count_squares -no-cache
+	./1prover playground/opus_codex/count_squares -mutate       notices 17 of 17 small mistakes
 */
 package squares
 
@@ -26,7 +26,7 @@ of_sides :: pred(cells: []bool, width, height, side: int) -> Nat {
 requires 0 < width && width <= 1000 && 0 < height && height <= 1000 && len(cells) == width * height
 ensures result == of_sides(cells, width, height, min(width, height))
 
-// The first half of each invariant is about what is counted. The second one is only there because an int could overflow: odin-prover should find
+// The first half of each invariant is about what is counted. The second one is only there because an int could overflow: 1prover should find
 // that by itself, and that is on Opus's list.
 @(Verify=squares.odin:count_squares:3#9d9f24519d69406e)
 invariant total == of_sides(cells, width, height, side)

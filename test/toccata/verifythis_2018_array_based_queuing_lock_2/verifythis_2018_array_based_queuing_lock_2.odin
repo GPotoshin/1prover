@@ -17,7 +17,7 @@ consecutive :: pred(l: []int) -> bool { forall i in 1..<len(l) :: l[i] == l[i - 
 increasing_ticks :: pred(l: []int) -> bool { forall i in 0..<len(l), j in i + 1..<len(l) :: l[i] < l[j] }
 
 // Why3's consecutive_implies_sorted: consecutive tickets are in increasing order. (Left as a comment: with the
-// wrapping of an int it is false, and odin-prover finds the input. The original's tickets are unbounded.)
+// wrapping of an int it is false, and 1prover finds the input. The original's tickets are unbounded.)
 // In the queue of the original, the head is the smallest ticket: the one that may hold the lock.
 queue_ok :: pred(l: []int, count: Zahl) -> bool {
 	0 <= count && count <= len(l) && consecutive(l) && count > 0 ==> increasing_ticks(l)

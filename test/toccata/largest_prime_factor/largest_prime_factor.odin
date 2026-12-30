@@ -6,7 +6,7 @@ Largest prime factor, Why3 gallery entry `largest_prime_factor`
 
 Euler problem 3: the largest prime factor of 600851475143 is 6857.
 
-Why3 uses the theories number.Divisibility, number.Prime and number.Coprime. odin-prover has no arithmetic
+Why3 uses the theories number.Divisibility, number.Prime and number.Coprime. 1prover has no arithmetic
 library, so `divides`, `prime` and `coprime` are preds here, each the textbook definition and nothing
 else.
 
@@ -24,7 +24,7 @@ coprime :: pred(a, b: Zahl) -> bool {
 */
 
 // The smallest divisor of n that is at least d, which is n itself when n is prime. Why3 proves the
-// first branch with an assertion about `u = div n i`; odin-prover gets the same statement as `use`-free
+// first branch with an assertion about `u = div n i`; 1prover gets the same statement as `use`-free
 // bounds below.
 /* @Verif
 requires 2 <= n && n <= 1000000000

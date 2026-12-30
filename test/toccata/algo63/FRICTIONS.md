@@ -4,13 +4,13 @@ Notes from porting [algo63](https://toccata.gitlabpages.inria.fr/toccata/gallery
 partition, CACM 4(7), July 1961, pages 321-322), mirror source:
 https://github.com/kit-ty-kate/why3/blob/master/examples/algo63.mlw (module Algo63).
 
-**The one real friction: an overflow in `random`.** The first odin-prover run found `random` WRONG with the
+**The one real friction: an overflow in `random`.** The first 1prover run found `random` WRONG with the
 counterexample m = 0, n = max(int): the implementation `rand.int_range(m, n + 1)` computes n + 1, which
 overflows at n = max(int), and the runtime assertion of `int_range` stops the program. The old contract
 `requires m <= n` allowed that input, so the contract was false, not just unproved, and every proof that
 relies on `random` was blocked with it. The fix is the minimal truthful precondition
 `requires m <= n && n < max(int)`; no contract was deleted or weakened elsewhere. At the only call site
-(`partition`) the new precondition follows from `n < len(a)`, which odin-prover proves itself. `main()` now also
+(`partition`) the new precondition follows from `n < len(a)`, which 1prover proves itself. `main()` now also
 checks the boundary n = max(int) - 1 at runtime; n = max(int) itself is excluded by the contract.
 
 **What was ported.** All three declarations of the source. `exchange` swaps a[i] and a[j]; its Why3 ghost
@@ -42,23 +42,23 @@ and 2000 random partitions, each checked against every clause including the Why3
 Three planted mutations (dropping the final pivot exchange, a strict scan, a wrong break condition) are all
 caught by the assertions.
 
-**odin-prover result.** Proved, with
-`ODIN_PROVER=playground/mistral/odin-prover-f2 sh playground/opus_codex/try.sh playground/mistral/toccata-next/algo63`:
+**1prover result.** Proved, with
+`PROVER=playground/mistral/1prover-f2 sh playground/opus_codex/try.sh playground/mistral/toccata-next/algo63`:
 `odin run` prints `ok`, then `random` proved in about 8 ms and `partition` proved in about 1.2-1.8 s, both
 "trusting int_range". The summary says "2 right and proved, 0 false and not proved, right but not proved:
-none", and the second run without examples and lemmas says the same. No invariants were needed: odin-prover finds
+none", and the second run without examples and lemmas says the same. No invariants were needed: 1prover finds
 what the loops of `partition` need by itself, as it does for the same loops in `test/toccata/hoare`.
 
 **What was not ported, and why.**
 - The ghost arguments and ghost refs (`ghost m n`, `ghost ghx: ref int`): Odin has no ghost code, and the
   pivot x is an ordinary local here. The contract that needed the ghosts is stated without them.
-- The loop invariants, the variant `1 + !j - !i` of `up_down` and the assert after it: odin-prover finds loop
-  invariants and decreases itself, and the odin-prover result above shows it manages them for this loop.
+- The loop invariants, the variant `1 + !j - !i` of `up_down` and the assert after it: 1prover finds loop
+  invariants and decreases itself, and the 1prover result above shows it manages them for this loop.
 - The `assert { !j < !i \/ !j = !i = m \/ !j = !i = n }` of the source is implied by the ported ensures
   `m <= j && j < i && i <= n` and is not written down separately.
 
 **Unsupported verifier features.** None remaining. All proofs say "trusting int_range": they use the trusted
-clause for `core:math/rand` from `collections/core/math/rand/rand.odin-prover`, which is a trusted assumption by
+clause for `core:math/rand` from `collections/core/math/rand/rand.1prover`, which is a trusted assumption by
 design ("what random numbers are is up to the generator"), not an unproved obligation of this folder. The
 literal Why3 `exists x` form of the partition postcondition was deliberately not used as a clause (it is
 runtime-checked instead); the proved pivot-free form says the same, see above.

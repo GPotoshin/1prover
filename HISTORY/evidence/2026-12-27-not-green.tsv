@@ -1,4 +1,4 @@
-folder	verdict (./odin-prover <folder> -no-cache -jobs:4, 27 December 2026)
+folder	verdict (./1prover <folder> -no-cache -jobs:4, 27 December 2026)
 test/advent	26 files (1 without clauses), 54 procedures and lemmas: 54 proved
 test/boldo/average_c	2 files (1 without clauses), 2 procedures and lemmas: 2 proved
 test/boldo/average_s	2 files (1 without clauses), 2 procedures and lemmas: 2 proved

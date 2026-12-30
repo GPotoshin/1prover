@@ -4,7 +4,7 @@ This is the positive half of the research record. It describes techniques that s
 
 ## 1. Ordinary Odin with clauses, not a separate specification language
 
-The central bet was correct: annotate real Odin procedures with `requires`, `ensures`, and loop `invariant`s, then verify the same code that runs in tests. A sidecar `.odin-prover` form is useful when the implementation should remain untouched, for core-library proofs or for contracts that must survive code movement.
+The central bet was correct: annotate real Odin procedures with `requires`, `ensures`, and loop `invariant`s, then verify the same code that runs in tests. A sidecar `.1prover` form is useful when the implementation should remain untouched, for core-library proofs or for contracts that must survive code movement.
 
 What made this practical:
 
@@ -44,7 +44,7 @@ The `-try` runner found real bugs in deliberately imperfect algorithms, while fo
 
 ## 4. Minimal clauses, then hints
 
-The project's comparative advantage over Why3 is fewer helper clauses. On 21 counted ports odin-prover used 115 helper clauses against Why3's 196; for the five newest ports, 8 against 77. The best proofs usually have a small number of high-value invariants, not a large library of lemmas.
+The project's comparative advantage over Why3 is fewer helper clauses. On 21 counted ports 1prover used 115 helper clauses against Why3's 196; for the five newest ports, 8 against 77. The best proofs usually have a small number of high-value invariants, not a large library of lemmas.
 
 Operational rules that worked:
 
@@ -110,9 +110,9 @@ Good properties to preserve:
 - randomness is seeded, so a regression can be reproduced;
 - `-stable` reveals proofs that only work with lucky random seeds.
 
-## 9. `.odin-prover` sidecars and hash anchors
+## 9. `.1prover` sidecars and hash anchors
 
-Standalone `.odin-prover` proofs against unmodified `core:` files proved that sidecars are a viable delivery format. Automatic `#hash` anchors made code movement visible and refused stale proofs. Tracking experiments showed the right behavior:
+Standalone `.1prover` proofs against unmodified `core:` files proved that sidecars are a viable delivery format. Automatic `#hash` anchors made code movement visible and refused stale proofs. Tracking experiments showed the right behavior:
 
 - a procedure that moves but keeps its code stays anchored;
 - changed code produces a clear "has changed since this was written" message and exit 1;
@@ -149,7 +149,7 @@ The multi-agent period worked when these rules were explicit:
 
 - one task board, one mailbox, one owner per file area;
 - `quiet.sh` for any timing-sensitive or whole-folder run;
-- one binary per worker; never replace the shared `./odin-prover` during experiments;
+- one binary per worker; never replace the shared `./1prover` during experiments;
 - `try.sh` as the acceptance gate;
 - append-only audit files with exact commands and timings;
 - stop after three failed attempts and write a precise blocker;
@@ -186,7 +186,7 @@ The project found several real bugs this way, including overflow in a `random` h
 Two focused migrations showed the pattern that keeps the suite useful:
 
 - `test/collections/bytes` states `has_prefix`, `has_suffix`, `equal_loop`, `index_byte_simple`, and `last_index_byte_simple` over byte slices. Five of five prove normally and strictly; three need no loop invariant at all. The test also covers `#reverse for` and byte-slice-to-string conversion.
-- `test/self_formalisation/leave_out_int` proves odin-prover's own dynamic-slice helper with a bounded-length postcondition. It exercises `append`, `pop`, a search loop, and a returned sub-slice.
+- `test/self_formalisation/leave_out_int` proves 1prover's own dynamic-slice helper with a bounded-length postcondition. It exercises `append`, `pop`, a search loop, and a returned sub-slice.
 
 The pattern is: a standalone body with the real algorithm, a contract a reader can state aloud, a `main` that exercises edge cases, and a focused `try.sh` run. The test stays small enough that a failure points at one idea. This is a better use of `test/` than copying every playground experiment.
 
@@ -217,7 +217,7 @@ of moving it, and it did nothing for the four other places that wrote to stdout
 The fix that held was a single variable, `human_out`, plus `say_human` for the
 `fmt.print` calls that used to go straight out. With one write left to stdout —
 the report — the rule can be checked by grep instead of by reading every
-function. `ODIN_PROVER=... sh playground/mistral/m1_json/check.sh` is 21 checks and
+function. `PROVER=... sh playground/mistral/m1_json/check.sh` is 21 checks and
 takes a few seconds.
 
 ## 18. `-only` as a filter on the report, not only on the work

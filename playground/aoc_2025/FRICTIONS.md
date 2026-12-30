@@ -1,4 +1,4 @@
-# What odin-prover cannot do yet: the AoC 2025 suite as a stress test
+# What 1prover cannot do yet: the AoC 2025 suite as a stress test
 
 The twelve packages `day01/` … `day12/` are real Odin programs: slices, structs,
 maps, `[dynamic]` arrays, strings, `i64`/`u64`/`i128`, recursion, union-find,
@@ -10,12 +10,12 @@ from the arithmetic helpers into the actual solver cores.
 Every item below has a runnable repro in `attempts/<name>/`:
 
 ```sh
-./odin-prover playground/aoc_2025/attempts/<name> -no-cache -all -jobs:1 -budget:5000
+./1prover playground/aoc_2025/attempts/<name> -no-cache -all -jobs:1 -budget:5000
 ```
 
 `-budget:5000` keeps finding 8 short; it changes no verdict below.
 
-The observations are from the `./odin-prover` binary at the repository root
+The observations are from the `./1prover` binary at the repository root
 (28 December build, commit `2916b3e`).
 
 ## Summary
@@ -188,7 +188,7 @@ guessing and 2.8 s with the invariants written.
 ## 8. `-budget` bounds one search, not the run
 
 ```
-./odin-prover playground/aoc_2025/attempts/budget_inference -no-cache -all \
+./1prover playground/aoc_2025/attempts/budget_inference -no-cache -all \
     -jobs:1 -budget:5000
 -> count_accessible_exact  not proved      17.42 s
    22.65 s of work on 1 processes at once
@@ -247,8 +247,8 @@ Not everything here is a failure; these carry real weight in the solutions:
 playground/aoc_2025/check_all.sh
 
 # the findings, one directory each (coverage_matrix and try_finds_bug are the
-# demos used in ../ODIN_PROVER_EVALUATION.md, not frictions)
+# demos used in ../PROVER_EVALUATION.md, not frictions)
 for d in playground/aoc_2025/attempts/*/; do
-	./odin-prover "$d" -no-cache -all -jobs:1 -budget:5000
+	./1prover "$d" -no-cache -all -jobs:1 -budget:5000
 done
 ```

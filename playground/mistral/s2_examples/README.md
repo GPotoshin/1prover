@@ -1,7 +1,7 @@
 # S2 — are the examples right?
 
 Thirty small procedures, each with one typical mistake and the contract that the
-correct procedure would satisfy. odin-prover has to find an input that breaks the
+correct procedure would satisfy. 1prover has to find an input that breaks the
 contract, and the same input is then run through ordinary Odin to check that the
 clause really breaks there.
 
@@ -13,13 +13,13 @@ This is not a proof suite: every procedure is meant to be `WRONG`.
 | --- | --- |
 | `examples.odin` | the thirty wrong procedures and their clauses |
 | `replay.odin` | runs each printed input in real Odin and evaluates the clause |
-| `odin-prover_run.log` | the run this table was made from (`odin-prover-f2`, 2026-12-26) |
+| `1prover_run.log` | the run this table was made from (`1prover-f2`, 2026-12-26) |
 | `FRICTIONS.md` | every sentence and behaviour that was wrong or unhelpful |
 
 ## Run
 
 ```sh
-./odin-prover playground/mistral/s2_examples -all -no-cache -jobs:2
+./1prover playground/mistral/s2_examples -all -no-cache -jobs:2
 
 odin run playground/mistral/s2_examples -out:/tmp/s2plain -thread-count:2 -- plain
 odin run playground/mistral/s2_examples -out:/tmp/s2plain -thread-count:2 -- overflow
@@ -69,7 +69,7 @@ Every line below was checked in Odin, not copied from the verifier.
 | 30 | `average_of` | the sum overflows before the division | `a=[1, 9223372036854775807]` | returns -4611686018427387904 |
 
 All 33 verdict lines (three procedures have two `ensures`) are `WRONG`, and every
-one of them was reproduced above. Nothing that odin-prover printed was wrong.
+one of them was reproduced above. Nothing that 1prover printed was wrong.
 
 *After O-015 (2026-12-27)*: examples are minimized where the bug allows it
 (`clamp` is `x=1`, `gcd` is `1` and `2`), a parameter assignment costs only its

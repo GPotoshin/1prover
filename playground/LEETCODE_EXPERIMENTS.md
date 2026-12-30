@@ -1,6 +1,6 @@
 # LeetCode Experiments Log
 
-All runs used `playground/odin-prover_head -no-cache` on a Mac (4 processes by default) unless noted. Wall-clock times are from the summary line when run on isolated package directories; otherwise per-theorem work times are noted.
+All runs used `playground/1prover_head -no-cache` on a Mac (4 processes by default) unless noted. Wall-clock times are from the summary line when run on isolated package directories; otherwise per-theorem work times are noted.
 
 ## Results Summary
 
@@ -24,7 +24,7 @@ All runs used `playground/odin-prover_head -no-cache` on a Mac (4 processes by d
 | 198 | House Robber (DP) | `isolated/lc198_inv/` | Yes (5) | **proved** | 181.8 ms / 298.2 ms | Matches recursive `opt(nums, len(nums))` exactly. |
 | 231 | Power of Two | `isolated/lc_bit2/` | No | **proved** | 45.7 ms | Proved `result == (n > 0 && exists k in 0..<64 :: n == (u64(1) << u64(k)))`! Required `u64` (`int` bitwise `&` unsupported). |
 | 283 | Move Zeroes | `isolated/lc283_inv/` | Yes (4) | **proved** | 107.9 ms / 192.5 ms | `is_permutation` + zero-partition postcondition. |
-| 509 / 70 | Climbing Stairs / Fib (`climb_stairs_fib`, `fib_rec`) | `isolated/lc_rec/` | Yes / No | **UNKNOWN** | 69.84 s / 24.24 s | Missing exponential bound lemma `fib_spec(n) <= max(int)`; odin-prover accurately flagged possible overflow in `a + b` and `fib_rec(n-1) + fib_rec(n-2)`. |
+| 509 / 70 | Climbing Stairs / Fib (`climb_stairs_fib`, `fib_rec`) | `isolated/lc_rec/` | Yes / No | **UNKNOWN** | 69.84 s / 24.24 s | Missing exponential bound lemma `fib_spec(n) <= max(int)`; 1prover accurately flagged possible overflow in `a + b` and `fib_rec(n-1) + fib_rec(n-2)`. |
 
 ## Without-invariant baseline
 

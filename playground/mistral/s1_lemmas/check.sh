@@ -1,7 +1,7 @@
 #!/bin/sh
 # S1 as it stands after O-015: the float proofs carry their assumption, the enum
 # proofs rest on a written-down model, and every witness in replay.odin breaks.
-binary=${ODIN_PROVER:-./odin-prover}
+binary=${PROVER:-./1prover}
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 [ -x "$binary" ] || { echo "there is no $binary"; exit 2; }

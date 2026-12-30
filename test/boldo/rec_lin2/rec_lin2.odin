@@ -1,7 +1,7 @@
 package rec_lin2
 
 // rec_lin2: a linear recurrence of order 2 (FOST project, Boldo). u(k) = 2*u(k-1) - u(k-2), which is u0 + k*(u1-u0) in
-// exact arithmetic. The C contract says exactly that about \exact(result), plus a bound on \round_error. odin-prover has neither
+// exact arithmetic. The C contract says exactly that about \exact(result), plus a bound on \round_error. 1prover has neither
 // \exact nor \round_error, and in its model a float is a real number, so the recurrence is exact by construction. The case
 // u0 == u1 is the one where that is also true of the floating-point program, and it is the one stated here.
 

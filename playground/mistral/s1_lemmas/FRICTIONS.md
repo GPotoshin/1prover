@@ -58,7 +58,7 @@ replaced with a lemma that is false:
 union_is_never_nil_wrong :: lemma(v: Value) { ensures v != nil }
 ```
 
-which odin-prover reports `WRONG` with `v = nil`. The witness is a zero `Value`,
+which 1prover reports `WRONG` with `v = nil`. The witness is a zero `Value`,
 which is nil.
 
 ## G4. Seven false lemmas with no example — SIX OF SEVEN FIXED

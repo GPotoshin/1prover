@@ -69,7 +69,6 @@ find_core :: proc(attempt: Attempt, formulas: []Term) {
 // Which of the candidates that were used are really needed? What the checks need, and what the checks about these need, and so on.
 needed_candidates :: proc(work: ^time.Duration) -> []bool {
 	checks := verifier.checks[:]
-	is_needed := make([]bool, len(verifier.candidates))
 	states := make([]Check_State, len(checks))
 	positions: [dynamic]int
 	for check, i in checks do if !check.is_about_requires && (check.candidate == 0 || verifier.candidates[check.candidate].is_used) do append(&positions, i)
@@ -77,21 +76,21 @@ needed_candidates :: proc(work: ^time.Duration) -> []bool {
 	attempts, _ := attempts_as_before(states, positions[:])
 	decide(states, positions[:], .As_Before, work, attempts)
 	verifier.wants_cores = false
-	guards: map[Term]int
-	for candidate, i in verifier.candidates do if i > 0 do guards[candidate.guard] = i
-	for is_changed := true; is_changed; {
-		is_changed = false
-		need :: proc(is_needed: []bool, i: int, is_changed: ^bool) {
-			if !verifier.candidates[i].is_used || is_needed[i] do return
-			is_needed[i], is_changed^ = true, true
-		}
-		for i in positions do if checks[i].candidate == 0 || is_needed[checks[i].candidate] {
-			if .Proved in states[i].flags {
-				for at := 0; at + 2 <= len(states[i].core); at += 2 do need(is_needed, int(states[i].core[at]) | int(states[i].core[at+1]) << 8, &is_changed)
-			} else do for part in subterms(checks[i].path) do if part in guards do need(is_needed, guards[part], &is_changed)
-		}
+	// If replay produced no proof, keep every guard in the path.
+	guards := guards_in_paths()
+	roots: [dynamic]int
+	for i in positions {
+		if checks[i].candidate == 0 do append(&roots, i)
+		if .Proved not_in states[i].flags do continue
+		core := states[i].core
+		used: [dynamic]int
+		for at := 0; at + 2 <= len(core); at += 2 do append(&used, int(core[at]) | int(core[at+1]) << 8)
+		guards[i] = used[:]
 	}
-	return is_needed
+	for check, i in checks do if check.candidate > 0 && !verifier.candidates[check.candidate].is_used do guards[i] = nil
+	needed := reachable_candidates(guards, roots[:], checks, len(verifier.candidates))
+	for &keep, i in needed do keep &&= verifier.candidates[i].is_used
+	return needed
 }
 
 make_attempt :: proc(attempt: Attempt) {

@@ -8,7 +8,7 @@ execution. See the [uncached timings](../../../HISTORY/KERNEL-2026-12-27.md).
 
 ## Porting history
 
-Notes from porting the symbolic interpreter, and what became of them. The first version was written with odin-prover as it
+Notes from porting the symbolic interpreter, and what became of them. The first version was written with 1prover as it
 was (apart from points 1, 2 and 3, without which it couldn't go on), the second one after the improvements.
 
 |                                   | first version         | now    |
@@ -20,7 +20,7 @@ was (apart from points 1, 2 and 3, without which it couldn't go on), the second 
 | trusted procedures                | 2                     | 1      |
 | proving the whole file            | 50 s, and it failed   | 2 s    |
 
-## Solved in odin-prover
+## Solved in 1prover
 
 1. **A pred could only have one thing after `decreases`.** The meaning of a loop goes by the program first and then by the
    iterations that are left. Now it can be `decreases c, 0, left`, with numbers and pointers, as for procedures.
@@ -62,7 +62,7 @@ was (apart from points 1, 2 and 3, without which it couldn't go on), the second 
 
 ## Still there
 
-- Whether a pred should be `@(opaque)`, as above, has to be found out by trying. odin-prover could notice it.
+- Whether a pred should be `@(opaque)`, as above, has to be found out by trying. 1prover could notice it.
 - Lemmas can't use each other. An induction over two things, like `more_iterations` and `higher_limit`, needs two lemmas and
   a `requires forall` that connects them.
 - `among(list.state, list)` has to be asserted, or the first state isn't seen as a part of the list.
@@ -85,7 +85,7 @@ was (apart from points 1, 2 and 3, without which it couldn't go on), the second 
 
 ## Earlier sweep on 28 December 2026
 
-Run with `./odin-prover test/toccata/symbolic -all -no-cache -jobs:1 -budget:20000`
+Run with `./1prover test/toccata/symbolic -all -no-cache -jobs:1 -budget:20000`
 
 - `explore` — **not proved** — maybe the return breaks 'ensures is_right(result, s, limit, limit, false, c)'
 - `explore_all` — **not proved** — it relies on explore, and that isn't proved

@@ -10,8 +10,8 @@ from pathlib import Path
 
 ODIN_ROOT = Path("/usr/local/Paquets/odin-macos-arm64-nightly+2026-12-01")
 CORE_DIR = ODIN_ROOT / "core"
-REPO = Path("/Users/giorno/projects/odin-prover")
-ODIN_PROVER = REPO / "odin-prover"
+REPO = Path("/Users/giorno/projects/1prover")
+PROVER = REPO / "1prover"
 OUT_DIR = REPO / "playground" / "core_sweep"
 FILES_DIR = OUT_DIR / "files"
 
@@ -78,13 +78,13 @@ def classify_error(rc, stdout, stderr):
 
 def run_one(rel_pkg, pkg_name, rel_file, proc_name):
     slug = rel_pkg.replace("/", "__").replace("-", "_")
-    odin-prover_file = FILES_DIR / f"{slug}.odin-prover"
+    1prover_file = FILES_DIR / f"{slug}.1prover"
     content = f"// Auto-sweep for core:{rel_pkg}\npackage {pkg_name}\n\n@(Verify=core:{rel_file[len('core/'):]}:{proc_name})\nensures true\n"
-    odin-prover_file.write_text(content, encoding="utf-8")
+    1prover_file.write_text(content, encoding="utf-8")
     t0 = time.monotonic()
     try:
         cp = subprocess.run(
-            [str(ODIN_PROVER), "-no-cache", "-json", str(odin-prover_file)],
+            [str(PROVER), "-no-cache", "-json", str(1prover_file)],
             capture_output=True, text=True, timeout=10, cwd=str(REPO)
         )
         rc, out, err = cp.returncode, cp.stdout, cp.stderr
@@ -93,7 +93,7 @@ def run_one(rel_pkg, pkg_name, rel_file, proc_name):
         out = e.stdout.decode("utf-8", "ignore") if isinstance(e.stdout, bytes) else (e.stdout or "")
         err = e.stderr.decode("utf-8", "ignore") if isinstance(e.stderr, bytes) else (e.stderr or "")
     elapsed_ms = (time.monotonic() - t0) * 1000.0
-    after = odin-prover_file.read_text(encoding="utf-8", errors="ignore")
+    after = 1prover_file.read_text(encoding="utf-8", errors="ignore")
     hashed = "#" in after
     crash = classify_error(rc, out, err)
     parsed = None

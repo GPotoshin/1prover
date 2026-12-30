@@ -23,7 +23,7 @@ which is zero. This is a failure of the internal call contract.
 
 ## Earlier sweep on 28 December 2026
 
-Run with `./odin-prover test/toccata/random_access_list -all -no-cache -jobs:1 -budget:20000`
+Run with `./1prover test/toccata/random_access_list -all -no-cache -jobs:1 -budget:20000`
 
 - `change_at` — **not proved** — maybe the call of change_at makes nothing smaller
 - `cons` — **not proved** — maybe the call of push breaks its 'requires sized(l) * two(lev(l)) <= max(int)'

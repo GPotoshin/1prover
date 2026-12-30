@@ -8,11 +8,11 @@ attempts, so the kernel now counts accumulated solver work. See the
 
 Every claim below is a frame or a stack read from the verifier itself, not an inference from a message. The
 commands are reproducible; the binary used is a **debug build**, `odin build . -debug -extra-linker-flags:"-lc++"
--out:odin-prover-dbg`, and the probes are in [`evidence/probes-2026-12-27/`](evidence/probes-2026-12-27/).
+-out:1prover-dbg`, and the probes are in [`evidence/probes-2026-12-27/`](evidence/probes-2026-12-27/).
 
-## How to debug odin-prover at all (three traps, all found the hard way)
+## How to debug 1prover at all (three traps, all found the hard way)
 
-1. **`make` produces no usable line info.** The recipe builds and then runs `codesign -s - -f ./odin-prover`, and
+1. **`make` produces no usable line info.** The recipe builds and then runs `codesign -s - -f ./1prover`, and
    the dSYM either is not created or no longer matches, so `breakpoint set -f theorems.odin -l 314` stays
    *pending* forever. Build a separate debug binary without codesigning; then a file:line breakpoint resolves to
    `main::execute_procedure at theorems.odin:314`.
@@ -30,7 +30,7 @@ commands are reproducible; the binary used is a **debug build**, `odin build . -
 ## Trace A — the hang: a `0 ms` query is never interrupted
 
 ```sh
-./odin-prover-dbg test/toccata/mergesort_list -only:merge_aux -jobs:1   # hangs
+./1prover-dbg test/toccata/mergesort_list -only:merge_aux -jobs:1   # hangs
 sample <worker> 1        # or: lldb -p <worker> -o "thread backtrace"
 ```
 
@@ -67,7 +67,7 @@ limit through the binding that already exists (`z3/z3.odin:206 solver_set_params
 ## Trace B — "a slice can't be in a struct" is decided while *reading the signature*
 
 ```sh
-lldb -b ./odin-prover-dbg -o "breakpoint set -f types.odin -l 266" \
+lldb -b ./1prover-dbg -o "breakpoint set -f types.odin -l 266" \
      -o "run HISTORY/evidence/probes-2026-12-27/06_slice_in_struct"
 ```
 
@@ -88,7 +88,7 @@ which is a slice`.
 ## Trace C — "assigning to 'next' of something other than a local struct"
 
 ```sh
-lldb -b ./odin-prover-dbg -o "breakpoint set -f statements.odin -l 628" \
+lldb -b ./1prover-dbg -o "breakpoint set -f statements.odin -l 628" \
      -o "run HISTORY/evidence/probes-2026-12-27/12_local_ptr_write -only:link_local"
 # the child traps at the planted breakpoint; attach to it:
 lldb -p <trapped child> -o "thread backtrace"

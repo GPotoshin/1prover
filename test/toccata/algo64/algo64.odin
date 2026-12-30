@@ -17,7 +17,7 @@ exchange :: proc(a: []int, i, j: int) {
 
 // A random index in [m, n], like the val random of algorithm 63. The requires says what the
 // implementation needs: m <= n so that the range is not empty, and n < max(int) so that n + 1 does
-// not overflow (at n = max(int) the old contract was wrong, odin-prover found the counterexample).
+// not overflow (at n = max(int) the old contract was wrong, 1prover found the counterexample).
 /* @Verif
 requires m <= n && n < max(int)
 ensures m <= result && result <= n

@@ -17,7 +17,7 @@ The source is four modules, and only the last one has values that Odin can hold:
 What is concretized here, and how:
 
 	- the abstract set `a` is the numbers 0 ..< n, so a relation is an n by n boolean matrix. Why3's
-	  `set (a, a)` would be `Rel{n: int, entries: []bool}`, but odin-prover has no struct with a slice in
+	  `set (a, a)` would be `Rel{n: int, entries: []bool}`, but 1prover has no struct with a slice in
 	  it, so a relation is the flat `[]bool` with its dimension `n` beside it, exactly as
 	  `warshall_algorithm` does with Why3's `matrix`, and `mem (i, j) s` reads `s[i * n + j]`.
 	- an equation between relations is an equation between boolean matrices, and two of those are
@@ -304,7 +304,7 @@ and the file proves `star_spec : mem p !s <-> exists i. i >= 0 /\ mem p (s ^ i)`
 `power_in_star` and `star_in_power` are the two halves. Here the closure is computed instead, as the
 port asked: one + x + x^2 + ... + x^n, the powers up to n, which is the same relation as in_star.
 They agree because a walk of more than n edges passes the same vertex twice, and the cycle between
-the two visits can be left out; odin-prover does not make that argument by itself, so the equations of
+the two visits can be left out; 1prover does not make that argument by itself, so the equations of
 the source that need it are lemmas below.
 
 The loop keeps `cur = s^(k-1)` and `res = one + ... + s^(k-1)`, so it ends with one + ... + s^n.
@@ -422,7 +422,7 @@ Four of the lemmas of module Dioid, about its order: `le_refl`, `le_trans`, `zer
 
 The other six of that module (`le_antisym`, `le_compat_add`, `le_add_le`, `add_le`,
 `le_compat_add_left`, `le_compat_add_right`) say nothing about the closure this port is about and
-need nothing these four do not, so they are left out. `le_antisym` is the one odin-prover could not say
+need nothing these four do not, so they are left out. `le_antisym` is the one 1prover could not say
 at all, even if it were wanted: `x <= y -> y <= x -> x = y` is an equation between two relations,
 and here two relations agree exactly when they agree on every pair, which is what `le` both ways
 already says.
@@ -471,11 +471,11 @@ the closure that each of them mentions are named by `product_of` and `star_of`.
 The two unfolding axioms are stated below, and the half of each that says `one <= !x` is proved.
 The half that says `x * !x <= !x` is not: `x * !x` is `x^1 + ... + x^(n+1)`, the closure only has
 the powers up to `x^n`, and what takes the last one back into it is exactly the pigeonhole argument
-that `star` is built on, which odin-prover does not make by itself.
+that `star` is built on, which 1prover does not make by itself.
 
 The two induction axioms are not stated: `z + x * y <= y -> !x * z <= y` is the least fixed point
 of the closure, and a proof of it is an induction on the length of the walk that `star_mem` sums
-over. odin-prover's induction works on a number that its goal counts down, not on the length hidden
+over. 1prover's induction works on a number that its goal counts down, not on the length hidden
 inside an `exists` in a hypothesis. The module's other lemmas (`star_mul_star`, `star_star`,
 `star_le`, `le_star_left_right`, `le_star_right_left`, `slide_left`, `slide_right`, and
 `sum_pow_left`, `mul_sum_pow`, `sum_pow_le_star`, `Conway_equality` about `sum_pow`) are proofs of

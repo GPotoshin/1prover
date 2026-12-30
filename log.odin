@@ -127,7 +127,7 @@ replace_whole_name :: proc(text, name, with: string) -> string {
 
 is_name_byte :: proc(b: byte) -> bool { return b == '_' || b >= '0' && b <= '9' || b | 32 >= 'a' && b | 32 <= 'z' }
 
-// A loop without an index has one inside of odin-prover.
+// A loop without an index has one inside of 1prover.
 readable :: proc(text: string) -> string { return strings.replace_all(text, "#index", "this round") or_else text }
 
 // What can be written down as an invariant, if it can. '#loop' is before the loop, and only a label could say that.

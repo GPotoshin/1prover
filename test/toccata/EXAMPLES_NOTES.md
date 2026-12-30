@@ -160,5 +160,5 @@ odin check test/toccata/<name>
 odin run test/toccata/<name>
 ```
 
-`disamb` fails the second one by design. For a clause audit, `./odin-prover test/toccata/<name> -all -no-cache` sees only the
+`disamb` fails the second one by design. For a clause audit, `./1prover test/toccata/<name> -all -no-cache` sees only the
 port now, since the `main` with its asserts is no longer in the verified file.

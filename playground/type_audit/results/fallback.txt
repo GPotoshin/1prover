@@ -504,7 +504,7 @@ test/toccata/euler_sieve/euler_sieve.odin                       58.72 s  25 prov
   euler_sieve       proved          18.05 s
 test/toccata/ewd673/ewd673.odin                                 14.5 ms  1 proved
   s  proved          14.5 ms  trusting int_max
-test/toccata/f_puzzle/f_puzzle.odin-prover                          335.9 ms  3 proved (3 with axioms), 1 supposed
+test/toccata/f_puzzle/f_puzzle.1prover                          335.9 ms  3 proved (3 with axioms), 1 supposed
   is_at_least   proved          51.1 ms  relying on the axiom f_grows
   is_monotonic  proved         148.1 ms  relying on the axiom f_grows
   f_is_n        proved          29.3 ms  relying on the axiom f_grows
@@ -615,7 +615,7 @@ test/toccata/multiprecision/signed.odin                        748.1 ms  2 prove
 test/toccata/multiprecision/sub.odin                             1.66 s  2 proved
   sub       proved         445.5 ms  trusting sub_u64
   sub_limb  proved           1.21 s  trusting sub_u64
-test/toccata/multiprecision/lemmas.odin-prover                       10.94 s  2 proved
+test/toccata/multiprecision/lemmas.1prover                       10.94 s  2 proved
   power_of_sum    proved         299.5 ms
   value_of_parts  proved          10.64 s
 test/toccata/my_cosine/my_cosine.odin                           74.3 ms  1 proved
@@ -1531,7 +1531,7 @@ not proved:
 187 files and 4 that they use (44 without clauses), 728 procedures and lemmas: 598 proved (19 if they terminate, 6 with axioms), 11 trusted, 2 supposed, 9 found, 119 not proved
 251.86 s, 16341 checks for 9835 lines, 25.6 s per 1000, 518.89 s of work on 2 processes at once
 slowest one:    36.25 s  test/toccata/euler_sieve/euler_sieve.odin:96: cross_out
-slowest check:   9.58 s  test/toccata/multiprecision/lemmas.odin-prover:5: value_of_parts, never: what it says isn't always true
+slowest check:   9.58 s  test/toccata/multiprecision/lemmas.1prover:5: value_of_parts, never: what it says isn't always true
 find files: 281.4 ms
 load files: 477.0 ms
 prove: 251.10 s

@@ -15,9 +15,9 @@ import "z3"
 Which strategy is tried first for a check, and which ideas for an invariant are worth a proof: that depends on what the formula looks
 like, and it is learned from proofs instead of written down.
 
-	odin-prover -record:DIRECTORY test    tries all strategies for all that isn't easy, and writes down what each of them has achieved. And it
+	1prover -record:DIRECTORY test    tries all strategies for all that isn't easy, and writes down what each of them has achieved. And it
 	                                 leaves out each invariant once, and writes down what else is true there
-	odin-prover -train:DIRECTORY test     learns from that, see learning/, and writes learning/network.bin, which the next build has in it.
+	1prover -train:DIRECTORY test     learns from that, see learning/, and writes learning/network.bin, which the next build has in it.
 	                                 Before that it tests how good this is for directories that it hasn't learned from
 
 What it learns can only change the order, and so how long something takes. What counts as proved is still decided by Z3 alone.

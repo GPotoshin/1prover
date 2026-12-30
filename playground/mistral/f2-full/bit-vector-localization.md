@@ -1,12 +1,12 @@
 # Bit-vector error localization — 2026-12-26
 
-Binary: `playground/mistral/odin-prover-f2`. Each run used a fresh `HOME`, `-no-cache -jobs:2 -without:examples`, and a 20-second Perl process-group timeout. The shell has no `timeout` executable; the first attempt exited 127 with `(eval):1: command not found: timeout`, so the wrapper from `playground/opus_codex/try.sh` was used instead.
+Binary: `playground/mistral/1prover-f2`. Each run used a fresh `HOME`, `-no-cache -jobs:2 -without:examples`, and a 20-second Perl process-group timeout. The shell has no `timeout` executable; the first attempt exited 127 with `(eval):1: command not found: timeout`, so the wrapper from `playground/opus_codex/try.sh` was used instead.
 
 Command template:
 
 ```sh
 HOME="$fresh_home" perl -e '$p = fork; if (!$p) { setpgrp(0, 0); exec @ARGV } $SIG{ALRM} = sub { print "STOPPED after 20 seconds\n"; kill "KILL", -$p; exit 1 }; alarm 20; waitpid $p, 0; exit($? >> 8)' \
-  playground/mistral/odin-prover-f2 test/wrong/constants.odin -only:NAME -without:examples -no-cache -jobs:2
+  playground/mistral/1prover-f2 test/wrong/constants.odin -only:NAME -without:examples -no-cache -jobs:2
 ```
 
 ## Reproduced errors

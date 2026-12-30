@@ -11,7 +11,7 @@ is dropped and `n` moves on) or the quotient drops below the divisor (then the c
 Why3 gets `prime` and `divides` from number.Prime and number.Divisibility; here they are preds with the
 textbook definitions. `Bertrand_postulate` is an axiom in the Why3 file and stays an assumption here,
 marked `trusted`: it is what says there is always another prime below twice the last one, so the search
-cannot fall off the end, and odin-prover has no proof of it.
+cannot fall off the end, and 1prover has no proof of it.
 */
 
 /* @Verif

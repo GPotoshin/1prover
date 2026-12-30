@@ -6,7 +6,7 @@ package aoc_attempt_nested_slice_param
 // a field, and says only "(like a slice)"; the useful diagnosis appears on the
 // inner type.
 //
-//   ./odin-prover playground/aoc_2025/attempts/nested_slice_param -no-cache -all -jobs:1
+//   ./1prover playground/aoc_2025/attempts/nested_slice_param -no-cache -all -jobs:1
 
 Button :: struct {
 	mask:   u64,

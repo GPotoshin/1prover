@@ -3,7 +3,7 @@ package verifythis_2018_register_allocation
 // VerifyThis 2018: register allocation (Why3 gallery, examples/verifythis_2018_register_allocation.mlw).
 //
 // The interference graph is a map from a variable to a set of variables, and the allocation is a map from a variable to
-// a register. Why3 uses the sets and finite maps of its standard library, and proves with their lemmas; odin-prover has
+// a register. Why3 uses the sets and finite maps of its standard library, and proves with their lemmas; 1prover has
 // neither a set nor a map type, so the graph is one bool slice of n * n places (g[v * n + u] is "u interferes with v")
 // and the domain another bool slice of n places. The operations are those of the original: rem, replace, merge,
 // all_from, available, init, and irc, whose recursion walks the domain.
@@ -60,7 +60,7 @@ replace :: proc(s: []bool, v, u, n: int) {
 }
 
 // merge u into v: the neighbours of both become the neighbours of u, and v leaves the graph.
-// (no clauses: odin-prover has no name for a local slice, `s := tmp`, which is what the original's two map updates need.)
+// (no clauses: 1prover has no name for a local slice, `s := tmp`, which is what the original's two map updates need.)
 merge :: proc(g: []bool, dom: []bool, tmp: []bool, v, u, n: int) {
 	// the neighbourhood of u, with v replaced by u, which is the ReplaceValue of the original
 	s := tmp

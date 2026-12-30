@@ -1,13 +1,13 @@
 # Collections — Formalization Status of Odin's `core:` and `base:` Libraries
 
-This directory contains `.odin-prover` sidecar files that formalise procedures from Odin's standard
+This directory contains `.1prover` sidecar files that formalise procedures from Odin's standard
 library. Each `@(Verify=...)` block attaches `requires`/`ensures`/`invariant` clauses to a procedure
-in the corresponding Odin source file, and the odin-prover prover checks them.
+in the corresponding Odin source file, and the 1prover prover checks them.
 
 **Run everything:**
 
 ```sh
-./odin-prover collections -no-cache -all
+./1prover collections -no-cache -all
 ```
 
 **Current totals (2026-12-29):** 40 files, **177 procedures, 164 proved and 13 trusted**.
@@ -126,7 +126,7 @@ A struct containing a slice field cannot be used as a parameter or return type a
 **Affected:** `core:compress/deflate` (`compress_gzip_bound` — `Gzip_Header` contains a `bit_set`),
 `core:encoding/asn1` (`Cursor` has `remaining []byte`), `core:bytes` (`Buffer`),
 `core:compress/shoco` (`Shoco_Model` has `[]u8`, `[]i8`, `[]Shoco_Pack` fields).
-In odin-prover's own source: `Type`, `Attempt`, `Ast_Node`, `Type_Name`, `Enumeration`, `Recorded`,
+In 1prover's own source: `Type`, `Attempt`, `Ast_Node`, `Type_Name`, `Enumeration`, `Recorded`,
 `Bounds`, `Source_File` — this is the single biggest blocker for self-formalisation.
 
 ### 5. Enum with explicit backing type
@@ -157,7 +157,7 @@ the type 'u128' isn't supported
 
 **Affected:** `base:runtime/internal_i128.odin`, `base:runtime/udivmod128*.odin`,
 `core:math/bits` (`bitfield_extract_u128`, `bitfield_insert_u128`, `mul_u64` internals).
-In odin-prover's own source: `equations.odin:power_modulo`.
+In 1prover's own source: `equations.odin:power_modulo`.
 
 ### 8. `simd` types
 
@@ -166,7 +166,7 @@ In odin-prover's own source: `equations.odin:power_modulo`.
 
 ### 9. Unnamed returns resolved
 
-Use `result0`, `result1` and so on. [hex_digit](core/encoding/hex/hex.odin-prover) binds the digit and success flag. [encode_rune](core/unicode/utf8/utf8.odin-prover) binds the four-byte array and its used length. The diagnostic now lists the available names.
+Use `result0`, `result1` and so on. [hex_digit](core/encoding/hex/hex.1prover) binds the digit and success flag. [encode_rune](core/unicode/utf8/utf8.1prover) binds the four-byte array and its used length. The diagnostic now lists the available names.
 
 ### 10. Cross-package types
 
@@ -190,13 +190,13 @@ searches the current file's declarations — the `@builtin`-marked `assert` in `
 'atoms[:]' isn't supported
 ```
 
-**Affected:** odin-prover's own `witnesses.odin:is_atom_in`.
+**Affected:** 1prover's own `witnesses.odin:is_atom_in`.
 
 ### 13. Recursive calls in clauses
 
 A recursive procedure's own clauses can only reference it with its original parameters.
 
-**Affected:** odin-prover's own `witnesses.odin:gcd`.
+**Affected:** 1prover's own `witnesses.odin:gcd`.
 
 ### 14. Package-level tables and `rodata`
 
@@ -219,11 +219,11 @@ proves on 64-bit targets.)
 
 ### 16. Primitive aliases resolved
 
-`Ordinal :: i64` is visible across files of the same package. [day_of_week](core/time/datetime/datetime.odin-prover) proves the exact weekday for positive and negative ordinals.
+`Ordinal :: i64` is visible across files of the same package. [day_of_week](core/time/datetime/datetime.1prover) proves the exact weekday for positive and negative ordinals.
 
 ### 17. Contextual record literals resolved
 
-[precise_clock_from_duration](core/time/time.odin-prover) passes `{_nsec=i64(d)}` directly to a procedure expecting a `Time`. The expected type supplies field types and zero values for omitted fields.
+[precise_clock_from_duration](core/time/time.1prover) passes `{_nsec=i64(d)}` directly to a procedure expecting a `Time`. The expected type supplies field types and zero values for omitted fields.
 
 ### 18. `int` shifts modelled without two's-complement wrap
 
@@ -260,13 +260,13 @@ The patterns that consistently work:
 ## Adding New Formalisations
 
 1. Find a procedure in the Odin source that matches the "what proves well" patterns above.
-2. Create or edit the `.odin-prover` file in the corresponding `collections/` subdirectory.
-3. Write `@(Verify=package:file.odin:proc_name)` **without** a `#hash` suffix — odin-prover auto-generates
+2. Create or edit the `.1prover` file in the corresponding `collections/` subdirectory.
+3. Write `@(Verify=package:file.odin:proc_name)` **without** a `#hash` suffix — 1prover auto-generates
    and writes back the hash.
 4. Add `requires`/`ensures` clauses. Use the named return value (e.g. `is_pot`) for named returns,
    or `result` for one unnamed return. For multiple unnamed returns use `result0`, `result1`, etc.
-5. Run `./odin-prover collections/<path> -no-cache -all` to verify.
+5. Run `./1prover collections/<path> -no-cache -all` to verify.
 6. If it proves, the hash is written back automatically. If blocked, document the reason as a comment
-   in the `.odin-prover` file and in `FRICTIONS.md`.
+   in the `.1prover` file and in `FRICTIONS.md`.
 
 See [`FRICTIONS.md`](FRICTIONS.md) for the full history of what was tried and what blocked it.

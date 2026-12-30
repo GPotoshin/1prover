@@ -866,7 +866,7 @@ three_or_from_left :: lemma(t, u, w: ^Term, s: State, r: Result, n: Nat) {
 	requires evals(or_(or_(t, u), w), s, r, n + 2)
 	ensures three_or(t, u, w, s, r, n + 1)
 	use or_comes_from(or_(t, u), w, s, r, n + 1)
-	use forall x: Result :: three_or_stops(t, u, w, s, x, n)
+	use three_or_stops(t, u, w, s, r, n)
 	use forall x, c: Result :: three_or_goes_on(t, u, w, s, x, c, n)
 }
 
