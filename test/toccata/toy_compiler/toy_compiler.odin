@@ -46,12 +46,13 @@ is_expr :: pred(e: ^Expr) -> bool {
 }
 
 // `eval_expr e`
+apply_op :: pred(op, x, y: int) -> int {
+	x + y if op == 1 else x - y if op == 2 else x * y
+}
+
 eval_expr :: pred(e: ^Expr) -> int {
 	decreases size_e(e)
-	e.value if e.op == 0
-	else eval_expr(e.left) + eval_expr(e.right) if e.op == 1
-	else eval_expr(e.left) - eval_expr(e.right) if e.op == 2
-	else eval_expr(e.left) * eval_expr(e.right)
+	0 if e == nil else e.value if e.op == 0 else apply_op(e.op, eval_expr(e.left), eval_expr(e.right))
 }
 
 cons_asm :: pred(op: int, v: int, r: ^Asm) -> ^Asm { &Asm{op, v, r} }
@@ -60,10 +61,8 @@ cons_stack :: pred(x: int, s: ^Stack) -> ^Stack { &Stack{x, s} }
 // `compile e ++ r`, as a recursion on e that never builds the `++`
 compile :: pred(e: ^Expr, r: ^Asm) -> ^Asm {
 	decreases size_e(e)
-	cons_asm(0, e.value, r) if e.op == 0
-	else compile(e.left, compile(e.right, cons_asm(1, 0, r))) if e.op == 1
-	else compile(e.left, compile(e.right, cons_asm(2, 0, r))) if e.op == 2
-	else compile(e.left, compile(e.right, cons_asm(3, 0, r)))
+	r if e == nil else cons_asm(0, e.value, r) if e.op == 0
+	else compile(e.left, compile(e.right, cons_asm(e.op, 0, r)))
 }
 
 // the two helpers the machine needs: the top of the stack, and the stack without it
@@ -76,20 +75,69 @@ compute :: pred(s: ^Stack, a: ^Asm) -> ^Stack {
 	decreases size_c(a)
 	s if a == nil
 	else compute(cons_stack(a.value, s), a.next) if a.op == 0
-	else compute(cons_stack(top_of(tail_of(s)) + top_of(s), tail_of(tail_of(s))), a.next) if a.op == 1
-	else compute(cons_stack(top_of(tail_of(s)) - top_of(s), tail_of(tail_of(s))), a.next) if a.op == 2
-	else compute(cons_stack(top_of(tail_of(s)) * top_of(s), tail_of(tail_of(s))), a.next)
+	else compute(cons_stack(apply_op(a.op, top_of(tail_of(s)), top_of(s)), tail_of(tail_of(s))), a.next)
+}
+
+// Every binary instruction must find two operands on the stack.
+safe :: pred(s: ^Stack, a: ^Asm) -> bool {
+	decreases size_c(a)
+	a == nil || (safe(cons_stack(a.value, s), a.next) if a.op == 0 else
+		s != nil && s.next != nil && 1 <= a.op && a.op <= 3 &&
+		safe(cons_stack(apply_op(a.op, s.next.value, s.value), s.next.next), a.next))
+}
+
+bounded :: lemma(e: ^Expr) {
+	requires is_expr(e)
+	decreases size_e(e)
+	ensures min(int) <= eval_expr(e) && eval_expr(e) <= max(int)
+}
+
+binary :: lemma(op, x, y: int, s: ^Stack, r: ^Asm) {
+	requires 1 <= op && op <= 3
+	ensures compute(cons_stack(y, cons_stack(x, s)), cons_asm(op, 0, r)) == compute(cons_stack(apply_op(op, x, y), s), r)
+	ensures safe(cons_stack(apply_op(op, x, y), s), r) ==> safe(cons_stack(y, cons_stack(x, s)), cons_asm(op, 0, r))
 }
 
 // the original's `let rec lemma soundness_gen (e) (s) (r) variant { e }`
+constant :: lemma(e: ^Expr, s: ^Stack, r: ^Asm) {
+	requires is_expr(e) && e.op == 0
+	ensures safe(cons_stack(eval_expr(e), s), r) ==> safe(s, compile(e, r))
+	ensures compute(s, compile(e, r)) == compute(cons_stack(eval_expr(e), s), r)
+}
+
+expression :: lemma(e: ^Expr, s: ^Stack, r: ^Asm) {
+	requires is_expr(e) && e.op != 0
+	ensures 1 <= e.op && e.op <= 3
+	ensures eval_expr(e) == apply_op(e.op, eval_expr(e.left), eval_expr(e.right))
+	ensures compile(e,r) == compile(e.left, compile(e.right, cons_asm(e.op, 0, r)))
+}
+
 soundness_gen :: lemma(e: ^Expr, s: ^Stack, r: ^Asm) {
 	requires is_expr(e)
+	decreases size_e(e)
+	assert e.op != 0 ==> is_expr(e.left) && is_expr(e.right) && size_e(e.left) < size_e(e) && size_e(e.right) < size_e(e)
+	use constant(e, s, r)
+	use expression(e, s, r)
+	use soundness_gen(e.left, s, compile(e.right, cons_asm(e.op, 0, r)))
+	use soundness_gen(e.right, cons_stack(eval_expr(e.left), s), cons_asm(e.op, 0, r))
+	use bounded(e.left)
+	use bounded(e.right)
+	assert e.op != 0 ==> 1 <= e.op && e.op <= 3
+	assert e.op != 0 ==> eval_expr(e) == apply_op(e.op, eval_expr(e.left), eval_expr(e.right))
+	use binary(e.op, eval_expr(e.left), eval_expr(e.right), s, r)
+	assert e.op != 0 ==> compute(s, compile(e, r)) == compute(cons_stack(eval_expr(e.left), s), compile(e.right, cons_asm(e.op, 0, r)))
+	assert e.op != 0 ==> compute(s, compile(e, r)) == compute(cons_stack(eval_expr(e.right), cons_stack(eval_expr(e.left), s)), cons_asm(e.op, 0, r))
+	assert e.op != 0 && safe(cons_stack(eval_expr(e), s), r) ==> safe(cons_stack(eval_expr(e.right), cons_stack(eval_expr(e.left), s)), cons_asm(e.op, 0, r))
+	assert e.op != 0 && safe(cons_stack(eval_expr(e), s), r) ==> safe(cons_stack(eval_expr(e.left), s), compile(e.right, cons_asm(e.op, 0, r)))
+	ensures safe(cons_stack(eval_expr(e), s), r) ==> safe(s, compile(e, r))
 	ensures compute(s, compile(e, r)) == compute(cons_stack(eval_expr(e), s), r)
 }
 
 // the original's `let lemma soundness (e) ensures { compute Nil (compile e) = Cons (eval_expr e) Nil }`
 soundness :: lemma(e: ^Expr) {
 	requires is_expr(e)
+	use soundness_gen(e, nil, nil)
+	ensures safe(nil, compile(e, nil))
 	ensures compute(nil, compile(e, nil)) == cons_stack(eval_expr(e), nil)
 }
 */
@@ -122,8 +170,10 @@ compile_code :: proc(e: ^Expr) -> ^Asm {
 run :: proc(e: ^Expr) -> ^Stack {
 	s: ^Stack = nil
 	a := compile_code(e)
+	// @Verif use soundness(e)
 	// the machine has consumed the code up to `a`, so the work left with `a` and what the whole code would have done agree
 	/* @Verif
+	invariant safe(s, a)
 	invariant compute(s, a) == compute(nil, compile(e, nil))
 	decreases size_c(a)
 	*/

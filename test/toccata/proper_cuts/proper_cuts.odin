@@ -33,12 +33,12 @@ cut_of :: pred(l1, l2, l: ^List($T)) -> bool {
 }
 
 has :: pred(c: ^Cuts($T), l1, l2: ^List($T)) -> bool {
-	c != nil && ((same(c.cut.left, l1) && same(c.cut.right, l2)) || has(c.rest, l1, l2))
+	c != nil && ((same(c.cut.left, l1) && c.cut.right == l2) || has(c.rest, l1, l2))
 }
 
 // What Why3 says of the result of the whole function: the pairs are all different, and they are exactly the cuts.
 proper_cuts :: pred(c: ^Cuts($T), l: ^List($T)) -> bool {
-	forall l1, l2: ^List($T) :: has(c, l1, l2) == cut_of(l1, l2, l) &&
+	(forall l1, l2: ^List($T) :: has(c, l1, l2) == cut_of(l1, l2, l)) &&
 	distinct_cuts(c)
 }
 
@@ -52,6 +52,7 @@ cons_after :: pred(before, after: ^Cuts($T), x: T) -> bool {
 }
 */
 
+// @Verif ensures distinct_cuts(cuts) ==> distinct_cuts(result)
 // @Verif ensures cons_after(cuts, result, x)
 cons_all :: proc(cuts: ^Cuts($T), x: T) -> (result: ^Cuts(T)) {
 	if cuts == nil do return nil
@@ -70,5 +71,9 @@ proper_cuts_of :: proc(l: ^List($T)) -> (result: ^Cuts(T)) {
 	// First the cuts of the tail, then x in front of every left piece, and then the cut that keeps the whole list.
 	pr := proper_cuts_of(l.rest)
 	r := cons_all(pr, l.first)
-	return new_clone(Cuts(T){Cut(T){nil, l}, r})
+	// @Verif assert distinct_cuts(r) && !has(r, nil, l)
+	// @Verif assert forall a, b: ^List($T) :: has(r, a, b) == (a != nil && a.first == l.first && cut_of(a.rest, b, l.rest))
+	result = new_clone(Cuts(T){Cut(T){nil, l}, r})
+	// @Verif assert distinct_cuts(result)
+	return
 }

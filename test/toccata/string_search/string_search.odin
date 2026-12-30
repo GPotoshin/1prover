@@ -14,6 +14,20 @@ package string_search
 matches :: pred(pat, text: string, p: Zahl) -> bool {
 	0 <= p && p <= len(text) - len(pat) && forall k in 0..<len(pat) :: text[p + k] == pat[k]
 }
+
+mismatch :: lemma(pat, text: string, j, k: Zahl) {
+	requires 0 <= j && 0 <= k && k < len(pat) && j+k < len(text)
+	requires pat[k] != text[j+k]
+	ensures !matches(pat, text, j)
+}
+
+skipped :: lemma(pat, text: string, i, step: Zahl, c: u8) {
+	requires 0 <= i && i + len(pat) < len(text) && 0 < step && step <= len(pat) + 1
+	requires c == text[i + len(pat)]
+	requires forall k in 1..<step :: pat[len(pat) - k] != c
+	use forall j in i+1..<i+step :: mismatch(pat, text, j, i + len(pat) - j)
+	ensures forall j in i+1..<i+step :: !matches(pat, text, j)
+}
 */
 
 // Module Occurs: does the pattern start at p?
@@ -63,7 +77,10 @@ search2 :: proc(pat, text: string) -> int {
 	invariant forall j in 0..<i :: !matches(pat, text, j)
 	*/
 	for i in 0..<n - m + 1 {
-		if text[i:i + m] == pat do return i
+		part := text[i:i + m]
+		// @Verif assert forall k in 0..<m :: part[k] == text[i+k]
+		if part == pat do return i
+		// @Verif assert !matches(pat, text, i)
 	}
 	return -1
 }
@@ -107,7 +124,10 @@ search :: proc(pat, text: string, sht: [256]int) -> int {
 		if occurs(pat, text, i) do return i
 		if i == n - m do break
 		c := text[i + m]
-		i += sht[c] if sht[c] > 0 else m + 1
+		step := sht[c] if sht[c] > 0 else m + 1
+		// @Verif assert forall k in 1..<step :: pat[m - k] != c
+		// @Verif use skipped(pat, text, i, step, c)
+		i += step
 	}
 	return -1
 }

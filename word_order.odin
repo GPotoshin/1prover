@@ -70,6 +70,20 @@ word_order_formula :: proc(formula: Term) -> Term {
 		} else if is_operation(part, z3.OP_ITE) && sort_in(part) == word_sort && !is_open(part) {
 			x, y := number(&numbers, argument(part, 1)), number(&numbers, argument(part, 2))
 			facts = and(facts, equal(number(&numbers, part), if_then_else(argument(part, 0), x, y)))
+		} else if is_application(part) && sort_in(part) == word_sort && argument_count(part) == 2 && !is_open(part) {
+			a, b := argument(part, 0), argument(part, 1)
+			if sort_in(a) != word_sort || sort_in(b) != word_sort do continue
+			plus := part == z3.mk_bvadd(z3_context, a, b)
+			if !plus && part != z3.mk_bvsub(z3_context, a, b) do continue
+			// A sum or difference of two signed words can wrap at most
+			// once. Form the modulus in mathematical integers.
+			x, y := number(&numbers, a), number(&numbers, b)
+			exact := add(x, y) if plus else sub(x, y)
+			lo, hi := big_number(min(i128)), big_number(max(i128))
+			modulus := sub(int_const(0), add(lo, lo))
+			wrapped := if_then_else(less(exact, lo), add(exact, modulus),
+				if_then_else(less(hi, exact), sub(exact, modulus), exact))
+			facts = and(facts, equal(number(&numbers, part), wrapped))
 		} else if is_application(part) && sort_in(part) == bool_sort && argument_count(part) == 2 {
 			a, b := argument(part, 0), argument(part, 1)
 			if sort_in(a) != word_sort || sort_in(b) != word_sort || is_open(part) do continue
@@ -82,5 +96,8 @@ word_order_formula :: proc(formula: Term) -> Term {
 		}
 	}
 	if !used do return nil
+	for _, n in numbers {
+		facts = and(facts, and(at_most(big_number(min(i128)), n), at_most(n, big_number(max(i128)))))
+	}
 	return swapped(and(facts, formula), swaps)
 }

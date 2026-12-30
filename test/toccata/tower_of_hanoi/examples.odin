@@ -4,7 +4,7 @@ import "core:fmt"
 
 // odin run test/toccata/tower_of_hanoi
 //
-// Three disks: a holds 3 2 1 (3 at the bottom, which is the head of the rod list), b and c are empty. Afterwards b holds
+// Three disks: a holds 3 2 1 (3 at the bottom, the head is the top disk), b and c are empty. Afterwards b holds
 // the whole rod and a and c are empty, which is exactly the original's ensures. `move` builds a new cell the way Why3's
 // `Cons x b.rod` does, so the rods are compared by their contents and not by their addresses.
 main :: proc() {
@@ -27,17 +27,18 @@ main :: proc() {
 
 rod_of :: proc(n: int) -> ^Disk {
 	rod: ^Disk = nil
-	for i := 1; i <= n; i += 1 do rod = new_clone(Disk{i, rod})
+	for i := n; i > 0; i -= 1 do rod = new_clone(Disk{i, rod})
 	return rod
 }
 
 // contents reads a rod from the bottom up; count is length, the library list function the original uses.
 contents :: proc(r: ^Disk) -> [8]int {
 	got: [8]int
-	n := 0
-	for d := r; d != nil && n < 8; d = d.next {
+	n := count(r)
+	assert(n <= len(got))
+	for d := r; d != nil; d = d.next {
+		n -= 1
 		got[n] = d.value
-		n += 1
 	}
 	return got
 }
