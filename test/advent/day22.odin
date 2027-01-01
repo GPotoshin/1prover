@@ -12,13 +12,13 @@ Fight :: struct {
 TOO_MUCH :: 1000000
 
 /* @Verif
-cost :: pred(spell: Spell) -> int { switch spell { case .Missile: 53  case .Drain: 73  case .Shield: 113  case .Poison: 173  case .Recharge: 229 } }
+cost :: func(spell: Spell) -> int { switch spell { case .Missile: 53  case .Drain: 73  case .Shield: 113  case .Poison: 173  case .Recharge: 229 } }
 
 // what goes on at the beginning of a turn
-after_effects :: pred(f: Fight) -> Fight {
+after_effects :: func(f: Fight) -> Fight {
 	Fight{f.points, f.mana + (101 if f.recharge > 0 else 0), f.boss - (3 if f.poison > 0 else 0), f.damage, max(0, f.shield - 1), max(0, f.poison - 1), max(0, f.recharge - 1)}
 }
-after_spell :: pred(f: Fight, spell: Spell) -> Fight {
+after_spell :: func(f: Fight, spell: Spell) -> Fight {
 	switch spell {
 	case .Missile: Fight{f.points, f.mana - 53, f.boss - 4, f.damage, f.shield, f.poison, f.recharge}
 	case .Drain: Fight{f.points + 2, f.mana - 73, f.boss - 2, f.damage, f.shield, f.poison, f.recharge}
@@ -30,14 +30,14 @@ after_spell :: pred(f: Fight, spell: Spell) -> Fight {
 can_cast :: pred(f: Fight, spell: Spell) {
 	cost(spell) <= f.mana && !(spell == .Shield && f.shield > 0) && !(spell == .Poison && f.poison > 0) && !(spell == .Recharge && f.recharge > 0)
 }
-after_boss :: pred(f: Fight) -> Fight {
+after_boss :: func(f: Fight) -> Fight {
 	Fight{f.points - max(1, f.damage - (7 if f.shield > 0 else 0)), f.mana, f.boss, f.damage, f.shield, f.poison, f.recharge}
 }
 // The wizard can win in so many rounds and spend exactly this.
 can_win :: pred(f: Fight, rounds: int, spent: Zahl) -> bool {
 	spent == 0 if f.boss <= 0 else rounds > 0 && f.points > 0 && (spent == 0 if after_effects(f).boss <= 0 else exists spell: Spell :: can_cast(after_effects(f), spell) && can_win(after_round(f, spell), rounds - 1, spent - cost(spell)))
 }
-after_round :: pred(f: Fight, spell: Spell) -> Fight { after_boss(after_effects(after_spell(after_effects(f), spell))) }
+after_round :: func(f: Fight, spell: Spell) -> Fight { after_boss(after_effects(after_spell(after_effects(f), spell))) }
 */
 
 // @Verif ensures result == after_effects(f)

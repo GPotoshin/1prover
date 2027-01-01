@@ -1,5 +1,6 @@
 package main
 
+import "core:fmt"
 import "core:odin/ast"
 import "core:slice"
 import "core:strconv"
@@ -63,6 +64,7 @@ list_of_values :: proc(type: ^Type, elements: []Value, end: Value = {}) -> (list
 }
 
 evaluate_literal :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, ok: bool) {
+	if node.type_name.name != "" do return evaluate_array(node, scope)
 	elements: [dynamic]Value
 	type: ^Type
 	for child in node.children {
@@ -80,6 +82,31 @@ evaluate_literal :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, ok: b
 		else if list, ok = list_of_values(type, {element}, list); !ok do return {}, clause_error(node.children[i], "this can't be in a '%s'", text_of_type(type))
 	}
 	return list, true
+}
+
+// [3]int{1, 2, 3} | [?]int{1, 2} | []int{1, 2} | [Direction]int{.North = 1, .South = 2}
+evaluate_array :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, ok: bool) {
+	name := node.type_name
+	if name.is_counted do name.is_counted, name.length = false, make_node(.Int, node.line, fmt.aprint(len(node.children)))
+	type := named_type(node, name, allow_slice = true) or_return
+	if type.kind != .Array && type.kind != .Slice do return {}, clause_error(node, "'%s' has no elements", text_of_type(type))
+	value = zero(type)
+	has_keys := false
+	for child, i in node.children {
+		at := i
+		if child.type == .Set {
+			position, is_key := position_in(type, evaluate_node(first(child), scope) or_return)
+			n, is_known := known_number(position)
+			if !is_key || !is_known || n < 0 || type.kind == .Array && int(n) >= type.length do return {}, clause_error(first(child), "'%s' isn't the place of an element", text_of_node(first(child)))
+			at, has_keys = int(n), true
+		} else if child.type == .Rest do return {}, clause_error(child, "'..' only works in {{a, ..x}} without a type")
+		element, fits := coerce(evaluate_node(last(child) if child.type == .Set else child, scope) or_return, type.element)
+		if !fits do return {}, clause_error(child, "this can't be in a '%s'", text_of_type(type))
+		value.ast = with_element(value.ast, int_const(i64(at)), stored(type.element, element))
+	}
+	if type.kind == .Slice do value.len = int_const(i64(len(node.children)))
+	else if !has_keys && len(node.children) != type.length && len(node.children) > 0 do return {}, clause_error(node, "%d elements for '%s'", len(node.children), text_of_type(type))
+	return value, true
 }
 
 is_empty_list :: proc(list: Value) -> bool { sort_of(list.type); return is_app_of(list.ast, list.record.make_nil) }
@@ -158,7 +185,7 @@ compare_length :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, is_one:
 
 /*
 What follows from the definitions of these preds, but only by an induction, so Z3 wouldn't find it. test/lists proves every line of it with
--without:lemmas, which switches this off. It is said about the closed ones, and an open one is always equal to one of these.
+-disable:lemmas, which switches this off. It is said about the closed ones, and an open one is always equal to one of these.
 */
 add_laws_of_lists :: proc(node: ^Ast_Node, pred: ^Pred) {
 	if without_lemmas || pred.original == nil || !slice.contains(LISTS, pred.name) do return

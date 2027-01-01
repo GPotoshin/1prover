@@ -7,72 +7,97 @@ within reach.
 */
 
 // The bounds keep end._nsec - start._nsec from overflowing.
-@(Verify=core:time/time.odin:diff#9bfed33268ebf3e3)
-requires min(i64) / 2 <= start._nsec && start._nsec <= max(i64) / 2
-requires min(i64) / 2 <= end._nsec && end._nsec <= max(i64) / 2
-ensures i64(result) == end._nsec - start._nsec
+@(verify = "core:time/time.odin")
+diff :: contract {
+	requires min(i64) / 2 <= start._nsec && start._nsec <= max(i64) / 2
+	requires min(i64) / 2 <= end._nsec && end._nsec <= max(i64) / 2
+	ensures i64(result) == end._nsec - start._nsec
+}
 
-@(Verify=core:time/time.odin:duration_nanoseconds#4425b186c5a0bee6)
-ensures result == i64(d)
+@(verify = "core:time/time.odin")
+duration_nanoseconds :: contract {
+	ensures result == i64(d)
+}
 
-@(Verify=core:time/time.odin:duration_truncate#309568949b184e20)
-ensures m <= 0 ==> i64(result) == i64(d)
-ensures m > 0 ==> i64(result) == i64(d) - i64(d) % i64(m)
+@(verify = "core:time/time.odin")
+duration_truncate :: contract {
+	ensures m <= 0 ==> i64(result) == i64(d)
+	ensures m > 0 ==> i64(result) == i64(d) - i64(d) % i64(m)
+}
 
 // The same-file constants SECONDS_PER_DAY/HOUR/MINUTE are 86400/3600/60.
-@(Verify=core:time/time.odin:clock_from_seconds#ddb7c488a272b00d)
-requires in_sec <= uint(max(i64))
-ensures 0 <= hour && hour < 24
-ensures 0 <= min && min < 60
-ensures 0 <= sec && sec < 60
-ensures hour * 3600 + min * 60 + sec == int(in_sec) % 86400
+@(verify = "core:time/time.odin")
+clock_from_seconds :: contract {
+	requires in_sec <= uint(max(i64))
+	ensures 0 <= hour && hour < 24
+	ensures 0 <= min && min < 60
+	ensures 0 <= sec && sec < 60
+	ensures hour * 3600 + min * 60 + sec == int(in_sec) % 86400
+}
 
 // d/1e9 truncates to whole seconds; the callee clock_from_seconds is proved.
-@(Verify=core:time/time.odin:clock_from_duration#367ceb0c3b52414b)
-requires 0 <= i64(d)
-ensures 0 <= hour && hour < 24
-ensures 0 <= min && min < 60
-ensures 0 <= sec && sec < 60
-ensures hour * 3600 + min * 60 + sec == (i64(d) / 1000000000) % 86400
+@(verify = "core:time/time.odin")
+clock_from_duration :: contract {
+	requires 0 <= i64(d)
+	ensures 0 <= hour && hour < 24
+	ensures 0 <= min && min < 60
+	ensures 0 <= sec && sec < 60
+	ensures hour * 3600 + min * 60 + sec == (i64(d) / 1000000000) % 86400
+}
 
 // _sec = t._nsec/1e9 + INTERNAL_TO_ABSOLUTE stays positive for every i64
 // input, so the day-second split always lands in range.
-@(Verify=core:time/time.odin:precise_clock_from_time#8873328e37474bf3)
-ensures 0 <= hour && hour < 24
-ensures 0 <= min && min < 60
-ensures 0 <= sec && sec < 60
-ensures 0 <= t._nsec ==> 0 <= nanos && nanos < 1000000000
+@(verify = "core:time/time.odin")
+precise_clock_from_time :: contract {
+	ensures 0 <= hour && hour < 24
+	ensures 0 <= min && min < 60
+	ensures 0 <= sec && sec < 60
+	ensures 0 <= t._nsec ==> 0 <= nanos && nanos < 1000000000
+}
 
-@(Verify=core:time/time.odin:precise_clock_from_duration#c30061da0ff5502f)
-ensures 0 <= hour && hour < 24
-ensures 0 <= min && min < 60
-ensures 0 <= sec && sec < 60
-ensures 0 <= i64(d) ==> 0 <= nanos && nanos < 1000000000
+@(verify = "core:time/time.odin")
+precise_clock_from_duration :: contract {
+	ensures 0 <= hour && hour < 24
+	ensures 0 <= min && min < 60
+	ensures 0 <= sec && sec < 60
+	ensures 0 <= i64(d) ==> 0 <= nanos && nanos < 1000000000
+}
 
-@(Verify=core:time/time.odin:clock_from_time#8e1c29123dd5023c)
-ensures 0 <= hour && hour < 24
-ensures 0 <= min && min < 60
-ensures 0 <= sec && sec < 60
+@(verify = "core:time/time.odin")
+clock_from_time :: contract {
+	ensures 0 <= hour && hour < 24
+	ensures 0 <= min && min < 60
+	ensures 0 <= sec && sec < 60
+}
 
 // Split whole units from the remainder before rounding. Smaller units
 // rescale the rounded seconds. Both models must preserve zero.
+@(verify = "core:time/time.odin")
+duration_seconds :: contract {
+	ensures result == f64(i64(d) / 1000000000) + f64(i64(d) % 1000000000) / 1e9
+	ensures i64(d) == 0 ==> result == 0
+}
 
-@(Verify=core:time/time.odin:duration_seconds#3e377ea2c4da45a2)
-ensures result == f64(i64(d) / 1000000000) + f64(i64(d) % 1000000000) / 1e9
-ensures i64(d) == 0 ==> result == 0
+@(verify = "core:time/time.odin")
+duration_microseconds :: contract {
+	ensures result == duration_seconds(d) * 1e6
+	ensures i64(d) == 0 ==> result == 0
+}
 
-@(Verify=core:time/time.odin:duration_microseconds#a9add43e52f6a22c)
-ensures result == duration_seconds(d) * 1e6
-ensures i64(d) == 0 ==> result == 0
+@(verify = "core:time/time.odin")
+duration_milliseconds :: contract {
+	ensures result == duration_seconds(d) * 1e3
+	ensures i64(d) == 0 ==> result == 0
+}
 
-@(Verify=core:time/time.odin:duration_milliseconds#91e3083857b14082)
-ensures result == duration_seconds(d) * 1e3
-ensures i64(d) == 0 ==> result == 0
+@(verify = "core:time/time.odin")
+duration_minutes :: contract {
+	ensures result == f64(i64(d) / 60000000000) + f64(i64(d) % 60000000000) / 60000000000
+	ensures i64(d) == 0 ==> result == 0
+}
 
-@(Verify=core:time/time.odin:duration_minutes#d5138c434e4c893e)
-ensures result == f64(i64(d) / 60000000000) + f64(i64(d) % 60000000000) / 60000000000
-ensures i64(d) == 0 ==> result == 0
-
-@(Verify=core:time/time.odin:duration_hours#7ddc32c2cbe515ac)
-ensures result == f64(i64(d) / 3600000000000) + f64(i64(d) % 3600000000000) / 3600000000000
-ensures i64(d) == 0 ==> result == 0
+@(verify = "core:time/time.odin")
+duration_hours :: contract {
+	ensures result == f64(i64(d) / 3600000000000) + f64(i64(d) % 3600000000000) / 3600000000000
+	ensures i64(d) == 0 ==> result == 0
+}

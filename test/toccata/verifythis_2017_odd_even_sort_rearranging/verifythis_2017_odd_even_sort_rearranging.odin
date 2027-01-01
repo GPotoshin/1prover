@@ -20,8 +20,8 @@ odd_even_sorted :: lemma(a: []int, n: int) {
 }
 
 // An adjacent inversion swap decreases this unbounded weighted sum.
-gap :: pred(x: Zahl) -> Zahl { max(int) - x }
-weight :: pred(a: []int, n: Zahl) -> Nat {
+gap :: func(x: Zahl) -> Zahl { max(int) - x }
+weight :: func(a: []int, n: Zahl) -> Nat {
 	0 if n <= 0 else weight(a, n - 1) + (n - 1) * gap(a[n - 1])
 }
 difference :: lemma(a, b: []int, n, i: Zahl) {
@@ -43,7 +43,7 @@ lighter :: lemma(a, b: []int, n, i: Zahl) {
 is_odd :: pred(x: int) -> bool { decreases x   false if x <= 0 else (x == 1 || is_odd(x - 2)) }
 
 // The entropy of a, with the maximum m: sum of i * (m - a[i]).
-entropy :: pred(a: []int, m: int, n: int) -> int { decreases n
+entropy :: func(a: []int, m: int, n: int) -> int { decreases n
 	0 if n <= 0 else entropy(a, m, n - 1) + (n - 1) * (m - a[n - 1])
 }
 

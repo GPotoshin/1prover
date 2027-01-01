@@ -7,7 +7,7 @@ package vstte10_max_sum
 // and proves the two conclusions together: the exact sum, the exact maximum, and 's <= i * m'.
 
 /* @Verif
-sum_of :: pred(a: []int, lo, hi: Zahl) -> Zahl {
+sum_of :: func(a: []int, lo, hi: Zahl) -> Zahl {
 	decreases hi - lo
 	0 if hi <= lo else sum_of(a, lo, hi - 1) + a[hi - 1]
 }

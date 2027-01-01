@@ -1,5 +1,7 @@
 package main
 
+import "core:fmt"
+import "core:reflect"
 import "core:mem"
 import "core:slice"
 import "core:strings"
@@ -102,6 +104,7 @@ Check_State :: struct {
 	flags: bit_set[Check_Flag; u16],
 	using proof: Found_Proof,
 	world: int, // what the proof assumes about the loops
+	asked_with: int, // so many other checks were in the same question, so its time is theirs too
 	outlook: ^Outlook,
 	failed: bit_set[Strategy],
 	work, time: time.Duration, // in all, and of the attempt with the proof
@@ -123,7 +126,7 @@ take_answers :: proc(q: ^Queue, attempt: ^Attempt) {
 		switch received.kind {
 		case PROVED..=max(byte):
 			state.flags += {.Decided, .Proved}
-			state.world, state.time = attempt.world, attempt.work
+			state.world, state.time, state.asked_with = attempt.world, attempt.work, len(attempt.checks) - 1
 			strategy_counts[attempt.strategy].proved += 1
 			if state.failed - {attempt.strategy} != {} do strategy_counts[attempt.strategy].alone += 1
 			if !attempt.is_first && attempt.milliseconds == 0 do has_worked[attempt.kind] += 1
@@ -133,7 +136,7 @@ take_answers :: proc(q: ^Queue, attempt: ^Attempt) {
 			if received.question != {} do proved_questions[received.question] = true
 			if verifier.wants_cores do state.core = slice.clone(after_answers(attempt^))
 			else if attempt.strategy == .Unfold_With_Lemmas || attempt.strategy == .Products && len(attempt.checks) == 1 do state.lemmas = string(after_answers(attempt^))
-			if !check.is_about_requires do note_time(&verifier.slowest_check, {time = state.work, name = verifier.theorem.name, place = strings.clone(place(check.line)), what = strings.clone(what_of(check))})
+			if !check.is_about_requires do note_time(&verifier.slowest_check, {time = state.work, name = verifier.theorem.name, place = strings.clone(place(check.line)), what = strings.clone(success_of(goal_of(check)))})
 			drop_attempts(q, position)
 			if len(verifier.inductions) > 1 && q.effort != .As_Before && is_proved_with(q.states, check.way) {
 				q.way, q.needed = check.way, checks_with(check.way)
@@ -302,7 +305,28 @@ time_for :: proc(attempt: Attempt) -> u32 {
 	return clamp(5 * attempt.milliseconds, attempt.milliseconds, max(LONG_MILLISECONDS, attempt.milliseconds)) if attempt.is_known else attempt.milliseconds
 }
 
+answer_of :: proc(attempt: Attempt, check: int) -> string {
+	if received, is_there := answer_for(attempt, check); is_there && attempt.state != .Paused do switch received.kind {
+	case PROVED..=max(byte): return "proved"
+	case HAS_EXAMPLE: return "example so far" // only what it can reach through the lemmas it was told about
+	case GAVE_UP: return "gave up"
+	case UNKNOWN: return "no answer"
+	case LEAN_GAVE_UP: return "needs more"
+	}
+	return "crashed" if attempt.has_crashed else "paused" if attempt.state == .Paused else "stopped"
+}
+
 log_attempt :: proc(attempt: Attempt) {
+	if events_file != nil {
+		checks := make([]Event_Check, len(attempt.checks))
+		kinds := reflect.enum_field_names(Goal_Kind)
+		for &one, i in checks {
+			check := verifier.checks[attempt.checks[i]]
+			one = {attempt.checks[i], line_in_file(check.line), "Guess" if check.candidate > 0 else kinds[int(check.goal.kind)], answer_of(attempt, i)}
+		}
+		add_event({phase = "attempt", strategy = fmt.tprint(attempt.strategy), checks = checks, outcome = checks[0].outcome if len(checks) == 1 else "several"}, attempt.last_work)
+	}
+	if !options.attempts do return
 	log("  %s, %v of %d ms: %v,", verifier.theorem.name, show_time(attempt.last_work), attempt.milliseconds if attempt.milliseconds > 0 else attempt.until, attempt.strategy)
 	if attempt.seed != 0 do log(" with other random numbers,")
 	if attempt.is_strict do log(" with strict patterns,")
@@ -311,15 +335,7 @@ log_attempt :: proc(attempt: Attempt) {
 	if attempt.variant != 0 do log(" variant %d,", attempt.variant)
 	if way := verifier.checks[attempt.checks[0]].way; way > 0 do log(" induction %d,", way + 1)
 	for position, i in attempt.checks {
-		answer := "crashed" if attempt.has_crashed else "paused" if attempt.state == .Paused else "stopped"
-		if received, is_there := answer_for(attempt, i); is_there && attempt.state != .Paused do switch received.kind {
-		case PROVED..=max(byte): answer = "proved"
-		case HAS_EXAMPLE: answer = "example so far" // only what it can reach through the lemmas it was told about
-		case GAVE_UP: answer = "gave up"
-		case UNKNOWN: answer = "no answer"
-		case LEAN_GAVE_UP: answer = "needs more"
-		}
-		log(" %d %s", position, answer)
+		log(" %d %s", position, answer_of(attempt, i))
 		if len(attempt.checks) == 1 {
 			// What follows names the obligation this attempt was working on. It is not a verdict: 'stopped' and 'paused'
 			// mean the attempt ran out of its budget, and the same numbered check is often proved a moment later by
@@ -328,7 +344,7 @@ log_attempt :: proc(attempt: Attempt) {
 			check := verifier.checks[position]
 			if check.candidate > 0 do log(", obligation: the invariant that %s", verifier.candidates[check.candidate].text)
 			else do log(", obligation")
-			log(", %s, %s", place(check.line), check.what)
+			log(", %s, %s", place(check.line), failure_of(check.goal))
 		}
 	}
 	log_line("")

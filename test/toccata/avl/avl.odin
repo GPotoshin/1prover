@@ -25,11 +25,11 @@ Node :: struct($T: typeid) {
 List :: struct($T: typeid) { first: T, rest: ^List(T) }
 
 // The values of the tree from left to right, and then the rest
-listed :: pred(t: ^Node($T), rest: ^List(T)) -> ^List(T) {
+listed :: func(t: ^Node($T), rest: ^List(T)) -> ^List(T) {
 	rest if t == nil else listed(t.left, &List(T){t.value, listed(t.right, rest)})
 }
-height_of :: pred(t: ^Node($T)) -> Nat { 0 if t == nil else 1 + max(height_of(t.left), height_of(t.right)) }
-count_of :: pred(t: ^Node($T)) -> Nat { 0 if t == nil else 1 + count_of(t.left) + count_of(t.right) }
+height_of :: func(t: ^Node($T)) -> Nat { 0 if t == nil else 1 + max(height_of(t.left), height_of(t.right)) }
+count_of :: func(t: ^Node($T)) -> Nat { 0 if t == nil else 1 + count_of(t.left) + count_of(t.right) }
 
 // From a to b something is only added, and it is at most one level higher
 grows :: pred(a, b: Nat) { a <= b && b <= a + 1 }
@@ -41,7 +41,7 @@ fit :: pred(l, r: ^Node($T)) { is_balanced(l) && is_balanced(r) && count_of(l) +
 
 contains :: pred(t: ^Node($T), x: T) -> bool { t != nil && (t.value == x || contains(t.left, x) || contains(t.right, x)) }
 
-height_is_less :: lemma(t: ^Node($T)) { height_of(t) <= count_of(t) }
+height_is_less :: lemma(t: ^Node($T)) { ensures height_of(t) <= count_of(t) }
 */
 
 // @Verif requires is_balanced(t)
@@ -215,7 +215,7 @@ split_at :: proc(t: ^Node($T), n: int) -> (left, right: ^Node(T)) {
 
 /* @Verif
 is_in :: pred(list: ^List($T), x: T) -> bool { list != nil && (list.first == x || is_in(list.rest, x)) }
-is_in_listed :: lemma(t: ^Node($T), rest: ^List(T), x: T) { is_in(listed(t, rest), x) == (contains(t, x) || is_in(rest, x)) }
+is_in_listed :: lemma(t: ^Node($T), rest: ^List(T), x: T) { ensures is_in(listed(t, rest), x) == (contains(t, x) || is_in(rest, x)) }
 
 in_order :: pred(list: ^List($T), less: proc(a, b: T) -> bool) -> bool {
 	list == nil || in_order(list.rest, less) && forall x: T :: is_in(list.rest, x) ==> less(list.first, x)

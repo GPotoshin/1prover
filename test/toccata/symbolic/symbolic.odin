@@ -92,7 +92,7 @@ evaluate :: proc(variables: ^Variable, e: ^Expression) -> Value {
 
 // Every loop may only take so many iterations. That is only for the symbolic interpreter, run() has no limit.
 /* @Verif
-execute :: pred(limit: Nat, variables: ^Variable, c: ^Command) -> Final {
+execute :: func(limit: Nat, variables: ^Variable, c: ^Command) -> Final {
 	decreases c, 1, 0
 	x := evaluate(variables, c.value)
 	first := execute(limit, variables, c.first)
@@ -106,7 +106,7 @@ execute :: pred(limit: Nat, variables: ^Variable, c: ^Command) -> Final {
 }
 
 // The rest of a loop, if there are so many iterations left.
-repeat :: pred(limit, left: Nat, variables: ^Variable, c: ^Command) -> Final {
+repeat :: func(limit, left: Nat, variables: ^Variable, c: ^Command) -> Final {
 	decreases c, 0, left
 	x := evaluate(variables, c.value)
 	body := execute(limit, variables, c.first)
@@ -282,7 +282,7 @@ Results :: struct {
 /* @Verif
 Values :: map[int]int
 
-symbolic_value :: pred(values: Values, e: ^Symbolic) -> int {
+symbolic_value :: func(values: Values, e: ^Symbolic) -> int {
 	0 if e == nil else switch e.kind {
 	case .Literal:  e.value
 	case .Variable: values[e.variable]
@@ -304,7 +304,7 @@ solves :: pred(values: Values, c: ^Constraint) {
 }
 
 // the variables of the program
-concrete :: pred(values: Values, names: ^Name) -> ^Variable {
+concrete :: func(values: Values, names: ^Name) -> ^Variable {
 	nil if names == nil else &Variable{names.name, values[names.variable], concrete(values, names.next)}
 }
 */
@@ -519,7 +519,7 @@ is_possible :: proc(c: ^Constraint) -> bool {
 // What the explore procedures have to do: their results are the ones of the program, or of its loop c with so many
 // iterations left, for all values that satisfy the constraint.
 /* @Verif
-meaning :: pred(limit, left: Nat, in_loop: bool, values: Values, s: State, c: ^Command) -> Final {
+meaning :: func(limit, left: Nat, in_loop: bool, values: Values, s: State, c: ^Command) -> Final {
 	repeat(limit, left, concrete(values, s.names), c) if in_loop else execute(limit, concrete(values, s.names), c)
 }
 

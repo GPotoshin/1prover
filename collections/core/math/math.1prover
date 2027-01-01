@@ -1,7 +1,7 @@
 package math
 
 /*
-How near these are to the exact functions. Nobody proves it here, so they are trusted:
+How near these are to the exact functions, for floats that are numbers. Nobody proves it here, so they are trusted:
 
 	exp   comes from the C library, where the error is less than one unit in the last place
 	ln    says in its comment that its error is always less than one unit in the last place
@@ -12,45 +12,67 @@ How near these are to the exact functions. Nobody proves it here, so they are tr
 A unit in the last place is at most 1/2^52 of the number.
 */
 
-@(Verify=core:math/math_basic.odin:exp_f64#76160f772f366c3e)
-trusted
-requires abs(x) <= 708
-ensures abs(result - exp(x)) <= exp(x) / (1 << 52)
+@(verify = "core:math/math_basic.odin", code = "76160f772f366c3e")
+exp_f64 :: contract {
+	@Real
+	trusted
+	requires abs(x) <= 708
+	ensures abs(result - exp(x)) <= exp(x) / (1 << 52)
+}
 
-@(Verify=core:math/math_basic.odin:ln_f64#c843341a3a9f41c7)
-trusted
-requires x > 0
-ensures abs(result - ln(x)) <= abs(ln(x)) / (1 << 52)
+@(verify = "core:math/math_basic.odin", code = "c843341a3a9f41c7")
+ln_f64 :: contract {
+	@Real
+	trusted
+	requires x > 0
+	ensures abs(result - ln(x)) <= abs(ln(x)) / (1 << 52)
+}
 
-@(Verify=core:math/math.odin:log2_f64#253f9448d17acb54)
-trusted
-requires x > 0
-ensures abs(result - log2(x)) <= abs(log2(x)) / (1 << 50)
+@(verify = "core:math/math.odin", code = "253f9448d17acb54")
+log2_f64 :: contract {
+	@Real
+	trusted
+	requires x > 0
+	ensures abs(result - log2(x)) <= abs(log2(x)) / (1 << 50)
+}
 
-@(Verify=core:math/math_basic.odin:sqrt_f64#2b73345b70022122)
-trusted
-requires x >= 0
-ensures result >= 0 && abs(result - sqrt(x)) <= sqrt(x) / (1 << 53)
+@(verify = "core:math/math_basic.odin", code = "2b73345b70022122")
+sqrt_f64 :: contract {
+	@Real
+	trusted
+	requires x >= 0
+	ensures result >= 0 && abs(result - sqrt(x)) <= sqrt(x) / (1 << 53)
+}
 
 // Integer helpers: same one-line body as the is_power_of_two family in core:math/bits.
-@(Verify=core:math/math.odin:is_power_of_two#3ded4d9d85509906)
-ensures result == (x > 0 && (x & (x - 1)) == 0)
+@(verify = "core:math/math.odin")
+is_power_of_two :: contract {
+	ensures result == (x > 0 && (x & (x - 1)) == 0)
+}
 
 // The sign bit of a signed integer is exactly its negativity: the cast to the
 // unsigned twin keeps the two's-complement bit pattern.
-@(Verify=core:math/math.odin:sign_bit_i16#018769459c540d7b)
-ensures result == (x < 0)
+@(verify = "core:math/math.odin")
+sign_bit_i16 :: contract {
+	ensures result == (x < 0)
+}
 
-@(Verify=core:math/math.odin:sign_bit_i32#9df7a6cc9734c923)
-ensures result == (x < 0)
+@(verify = "core:math/math.odin")
+sign_bit_i32 :: contract {
+	ensures result == (x < 0)
+}
 
-@(Verify=core:math/math.odin:sign_bit_i64#26171ed3e3ba1743)
-ensures result == (x < 0)
+@(verify = "core:math/math.odin")
+sign_bit_i64 :: contract {
+	ensures result == (x < 0)
+}
 
-@(Verify=core:math/math.odin:sign_bit_int#72961728f9900adf)
-ensures result == (x < 0)
+@(verify = "core:math/math.odin")
+sign_bit_int :: contract {
+	ensures result == (x < 0)
 
-// Blocked: floor_div, floor_mod, gcd, lcm, step all use generic $T where
-// intrinsics.type_is_integer(T) or type_is_numeric(T). The prover cannot handle
-// '!=', '==', '<' on generic type parameters: ''!=' doesn't work here, 'y' is T
-// and '0' is int'. Only concrete-type procedures can be formalised.
+	// Blocked: floor_div, floor_mod, gcd, lcm, step all use generic $T where
+	// intrinsics.type_is_integer(T) or type_is_numeric(T). The prover cannot handle
+	// '!=', '==', '<' on generic type parameters: ''!=' doesn't work here, 'y' is T
+	// and '0' is int'. Only concrete-type procedures can be formalised.
+}

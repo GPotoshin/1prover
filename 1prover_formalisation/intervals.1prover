@@ -1,12 +1,14 @@
 package main
 
-@(Verify=../numbers.odin:limits_of#ccccc0be88e1a263)
-requires type != nil
-ensures type.kind == .Bool ==> result.low == 0 && result.high == 1
-ensures type.kind == .Int && type.range == .Int ==> result.low == i128(min(i64)) && result.high == i128(max(i64))
-ensures type.kind == .Int && (type.range == .Nat || type.range == .Stored_Nat) ==> result.low == 0 && result.high == max(i128)
-ensures type.kind == .Int && type.range == .Zahl ==> result == ANYTHING
-ensures type.kind == .Sized && type.length == 128 ==> result.low == (min(i128) if type.is_signed else 0) && result.high == max(i128)
-ensures type.kind == .Sized && 0 < type.length && type.length < 128 && !type.is_signed ==> result.low == 0 && result.high == (i128(1) << type.length) - 1
-ensures type.kind == .Sized && 0 < type.length && type.length < 128 && type.is_signed ==> result.low == -(i128(1) << (type.length - 1)) && result.high == (i128(1) << (type.length - 1)) - 1
-ensures type.kind != .Bool && type.kind != .Int && (type.kind != .Sized || type.length <= 0 || type.length > 128) ==> result == ANYTHING
+@(verify = "../numbers.odin")
+limits_of :: contract {
+	requires type != nil
+	ensures type.kind == .Bool ==> result.low == 0 && result.high == 1
+	ensures type.kind == .Int && type.range == .Int ==> result.low == i128(min(i64)) && result.high == i128(max(i64))
+	ensures type.kind == .Int && (type.range == .Nat || type.range == .Stored_Nat) ==> result.low == 0 && result.high == max(i128)
+	ensures type.kind == .Int && type.range == .Zahl ==> result == ANYTHING
+	ensures type.kind == .Sized && type.length == 128 ==> result.low == (min(i128) if type.is_signed else 0) && result.high == max(i128)
+	ensures type.kind == .Sized && 0 < type.length && type.length < 128 && !type.is_signed ==> result.low == 0 && result.high == (i128(1) << type.length) - 1
+	ensures type.kind == .Sized && 0 < type.length && type.length < 128 && type.is_signed ==> result.low == -(i128(1) << (type.length - 1)) && result.high == (i128(1) << (type.length - 1)) - 1
+	ensures type.kind != .Bool && type.kind != .Int && (type.kind != .Sized || type.length <= 0 || type.length > 128) ==> result == ANYTHING
+}

@@ -10,7 +10,7 @@ package verifythis_2018_register_allocation
 
 /* @Verif
 // Use the mathematical size of the adjacency matrix even when n * n would wrap.
-square :: pred(n: Zahl) -> Zahl { n * n }
+square :: func(n: Zahl) -> Zahl { n * n }
 
 // No variable interferes with itself.
 irrefl :: pred(g: []bool, n: Zahl) -> bool {

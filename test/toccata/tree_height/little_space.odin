@@ -3,7 +3,7 @@ package tree_height
 // Here the recursion is never deeper than the logarithm of the size: it only goes into a side that has at most half of the leaves that are
 // allowed. If there are more leaves than that then it finds out, and begins again with twice as many.
 
-// @Verif leaves :: pred(t: ^Tree($T)) -> Nat { 1 + size(t) }
+// @Verif leaves :: func(t: ^Tree($T)) -> Nat { 1 + size(t) }
 
 // @Verif requires 0 < limit && 0 <= best && 0 <= depth && depth + height(t) <= max(int)
 // @Verif ensures ok == (leaves(t) <= limit)

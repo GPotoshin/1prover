@@ -8,19 +8,29 @@ Additional formalisation targets for core:strconv.
 // Converts a digit character to its numeric value.
 // '0'-'9' → 0-9, 'a'-'z' → 10-35, 'A'-'Z' → 10-35, otherwise 16.
 
-@(Verify=core:strconv/strconv.odin:_digit_value#8b8421b3f9e3def3)
-ensures r >= '0' && r <= '9' ==> result == int(r - '0')
+@(verify = "core:strconv/strconv.odin")
+_digit_value :: contract {
+	ensures r >= '0' && r <= '9' ==> result == int(r - '0')
+}
 
-@(Verify=core:strconv/strconv.odin:_digit_value#8b8421b3f9e3def3)
-ensures r >= 'a' && r <= 'z' ==> result == int(r - 'a') + 10
+@(verify = "core:strconv/strconv.odin")
+_digit_value :: contract {
+	ensures r >= 'a' && r <= 'z' ==> result == int(r - 'a') + 10
+}
 
-@(Verify=core:strconv/strconv.odin:_digit_value#8b8421b3f9e3def3)
-ensures r >= 'A' && r <= 'Z' ==> result == int(r - 'A') + 10
+@(verify = "core:strconv/strconv.odin")
+_digit_value :: contract {
+	ensures r >= 'A' && r <= 'Z' ==> result == int(r - 'A') + 10
+}
 
 // For characters outside all three ranges, the result is 16.
-@(Verify=core:strconv/strconv.odin:_digit_value#8b8421b3f9e3def3)
-ensures !(r >= '0' && r <= '9') && !(r >= 'a' && r <= 'z') && !(r >= 'A' && r <= 'Z') ==> result == 16
+@(verify = "core:strconv/strconv.odin")
+_digit_value :: contract {
+	ensures !(r >= '0' && r <= '9') && !(r >= 'a' && r <= 'z') && !(r >= 'A' && r <= 'Z') ==> result == 16
+}
 
 // Result is always non-negative for valid digit characters.
-@(Verify=core:strconv/strconv.odin:_digit_value#8b8421b3f9e3def3)
-ensures r >= '0' && r <= '9' ==> result >= 0 && result <= 9
+@(verify = "core:strconv/strconv.odin")
+_digit_value :: contract {
+	ensures r >= '0' && r <= '9' ==> result >= 0 && result <= 9
+}

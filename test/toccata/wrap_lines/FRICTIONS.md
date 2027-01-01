@@ -1,6 +1,11 @@
-# Line wrapping
+# wrap_lines
 
-The stronger procedure `wrap_lines_plus` must preserve the distance between
-successive newlines while it changes earlier spaces. The search left the
-quantified constraints on the already scanned prefix open. The ordinary
-wrapper and byte search proved separately.
+[wrap_lines](https://toccata.gitlabpages.inria.fr/toccata/gallery/wrap_lines.en.html). Breaking lines at spaces.
+
+## Still open
+
+- `wrap_lines_plus` is not proved: search budget exhausted
+
+## What was in the way
+
+- `wrap_lines_plus` also says how far two line breaks are from each other. The loop changes a space that it has passed long ago, and what is known about the part before that has to stay true.

@@ -2,7 +2,7 @@ package string_hex_encoding
 
 /* @Verif
 is_digit :: pred(c: u8) -> bool { '0' <= c && c <= '9' || 'A' <= c && c <= 'F' }
-number   :: pred(c: u8) -> Zahl { c - '0' if c <= '9' else c - 'A' + 10 }
+number   :: func(c: u8) -> Zahl { c - '0' if c <= '9' else c - 'A' + 10 }
 is_valid :: pred(t: string) -> bool { len(t) % 2 == 0 && forall k in 0..<len(t) :: is_digit(t[k]) }
 encoding :: pred(s, t: string) -> bool {
 	len(t) == 2 * len(s) && is_valid(t) && forall i in 0..<len(s) :: s[i] == number(t[2 * i]) * 16 + number(t[2 * i + 1])

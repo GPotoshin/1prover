@@ -12,9 +12,9 @@ Tree :: struct {
 }
 
 /* @Verif
-size :: pred(t: ^Tree) -> Nat { 0 if t == nil else 1 + size(t.left) + size(t.right) }
-count :: pred(t: ^Tree, x: int) -> Nat { 0 if t == nil else count(t.left, x) + is_one(t.value, x) + count(t.right, x) }
-is_one :: pred(x, y: int) -> Nat { 1 if x == y else 0 }
+size :: func(t: ^Tree) -> Nat { 0 if t == nil else 1 + size(t.left) + size(t.right) }
+count :: func(t: ^Tree, x: int) -> Nat { 0 if t == nil else count(t.left, x) + is_one(t.value, x) + count(t.right, x) }
+is_one :: func(x, y: int) -> Nat { 1 if x == y else 0 }
 
 is_below :: pred(x: int, t: ^Tree) -> bool { t == nil || x <= t.value }
 is_heap :: pred(t: ^Tree) -> bool { t == nil || (is_below(t.value, t.left) && is_below(t.value, t.right) && is_heap(t.left) && is_heap(t.right)) }

@@ -21,18 +21,46 @@ is_sorted :: pred(x, less) { forall i in 0..<len(x), j in i..<len(x) :: !less(x[
 // What an order has to be for sorting. It follows that nothing is less than itself, and that a < b < c gives a < c.
 is_strict_weak_order :: pred(less) { forall a, b, c :: less(a, b) ==> !less(b, a) && (less(a, c) || less(c, b)) }
 
+// Nothing is in it twice
+is_unique :: pred(x) { forall i in 0..<len(x), j in 0..<i :: x[i] != x[j] }
+
+is_prefix :: pred(x, y) { len(x) <= len(y) && forall i in 0..<len(x) :: x[i] == y[i] }
+
+is_suffix :: pred(x, y) { len(x) <= len(y) && forall i in 0..<len(x) :: x[i] == y[len(y) - len(x) + i] }
+
+// y without some of its elements, in the same order
+is_subsequence :: pred(x, y: []$T) {
+	true if len(x) == 0 else false if len(y) == 0 else
+	is_subsequence(x[:len(x) - 1], y[:len(y) - 1]) if x[len(x) - 1] == y[len(y) - 1] else is_subsequence(x, y[:len(y) - 1])
+}
+
+// They never overflow. A loop that goes over a has the sum of a[:i] so far, and nothing has the sum 0 and the product 1.
+sum :: func(x: []$T) -> Zahl { 0 if len(x) == 0 else sum(x[:len(x) - 1]) + x[len(x) - 1] }
+
+product :: func(x: []$T) -> Zahl { 1 if len(x) == 0 else product(x[:len(x) - 1]) * x[len(x) - 1] }
+
+min_value :: func(x: []$T) -> T {
+	requires len(x) > 0
+	x[0] if len(x) <= 1 else min(min_value(x[:len(x) - 1]), x[len(x) - 1])
+}
+
+max_value :: func(x: []$T) -> T {
+	requires len(x) > 0
+	x[0] if len(x) <= 1 else max(max_value(x[:len(x) - 1]), x[len(x) - 1])
+}
+
 // A slice that only exists in clauses, like a []Nat, see lists.odin
 List_Of :: struct($T: typeid) {
 	first: T,
 	rest: ^List_Of(T),
 }
 
-list_length :: pred(x: ^List_Of($T)) -> Nat { 0 if x == nil else 1 + list_length(x.rest) }
+list_length :: func(x: ^List_Of($T)) -> Nat { 0 if x == nil else 1 + list_length(x.rest) }
 
-list_element :: pred(x: ^List_Of($T), i: Zahl) -> T { x.first if x == nil || i <= 0 else list_element(x.rest, i - 1) }
+list_element :: func(x: ^List_Of($T), i: Zahl) -> T { x.first if x == nil || i <= 0 else list_element(x.rest, i - 1) }
 
-list_rest :: pred(x: ^List_Of($T), i: Zahl) -> ^List_Of(T) { x if x == nil || i <= 0 else list_rest(x.rest, i - 1) }
+list_rest :: func(x: ^List_Of($T), i: Zahl) -> ^List_Of(T) { x if x == nil || i <= 0 else list_rest(x.rest, i - 1) }
 
-list_front :: pred(x: ^List_Of($T), i: Zahl) -> ^List_Of(T) { nil if x == nil || i <= 0 else {x.first, ..list_front(x.rest, i - 1)} }
+list_front :: func(x: ^List_Of($T), i: Zahl) -> ^List_Of(T) { nil if x == nil || i <= 0 else {x.first, ..list_front(x.rest, i - 1)} }
 
-list_joined :: pred(x, y: ^List_Of($T)) -> ^List_Of(T) { y if x == nil else {x.first, ..list_joined(x.rest, y)} }
+list_joined :: func(x, y: ^List_Of($T)) -> ^List_Of(T) { y if x == nil else {x.first, ..list_joined(x.rest, y)} }

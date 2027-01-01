@@ -143,12 +143,12 @@ Words_Value :: struct {
 }
 
 /* @Verif
-plain :: pred(value: bool, s: State) -> Result {
+plain :: func(value: bool, s: State) -> Result {
 	Result{.Normal, value, "", s}
 }
 
 
-assigned :: pred(ok: bool, s: State) -> Result {
+assigned :: func(ok: bool, s: State) -> Result {
 	Result{.Normal if ok else .Fatal, ok, "", s}
 }
 
@@ -166,11 +166,11 @@ leaves :: pred(r: Result) {
 
 
 // A process can't change the variables of the one that started it.
-back_in :: pred(s, inner: State) -> State {
+back_in :: func(s, inner: State) -> State {
 	s{input = inner.input}
 }
 
-called :: pred(r: Result, s: State) -> Result {
+called :: func(r: Result, s: State) -> Result {
 	Result{
 		.Exit if r.behaviour == .Exit else .Normal if is_success(r) else .Fatal,
 		is_success(r),
@@ -178,7 +178,7 @@ called :: pred(r: Result, s: State) -> Result {
 		r.state{arguments = s.arguments}}
 }
 
-newer :: pred(a, b: Status) -> Status {
+newer :: func(a, b: Status) -> Status {
 	a if b == .None else b
 }
 */
@@ -608,23 +608,23 @@ run_words :: proc(x: ^Words, s: State, ok: bool, depth: int) -> Words_Result {
 // More about the rules
 
 /* @Verif
-not_ :: pred(t: ^Term) -> ^Term {
+not_ :: func(t: ^Term) -> ^Term {
 	&Term{kind = .If, first = t, second = &Term{kind = .False}, third = &Term{kind = .True}}
 }
 
-and_ :: pred(a, b: ^Term) -> ^Term {
+and_ :: func(a, b: ^Term) -> ^Term {
 	&Term{kind = .If, first = a, second = b, third = &Term{kind = .False}}
 }
 
-or_ :: pred(a, b: ^Term) -> ^Term {
+or_ :: func(a, b: ^Term) -> ^Term {
 	&Term{kind = .If, first = a, second = &Term{kind = .True}, third = b}
 }
 
-process :: pred(t: ^Term) -> ^Term {
+process :: func(t: ^Term) -> ^Term {
 	&Term{kind = .Process, first = t}
 }
 
-pipe :: pred(a, b: ^Term) -> ^Term {
+pipe :: func(a, b: ^Term) -> ^Term {
 	&Term{kind = .Pipe, first = a, second = b}
 }
 */
@@ -681,7 +681,7 @@ never_nothing :: lemma(n: Nat) {
 
 // The ones of the original about !, &&, ||, ( ) and |
 /* @Verif
-negated :: pred(r: Result) -> Result {
+negated :: func(r: Result) -> Result {
 	r if leaves(r) else r{behaviour = .Normal, value = !goes_on(r)}
 }
 
@@ -946,7 +946,7 @@ Program :: struct {
 }
 
 /* @Verif
-at_start :: pred(p: Program, arguments: ^Strings, input: string) -> State {
+at_start :: func(p: Program, arguments: ^Strings, input: string) -> State {
 	State{arguments = arguments, input = input, procedures = declare(p.procedures, nil)}
 }
 */

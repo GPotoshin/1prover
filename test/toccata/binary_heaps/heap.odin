@@ -12,7 +12,7 @@ limits and a size next to it, here it is a dynamic array.
 is_heap :: pred(h: []int) { forall i in 1..<len(h) :: h[(i - 1) / 2] <= h[i] }
 
 // How many times is e in it? That says for all e together what the original calls the bag of a heap.
-count :: pred(h: []int, e: int) -> int { count_equal(h, e, 0, len(h)) }
+count :: func(h: []int, e: int) -> int { count_equal(h, e, 0, len(h)) }
 
 first_is_smallest :: lemma(h: []int, i: int) {
 	requires is_heap(h) && 0 <= i && i < len(h)

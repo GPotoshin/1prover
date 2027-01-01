@@ -1,6 +1,13 @@
-# What was in the way
+# largest_prime_factor
 
-Notes from porting [largest_prime_factor](https://toccata.gitlabpages.inria.fr/toccata/gallery/largest_prime_factor.en.html). Both procedures are **not proved**.
+[largest_prime_factor](https://toccata.gitlabpages.inria.fr/toccata/gallery/largest_prime_factor.en.html). The smallest divisor, and the largest prime factor with it.
 
-- **`smallest_divisor: it is proved if this doesn't overflow: 'd * d' on line 39 ... for that it is enough that the requires has d, n between -1000000000 and 1000000000`** — Odin's `int` is bounded and Why3's is not, so the test `d * d > n` needs a range that the current `requires 2 <= n && n <= 1000000000` still leaves open for `d`.
-- **`largest_prime_factor: 'invariant forall i: Zahl :: divides(i, target) && i >= 2 ==> i >= factor && divides(i, n)' doesn't hold before the loop`** — it needs Why3's `assert { forall i. prime i /\ divides i n /\ i > d -> coprime d i && divides i !target }`, and `coprime` as a pred does not give the division lemma that step is.
+## Still open
+
+- `smallest_divisor` is not proved: maybe the call of smallest_divisor breaks its 'requires forall i in 2..<d :: !divides(i, n)'
+- `largest_prime_factor` is not proved: search budget exhausted
+
+## What was in the way
+
+- `d * d` has to fit in an `int`, so the contract has `n <= 1_000_000_000`. That `d` stays below that in the loop isn't found.
+- `largest_prime_factor` needs that a prime that divides a product divides one of the factors. The original has an assert about `coprime` for that.

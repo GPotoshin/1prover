@@ -10,7 +10,7 @@ package sumrange
 // time, is left out: it is a recursive variant type with a ghost array and updates of the form 'a[i <- v]'.
 
 /* @Verif
-sum :: pred(a: []int, i, j: Zahl) -> Zahl {
+sum :: func(a: []int, i, j: Zahl) -> Zahl {
 	decreases j - i
 	0 if j <= i else a[i] + sum(a, i + 1, j)
 }

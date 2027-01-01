@@ -12,13 +12,13 @@ Tree :: struct($T: typeid) {
 }
 
 /* @Verif
-length :: pred(l: ^List($T)) -> Nat { 0 if l == nil else 1 + length(l.next) }
-size :: pred(t: ^Tree($T)) -> Nat { 0 if t == nil else size(t.left) + 1 + size(t.right) }
-height :: pred(t: ^Tree($T)) -> Nat { 0 if t == nil else 1 + max(height(t.left), height(t.right)) }
-power :: pred(n: Zahl) -> Nat { 1 if n <= 0 else 2 * power(n - 1) }
+length :: func(l: ^List($T)) -> Nat { 0 if l == nil else 1 + length(l.next) }
+size :: func(t: ^Tree($T)) -> Nat { 0 if t == nil else size(t.left) + 1 + size(t.right) }
+height :: func(t: ^Tree($T)) -> Nat { 0 if t == nil else 1 + max(height(t.left), height(t.right)) }
+power :: func(n: Zahl) -> Nat { 1 if n <= 0 else 2 * power(n - 1) }
 
 // The tree has the first elements of the list from left to right, and 'rest' is what comes after them.
-rest :: pred(t: ^Tree($T), l: ^List(T)) -> ^List(T) { l if t == nil else rest(t.right, rest(t.left, l).next) }
+rest :: func(t: ^Tree($T), l: ^List(T)) -> ^List(T) { l if t == nil else rest(t.right, rest(t.left, l).next) }
 is_same :: pred(t: ^Tree($T), l: ^List(T)) -> bool {
 	t == nil || is_same(t.left, l) && rest(t.left, l) != nil && rest(t.left, l).value == t.value && is_same(t.right, rest(t.left, l).next)
 }

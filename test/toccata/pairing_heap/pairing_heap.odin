@@ -22,8 +22,8 @@ Tree :: struct {
 }
 
 /* @Verif
-size :: pred(h: ^Tree) -> Nat { 0 if h == nil else 1 + size(h.child) + size(h.next) }
-count :: pred(h: ^Tree, x: int) -> Nat { 0 if h == nil else (1 if h.value == x else 0) + count(h.child, x) + count(h.next, x) }
+size :: func(h: ^Tree) -> Nat { 0 if h == nil else 1 + size(h.child) + size(h.next) }
+count :: func(h: ^Tree, x: int) -> Nat { 0 if h == nil else (1 if h.value == x else 0) + count(h.child, x) + count(h.next, x) }
 
 // No root in the sibling chain is less than x
 is_below :: pred(x: int, h: ^Tree) -> bool { h == nil || x <= h.value && is_below(x, h.next) }

@@ -1,20 +1,28 @@
 package compress_bzip2
 
-@(Verify=core:compress/bzip2/compress.odin:compress_bound#5e115584f645ab83)
-ensures (length < 0 || length > (max(int) - 600) / 101 * 100) ==> result == -1
-ensures (0 <= length && length <= (max(int) - 600) / 101 * 100) ==> (result >= length + 600 && Zahl(result) == Zahl(length) + Zahl(length) / 100 + 600)
+@(verify = "core:compress/bzip2/compress.odin")
+compress_bound :: contract {
+	ensures (length < 0 || length > (max(int) - 600) / 101 * 100) ==> result == -1
+	ensures (0 <= length && length <= (max(int) - 600) / 101 * 100) ==> (result >= length + 600 && Zahl(result) == Zahl(length) + Zahl(length) / 100 + 600)
+}
 
-@(Verify=core:compress/bzip2/compress.odin:bzip2_level_block#2c9d6d857ea29007)
-ensures result == int(level) * 100000 - 19
-ensures level == .Fastest ==> result == 99981
-ensures level == .Default || level == .Best ==> result == 899981
+@(verify = "core:compress/bzip2/compress.odin")
+bzip2_level_block :: contract {
+	ensures result == int(level) * 100000 - 19
+	ensures level == .Fastest ==> result == 99981
+	ensures level == .Default || level == .Best ==> result == 899981
+}
 
 // The largest level uses 900000 bytes. Without a domain bound the
 // multiply in the implementation can wrap for arbitrary machine integers.
-@(Verify=core:compress/bzip2/compress.odin:bzip2_block_bound#9d9089e5d5a68591)
-requires 0 <= nblock_max && nblock_max <= 900000
-ensures result == (17 * (nblock_max + 64) + 7) / 8 + 32768
-ensures result >= 32768
+@(verify = "core:compress/bzip2/compress.odin")
+bzip2_block_bound :: contract {
+	requires 0 <= nblock_max && nblock_max <= 900000
+	ensures result == (17 * (nblock_max + 64) + 7) / 8 + 32768
+	ensures result >= 32768
+}
 
-@(Verify=core:compress/bzip2/compress.odin:writer_buffer_size#22d3197670f47313)
-ensures result == (17 * (int(level) * 100000 + 45) + 7) / 8 + 32768
+@(verify = "core:compress/bzip2/compress.odin")
+writer_buffer_size :: contract {
+	ensures result == (17 * (int(level) * 100000 + 45) + 7) / 8 + 32768
+}

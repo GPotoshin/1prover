@@ -1,4 +1,11 @@
-# Advent of Code 2015, days 1 to 25: what was in the way
+# advent
+
+## Still open
+
+- `shortest_way` is not proved: maybe the return breaks 'ensures is_way(distances, city, left, result)'
+- `best_seating` is not proved: maybe the return breaks 'ensures is_seating(happiness, first, previous, left, result)'
+
+## Advent of Code 2015, days 1 to 25: what was in the way
 
 Every day is written from the rules, with small examples of its own in [main.odin](main.odin). `odin run test/advent` runs them,
 `./1prover test/advent` proves them.
@@ -33,18 +40,10 @@ is only as good as its clauses, so it is worth it to run small examples as well.
 
 ## Still in the way
 
-- `&c.a` outside of `for &x in a`, `b := a` for a local slice, and loops over the runes of a string aren't supported.
+- `b := a` for a slice that one of them changes isn't supported.
 - Day 9, 11, 13 and 15 need most of the time.
 
-## Search with a 5,000 ms budget on 28 December
+## Proofs that aren't always found (31 December)
 
-The searches for `shortest_way` and `best_seating` left the feasibility predicates
-`is_way` and `is_seating` open at return. For `cookie` the missing equality
-relates the computed result to `score(all, a, b, c)`. The caller `best_cookie`
-depends on that equality.
-
-The release sweep also exhausted the search budget on three quantified
-postconditions. In `deliver`, each entry must equal the house reached after
-that many moves. In `live`, each cell in the new grid must follow the neighbor
-rule on the original grid. In `bring_presents`, every house’s total must
-match the specification `presents(h, len(houses) - 1)`.
+`place_is` and its caller `place` in day 25 take about a second alone, and were proved in six of six runs on a free machine. In both audits of the whole suite, where
+two folders are proved at the same time with 20 s for each search, they were open. `best_seating` was found in 4 of 8 runs, and in 6 of 8 with the last commit. Why is not known yet.

@@ -1,7 +1,7 @@
-# Proof obligations for verifythis_2015_relaxed_prefix
+# verifythis_2015_relaxed_prefix
 
-## Search with a 5,000 ms budget on 28 December
+[verifythis_2015_relaxed_prefix](https://toccata.gitlabpages.inria.fr/toccata/gallery/verifythis_2015_relaxed_prefix.en.html). Is one array a prefix of another one, if one element may be left out?
 
-When `shift == 1`, `is_relaxed_prefix` must preserve the equality of the
-parts on either side of `ignored`. This is the branch where one element
-has already been skipped.
+## What was in the way
+
+- After the element was left out (`shift == 1`) the invariant is about the parts on both sides of `ignored`.

@@ -24,14 +24,14 @@ Regexp :: struct {
 }
 
 /* @Verif
-nodes :: pred(r: ^Regexp) -> Nat { 0 if r == nil else 1 + nodes(r.left) + nodes(r.right) }
+nodes :: func(r: ^Regexp) -> Nat { 0 if r == nil else 1 + nodes(r.left) + nodes(r.right) }
 
 // The words of r that run from `from` to `to` - 1 of the word w.
 mem_r :: pred(w: string, from, to: Zahl, r: ^Regexp) -> bool {
 	false if r == nil else switch r.kind {
 	case .Empty_Re:   false
 	case .Epsilon_Re: from == to
-	case .Char_Re:    from + 1 == to && w[from] == r.char
+	case .Char_Re:    from + 1 == to && 0 <= from && from < len(w) && w[from] == r.char
 	case .Alt_Re:     mem_r(w, from, to, r.left) || mem_r(w, from, to, r.right)
 	case .Concat_Re:  exists k in from..=to :: mem_r(w, from, k, r.left) && mem_r(w, k, to, r.right)
 	case .Star_Re:    from == to || exists k in from..=to :: mem_r(w, from, k, r.left) && mem_r(w, k, to, r)
@@ -79,7 +79,7 @@ epsilon_re :: proc() -> (result: ^Regexp) {
 	return new_clone(Regexp{kind = .Epsilon_Re})
 }
 
-// @Verif ensures forall w: string, from, to: Zahl :: mem_r(w, from, to, result) == (from + 1 == to && w[from] == c)
+// @Verif ensures forall w: string, from, to: Zahl :: mem_r(w, from, to, result) == (from + 1 == to && 0 <= from && from < len(w) && w[from] == c)
 char_re :: proc(c: u8) -> (result: ^Regexp) {
 	return new_clone(Regexp{kind = .Char_Re, char = c})
 }

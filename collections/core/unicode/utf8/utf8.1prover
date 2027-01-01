@@ -4,25 +4,34 @@ package utf8
 Small contextless helpers of core:unicode/utf8.
 */
 
-@(Verify=core:unicode/utf8/utf8.odin:rune_start#e7d93e67ec52a082)
-ensures result == (b & 0xc0 != 0x80)
+@(verify = "core:unicode/utf8/utf8.odin")
+rune_start :: contract {
+	ensures result == (b & 0xc0 != 0x80)
+}
 
-@(Verify=core:unicode/utf8/utf8.odin:valid_rune#e0c8fc6f53dbae6c)
-ensures result == (0 <= r && !(0xd800 <= r && r <= 0xdfff) && r <= 0x10ffff)
+@(verify = "core:unicode/utf8/utf8.odin")
+valid_rune :: contract {
+	ensures result == (0 <= r && !(0xd800 <= r && r <= 0xdfff) && r <= 0x10ffff)
+}
+
 //
-@(Verify=core:unicode/utf8/utf8.odin:rune_size#fd2d9011c394100f)
-ensures r < 0 ==> result == -1
-ensures 0 <= r && r <= 0x7f ==> result == 1
-ensures 0x80 <= r && r <= 0x7ff ==> result == 2
-ensures 0xd800 <= r && r <= 0xdfff ==> result == -1
-ensures 0x800 <= r && r <= 0xffff && !(0xd800 <= r && r <= 0xdfff) ==> result == 3
-ensures 0x10000 <= r && r <= 0x10ffff ==> result == 4
-ensures r > 0x10ffff ==> result == -1
+@(verify = "core:unicode/utf8/utf8.odin")
+rune_size :: contract {
+	ensures r < 0 ==> result == -1
+	ensures 0 <= r && r <= 0x7f ==> result == 1
+	ensures 0x80 <= r && r <= 0x7ff ==> result == 2
+	ensures 0xd800 <= r && r <= 0xdfff ==> result == -1
+	ensures 0x800 <= r && r <= 0xffff && !(0xd800 <= r && r <= 0xdfff) ==> result == 3
+	ensures 0x10000 <= r && r <= 0x10ffff ==> result == 4
+	ensures r > 0x10ffff ==> result == -1
+}
 
-@(Verify=core:unicode/utf8/utf8.odin:encode_rune#21de4815d525da09)
-ensures 1 <= result1 && result1 <= 4
-ensures 0 <= c && c <= 127 ==> result1 == 1 && result0[0] == u8(c)
-ensures 128 <= c && c <= 0x7ff ==> result1 == 2
-ensures 0x800 <= c && c <= 0xffff ==> result1 == 3
-ensures 0x10000 <= c && c <= 0x10ffff ==> result1 == 4
-ensures c < 0 || 0x10ffff < c || (0xd800 <= c && c <= 0xdfff) ==> result1 == 3 && result0[0] == 0xef && result0[1] == 0xbf && result0[2] == 0xbd
+@(verify = "core:unicode/utf8/utf8.odin")
+encode_rune :: contract {
+	ensures 1 <= result1 && result1 <= 4
+	ensures 0 <= c && c <= 127 ==> result1 == 1 && result0[0] == u8(c)
+	ensures 128 <= c && c <= 0x7ff ==> result1 == 2
+	ensures 0x800 <= c && c <= 0xffff ==> result1 == 3
+	ensures 0x10000 <= c && c <= 0x10ffff ==> result1 == 4
+	ensures c < 0 || 0x10ffff < c || (0xd800 <= c && c <= 0xdfff) ==> result1 == 3 && result0[0] == 0xef && result0[1] == 0xbf && result0[2] == 0xbd
+}

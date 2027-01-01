@@ -8,8 +8,8 @@ Tree :: struct($T: typeid) {
 }
 
 /* @Verif
-height :: pred(t: ^Tree($T)) -> Nat { 0 if t == nil else 1 + max(height(t.left), height(t.right)) }
-size :: pred(t: ^Tree($T)) -> Nat { 0 if t == nil else size(t.left) + 1 + size(t.right) }
+height :: func(t: ^Tree($T)) -> Nat { 0 if t == nil else 1 + max(height(t.left), height(t.right)) }
+size :: func(t: ^Tree($T)) -> Nat { 0 if t == nil else size(t.left) + 1 + size(t.right) }
 */
 
 // What is still to do above the tree that is measured now: the right side of a node, or, if that one is measured now, the left one is so high.
@@ -21,10 +21,10 @@ Rest :: struct($T: typeid) {
 }
 
 /* @Verif
-finished :: pred(rest: ^Rest($T), h: Zahl) -> Zahl {
+finished :: func(rest: ^Rest($T), h: Zahl) -> Zahl {
 	h if rest == nil else finished(rest.next, 1 + max(rest.left_height if rest.is_right else height(rest.right), h))
 }
-steps :: pred(rest: ^Rest($T)) -> Nat { 0 if rest == nil else steps(rest.next) + (1 if rest.is_right else 3 + 4 * size(rest.right)) }
+steps :: func(rest: ^Rest($T)) -> Nat { 0 if rest == nil else steps(rest.next) + (1 if rest.is_right else 3 + 4 * size(rest.right)) }
 
 is_not_lower :: lemma(rest: ^Rest($T), h: Zahl) { ensures h <= finished(rest, h) }
 */
@@ -62,8 +62,8 @@ Stack :: struct($T: typeid) {
 }
 
 /* @Verif
-highest :: pred(s: ^Stack($T)) -> Zahl { 0 if s == nil else max(s.depth + height(s.tree), highest(s.next)) }
-sizes :: pred(s: ^Stack($T)) -> Nat { 0 if s == nil else size(s.tree) + sizes(s.next) }
+highest :: func(s: ^Stack($T)) -> Zahl { 0 if s == nil else max(s.depth + height(s.tree), highest(s.next)) }
+sizes :: func(s: ^Stack($T)) -> Nat { 0 if s == nil else size(s.tree) + sizes(s.next) }
 */
 
 // @Verif requires best >= 0 && highest(s) <= max(int)

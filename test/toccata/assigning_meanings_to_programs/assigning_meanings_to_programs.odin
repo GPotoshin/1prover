@@ -11,7 +11,7 @@ Floyd counts from 1, and the Why3 source keeps that, so the sum reads a[1] to a[
 
 /* @Verif
 // The sum a[lo] + ... + a[hi - 1]. It calculates with int and so overflows exactly when the code does.
-sum_range :: pred(a: []int, lo, hi: int) -> int {
+sum_range :: func(a: []int, lo, hi: int) -> int {
 	0 if lo >= hi else sum_range(a, lo, hi - 1) + a[hi - 1]
 }
 */

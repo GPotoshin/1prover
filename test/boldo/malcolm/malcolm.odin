@@ -1,8 +1,8 @@
 package malcolm
 
 // Malcolm's algorithm to find the radix: double precision gives 2. The loop that gives it is 'while (A != A + 1) A *= 2',
-// which only ends because 2^53 + 1 is 2^53 in double precision. A float is a real number in 1prover, so that step is
-// invisible and the loop can never end. This is here to say so, not because it can be proved.
+// which only ends because 2^53 + 1 is 2^53 in double precision. The clause means what Odin does, so it is true. But the proof would
+// need an invariant that says that A is a power of two, and nobody has found one that Z3 can keep with the bits.
 
 /* @Verif
 ensures result == 2

@@ -12,10 +12,10 @@ import "core:time"
 What else can be asked when the proofs are done. Each job has its own copy of everything that was loaded, so it can change a statement or
 the random numbers and nobody else sees that.
 
-	-mutate        makes small mistakes in the code, one at a time. If everything is still proved then the clauses say too little
-	-assumptions   leaves out parts of the requires. What nobody needs only makes the procedure less useful
-	-stable:N      proves everything N times with other random numbers
-	-ask:"9: x>0"  is that always true at the start of line 9?
+	-audit:mutations  makes small mistakes in the code, one at a time. If everything is still proved then the clauses say too little
+	-audit:requires   leaves out parts of the requires. What nobody needs only makes the procedure less useful
+	-repeat:N         proves everything N times with other random numbers
+	-ask:"9: x>0"     is that always true at the start of line 9?
 */
 
 Mistake :: struct {
@@ -90,7 +90,7 @@ find_weak_clauses :: proc(at_once: int) {
 	for pkg in packages do for theorem in pkg.verifier.all {
 		// What clauses say with a procedure like is_end() changes together with it if nothing else says what that returns.
 		says_nothing := true
-		for clause in theorem.spec.clauses do says_nothing &&= clause.type != .Ensures
+		for clause in theorem.spec.clauses do says_nothing &&= clause.type != .Ensures && clause.type != .Modifies
 		if !is_worth_a_try(theorem) || theorem.lemma != nil || theorem.in_clauses && says_nothing do continue
 		append(&jobs, quick_job(theorem))
 	}
@@ -100,7 +100,7 @@ find_weak_clauses :: proc(at_once: int) {
 		if mistake, is_one := job.mistake.?; is_one {
 			made += 1
 			if !is_proved_as_before(job) do noticed += 1
-			else do log_line("%s: %s in %s: everything is still proved %s", place(mistake.line), paint("NOT NOTICED", .Yellow), job.theorem.name, mistake.what)
+			else do tell(.Not_Noticed, mistake.line, job.theorem.name, "everything is still proved %s", mistake.what)
 			return
 		}
 		if is_too_slow(job, &slow) do return
@@ -117,7 +117,7 @@ find_weak_clauses :: proc(at_once: int) {
 is_too_slow :: proc(job: Theorem_Job, count: ^int) -> bool {
 	if is_proved_as_before(job) do return false
 	count^ += 1
-	log_line("%s: %s needs longer than a short attempt, so nothing was tried with it", place(line_of(job.theorem)), job.theorem.name)
+	tell(.Note, line_of(job.theorem), job.theorem.name, "it needs longer than a short attempt, so nothing was tried with it")
 	return true
 }
 
@@ -152,7 +152,7 @@ find_needless_assumptions :: proc(at_once: int) {
 			needless += 1
 			verifier = &job.owner.verifier
 			verifier.theorem = job.theorem
-			log_line("%s: %s in %s: it is proved without %s", place(part.line), paint("NOT NEEDED", .Yellow), job.theorem.name, text_of_assumption(job.theorem, part))
+			tell(.Not_Needed, part.line, job.theorem.name, "it is proved without %s", text_of_assumption(job.theorem, part))
 		}
 		if next.unassumed != nil do append(jobs, next)
 	})
@@ -203,7 +203,7 @@ find_unstable_proofs :: proc(at_once: int) {
 		if one.proved == one.tried && !is_slow do continue
 		count += 1
 		what := fmt.tprintf("%d of %d times proved", one.proved, one.tried) if one.proved < one.tried else "always proved"
-		log_line("%s: %s in %s: %s, in %s to %s", place(line_of(theorem)), paint("UNSTABLE", .Yellow), theorem.name, what, show_time(one.fastest), show_time(one.slowest))
+		tell(.Unstable, line_of(theorem), theorem.name, "%s, in %s to %s", what, show_time(one.fastest), show_time(one.slowest))
 	}
 	log_line("%d of %d proofs are stable, tried with %d seeds each", len(times) - count, len(times), options.stable)
 }
@@ -212,8 +212,6 @@ Asked :: struct {
 	text: string,
 	line, offset: int,
 }
-
-ASKED :: "isn't always true there"
 
 answer_question :: proc(at_once: int) {
 	for entry in log_entries do entry.is_finished = true
@@ -234,12 +232,9 @@ answer_question :: proc(at_once: int) {
 		for _ in 1..<line do offset += strings.index_byte(verifier.file.src[offset:], '\n') + 1
 		jobs: [dynamic]Theorem_Job
 		append(&jobs, Theorem_Job{owner = pkg, theorem = theorem, kind = .Whole, question = Asked{strings.trim_space(options.ask[colon+1:]), line, offset}})
-		run_theorem_jobs(&jobs, at_once, proc(jobs: ^[dynamic]Theorem_Job, job: Theorem_Job) {
-			question := job.question.?
-			log("%s", job.result.log)
-			if job.result.state == .Proved do log_line("%s: %s, '%s' is always true at the start of that line", place(question.line), paint("YES", .Green), question.text)
-			else do statistics.broken += 1
-		})
+		@(static) answered: Theorem_Job
+		run_theorem_jobs(&jobs, at_once, proc(jobs: ^[dynamic]Theorem_Job, job: Theorem_Job) { answered = job })
+		answer(answered, at_once)
 		return
 	}
 	log_line("%s:%d: there is no procedure with this line", options.file_name, line)
@@ -253,12 +248,67 @@ ask_here :: proc(question: Asked, state: ^State) -> (ok: bool) {
 	condition := evaluate_node(node, &scope) or_return
 	if condition.kind != .Bool do return not_verified(question.line, "'%s' isn't something that can be true or false", question.text)
 	verifier.was_asked = true
-	must_be_true(state, condition.ast, question.line, fmt.tprintf("'%s' %s", question.text, ASKED))
+	must_be_true(state, condition.ast, question.line, {kind = .Question, clause = question.text})
 	return true
 }
 
-only_asked_checks :: proc() {
+// An answer relies on everything that has to hold until the program gets there, and in a loop also on what keeps its invariants. If the
+// procedure calls itself then also on what it promises. What comes later can fail, that says nothing about this line.
+only_checks_before :: proc(question: Asked) {
+	theorem := verifier.theorem
+	body := theorem.lit.body
+	last := question.line - 1
+	for loop in find_loops(body) do if loop.pos.line < question.line && question.line <= loop.end.line do last = max(last, loop.end.line)
 	kept: [dynamic]Check
-	for check in verifier.checks do if check.candidate > 0 || strings.contains(check.what, ASKED) do append(&kept, check)
+	for check in verifier.checks {
+		is_elsewhere := check.goal.called_from != "" || check.line < body.pos.line || check.line > body.end.line
+		is_needed := check.candidate > 0 || check.is_about_requires || check.goal.kind == .Question || check.line <= last || is_elsewhere
+		if check.goal.kind == .Return do is_needed = theorem.runs[theorem]
+		if is_needed do append(&kept, check)
+	}
 	verifier.checks = kept
+}
+
+Answer_To_Question :: struct {
+	line: int,
+	question, answer: string, // yes, no, unknown, or blocked if something that it relies on isn't there
+	reason: string `json:",omitempty"`,
+	conditions: []string,
+}
+
+// The same as for every other proof: what it relies on has to be proved too.
+answer :: proc(job: Theorem_Job, at_once: int) {
+	theorem, question := job.theorem, job.question.?
+	verifier = &job.owner.verifier
+	given := Answer_To_Question{line = line_in_file(question.line), question = question.text, answer = "unknown"}
+	defer report.question = given
+	add_messages(log_entry, job.result.messages)
+	if job.result.state != .Proved {
+		statistics.broken += 1
+		if !job.result.is_blocked {
+			if job.result.is_wrong do given.answer = "no"
+			return
+		}
+		given.answer, given.reason = "blocked", "something before this line fails, or isn't proved"
+		tell(.Blocked, question.line, theorem.name, "'%s' can't be answered, because %s", question.text, given.reason)
+		return
+	}
+	is_known := take_dependencies(theorem, job.result.uses, job.result.together, job.result.axioms, job.result.may_not_end)
+	jobs: [dynamic]Theorem_Job
+	theorem.state, theorem.has_floats, theorem.is_up_to_callers = .Proved, job.result.has_floats, job.result.is_up_to_callers
+	need_calls(&jobs, theorem)
+	finish_packages(&jobs)
+	run_theorem_jobs(&jobs, at_once, finish_job)
+	verifier = &job.owner.verifier
+	others: [dynamic]string
+	for callee in theorem.calls do if !real(callee).is_reliable || is_used_for_other_numbers(theorem, callee) do add_once(&others, callee.name)
+	if len(others) > 0 || !is_known {
+		statistics.broken += 1
+		given.answer, given.reason = "blocked", fmt.aprintf("it relies on %s, and that isn't proved", some_of(others[:]) if is_known else "something that isn't there")
+		tell(.Blocked, question.line, theorem.name, "'%s' can't be answered, because %s", question.text, given.reason)
+		return
+	}
+	given.answer = "yes"
+	given.conditions, _ = conditions_of(theorem)
+	tell(.Yes, question.line, theorem.name, "'%s' is always true at the start of that line%s", question.text, fmt.tprintf(", %s", strings.join(given.conditions, ", ")) if len(given.conditions) > 0 else "")
 }

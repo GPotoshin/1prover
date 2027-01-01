@@ -1,6 +1,8 @@
-# What was in the way
+# sudoku2
 
-Notes from porting the second sudoku solver. Of what Why3 needs as help one invariant is left, and the folder takes about 0.5 s of work.
+The second sudoku solver. Of what Why3 needs as help one invariant is left, and the folder takes about 0.5 s of work.
+
+## What was in the way
 
 - **Less to type.** The loop in `check` needs no invariant: 1prover finds "the result is `is_correct(g, c)`, up to i". That `solve_from` ends
   follows from `c in 0..=CELLS` in its `requires`. The invariant that is left says which grids are out already. It isn't in any other

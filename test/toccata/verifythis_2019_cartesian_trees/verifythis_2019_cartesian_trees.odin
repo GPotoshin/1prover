@@ -12,13 +12,13 @@ package verifythis_2019_cartesian_trees
 distinct :: pred(a: []int) -> bool { forall i in 0..<len(a), j in 0..<len(a) :: i != j ==> a[i] != a[j] }
 
 // Position i of the stack, that is the i-th cons from the top.
-nth_of :: pred(l: []int, i: Zahl) -> int { l[i] }
+nth_of :: func(l: []int, i: Zahl) -> int { l[i] }
 */
 
 // Task 1: the nearest smaller element to the left of every position, -1 if there is none.
 // @Verif requires 0 <= len(s)
 // @Verif ensures len(result) == len(s)
-// @Verif ensures forall y in 0..<len(s) :: result[y] < y
+// @Verif ensures forall y in 0..<len(s) :: -1 <= result[y] && result[y] < y
 // @Verif ensures forall y in 0..<len(s) :: 0 <= result[y] ==> s[result[y]] < s[y]
 // @Verif ensures forall x in 0..<len(s), z in result[x] + 1..<x :: s[z] >= s[x]
 smaller_left :: proc(s: []int) -> (result: []int) {

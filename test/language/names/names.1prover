@@ -1,0 +1,16 @@
+package names
+
+// A name means the innermost thing with that name, whatever a definition or a collection has in it: '<name> := value' stands for the
+// value and not for its words, and the x in 'forall x in a' is a new one.
+
+inner_is_new :: lemma(x: int) { y := x
+	ensures forall z: int :: z == y ==> z == x }
+own_range :: lemma(i, n: int) { requires 0 <= i && i < n
+	ensures exists i in i..<n :: i < n }
+shadow_right :: lemma(a: []int) { requires forall x in a :: x > 0
+	ensures forall x in a :: ((exists x: int :: x == 0) && x > 0) }
+later :: lemma(a: []int) { requires len(a) == 1 && a[0] == 7
+	ensures forall x in a, i in 0..<3 :: x == 7 }
+let_in_let :: lemma(x: int) { y := x
+	z := y
+	ensures forall y: int :: y == z ==> y == x }

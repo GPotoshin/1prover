@@ -32,7 +32,7 @@ is_inv :: pred(edges: []Edge, m: []int, next: Zahl) -> bool {
 
 // Recursive calls can visit a vertex with any index. Count the unvisited
 // vertices just as in the DFS example.
-unseen :: pred(seen: []bool, n: Zahl) -> Nat {
+unseen :: func(seen: []bool, n: Zahl) -> Nat {
 	0 if n <= 0 else unseen(seen, n - 1) + (0 if seen[n - 1] else 1)
 }
 

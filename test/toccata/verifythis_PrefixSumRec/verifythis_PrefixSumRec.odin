@@ -5,12 +5,12 @@ package verifythis_PrefixSumRec
 // copy so both phases can refer to the same sequence, even during recursion.
 
 /* @Verif
-prefix :: pred(a: []int, hi: Zahl) -> Zahl {
+prefix :: func(a: []int, hi: Zahl) -> Zahl {
 	decreases hi
 	0 if hi <= 0 else prefix(a, hi - 1) + a[hi - 1]
 }
 
-sum_range :: pred(a: []int, lo, hi: Zahl) -> Zahl {
+sum_range :: func(a: []int, lo, hi: Zahl) -> Zahl {
 	0 if hi <= lo else prefix(a, hi) - prefix(a, lo)
 }
 

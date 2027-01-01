@@ -5,11 +5,17 @@ Formalisation of core:crypto/x509/name_constraints.odin.
 _ascii_lower converts ASCII uppercase to lowercase.
 */
 
-@(Verify=core:crypto/x509/name_constraints.odin:_ascii_lower#0aa75a2c6f7ed787)
-ensures b >= 'A' && b <= 'Z' ==> result == b + 0x20
+@(verify = "core:crypto/x509/name_constraints.odin")
+_ascii_lower :: contract {
+	ensures b >= 'A' && b <= 'Z' ==> result == b + 0x20
+}
 
-@(Verify=core:crypto/x509/name_constraints.odin:_ascii_lower#0aa75a2c6f7ed787)
-ensures !(b >= 'A' && b <= 'Z') ==> result == b
+@(verify = "core:crypto/x509/name_constraints.odin")
+_ascii_lower :: contract {
+	ensures !(b >= 'A' && b <= 'Z') ==> result == b
+}
 
-@(Verify=core:crypto/x509/name_constraints.odin:_ascii_lower#0aa75a2c6f7ed787)
-ensures result >= b
+@(verify = "core:crypto/x509/name_constraints.odin")
+_ascii_lower :: contract {
+	ensures result >= b
+}

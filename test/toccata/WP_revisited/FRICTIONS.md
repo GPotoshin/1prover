@@ -1,18 +1,8 @@
-# What was in the way
+# WP_revisited
 
-Notes from porting [WP_revisited](https://toccata.gitlabpages.inria.fr/toccata/gallery/WP_revisited.en.html): a
-weakest-precondition calculus for a small imperative language, with the language, `msubst`, `fresh_from`,
-`abstract_effects` and `wp`.
+[WP_revisited](https://toccata.gitlabpages.inria.fr/toccata/gallery/WP_revisited.en.html). The weakest precondition for a small imperative language, with substitution and fresh variables.
 
-- Proved: `msubst` (8.9 s), `msubst_term` (2.4 s), `abstract_effects` (1.5 s), `wp` (6.7 s) and `fresh_from`, so the
-  calculus itself is checked against its own postconditions (`result != nil` on every constructor).
-- `trusted`: `wp_is_sound`, the source's `valid_wp` and `monotonicity`. Its Why3 proof rests on three axioms about
-  `abstract_effects` (`abstract_effects_specialize`, `abstract_effects_distrib_conj`, `abstract_effects_monotonic`), and
-  1prover has no axiomatic constants, so the statement is an assumption here. It is marked `trusted` in the port, and
-  nothing else depends on it.
-- `expected 'int', got 'string'`, three times, for the `eval_int` and `eval_fmla` preds: they take
-  `sigma: map[string]int`, and a clause of 1prover cannot hold a map from strings ("expected 'int', got 'string'"). The
-  semantics of the source is therefore written only as far as it parses: the preds are there, but not usable in a proof.
-  `odin`'s own evaluator in `examples.odin` checks the same relation at run time and is what the assertions use.
-- What would lift it: a map whose keys are strings in a clause, and a way to say `forall w. f` over a *list* of written
-  variables, which is what `abstract_effects` is in the source.
+## What was in the way
+
+- `wp_is_sound` is trusted. In Why3 its proof stands on three axioms about `abstract_effects`. Nothing else here depends on it.
+- The preds for the meaning use `map[string]int`. When the port was made that wasn't possible in a clause, so most of what is proved is about the formulas and not about their meaning. Keys of any type work since 31 December 2026, so this could be done now.

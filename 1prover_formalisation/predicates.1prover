@@ -3,35 +3,51 @@
 package main
 
 // Sibling of is_union (views.1prover): the same scalar read through ^Type.
-@(Verify=../unions.odin:is_inductive#b2fdd7a4e5242507)
-requires type != nil
-ensures result == (type.kind == .Pointer || type.kind == .Union)
+@(verify = "../unions.odin")
+is_inductive :: contract {
+	requires type != nil
+	ensures result == (type.kind == .Pointer || type.kind == .Union)
+}
 
-@(Verify=../maps.odin:is_map_type#752228e9a8871743)
-ensures result == (type != nil && (type.kind == .Record || type.kind == .Pointer) && type.record != nil && type.record.is_map)
+@(verify = "../maps.odin")
+is_map_type :: contract {
+	ensures result == (type != nil && (type.kind == .Record || type.kind == .Pointer) && type.record != nil && type.record.is_map)
+}
 
-@(Verify=../lists.odin:is_list#529833cadc4b2a33)
-ensures result == (type != nil && type.kind == .Pointer && type.record != nil && type.record.declared_name == LIST)
+@(verify = "../lists.odin")
+is_list :: contract {
+	ensures result == (type != nil && type.kind == .Pointer && type.record != nil && type.record.declared_name == LIST)
+}
 
-@(Verify=../libraries.odin:is_known#453840bf9fa57924)
-ensures result == (runs.is_there || runs.why_not != "")
+@(verify = "../libraries.odin")
+is_known :: contract {
+	ensures result == (runs.is_there || runs.why_not != "")
+}
 
-@(Verify=../queue.odin:is_about_code#f1215b1b2bd33073)
-ensures result == (check.candidate == 0 && !check.is_about_requires)
+@(verify = "../queue.odin")
+is_about_code :: contract {
+	ensures result == (check.candidate == 0 && !check.is_about_requires)
+}
 
-@(Verify=../maps.odin:is_map#8299e576fc61e7a6)
-ensures result == is_map_type(value.type)
+@(verify = "../maps.odin")
+is_map :: contract {
+	ensures result == is_map_type(value.type)
+}
 
 // is_polymorphic needs recursive slices of Type_Name and pointer traversal.
 // The enum lookup in exact_function_named is covered in functions.1prover.
 
 // A Value's kind classification: these are the kinds that carry no type of
 // their own. The contract names all three, so it also rules out the others.
-@(Verify=../values.odin:without_type#e65bf3c3dc18bda6)
-ensures result == (value.type != nil && (value.kind == .Nil || value.kind == .Member || value.kind == .Literal))
+@(verify = "../values.odin")
+without_type :: contract {
+	ensures result == (value.type != nil && (value.kind == .Nil || value.kind == .Member || value.kind == .Literal))
+}
 
 // When the scheduler may try a theorem again. Only scalar fields and a nil test
 // on ^Theorem are read, which is why this one stays clear of Package.arena.
-@(Verify=../packages.odin:can_try_again#24df59f69951f9a0)
-requires lemma != nil
-ensures result == (lemma.real == nil && (lemma.state == .Postponed || lemma.state == .Not_Proved) && !lemma.is_wrong && !lemma.is_failure_in_cache)
+@(verify = "../packages.odin")
+can_try_again :: contract {
+	requires lemma != nil
+	ensures result == (lemma.real == nil && (lemma.state == .Postponed || lemma.state == .Not_Proved) && !lemma.is_wrong && !lemma.is_failure_in_cache)
+}

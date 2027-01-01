@@ -5,8 +5,8 @@ package advent
 SIZE :: 100
 
 /* @Verif
-lit :: pred(grid: []bool, x, y: int) -> int { 1 if 0 <= x && x < SIZE && 0 <= y && y < SIZE && grid[y * SIZE + x] else 0 }
-neighbours :: pred(grid: []bool, x, y: int) -> int {
+lit :: func(grid: []bool, x, y: int) -> int { 1 if 0 <= x && x < SIZE && 0 <= y && y < SIZE && grid[y * SIZE + x] else 0 }
+neighbours :: func(grid: []bool, x, y: int) -> int {
 	lit(grid, x - 1, y - 1) + lit(grid, x, y - 1) + lit(grid, x + 1, y - 1) + lit(grid, x - 1, y) +
 	lit(grid, x + 1, y) + lit(grid, x - 1, y + 1) + lit(grid, x, y + 1) + lit(grid, x + 1, y + 1)
 }

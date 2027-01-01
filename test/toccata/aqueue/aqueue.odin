@@ -22,11 +22,11 @@ Queue :: struct($T: typeid) {
 }
 
 /* @Verif
-length :: pred(l: ^List($T)) -> Nat { 0 if l == nil else 1 + length(l.next) }
-joined :: pred(a, b: ^List($T)) -> ^List(T) { b if a == nil else &List(T){a.value, joined(a.next, b)} }
-turned :: pred(l, onto: ^List($T)) -> ^List(T) { onto if l == nil else turned(l.next, &List(T){l.value, onto}) }
+length :: func(l: ^List($T)) -> Nat { 0 if l == nil else 1 + length(l.next) }
+joined :: func(a, b: ^List($T)) -> ^List(T) { b if a == nil else &List(T){a.value, joined(a.next, b)} }
+turned :: func(l, onto: ^List($T)) -> ^List(T) { onto if l == nil else turned(l.next, &List(T){l.value, onto}) }
 
-contents :: pred(q: Queue($T)) -> ^List(T) { joined(q.front, turned(q.back, nil)) }
+contents :: func(q: Queue($T)) -> ^List(T) { joined(q.front, turned(q.back, nil)) }
 */
 
 // @Verif ensures result == joined(a, turned(b, nil))

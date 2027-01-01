@@ -17,14 +17,21 @@ Odin gets the generated files with -overlay, so nothing is written next to the r
 
 Broken_Run :: struct {
 	line, stopped_line: int,
-	what, input, detail, result, overflow, overflow_text, stopped: string,
+	goal: Goal, // if it is_clause
+	input, detail, result, overflow, overflow_text, stopped: string,
 	overflow_line, round: int,
 	overflow_in: FF_Place,
 	is_clause: bool,
+	is_special: bool, // no other float has broken it
+}
+
+Unsure_Clause :: struct {
+	goal: Goal,
+	why: string,
 }
 
 Seen_Clause :: struct {
-	what: string,
+	goal: Goal,
 	times, lost: int, // how often it was true or false, and how often that couldn't be calculated
 }
 
@@ -33,7 +40,7 @@ Runs :: struct {
 	why_not: string,
 	runs, rejected, maybe: int, // the last ones are those of the rejected ones where a requires can't be calculated
 	broken: []Broken_Run,
-	unsure: []string, // the clauses that nothing is known about
+	unsure: []Unsure_Clause, // the clauses that nothing is known about
 	ideas: []bool, // which of them are true in all runs, see ideas.odin
 	samples: [][][NUMBERS_IN_SAMPLES]i64, // for each loop
 	seen: []Seen_Clause,
@@ -41,7 +48,7 @@ Runs :: struct {
 	time: time.Duration,
 }
 
-SUPPORT := #load("running/support.odin", string)
+SUPPORT := [?][2]string{{"ff_support.odin", #load("running/support.odin", string)}, {"ff_reals.odin", #load("running/reals.odin", string)}}
 MOST_BUILDS :: 12
 
 // The files that belong together, only one if each of them is a program, and none if there are only lemmas in .1prover files
@@ -181,7 +188,7 @@ write_library :: proc(folder: string, source: ^Source_File, files: []^Odin_File,
 	append(&g.pieces, Piece{})
 	clear(&written_files)
 	g.off = off
-	g.tree = parse_odin(source.path, verifier.file.src)
+	g.tree, _ = parse_odin(source.path, verifier.file.src)
 	text := strings.builder_make()
 	theorems: [dynamic]^Theorem
 	// Without the lemmas that 1prover has found: they come and go, and every process has to give the same numbers to the pieces.
@@ -263,7 +270,7 @@ write_library :: proc(folder: string, source: ^Source_File, files: []^Odin_File,
 	}
 	for path in source.owner.left_out do append(&written, [2]string{real_path(path), ""})
 	directory := real_path(source.owner.directory)
-	write(&written, folder, fmt.aprintf("%s/ff_support.odin", directory), without_part(strings.replace(SUPPORT, "package support", "package " + LIBRARY_PACKAGE, 1) or_else ""))
+	for file in SUPPORT do write(&written, folder, fmt.aprintf("%s/%s", directory, file[0]), without_part(strings.replace(file[1], "package support", "package " + LIBRARY_PACKAGE, 1) or_else ""))
 	fmt.sbprintf(&text, "package %s\n", LIBRARY_PACKAGE)
 	strings.write_string(&text, strings.to_string(g.extra))
 	for ghost in verifier.ghosts do fmt.sbprintf(&text, "%s: %s\n", ghost.name, code_of_type_name(ghost.type, nil))
@@ -271,7 +278,6 @@ write_library :: proc(folder: string, source: ^Source_File, files: []^Odin_File,
 	letters: [dynamic]string
 	for file in files do for token in code_tokens(file.tree) do if len(letters) < 24 && len(token.text) > 2 && token.text[0] == '\'' do add_once(&letters, token.text)
 	fmt.sbprintf(&text, "@(rodata)\nff_letters := [?]rune{{%s}}\n", strings.join(letters[:] if len(letters) > 0 else {"'0'"}, ", "))
-	fmt.sbprintf(&text, "FF_IEEE :: %t\n", options.ieee)
 	fmt.sbprintf(&text, "FF_CLAUSES :: %d\n@(rodata)\nff_tests := [?]proc() -> bool{{\n", len(g.pieces))
 	for piece, i in g.pieces do if piece.kind == .Test && !g.pieces[i].is_off && (piece.theorem.lemma == nil || piece.theorem.lemma.body != nil) do fmt.sbprintf(&text, "%d = ff_test_%d,\n", i, i)
 	fmt.sbprintf(&text, "%d = nil,\n}}\n", len(g.pieces))
@@ -298,6 +304,7 @@ LIBRARY_PACKAGE :: "ff_library" // because a package that is called like one of 
 
 without_part :: proc(text: string) -> string {
 	from, to := strings.index(text, "// FF-ONLY-HERE"), strings.index(text, "// FF-END")
+	if from < 0 do return text
 	return fmt.aprintf("%s%s", text[:from], text[to:])
 }
 
@@ -342,7 +349,7 @@ FF_Report :: struct {
 	input, detail, result, stopped, stopped_file, overflow_text: string,
 }
 
-Explore :: proc "c" (watched, milliseconds: int, seed: u64, constants, given: []i128, floats: []f64, reports: []FF_Report) -> int
+Explore :: proc "c" (watched, milliseconds: int, seed: u64, is_ieee: bool, constants, given: []i128, floats: []f64, reports: []FF_Report) -> int
 
 End :: enum {
 	Done,
@@ -446,7 +453,23 @@ NEAR_THE_LIMITS := []i128{0, 1, -1, 2, 1 << 62, -1 << 62, 1 << 63 - 1, 1 << 63 -
 
 runs_with :: proc(theorem: ^Theorem, numbers: []i128, runs: Runs) -> Runs {
 	if !runs.is_there || len(runs.broken) > 0 || len(numbers) == 0 do return runs
-	verifier.numbers_to_try, verifier.runs = numbers, {}
+	verifier.numbers_to_try = numbers
+	return more_runs(theorem, runs)
+}
+
+// NaN, infinity and -0 come last, so that a mistake that any number shows is shown with a number.
+runs_with_special_floats :: proc(theorem: ^Theorem, runs: Runs) -> Runs {
+	has_some := false
+	for param in theorem.params do has_some ||= has_floats(param.type)
+	if !runs.is_there || len(runs.broken) > 0 || !has_some do return runs
+	verifier.is_ieee = true
+	others := more_runs(theorem, runs)
+	for &one in others.broken do one.is_special = true
+	return others
+}
+
+more_runs :: proc(theorem: ^Theorem, runs: Runs) -> Runs {
+	verifier.runs = {}
 	others := try_runs(theorem)
 	others.time += runs.time
 	if len(others.broken) > 0 do return others
@@ -516,17 +539,17 @@ run_library :: proc(theorem: ^Theorem) -> (runs: Runs) {
 	if explore == nil do return {why_not = "there is no ff_explore"}
 	reports: [8]FF_Report
 	constants, floats := constants_in_code(theorem)
-	count := explore(test, MILLISECONDS_WITH_IDEAS if len(verifier.collected.ideas) > 0 else MILLISECONDS_OF_RUNS, u64(options.seed + 1), constants[:], verifier.numbers_to_try[:], floats[:], reports[:])
+	count := explore(test, MILLISECONDS_WITH_IDEAS if len(verifier.collected.ideas) > 0 else MILLISECONDS_OF_RUNS, u64(options.seed + 1), verifier.is_ieee, constants[:], verifier.numbers_to_try[:], floats[:], reports[:])
 	runs.is_there, runs.runs, runs.rejected, runs.maybe = true, reports[0].runs, reports[0].rejected, reports[0].unsure
 	found := make([]Broken_Run, count)
 	for &one, i in found {
 		report := reports[i]
 		piece := g.pieces[report.broken]
 		overflow := g.pieces[report.overflow]
-		what := piece.what
-		if report.round >= 0 && report.broken != 0 do what = fmt.aprintf("%s %s", what, "doesn't hold before the loop" if report.round == 0 else "isn't kept by an iteration")
+		goal := piece.goal
+		if goal.kind == .Before_Loop && report.round > 0 do goal.kind = .After_Round
 		one = {
-			line = piece.line, what = what, round = report.round, is_clause = report.broken != 0, stopped_line = report.stopped_line if report.stopped_file == "" else original_line(report.stopped_file, report.stopped_line), stopped = report.stopped, input = report.input, detail = report.detail, result = report.result,
+			line = piece.line, goal = goal, round = report.round, is_clause = report.broken != 0, stopped_line = report.stopped_line if report.stopped_file == "" else original_line(report.stopped_file, report.stopped_line), stopped = report.stopped, input = report.input, detail = report.detail, result = report.result,
 			overflow = overflow.what, overflow_line = overflow.line, overflow_text = report.overflow_text, overflow_in = report.overflow_in,
 		}
 	}
@@ -536,10 +559,10 @@ run_library :: proc(theorem: ^Theorem) -> (runs: Runs) {
 	seen: [dynamic]Seen_Clause
 	times_seen := cast(proc "c" (id: int) -> int)dynlib.symbol_address(library, "ff_times_seen")
 	times_lost := cast(proc "c" (id: int) -> int)dynlib.symbol_address(library, "ff_times_lost")
-	for piece, i in g.pieces do if piece.kind == .Clause && !piece.is_off && (piece.theorem == theorem || strings.has_prefix(piece.what, "the call of ")) do append(&seen, Seen_Clause{piece.what, times_seen(i), times_lost(i)})
+	for piece, i in g.pieces do if piece.kind == .Clause && !piece.is_off && (piece.theorem == theorem || piece.goal.kind == .Call) do append(&seen, Seen_Clause{piece.goal, times_seen(i), times_lost(i)})
 	runs.seen = seen[:]
-	unsure: [dynamic]string
-	for piece in g.pieces do if piece.is_off && piece.kind == .Clause && piece.theorem == theorem do append(&unsure, fmt.aprintf("%s: %s", piece.what, reason_of(piece.why)))
+	unsure: [dynamic]Unsure_Clause
+	for piece in g.pieces do if piece.is_off && piece.kind == .Clause && piece.theorem == theorem do append(&unsure, Unsure_Clause{piece.goal, reason_of(piece.why)})
 	runs.unsure = unsure[:]
 	is_wrong := cast(proc "c" (id: int) -> bool)dynlib.symbol_address(library, "ff_is_wrong")
 	runs.ideas = make([]bool, len(verifier.collected.ideas))
@@ -605,16 +628,15 @@ why_not_run :: proc(theorem: ^Theorem) -> string {
 // The clauses that no run says anything about, and why
 never_looked_at :: proc(runs: Runs) -> []string {
 	found: [dynamic]string
-	for clause in runs.unsure do append(&found, clause)
-	for one in runs.seen do if one.times == 0 && !strings.has_prefix(one.what, "the call of ") do append(&found, fmt.aprintf("%s: %s", one.what, "it is about more than a run can calculate" if one.lost > 0 else "no run gets there"))
-	for &one in found do if end := strings.last_index(one, "': "); end >= 0 do one = fmt.aprintf("%s, %s", clause_in(one[:end+1]), one[end+3:])
+	for one in runs.unsure do append(&found, fmt.aprintf("%s, %s", clause_of(one.goal), one.why))
+	for one in runs.seen do if one.times == 0 && one.goal.kind != .Call do append(&found, fmt.aprintf("%s, %s", clause_of(one.goal), "it is about more than a run can calculate" if one.lost > 0 else "no run gets there"))
 	return found[:]
 }
 
 report_only_runs :: proc(theorem: ^Theorem, runs: Runs) -> Proof_State {
 	verifier.theorem = theorem
 	for one in runs.broken do report_run(one)
-	not_tried :: proc(why: string) { log_line("%s: %s in %s: %s", place(line_of(verifier.theorem)), paint("NOT TRIED", .Yellow), verifier.theorem.name, why) }
+	not_tried :: proc(why: string) { tell(.Not_Tried, line_of(verifier.theorem), verifier.theorem.name, "%s", why) }
 	if why := why_never_run(runs); why != "" do not_tried(why)
 	else do for why in never_looked_at(runs) do not_tried(why)
 	return .Not_Proved if len(runs.broken) > 0 else .Not_Tried
@@ -623,34 +645,59 @@ report_only_runs :: proc(theorem: ^Theorem, runs: Runs) -> Proof_State {
 ENDLESS :: "is still running"
 
 report_endless :: proc(one: Broken_Run) {
-	log_line("%s: %s in %s: maybe it never ends", place(line_of(verifier.theorem)), paint("NOT PROVED", .Red), verifier.theorem.name)
-	if one.input != "" do log_line("  with %s it is still running after thousands of steps", one.input)
-	else do log_line("  it is still running after thousands of steps")
+	tell(.Not_Proved, line_of(verifier.theorem), verifier.theorem.name, "maybe it never ends")
+	if one.input != "" do detail("with %s it is still running after thousands of steps", one.input)
+	else do detail("it is still running after thousands of steps")
+}
+
+// The shortest decimal is what everybody writes for a float, but it can hide why an exact clause is wrong: 'it returns 0.1' for '#Real(result == 0.1)'.
+show_exact_values :: proc(theorem: ^Theorem, one: Broken_Run) {
+	show :: proc(type: ^Type, name, text: string) {
+		if type == nil || !is_float(type) do return
+		value, ok := strconv.parse_f64(text)
+		if !ok || value != value || abs(value) >= 1e300 || value == 0 do return
+		if type == type_f32 do value = f64(f32(value))
+		buffer: [1200]byte
+		exact := strings.trim_right(strconv.write_float(buffer[:], value, 'f', 1080, 64), "0")
+		exact = strings.trim_prefix(strings.trim_right(exact, "."), "+")
+		shortest := strconv.write_float(buffer[1100:], value, 'f', -1, 64)
+		if exact == strings.trim_prefix(strings.trim_right(strings.trim_right(shortest, "0"), "."), "+") do return
+		detail("%s is exactly %s%s", name, exact[:min(len(exact), 45)], "..." if len(exact) > 45 else "")
+	}
+	inputs := one.input
+	for part in strings.split_iterator(&inputs, ", ") do if name, _, value := strings.partition(part, " = "); value != "" {
+		for param in theorem.params do if param.name == name do show(param.type, name, value)
+	}
+	if theorem.has_result do show(theorem.result.type, "the result", one.result)
 }
 
 // Everything in here has really happened, in the code that Odin has compiled.
 report_run :: proc(one: Broken_Run) {
 	theorem := verifier.theorem
-	line, what := one.line, one.what
+	line, what := one.line, failure_of(one.goal)
 	if !one.is_clause do line, what = one.stopped_line, fmt.tprintf("it stops %s, %s", "in the statement that begins here" if one.stopped == "a pointer is nil" else "here", one.stopped)
-	else if by_caller := strings.has_prefix(what, "the call of "); by_caller && one.stopped_line != 0 do line = one.stopped_line
-	else if breaks_ensures(what) { // if it's clear which return that is
+	else if one.goal.kind == .Call && one.stopped_line != 0 do line = one.stopped_line
+	else if is_promise(one.goal) { // if it's clear which return that is
 		at := 0
-		for check in verifier.checks do if check.what == what do at = check.line if at == 0 || at == check.line else -1
+		for check in verifier.checks do if is_same_goal(check.goal, one.goal) do at = check.line if at == 0 || at == check.line else -1
 		if at > 0 do line = at
 	}
 	if line == 0 do line = line_of(theorem)
-	log_line("%s: %s in %s: %s", place(line), paint("WRONG", .Red), theorem.name, what)
-	log_source_line(line)
+	message := tell(.Wrong, line, theorem.name, "%s", what)
+	message.goal = one.goal if one.is_clause else step(strings.clone(what, permanent_allocator))
+	message.evidence = {input = one.input, result = one.result, state = one.detail, round = one.round if one.is_clause else -1}
+	show_code(line)
 	// A procedure without parameters has nothing to show but what came out of it.
-	if one.input != "" do log_line("  with %s%s", one.input, fmt.tprintf(", it returns %s", one.result) if one.result != "" else "")
-	else if one.result != "" do log_line("  it returns %s", one.result)
-	if one.round >= 0 && one.is_clause do log_line("  %s of the loop %s", "before the first round" if one.round == 0 else fmt.tprintf("after round %d", one.round), one.detail)
-	else if one.detail != "" do log_line("  then %s", one.detail)
+	if one.input != "" do detail("with %s%s", one.input, fmt.tprintf(", it returns %s", one.result) if one.result != "" else "")
+	else if one.result != "" do detail("it returns %s", one.result)
+	if one.is_clause && strings.contains(one.goal.clause, REAL_MARK) do show_exact_values(theorem, one)
+	if one.is_special do detail("without NaN, infinity and -0 no run has broken it, so a 'requires' may be missing")
+	if one.round >= 0 && one.is_clause do detail("%s of the loop %s", "before the first round" if one.round == 0 else fmt.tprintf("after round %d", one.round), one.detail)
+	else if one.detail != "" do detail("then %s", one.detail)
 	if one.overflow == "" do return
 	switch one.overflow_in {
-	case .Code:     log_line("  %s on line %d overflows there: %s", one.overflow, line_in_file(one.overflow_line), one.overflow_text)
-	case .Requires: log_line("  the requires only allows this because '%s' overflows in it: %s", one.overflow, one.overflow_text)
-	case .Clause:   log_line("  '%s' overflows in this clause: %s", one.overflow, one.overflow_text)
+	case .Code:     detail("%s on line %d overflows there: %s", one.overflow, line_in_file(one.overflow_line), one.overflow_text)
+	case .Requires: detail("the requires only allows this because '%s' overflows in it: %s", one.overflow, one.overflow_text)
+	case .Clause:   detail("'%s' overflows in this clause: %s", one.overflow, one.overflow_text)
 	}
 }

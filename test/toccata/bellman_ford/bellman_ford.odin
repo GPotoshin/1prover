@@ -21,7 +21,7 @@ walk :: pred(e: []Edge, a, b: int, w: Zahl, k: Nat) -> bool {
 inside :: pred(e: []Edge, gone: []bool, a, b: int, w: Zahl) -> bool {
 	a == b && w == 0 || exists i in 0..<len(e) :: e[i].from == a && !gone[a] && inside(e, gone, e[i].to, b, w - e[i].weight)
 }
-left :: pred(gone: []bool, n: int) -> Nat { 0 if n <= 0 else left(gone, n - 1) + (0 if gone[n - 1] else 1) }
+left :: func(gone: []bool, n: int) -> Nat { 0 if n <= 0 else left(gone, n - 1) + (0 if gone[n - 1] else 1) }
 
 is_graph :: pred(e: []Edge, n: int) -> bool { forall i in 0..<len(e) :: 0 <= e[i].from && e[i].from < n && 0 <= e[i].to && e[i].to < n }
 

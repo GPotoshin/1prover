@@ -43,9 +43,11 @@ log_example :: proc(solver: ^z3.Solver, check: Check) {
 }
 
 text_of_value :: proc(model: ^z3.Model, value: Value, depth := 0) -> string {
-	start := len(log_entry.text.buf)
+	start := len(log_entry.open.buf)
 	print_value(model, value, depth)
-	return take_log(start)
+	text := strings.clone(string(log_entry.open.buf[start:]))
+	resize(&log_entry.open.buf, start)
+	return text
 }
 
 is_near_limit: bool

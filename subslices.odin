@@ -95,8 +95,12 @@ length_if :: proc(is_possible, calculated: Term) -> Term {
 
 // The length of a new slice or a part, if it's possible. For guesses.
 calculated_length :: proc(length: Term) -> Term {
-	for one in verifier.part_lengths do if one.length == length do return one.calculated
-	return length
+	swaps: Swaps
+	for part in subterms(length) do if is_operation(part, z3.OP_ITE) do for one in verifier.part_lengths do if one.length == part {
+		swap(&swaps, one.length, one.calculated)
+		break
+	}
+	return swapped(length, swaps) if len(swaps.from) > 0 else length
 }
 
 // For several checks at once only what all of them say counts, because each term is there for all of them.
@@ -164,10 +168,14 @@ change_part :: proc(state: ^State, slice: ^Value, part, changed: Value) {
 		assume(state, equal(changed.ast, elements_from(slice.ast, low)))
 		assume(state, is_valid(slice.type, slice^))
 	}
+	assume_same_outside(state, slice.ast, before, low, high)
+}
+
+assume_same_outside :: proc(state: ^State, after, before, low, high: Term) {
 	if verifier.is_small do for i in i64(0)..<SMALL_LENGTH {
 		k := int_const(i)
-		assume(state, or(and(at_most(low, k), less(k, high)), equal(element_at(slice.ast, k), element_at(before, k))))
-	} else do assume(state, apply(part_functions(sort_in(before)).changed, slice.ast, before, low, high))
+		assume(state, or(and(at_most(low, k), less(k, high)), equal(element_at(after, k), element_at(before, k))))
+	} else do assume(state, apply(part_functions(sort_in(before)).changed, after, before, low, high))
 }
 
 checked_slice :: proc(e: ^ast.Slice_Expr, value: Value, state: ^State) -> (part: Value, ok: bool) {
@@ -206,7 +214,9 @@ copy_elements :: proc(call: ^ast.Call_Expr, state: ^State) -> (count: Value, ok:
 	from, found := temporary_array_view(call.args[1], state) or_return
 	if !found do from = evaluate(call.args[1], state) or_return
 	if to.kind != .Slice || from.type != to.type do return {}, unsupported(call.pos, "copying this")
-	base := &lookup(state.env[:], name_of_slice(call.args[0]) or_return).value
+	place, is_variable := place_of(call.args[0], state)
+	if !is_variable do return {}, unsupported(call.args[0].pos, "copying into something without a name")
+	base := as_slice(value_of_target(state.env[place.variable].value, place.path))
 	low := to.special.(Term) or_else int_const(0)
 	source, source_low := from.ast, int_const(0)
 	if functions := part_functions(sort_in(source)); is_app_of(source, functions.from) do source, source_low = argument(source, 0), argument(source, 1)
@@ -216,6 +226,7 @@ copy_elements :: proc(call: ^ast.Call_Expr, state: ^State) -> (count: Value, ok:
 	verifier.has_copies = true
 	if verifier.is_small do for i in i64(0)..<SMALL_LENGTH do append(&verifier.marks, copied_element(base.ast, int_const(i)))
 	else do assume(state, apply(functions.changed, base.ast, before, low, add(low, count.ast)))
+	change_place(state, place, base, call.pos.line, {variable = place.variable, path = place.path, low = low, high = add(low, count.ast)})
 	return count, true
 }
 

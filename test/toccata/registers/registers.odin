@@ -51,7 +51,7 @@ State :: struct {
 	stack: ^Stack,
 }
 
-value_of :: pred(memory: map[int]int, e: Expression) -> int {
+value_of :: func(memory: map[int]int, e: Expression) -> int {
 	switch part in e {
 	case Variable:  memory[part.address]
 	case ^Negation: int(-value_of(memory, part.of))
@@ -70,7 +70,7 @@ is_complete :: pred(e: Expression) -> bool {
 	}
 }
 
-after :: pred(i: Instruction, s: State) -> State {
+after :: func(i: Instruction, s: State) -> State {
 	switch i.operation {
 	case .Load:   s{registers = s.registers[i.to := s.memory[i.from]]}
 	case .Negate: s{registers = s.registers[i.to := -s.registers[i.to]]}
@@ -80,7 +80,7 @@ after :: pred(i: Instruction, s: State) -> State {
 	}
 }
 
-run :: pred(code: ^Code, s: State) -> State {
+run :: func(code: ^Code, s: State) -> State {
 	s if code == nil else run(code.next, after(code.first, s))
 }
 

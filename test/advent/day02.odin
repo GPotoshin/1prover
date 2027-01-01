@@ -5,7 +5,7 @@ package advent
 Box :: struct { l, w, h: int }
 
 /* @Verif
-area :: pred(b: Box, side: int) -> Zahl { Zahl(b.l) * b.w if side == 0 else Zahl(b.w) * b.h if side == 1 else Zahl(b.h) * b.l }
+area :: func(b: Box, side: int) -> Zahl { Zahl(b.l) * b.w if side == 0 else Zahl(b.w) * b.h if side == 1 else Zahl(b.h) * b.l }
 */
 
 // The paper for the surface and once more the smallest side

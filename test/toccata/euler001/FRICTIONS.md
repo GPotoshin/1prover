@@ -1,8 +1,8 @@
 # euler001
 
-`not proved` — `solve` (`maybe the return breaks 'ensures result == sum_multiple_3_5_lt(n)'`, 20000 runs break nothing) and
-`by_loop` (`maybe 'invariant sum == sum_multiple_3_5_lt(i)' isn't kept by an iteration`, `it is proved if this doesn't
-overflow: 'sum += i' on line 50`). The lemma `step_no_multiple` is proved.
+[euler001](https://toccata.gitlabpages.inria.fr/toccata/gallery/euler001.en.html). The sum of the multiples of 3 and 5 below n, with a loop and with a formula.
 
-What it needs: the induction of Why3's `Closed_formula_ind` (with the four cases mod 3 and mod 5), which is a lemma over
-`sum_multiple_3_5_lt`, plus a bound so that the sum of the multiples stays inside a machine integer.
+## What was in the way
+
+- **The formula needs the induction of the original**, with its cases modulo 3, 5 and 15. Each step is a lemma of its own (`step3`, `step5`, `step15`, `next_total`), and `closed_sum` puts them together.
+- The sum has to fit in an `int`, and that is part of the clauses.

@@ -49,7 +49,7 @@ is_member_of :: proc(x, set: Value) -> (value: Value, ok: bool) {
 		found := false_formula
 		for member, i in set.enumeration.members {
 			element, _ := enum_value(set.enumeration, member)
-			found = or(found, and(equal(x.ast, element.ast), bit_at(set.ast, i)))
+			found = or(found, and(equal(x.ast, element.ast), bit_at(set.ast, int(set.enumeration.numbers[i]) - set.lowest)))
 		}
 		return bool_value(found), true
 	}
@@ -118,7 +118,7 @@ set_of :: proc(type: ^Type, elements: []Value) -> (set: Value, ok: bool) {
 			bit = known_bits(type, 0)
 			for member, i in type.enumeration.members {
 				value, _ := enum_value(type.enumeration, member)
-				bit = if_then_else(equal(x.ast, value.ast), z3.mk_bvshl(z3_context, one, known_bits(type, u64(i))), bit)
+				bit = if_then_else(equal(x.ast, value.ast), z3.mk_bvshl(z3_context, one, known_bits(type, u64(type.enumeration.numbers[i] - i64(type.lowest)))), bit)
 			}
 		} else {
 			if element.kind != .Int do return
@@ -172,8 +172,22 @@ resize_bits :: proc(a: Term, from, to: int, is_signed := false) -> Term {
 transmuted :: proc(value: Value, type: ^Type) -> (converted: Value, ok: bool) {
 	if value.type == type do return value, true
 	is_row :: proc(type: ^Type) -> bool { return type.kind == .Sized || type.kind == .Bit_Set }
+	if is_float(value.type) || is_float(type) do return float_bits(value, type)
 	if !is_row(value.type) || !is_row(type) || value.length != type.length || !with_bits_only() do return
 	return bits_value(type, value.ast), true
+}
+
+// Only with real floats. There are many NaNs, so nobody knows which bits one has.
+float_bits :: proc(value: Value, type: ^Type) -> (converted: Value, ok: bool) {
+	if !verifier.is_ieee {
+		verifier.needs_ieee = true
+		return
+	}
+	is_from := is_float(value.type)
+	float, row := value.type if is_from else type, type if is_from else value.type
+	if is_float(row) || row.kind != .Sized || row.length != float.length || !with_bits_only() do return
+	if !is_from do return {type = type, ast = z3.mk_fpa_to_fp_bv(z3_context, value.ast, sort_of(type))}, true
+	return bits_value(type, if_then_else(ieee_nan(value.ast), fresh_constant("nan", sort_of(type)), z3.mk_fpa_to_ieee_bv(z3_context, value.ast))), true
 }
 
 count_bits :: proc(name: string, value: Value) -> (count: Value, ok: bool) {
@@ -332,7 +346,7 @@ Hidden_Pred :: struct {
 
 hidden_pred :: proc(pred: ^Pred, params: []Binding, scope: ^Scope) -> (value: Value, ok: bool) {
 	about_products, about_numbers := has_forall_about_products(pred), is_question_about_numbers(pred, params)
-	if verifier.is_revealing || verifier.is_small || pred.is_constant || !about_products && !about_numbers && !is_simple(pred) do return
+	if verifier.is_revealing || verifier.is_small || verifier.is_guarded || pred.is_constant || !about_products && !about_numbers && !is_simple(pred) do return
 	name := strings.builder_make()
 	fmt.sbprintf(&name, "%s!%d", pred.name, number_of(pred))
 	args: [dynamic]Term
@@ -605,6 +619,15 @@ built_in_call :: proc(name: string, arguments: []Value) -> (value: Value, known,
 		number := int_const(0)
 		for i in 0..<arguments[0].length do number = add(number, if_then_else(bit_at(arguments[0].ast, i), int_const(1), int_const(0)))
 		return int_value(number), true, true
+	case "swizzle":
+		if len(arguments) < 2 || arguments[0].kind != .Array do return
+		places := make([]Term, len(arguments) - 1)
+		for &place, i in places {
+			place = arguments[i + 1].ast
+			at := known_number(place) or_return
+			if arguments[i + 1].kind != .Int || at < 0 || int(at) >= arguments[0].length do return
+		}
+		return chosen_elements(arguments[0], places), true, true
 	case "count_trailing_zeros", "count_leading_zeros", "count_ones":
 		if len(arguments) != 1 do return
 		value, ok = count_bits(name, arguments[0])
@@ -681,7 +704,7 @@ expand_quantifier :: proc(node, body: ^Ast_Node, scope: ^Scope, low, high: i64, 
 
 is_built_in_call :: proc(name: string) -> bool {
 	switch name {
-	case "min", "max", "clamp", "abs", "card", "count_trailing_zeros", "count_leading_zeros", "count_ones": return true
+	case "min", "max", "clamp", "abs", "card", "swizzle", "count_trailing_zeros", "count_leading_zeros", "count_ones": return true
 	}
 	return basic_name(name) != .None
 }

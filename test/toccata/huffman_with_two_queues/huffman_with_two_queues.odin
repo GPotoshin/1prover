@@ -8,7 +8,7 @@ package huffman_with_two_queues
 // so its tail also counts how many merges have taken place.
 
 /* @Verif
-sum_range :: pred(a: []int, from, to: Zahl) -> Zahl { 0 if to <= from else a[to - 1] + sum_range(a, from, to - 1) }
+sum_range :: func(a: []int, from, to: Zahl) -> Zahl { 0 if to <= from else a[to - 1] + sum_range(a, from, to - 1) }
 
 sorted_range :: pred(a: []int, from, to: Zahl) -> bool { forall i in from..<to, j in i..<to :: a[i] <= a[j] }
 

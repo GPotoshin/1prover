@@ -1,41 +1,59 @@
 package strings
 
-@(Verify=core:strings/strings.odin:has_prefix#51291853301b57ca)
-ensures result == (len(s) >= len(prefix) && s[:len(prefix)] == prefix)
+@(verify = "core:strings/strings.odin")
+has_prefix :: contract {
+	ensures result == (len(s) >= len(prefix) && s[:len(prefix)] == prefix)
+}
 
-@(Verify=core:strings/strings.odin:has_suffix#be0bd86b56788d91)
-ensures result == (len(s) >= len(suffix) && s[len(s) - len(suffix):] == suffix)
+@(verify = "core:strings/strings.odin")
+has_suffix :: contract {
+	ensures result == (len(s) >= len(suffix) && s[len(s) - len(suffix):] == suffix)
+}
 
-@(Verify=core:strings/strings.odin:is_null#e79419bba10a1bb4)
-ensures res == (r == 0)
+@(verify = "core:strings/strings.odin")
+is_null :: contract {
+	ensures res == (r == 0)
+}
 
-@(Verify=core:strings/strings.odin:is_space#f26a4058aa247ab3)
-ensures r == ' ' || r == '\t' || r == '\n' || r == '\r' ==> res
-ensures r == 'a' || r == '0' ==> !res
+@(verify = "core:strings/strings.odin")
+is_space :: contract {
+	ensures r == ' ' || r == '\t' || r == '\n' || r == '\r' ==> res
+	ensures r == 'a' || r == '0' ==> !res
+}
 
-@(Verify=core:strings/strings.odin:_trim_cr#070782648a91264c)
-ensures len(s) > 0 && s[len(s) - 1] == '\r' ==> res == s[:len(s) - 1]
-ensures len(s) == 0 || s[len(s) - 1] != '\r' ==> res == s
+@(verify = "core:strings/strings.odin")
+_trim_cr :: contract {
+	ensures len(s) > 0 && s[len(s) - 1] == '\r' ==> res == s[:len(s) - 1]
+	ensures len(s) == 0 || s[len(s) - 1] != '\r' ==> res == s
+}
 
-@(Verify=core:strings/strings.odin:trim_prefix#def2b977a9c17c56)
-ensures has_prefix(s, prefix) ==> res == s[len(prefix):]
-ensures !has_prefix(s, prefix) ==> res == s
+@(verify = "core:strings/strings.odin")
+trim_prefix :: contract {
+	ensures has_prefix(s, prefix) ==> res == s[len(prefix):]
+	ensures !has_prefix(s, prefix) ==> res == s
+}
 
-@(Verify=core:strings/strings.odin:trim_suffix#4090d0967fffb75c)
-ensures has_suffix(s, suffix) ==> res == s[:len(s) - len(suffix)]
-ensures !has_suffix(s, suffix) ==> res == s
+@(verify = "core:strings/strings.odin")
+trim_suffix :: contract {
+	ensures has_suffix(s, suffix) ==> res == s[:len(s) - len(suffix)]
+	ensures !has_suffix(s, suffix) ==> res == s
+}
 
 // The bodies of these two are SIMD (simd.u8x16), which the verifier cannot execute,
 // so their clauses are trusted without a proof. 1prover_formalisation/check.sh
 // allows exactly these two trusted results and rejects every other one.
-@(Verify=core:strings/strings.odin:index_byte#324316c4adfd1716)
-trusted
-ensures res == -1 || (0 <= res && res < len(s) && s[res] == c)
-ensures res >= 0 ==> forall i in 0..<res :: s[i] != c
-ensures res == -1 ==> forall i in 0..<len(s) :: s[i] != c
+@(verify = "core:strings/strings.odin", code = "324316c4adfd1716")
+index_byte :: contract {
+	trusted
+	ensures res == -1 || (0 <= res && res < len(s) && s[res] == c)
+	ensures res >= 0 ==> forall i in 0..<res :: s[i] != c
+	ensures res == -1 ==> forall i in 0..<len(s) :: s[i] != c
+}
 
-@(Verify=core:strings/strings.odin:last_index_byte#46a3e3658c41c306)
-trusted
-ensures result == -1 || (0 <= result && result < len(s) && s[result] == c)
-ensures result >= 0 ==> forall i in result + 1..<len(s) :: s[i] != c
-ensures result == -1 ==> forall i in 0..<len(s) :: s[i] != c
+@(verify = "core:strings/strings.odin", code = "46a3e3658c41c306")
+last_index_byte :: contract {
+	trusted
+	ensures result == -1 || (0 <= result && result < len(s) && s[result] == c)
+	ensures result >= 0 ==> forall i in result + 1..<len(s) :: s[i] != c
+	ensures result == -1 ==> forall i in 0..<len(s) :: s[i] != c
+}

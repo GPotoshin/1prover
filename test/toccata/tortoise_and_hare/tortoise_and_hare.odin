@@ -8,7 +8,7 @@ package tortoise_and_hare
 
 /* @Verif
 // x i: the i-th value of the sequence, x 0 = 0 (Why3's x0, an element of the graph)
-x :: pred(next: []int, i: Zahl) -> Zahl { decreases i  0 if i <= 0 else next[x(next, i - 1)] }
+x :: func(next: []int, i: Zahl) -> Zahl { decreases i  0 if i <= 0 else next[x(next, i - 1)] }
 
 // f maps the vertices into themselves
 is_onto :: pred(next: []int) -> bool { forall i in 0..<len(next) :: 0 <= next[i] && next[i] < len(next) }

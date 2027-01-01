@@ -1,6 +1,8 @@
-# What was in the way
+# log_sum_exp
 
-Notes from porting the accuracy of log-sum-exp. Before this 1prover had neither reals nor floats, so most of the work was in the codebase.
+The accuracy of [log-sum-exp](https://toccata.gitlabpages.inria.fr/toccata/gallery/log_sum_exp.en.html). Before this 1prover had neither reals nor floats, so most of the work was in there.
+
+## What was in the way
 
 In the end there are 24 clauses for 7 procedures and 14 preds: 9 `requires`, 7 `ensures`, 7 `decreases` for recursive sums and one invariant. There
 is no assert and no lemma. Why3 has 161 (42 `requires`, 56 `ensures`, 44 `assert`, 7 `variant`, 3 lemmas, 9 axioms) and 25 functions and predicates. Its
@@ -28,7 +30,7 @@ proof has 216 obligations for four SMT solvers and Coq, and takes 81 s. 1prover 
 6. **Rounding errors of a nested expression** like `-(d * d) / 2` with `d = x + rho - y` are added up automatically. In Why3 that is a chain of lemmas.
 7. **A formula with a variable of a `forall` outside of it.** That was an old mistake in the simplifier for overflows. Z3 refused the formula, so nothing
    wrong was proved, but the attempt was lost.
-8. **`-log-z3` showed another formula than the one that was asked**, because Z3's abbreviations had the same names as some of 1prover's.
+8. **`-trace:smt` showed another formula than the one that was asked**, because Z3's abbreviations had the same names as some of 1prover's.
 9. **Procedure groups** like `math.exp` where only some members have clauses.
 
 ## Still there

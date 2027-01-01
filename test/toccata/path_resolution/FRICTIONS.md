@@ -1,7 +1,7 @@
-# Proof obligations for path_resolution
+# path_resolution
 
-## Search with a 5,000 ms budget on 28 December
+[path_resolution](https://toccata.gitlabpages.inria.fr/toccata/gallery/path_resolution.en.html). The path of a file with symbolic links, as the shell resolves it and as POSIX says it.
 
-The first unresolved lemma in this chain is `in_two_parts`. The proof of
-`posix_is_right` uses that split. The dependency then reaches `resolve_from`
-and finally `resolve`.
+## What was in the way
+
+- `in_two_parts` is the lemma that everything goes through: a path can be resolved in two parts. Its time depends on the random numbers.

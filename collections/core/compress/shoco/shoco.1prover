@@ -1,5 +1,7 @@
 package compress_shoco
 
-@(Verify=core:compress/shoco/shoco.odin:compress_bound#36f53b563d3715a3)
-requires 0 <= uncompressed_size && uncompressed_size <= max(int) / 2
-ensures result == uncompressed_size * 2 && result >= uncompressed_size
+@(verify = "core:compress/shoco/shoco.odin")
+compress_bound :: contract {
+	requires 0 <= uncompressed_size && uncompressed_size <= max(int) / 2
+	ensures result == uncompressed_size * 2 && result >= uncompressed_size
+}

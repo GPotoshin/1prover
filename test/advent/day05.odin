@@ -6,7 +6,7 @@ package advent
 is_vowel :: proc(c: u8) -> bool { return c == 'a' || c == 'e' || c == 'i' || c == 'o' || c == 'u' }
 
 /* @Verif
-vowels :: pred(text: string, n: int) -> int { 0 if n <= 0 else vowels(text, n - 1) + (1 if is_vowel(text[n - 1]) else 0) }
+vowels :: func(text: string, n: int) -> int { 0 if n <= 0 else vowels(text, n - 1) + (1 if is_vowel(text[n - 1]) else 0) }
 
 is_bad_pair :: pred(a, b: u8) { a == 'a' && b == 'b' || a == 'c' && b == 'd' || a == 'p' && b == 'q' || a == 'x' && b == 'y' }
 */

@@ -1,9 +1,0 @@
-Error: bit-vector size must be greater than zero
-Error: bit-vector size must be greater than zero
-test/wrong/constants.odin:23: NOTE in typed4_wrong: an attempt to prove it crashed, or Z3 didn't accept a formula. The others go on without it.
-
-test/wrong/constants.odin:23: NOT PROVED in typed4_wrong: maybe the return breaks 'ensures result == 256'
-     23 | typed4_wrong :: proc(n: uint) -> int { x := SMALL; return int(x << 8) }
-  it couldn't be tried: examples are switched off
-
-  typed4_wrong  not proved      91.4 ms

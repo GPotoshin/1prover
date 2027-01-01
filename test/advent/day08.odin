@@ -3,12 +3,12 @@ package advent
 // How long is a text with quotes and escapes, and how long is it without, or with even more of them?
 
 /* @Verif
-step_at :: pred(text: string, i: int) -> int { 1 if text[i] != '\\' else 4 if text[i + 1] == 'x' else 2 }
+step_at :: func(text: string, i: int) -> int { 1 if text[i] != '\\' else 4 if text[i + 1] == 'x' else 2 }
 
 // from the i-th byte to the quote at the end
-characters :: pred(text: string, i: int) -> Nat { decreases len(text) - i 0 if i < 0 || i >= len(text) - 1 else 1 + characters(text, i + step_at(text, i)) }
+characters :: func(text: string, i: int) -> Nat { decreases len(text) - i 0 if i < 0 || i >= len(text) - 1 else 1 + characters(text, i + step_at(text, i)) }
 
-encoded :: pred(text: string, n: int) -> int { 0 if n <= 0 else encoded(text, n - 1) + (2 if text[n - 1] == '\\' || text[n - 1] == '"' else 1) }
+encoded :: func(text: string, n: int) -> int { 0 if n <= 0 else encoded(text, n - 1) + (2 if text[n - 1] == '\\' || text[n - 1] == '"' else 1) }
 */
 
 // @Verif ensures result == characters(text, 1)

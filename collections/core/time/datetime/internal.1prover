@@ -4,22 +4,28 @@ package datetime
 Small contextless helpers of core:time/datetime/internal.odin.
 */
 
-@(Verify=core:time/datetime/internal.odin:sign#527364112bb18c60)
-ensures v > 0 ==> res == 1
-ensures v == 0 ==> res == 0
-ensures v < 0 ==> res == -1
+@(verify = "core:time/datetime/internal.odin")
+sign :: contract {
+	ensures v > 0 ==> res == 1
+	ensures v == 0 ==> res == 0
+	ensures v < 0 ==> res == -1
+}
 
 // Half-open interval: the result wraps x into [a, b).
 // The bounds keep x - a and b - a from overflowing and the %% divisor non-zero.
-@(Verify=core:time/datetime/internal.odin:interval_mod#413626abf0e9d840)
-requires min(i64) / 2 <= a && a <= max(i64) / 2
-requires min(i64) / 2 <= b && b <= max(i64) / 2
-requires min(i64) / 2 <= x && x <= max(i64) / 2
-ensures a == b ==> res == x
-ensures a < b ==> a <= res && res < b
+@(verify = "core:time/datetime/internal.odin")
+interval_mod :: contract {
+	requires min(i64) / 2 <= a && a <= max(i64) / 2
+	requires min(i64) / 2 <= b && b <= max(i64) / 2
+	requires min(i64) / 2 <= x && x <= max(i64) / 2
+	ensures a == b ==> res == x
+	ensures a < b ==> a <= res && res < b
+}
 
 // x mod b, but 0 becomes b: the result is always in [1, b] for b > 0.
-@(Verify=core:time/datetime/internal.odin:adjusted_remainder#c1cbc3b9c441a9e0)
-requires b != 0
-requires x != min(i64) || b != -1
-ensures b > 0 ==> 0 < res && res <= b
+@(verify = "core:time/datetime/internal.odin")
+adjusted_remainder :: contract {
+	requires b != 0
+	requires x != min(i64) || b != -1
+	ensures b > 0 ==> 0 < res && res <= b
+}

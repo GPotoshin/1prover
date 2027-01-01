@@ -3,7 +3,7 @@ package cursor_examples
 Slice_Cursor :: struct { index: int }
 
 /* @Verif
-sum :: pred(a: []int, n: Nat) -> Zahl { 0 if n == 0 else sum(a, n - 1) + a[n - 1] }
+sum :: func(a: []int, n: Nat) -> Zahl { 0 if n == 0 else sum(a, n - 1) + a[n - 1] }
 is_inside :: pred(a: []$T, c: Slice_Cursor) -> bool { 0 <= c.index && c.index <= len(a) }
 */
 

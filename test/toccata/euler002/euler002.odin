@@ -8,14 +8,14 @@ package euler002
 // and add the last one or two terms directly.
 
 /* @Verif
-fib :: pred(n: Zahl) -> Zahl { 0 if n <= 0 else 1 if n == 1 else fib(n - 1) + fib(n - 2) }
+fib :: func(n: Zahl) -> Zahl { 0 if n <= 0 else 1 if n == 1 else fib(n - 1) + fib(n - 2) }
 
 // The Fibonacci number at 3n: the even ones, and every third one is even
-fib_even :: pred(n: Zahl) -> Zahl { fib(3 * n) }
+fib_even :: func(n: Zahl) -> Zahl { fib(3 * n) }
 
 // fib_sum_even m n: the sum of the even Fibonacci numbers at most m among the first n of them (axioms SumZero, SumEvenLe,
 // SumEvenGt and SumOdd of the Why3 file)
-fib_sum_even :: pred(m, n: Zahl) -> Zahl {
+fib_sum_even :: func(m, n: Zahl) -> Zahl {
 	decreases n
 	0 if n <= 0 else fib_sum_even(m, n - 1) + (fib(n - 1) if fib(n - 1) <= m && fib(n - 1) % 2 == 0 else 0)
 }
@@ -57,8 +57,8 @@ limits :: lemma(n: Zahl) {
 	use grows(93, 3*n)
 	use grows(3*n, 90)
 	assert fib(93) > max(int)
-	assert 3 * fib(90) < 2 * max(int)
-	ensures n <= 30 && 3 * fib(3*n) < 2 * max(int)
+	assert 3 * fib(90) < 2 * Zahl(max(int))
+	ensures n <= 30 && 3 * fib(3*n) < 2 * Zahl(max(int))
 }
 
 advance :: lemma(m, n, x, y, s: Zahl) {

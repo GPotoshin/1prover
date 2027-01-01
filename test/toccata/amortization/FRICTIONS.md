@@ -1,6 +1,8 @@
-# What was in the way
+# amortization
 
-Notes from porting the amortized queue, and what became of them.
+The [amortized queue](https://toccata.gitlabpages.inria.fr/toccata/gallery/vstte10_aqueue.en.html), and what was missing in 1prover for it.
+
+## What was in the way
 
 |                                         | before          | now    |
 |-----------------------------------------|-----------------|--------|
@@ -30,8 +32,3 @@ Notes from porting the amortized queue, and what became of them.
 - The four lemmas about lists in [queue.odin](queue.odin) are used without a `use` and proved without help. They still have to be
   written: without them `real_push` and `real_pop` aren't proved.
 - Invariants of a type can't be in a .1prover file, and they say nothing about the elements of a slice or behind a pointer.
-
-## Search with a 5,000 ms budget on 28 December
-
-The search for `length_turned` did not settle the length relation after
-turning the structure. No failing execution was reported for this lemma.

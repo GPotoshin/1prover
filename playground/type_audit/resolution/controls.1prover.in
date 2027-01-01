@@ -1,7 +1,0 @@
-package resolution
-anything_wrong :: lemma(t: Tree) { decreases t ensures false }
-gate_wrong :: lemma(t: Tree) { decreases t ensures gates(t) }
-root_wrong :: lemma(t: Tree) { decreases t ensures output(label(t)) }
-empty_wrong :: lemma(t: Search, i: Nat) { decreases t ensures !derived(t,i,true) }
-weak_path_wrong :: lemma(t: Search, i: Nat) { decreases t requires blocked(t,i,true,false) ensures !derived(t,i,true) }
-size_wrong :: lemma(t: Tree) { decreases t ensures gate_count(t) <= 2 * nodes(t) }

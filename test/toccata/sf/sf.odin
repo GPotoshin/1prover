@@ -12,7 +12,7 @@ package sf
 even :: pred(x: Zahl) -> bool { x == 0 || (0 <= x && even(x - 2)) }
 
 // The factorial, from the two axioms `fact 0 = 1` and `fact n = n * fact (n - 1)`.
-fact :: pred(n: Zahl) -> Zahl { 1 if n <= 0 else n * fact(n - 1) }
+fact :: func(n: Zahl) -> Zahl { 1 if n <= 0 else n * fact(n - 1) }
 
 fact_bound :: lemma(n: Zahl) {
 	requires 0 <= n && n <= 12
@@ -125,8 +125,8 @@ List :: struct($T: typeid) {
 }
 
 /* @Verif
-sum :: pred(l: ^List(int)) -> Zahl { 0 if l == nil else l.first + sum(l.rest) }
-nodes :: pred(l: ^List($T)) -> Nat { 0 if l == nil else 1 + nodes(l.rest) }
+sum :: func(l: ^List(int)) -> Zahl { 0 if l == nil else l.first + sum(l.rest) }
+nodes :: func(l: ^List($T)) -> Nat { 0 if l == nil else 1 + nodes(l.rest) }
 member :: pred(y: int, l: ^List(int)) -> bool { l != nil && (l.first == y || member(y, l.rest)) }
 
 // Every sum of a prefix stays in an int, which Why3 never has to say: its ints have no bounds.

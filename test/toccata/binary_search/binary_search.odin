@@ -96,7 +96,7 @@ first_true :: proc(a: []bool) -> int {
 
 /* @Verif
 ghost steps: Zahl
-log2 :: pred(n: int) -> Nat { 0 if n <= 1 else 1 + log2(n / 2) }
+log2 :: func(n: int) -> Nat { 0 if n <= 1 else 1 + log2(n / 2) }
 log2_grows :: lemma(m, n: int) { requires m <= n ensures log2(m) <= log2(n) }
 */
 

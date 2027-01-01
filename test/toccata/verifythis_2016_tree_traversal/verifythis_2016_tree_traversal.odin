@@ -46,7 +46,7 @@ Frames :: struct {
 }
 
 /* @Verif
-next_phase :: pred(ph: int) -> int { FINISH if ph == GO_BACK else ph + 1 }
+next_phase :: func(ph: int) -> int { FINISH if ph == GO_BACK else ph + 1 }
 
 // Every pointer of the memory is a place of it or null.
 is_memory :: pred(left, right, parent: []int, mark: []bool) -> bool {
@@ -63,12 +63,12 @@ is_tree :: pred(left, right, parent: []int, s: ^Shape, c, p: int) -> bool {
 	 ((left[c] < 0 && right[c] < 0) || (0 <= left[c] && left[c] < len(left) && 0 <= right[c] && right[c] < len(left))) &&
 	 is_tree(left, right, parent, s.left, left[c], c) && is_tree(left, right, parent, s.right, right[c], c))
 }
-size :: pred(s: ^Shape) -> Nat { 0 if s == nil else 1 + size(s.left) + size(s.right) }
+size :: func(s: ^Shape) -> Nat { 0 if s == nil else 1 + size(s.left) + size(s.right) }
 
 // The first half of the original's `was_marked`: every place of the `footprint` of the shape got a mark.
 all_marked :: pred(mark: []bool, s: ^Shape) -> bool { s == nil || (mark[s.place] && all_marked(mark, s.left) && all_marked(mark, s.right)) }
 // The elements of the shape in order, by position, the way `fill` and `same_fringe` count them.
-nth_in_order :: pred(value: []int, s: ^Shape, i: Zahl) -> int {
+nth_in_order :: func(value: []int, s: ^Shape, i: Zahl) -> int {
 	0 if s == nil else
 	(nth_in_order(value, s.left, i) if i < size(s.left) else
 	 (value[s.place] if i == size(s.left) else nth_in_order(value, s.right, i - size(s.left) - 1)))
@@ -83,15 +83,15 @@ inside_the_stack :: pred(value: []int, f: ^Frames) -> bool {
 }
 
 // What the in-order walk has left to give: for every frame from the top down its own element and then its right side.
-skipped :: pred(f: ^Frames) -> Nat { 0 if f == nil else 1 + size(f.shape.right) + skipped(f.next) }
-nth_skipped :: pred(value: []int, f: ^Frames, i: Zahl) -> int {
+skipped :: func(f: ^Frames) -> Nat { 0 if f == nil else 1 + size(f.shape.right) + skipped(f.next) }
+nth_skipped :: func(value: []int, f: ^Frames, i: Zahl) -> int {
 	0 if f == nil || i < 0 else
 	(value[f.shape.place] if i == 0 else
 	 (nth_in_order(value, f.shape.right, i - 1) if i <= size(f.shape.right) else nth_skipped(value, f.next, i - 1 - size(f.shape.right))))
 }
 // What the walk still has to give: the tree it is at and then the frames it has left open.
-remaining :: pred(s: ^Shape, f: ^Frames) -> Nat { size(s) + skipped(f) }
-nth_remaining :: pred(value: []int, s: ^Shape, f: ^Frames, i: Zahl) -> int {
+remaining :: func(s: ^Shape, f: ^Frames) -> Nat { size(s) + skipped(f) }
+nth_remaining :: func(value: []int, s: ^Shape, f: ^Frames, i: Zahl) -> int {
 	0 if i < 0 || remaining(s, f) <= i else
 	(nth_in_order(value, s, i) if i < size(s) else nth_skipped(value, f, i - size(s)))
 }

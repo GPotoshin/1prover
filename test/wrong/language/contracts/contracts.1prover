@@ -1,0 +1,32 @@
+package contracts
+
+// What belongs to no code or to several places isn't left out in silence.
+
+@(verify = "code.odin")
+no_such_loop_wrong :: contract { ensures result >= 0
+	loop 2 { invariant n >= 0 } }
+
+@(verify = "code.odin")
+no_such_label_wrong :: contract { ensures result >= 0
+	loop outer { invariant n >= 0 } }
+
+@(verify = "code.odin")
+two_places_wrong :: contract { ensures result == 1
+	before "y = 1" { assert y == x } }
+
+@(verify = "code.odin")
+no_place_wrong :: contract { ensures result == x
+	before "z = 1" { assert x == x } }
+
+@(verify = "code.odin", code = "0123456789abcdef")
+other_code_wrong :: contract {
+	trusted
+	ensures result == x + 1
+}
+
+@(verify = "code.odin")
+false_wrong :: contract { ensures result > x }
+
+@(verify = "code.odin")
+in_a_comment_wrong :: contract { ensures result == x
+	before "y = 2" { assert x == x } }

@@ -15,7 +15,7 @@ Columns :: bit_set[0..<32; u32]
 is_free :: pred(at: []int, k, c: Zahl) -> bool { forall j in 0..<k :: at[j] != c && at[j] + (k - j) != c && at[j] - (k - j) != c }
 
 // In so many ways the rows from k on can be filled, if the queen of row k is before column c.
-ways :: pred(at: []int, k, c: Zahl) -> Nat {
+ways :: func(at: []int, k, c: Zahl) -> Nat {
 	decreases len(at) - k, c
 	1 if k >= len(at) else 0 if c <= 0 else ways(at, k, c - 1) + (ways(with_element(at, k, c - 1), k + 1, len(at)) if is_free(at, k, c - 1) else 0)
 }
@@ -43,7 +43,7 @@ ensures result == old(ways(at, k, len(at))) && forall j in 0..<k :: at[j] == old
 */
 fill :: proc(at: []int, k: int, free, left, right: Columns) -> (result: int) {
 	if k == len(at) do return 1
-	// @Verif invariant result == old(ways(at, k, min(c, len(at)))) && forall j in 0..<k :: at[j] == old(at)[j]
+	// @Verif invariant result == ways(old(at), k, min(c, len(at))) && forall j in 0..<k :: at[j] == old(at)[j]
 	for c in free - left - right {
 		at[k] = c
 		// @Verif use only_the_rows_before(with_element(old(at), k, c), at, k + 1, len(at))

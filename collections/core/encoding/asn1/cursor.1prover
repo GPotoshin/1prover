@@ -9,6 +9,8 @@ packages due to cyclic imports. See FRICTIONS.md item 2.
 */
 
 // Blocked: loop needs run library (cyclic imports for core: packages).
-// @(Verify=core:encoding/asn1/cursor.odin:_decimal_len)
-// ensures v == 0 ==> result == 1
-// ensures result >= 1 && result <= 20
+// @(verify = "core:encoding/asn1/cursor.odin")
+// _decimal_len :: contract {
+//	ensures v == 0 ==> result == 1
+//	ensures result >= 1 && result <= 20
+// }

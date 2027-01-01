@@ -15,10 +15,10 @@ import "z3"
 Which strategy is tried first for a check, and which ideas for an invariant are worth a proof: that depends on what the formula looks
 like, and it is learned from proofs instead of written down.
 
-	1prover -record:DIRECTORY test    tries all strategies for all that isn't easy, and writes down what each of them has achieved. And it
-	                                 leaves out each invariant once, and writes down what else is true there
-	1prover -train:DIRECTORY test     learns from that, see learning/, and writes learning/network.bin, which the next build has in it.
-	                                 Before that it tests how good this is for directories that it hasn't learned from
+	1prover -record-training:DIRECTORY test    tries all strategies for all that isn't easy, and writes down what each of them has achieved.
+	                                           And it leaves out each invariant once, and writes down what else is true there
+	1prover -train:DIRECTORY test              learns from that, see learning/, and writes learning/network.bin, which the next build has in
+	                                           it. Before that it tests how good this is for directories that it hasn't learned from
 
 What it learns can only change the order, and so how long something takes. What counts as proved is still decided by Z3 alone.
 */
@@ -267,7 +267,7 @@ outputs_of :: proc(networks: ^[NETWORKS]learning.Network, tokens: []learning.Tok
 load_network :: proc() {
 	if options.untrained || options.train != "" do return
 	if len(NETWORK) != size_of(Learned) / 2 {
-		fmt.eprintln("learning/network.bin doesn't fit to this build anymore, so nothing learned is used. Make it again with -record and -train, see choices.odin")
+		fmt.eprintln("learning/network.bin doesn't fit to this build anymore, so nothing learned is used. Make it again with -record-training and -train, see choices.odin")
 		return
 	}
 	learned = new(Learned, permanent_allocator)

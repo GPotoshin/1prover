@@ -36,8 +36,8 @@ Stack :: struct {
 }
 
 /* @Verif
-size_e :: pred(e: ^Expr) -> Nat { 0 if e == nil else (1 if e.op == 0 else 1 + size_e(e.left) + size_e(e.right)) }
-size_c :: pred(c: ^Asm) -> Nat { 0 if c == nil else 1 + size_c(c.next) }
+size_e :: func(e: ^Expr) -> Nat { 0 if e == nil else (1 if e.op == 0 else 1 + size_e(e.left) + size_e(e.right)) }
+size_c :: func(c: ^Asm) -> Nat { 0 if c == nil else 1 + size_c(c.next) }
 
 // `is_expr e`: a Cte leaf, or a binary node whose two children are expressions
 is_expr :: pred(e: ^Expr) -> bool {
@@ -46,32 +46,32 @@ is_expr :: pred(e: ^Expr) -> bool {
 }
 
 // `eval_expr e`
-apply_op :: pred(op, x, y: int) -> int {
+apply_op :: func(op, x, y: int) -> int {
 	x + y if op == 1 else x - y if op == 2 else x * y
 }
 
-eval_expr :: pred(e: ^Expr) -> int {
+eval_expr :: func(e: ^Expr) -> int {
 	decreases size_e(e)
 	0 if e == nil else e.value if e.op == 0 else apply_op(e.op, eval_expr(e.left), eval_expr(e.right))
 }
 
-cons_asm :: pred(op: int, v: int, r: ^Asm) -> ^Asm { &Asm{op, v, r} }
-cons_stack :: pred(x: int, s: ^Stack) -> ^Stack { &Stack{x, s} }
+cons_asm :: func(op: int, v: int, r: ^Asm) -> ^Asm { &Asm{op, v, r} }
+cons_stack :: func(x: int, s: ^Stack) -> ^Stack { &Stack{x, s} }
 
 // `compile e ++ r`, as a recursion on e that never builds the `++`
-compile :: pred(e: ^Expr, r: ^Asm) -> ^Asm {
+compile :: func(e: ^Expr, r: ^Asm) -> ^Asm {
 	decreases size_e(e)
 	r if e == nil else cons_asm(0, e.value, r) if e.op == 0
 	else compile(e.left, compile(e.right, cons_asm(e.op, 0, r)))
 }
 
 // the two helpers the machine needs: the top of the stack, and the stack without it
-top_of :: pred(s: ^Stack) -> int { s.value if s != nil else 0 }
-tail_of :: pred(s: ^Stack) -> ^Stack { s.next if s != nil else nil }
+top_of :: func(s: ^Stack) -> int { s.value if s != nil else 0 }
+tail_of :: func(s: ^Stack) -> ^Stack { s.next if s != nil else nil }
 
 // `compute s a`. Add, Sub and Mul take n1 on top and n2 below it and push n2 op n1, which is the original's
 // `Cons (n2+n1) s`, `Cons (n2-n1) s`, `Cons (n2*n1) s`.
-compute :: pred(s: ^Stack, a: ^Asm) -> ^Stack {
+compute :: func(s: ^Stack, a: ^Asm) -> ^Stack {
 	decreases size_c(a)
 	s if a == nil
 	else compute(cons_stack(a.value, s), a.next) if a.op == 0

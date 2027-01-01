@@ -1,8 +1,9 @@
-# What was in the way
+# verifythis_2018_register_allocation
 
-Notes from porting `verifythis_2018_register_allocation`. `replace` and `init` are proved; the rest is not.
+[verifythis_2018_register_allocation](https://toccata.gitlabpages.inria.fr/toccata/gallery/verifythis_2018_register_allocation.en.html). Coloring an interference graph with registers.
 
-- **There is no set and no finite map in 1prover**: `Dvar.t Svar.set` becomes one `[]bool` of `n * n` places and the domain another `[]bool`, so `Dvar.mem`/`Dvar.find`/`union`/`cardinal` are index arithmetic and the lemmas (`sym_merge`, `no_collision`, `MergeValue`) have nothing to unfold.
-- **Two slices written together need `is_disjoint`**, else `changing a slice without 'requires is_disjoint(g, dom)', because they may overlap, isn't supported`; `rem`, `merge`, `all_from`, `available` and `irc` now say it.
-- **`out[a[k]]` needs the range of `a` as a requires**: without `forall k in 0..<len(s) :: 0 <= a[k] && a[k] < n` 1prover stops with `Bounds check failed: 1 is out of range 0..<1`; the same for `n <= len(out)`.
-- **`irc` recurses on `Dvar.size g`** with `pick` and `coalesce`, which need a map to pick from; the colouring here walks the domain in order and only the bound on each register is stated.
+## What was in the way
+
+- The graph is a `[]bool` with `n * n` places and its vertices another one, where the original has sets and maps.
+- Each slice that is written has to be disjoint from the others that are read. That is most of the requires.
+- Here the vertices are taken in order, and not with `pick` and `coalesce`. Proved is that each one gets a register that exists.

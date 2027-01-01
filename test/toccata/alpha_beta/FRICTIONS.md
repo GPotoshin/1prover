@@ -1,7 +1,9 @@
-# What was in the way
+# alpha_beta
 
-Notes from porting alpha-beta pruning. There are 6 clauses, none of them trusted, and nothing about the
+Alpha-beta pruning. There are 6 clauses, none of them trusted, and nothing about the
 loop. Why3 has 18: 2 `requires`, 12 `ensures` and 4 `variant`.
+
+## What was in the way
 
 The specification is one line: `clamp(result, alpha, beta) == clamp(evaluate(g), alpha, beta)`. Why3 says the same with three cases for a
 game (below alpha, in between, above beta) and two for a list of moves.

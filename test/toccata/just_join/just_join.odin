@@ -29,11 +29,11 @@ Tree :: struct {
 }
 
 /* @Verif
-height :: pred(t: ^Tree) -> Nat {
+height :: func(t: ^Tree) -> Nat {
 	0 if t == nil else 1 + max(height(t.left), height(t.right))
 }
 
-size :: pred(t: ^Tree) -> Nat { 0 if t == nil else 1 + size(t.left) + size(t.right) }
+size :: func(t: ^Tree) -> Nat { 0 if t == nil else 1 + size(t.left) + size(t.right) }
 
 // the stored height is the computed one
 wf :: pred(t: ^Tree) -> bool {

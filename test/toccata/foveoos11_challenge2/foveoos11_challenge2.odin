@@ -11,7 +11,7 @@ Tree :: struct {
 }
 
 /* @Verif
-size :: pred(t: ^Tree) -> Nat { 0 if t == nil else 1 + size(t.left) + size(t.right) }
+size :: func(t: ^Tree) -> Nat { 0 if t == nil else 1 + size(t.left) + size(t.right) }
 
 mem :: pred(x: int, t: ^Tree) -> bool { t != nil && (x == t.value || mem(x, t.left) || mem(x, t.right)) }
 

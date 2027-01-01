@@ -11,7 +11,7 @@ Gate :: struct {
 }
 
 /* @Verif
-output :: pred(g: Gate, wires: map[int]u16) -> u16 {
+output :: func(g: Gate, wires: map[int]u16) -> u16 {
 	switch g.operation {
 	case .Signal: g.signal
 	case .And: wires[g.a] & wires[g.b]

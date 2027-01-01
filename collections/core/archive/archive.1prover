@@ -1,41 +1,54 @@
 package archive
 
-@(Verify=core:archive/internal.odin:_clean_member_path#e0a53c6552b05ab1)
-ensures len(result) <= len(path)
-ensures len(result) > 1 ==> result[len(result) - 1] != '/'
-ensures len(result) < 2 || result[0] != '.' || result[1] != '/'
+@(verify = "core:archive/internal.odin")
+_clean_member_path :: contract {
+	ensures len(result) <= len(path)
+	ensures len(result) > 1 ==> result[len(result) - 1] != '/'
+	ensures len(result) < 2 || result[0] != '.' || result[1] != '/'
 
-@(Verify=core:archive/internal.odin:_clean_member_path:3#204ac929f3a90e00)
-invariant len(cleaned) <= len(path)
-decreases len(cleaned)
+	loop 1 {
+		invariant len(cleaned) <= len(path)
+		decreases len(cleaned)
+	}
 
-@(Verify=core:archive/internal.odin:_clean_member_path:5#2b5ee03e8abd50a8)
-label inner
-invariant len(cleaned) <= len(at(cleaned, inner))
-decreases len(cleaned)
+	loop 2 {
+		label inner
+		invariant len(cleaned) <= len(at(cleaned, inner))
+		decreases len(cleaned)
+	}
 
-@(Verify=core:archive/internal.odin:_clean_member_path:9#a3081c2419e1819f)
-invariant len(cleaned) <= len(path)
-invariant len(cleaned) < 2 || cleaned[0] != '.' || cleaned[1] != '/'
-decreases len(cleaned)
+	loop 3 {
+		invariant len(cleaned) <= len(path)
+		invariant len(cleaned) < 2 || cleaned[0] != '.' || cleaned[1] != '/'
+		decreases len(cleaned)
+	}
+}
 
-@(Verify=core:archive/internal.odin:_unix_type_bits#cce16ea82323a587)
-ensures type == .Regular ==> result == 0o100000
-ensures type == .Directory ==> result == 0o040000
-ensures type == .Symlink ==> result == 0o120000
-ensures type == .Unknown ==> result == 0
+@(verify = "core:archive/internal.odin")
+_unix_type_bits :: contract {
+	ensures type == .Regular ==> result == 0o100000
+	ensures type == .Directory ==> result == 0o040000
+	ensures type == .Symlink ==> result == 0o120000
+	ensures type == .Unknown ==> result == 0
+}
 
-@(Verify=core:archive/internal.odin:_dos_attributes_from_unix#3a0077a71ba06319)
-ensures (type == .Directory) ==> (result & 0x10) != 0
-ensures (type != .Directory) ==> (result & 0x20) != 0
-ensures (unix_mode & 0o222 == 0) ==> (result & 0x01) != 0
+@(verify = "core:archive/internal.odin")
+_dos_attributes_from_unix :: contract {
+	ensures (type == .Directory) ==> (result & 0x10) != 0
+	ensures (type != .Directory) ==> (result & 0x20) != 0
+	ensures (unix_mode & 0o222 == 0) ==> (result & 0x01) != 0
+}
 
 // Path separator test: '/' always, '\\' only on Windows.
-@(Verify=core:archive/common.odin:_is_separator#618004a736438cb2)
-ensures result == (c == '/' || (windows && c == '\\'))
+@(verify = "core:archive/common.odin")
+_is_separator :: contract {
+	ensures result == (c == '/' || (windows && c == '\\'))
+}
 
-@(Verify=core:archive/internal.odin:_unix_mode_from_dos#daa0a4b342d91575)
-ensures attributes & 0x10 != 0 && attributes & 0x01 == 0 ==> unix_mode == 16877
-ensures attributes & 0x10 != 0 && attributes & 0x01 != 0 ==> unix_mode == 16877 &~ 146
-ensures attributes & 0x10 == 0 && attributes & 0x01 == 0 ==> unix_mode == 33188
-ensures attributes & 0x10 == 0 && attributes & 0x01 != 0 ==> unix_mode == 33188 &~ 146
+@(verify = "core:archive/internal.odin")
+_unix_mode_from_dos :: contract {
+	ensures attributes & 0x10 != 0 && attributes & 0x01 == 0 ==> unix_mode == 16877
+	ensures attributes & 0x10 != 0 && attributes & 0x01 != 0 ==> unix_mode == 16877 &~ 146
+	ensures attributes & 0x10 == 0 && attributes & 0x01 == 0 ==> unix_mode == 33188
+	ensures attributes & 0x10 == 0 && attributes & 0x01 != 0 ==> unix_mode == 33188 &~ 146
+}

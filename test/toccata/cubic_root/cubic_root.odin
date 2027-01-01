@@ -5,7 +5,7 @@ package cubic_root
 // to b.
 
 /* @Verif
-cube :: pred(x: Zahl) -> Zahl { x * x * x }
+cube :: func(x: Zahl) -> Zahl { x * x * x }
 */
 
 /* @Verif

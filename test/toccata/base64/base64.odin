@@ -4,7 +4,7 @@ DIGITS :: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 
 /* @Verif
 is_digit :: pred(c: u8) -> bool { number(c) < 64 }
-byte_at  :: pred(s: string, i: Zahl) -> u8 { s[i] if i < len(s) else 0 }
+byte_at  :: func(s: string, i: Zahl) -> u8 { s[i] if i < len(s) else 0 }
 
 // The text t is s in base 64: three bytes are four digits, and '=' stands for what comes after the end.
 encoding :: pred(s, t: string) -> bool {
@@ -57,7 +57,7 @@ encode :: proc(s: string) -> string {
 }
 
 /* @Verif
-padding :: pred(t: string) -> int { 0 if len(t) == 0 || t[len(t) - 1] != '=' else 1 if t[len(t) - 2] != '=' else 2 }
+padding :: func(t: string) -> int { 0 if len(t) == 0 || t[len(t) - 1] != '=' else 1 if t[len(t) - 2] != '=' else 2 }
 
 // A text that is the encoding of something. After the last byte there are only zeros.
 is_valid :: pred(t: string) -> bool {

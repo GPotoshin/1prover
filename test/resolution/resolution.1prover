@@ -33,9 +33,9 @@ normal_form :: lemma(a, b, c: bool) {
 }
 
 // 2.2. Count variable occurrences separately from connectives.
-terms :: pred(n: Nat) -> Nat { 0 if n == 0 else 2 + terms(n - 1) }
-clauses :: pred(n: Nat) -> Nat { 1 if n == 0 else 2 * clauses(n - 1) }
-occurrences :: pred(n: Nat) -> Nat {
+terms :: func(n: Nat) -> Nat { 0 if n == 0 else 2 + terms(n - 1) }
+clauses :: func(n: Nat) -> Nat { 1 if n == 0 else 2 * clauses(n - 1) }
+occurrences :: func(n: Nat) -> Nat {
 	0 if n == 0 else 2 * (occurrences(n - 1) + clauses(n - 1))
 }
 size :: lemma(n: Nat) { ensures terms(n) == 2 * n && occurrences(n) == n * clauses(n) }

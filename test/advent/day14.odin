@@ -7,7 +7,7 @@ Reindeer :: struct {
 }
 
 /* @Verif
-way :: pred(r: Reindeer, seconds: int) -> int {
+way :: func(r: Reindeer, seconds: int) -> int {
 	0 if seconds <= 0 else way(r, seconds - 1) + (r.speed if (seconds - 1) % (r.flying + r.resting) < r.flying else 0)
 }
 is_usual :: pred(r: Reindeer) { 0 <= r.speed && r.speed <= 1_000_000_000 && 0 < r.flying && r.flying <= 1_000_000_000 && 0 <= r.resting && r.resting <= 1_000_000_000 }

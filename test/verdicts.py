@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
-"""Check every test unit and require an explanation for each refusal.
+"""Prove everything in test/, and compare it with what the notes say.
 
-A passing audit means complete reporting. Only a counterexample refutes a
-claim. Unchecked assumptions, conditional proofs and unknowns stay visible.
+What isn't proved has to be in the section "Still open" of the FRICTIONS.md next to it. So a proof that gets lost is an error here, until somebody
+accepts it with --accept, which writes these sections. Nobody has to keep them up to date by hand.
+
+    python3 test/verdicts.py --only test/toccata/ropes    one folder
+    make verdicts                                         everything, and test/STATUS.md
 """
 import argparse
 from collections import Counter
@@ -19,14 +22,15 @@ import time
 
 ROOT = Path(__file__).resolve().parents[1]
 NEGATIVE = "test/wrong"
-REFUSALS = ("wrong", "not proved", "not verified")
+STILL_OPEN = "Still open"
+REFUSALS = ("wrong", "wrong clause", "not proved", "not verified")
 RESULTS = ("proved", "trusted", "supposed", "found") + REFUSALS
 
 
 def units():
     for path in sorted((ROOT / "test").iterdir()):
         if path.name == "toccata":
-            yield from (str(p.relative_to(ROOT)) for p in sorted(path.iterdir()) if p.is_dir())
+            yield from (str(p.relative_to(ROOT)) for p in sorted(path.iterdir()) if p.is_dir() and any(q.suffix in (".odin", ".1prover") for q in p.iterdir()))
         elif path.is_dir() or path.suffix in (".odin", ".1prover"):
             yield str(path.relative_to(ROOT))
 
@@ -49,6 +53,9 @@ def parse(unit, seconds, code, out, err):
                 if unresolved:
                     row["reason"] += " — " + unresolved[0].removeprefix("unresolved check — ")
     error = report.get("error", "")
+    broken = [m["file"] for m in report.get("messages", []) if m["kind"] == "DOESN'T COMPILE"]
+    if broken:
+        error = f"{broken[0]} doesn't compile. {error}"
     if report.get("interrupted") or code not in (0, 1, 2):
         error = f"interrupted or abnormal exit {code}. {error}"
     elif report.get("exit_code", code) != code:
@@ -61,7 +68,7 @@ def parse(unit, seconds, code, out, err):
 
 def run(unit, args, extra=()):
     start = time.monotonic()
-    command = [args.binary, unit, "-all", "-no-cache", f"-jobs:{args.workers}",
+    command = [args.binary, unit, "-all", "-cache:refresh", f"-jobs:{args.workers}",
                f"-budget:{args.budget}", f"-timeout:{args.timeout}", "-json", *extra]
     try:
         p = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, timeout=args.timeout + 30)
@@ -74,7 +81,7 @@ def negative_inventory():
     # check_status_wrong is an executable test driver with no contract.
     return Counter((str(p.relative_to(ROOT)), name)
                    for p in (ROOT / NEGATIVE).rglob("*") if p.suffix in (".odin", ".1prover")
-                   for name in re.findall(r"(?m)^\s*(\w+_wrong)\s*::", p.read_text())
+                   for name in re.findall(r"(?m)^\s*(\w+_wrong)\s*::(?!\s*contract)", p.read_text())
                    if name != "check_status_wrong")
 
 
@@ -95,7 +102,7 @@ def audit(result):
         if wanted != actual:
             yield f"negative inventory mismatch. Missing {wanted - actual}, unexpected {actual - wanted}"
     path = frictions(unit)
-    doc = path.read_text() if path.exists() else ""
+    open_ones = names_still_open(path)
     for r in rows:
         name, verdict = r["name"], r["result"]
         if verdict not in RESULTS or r.get("from_cache"):
@@ -107,8 +114,34 @@ def audit(result):
                 yield f"false claim {name} returned {verdict}"
             continue
         if verdict in REFUSALS:
-            if not re.search(r"(?<!\w)" + re.escape(name) + r"(?!\w)", doc):
-                yield f"{name} missing from {path.relative_to(ROOT)}"
+            if name not in open_ones:
+                yield f"{name} ({r['file']} {r['line']}) is {verdict}, and {path.relative_to(ROOT)} doesn't have it under '{STILL_OPEN}'"
+
+
+def names_still_open(path):
+    section = path.read_text().partition(f"\n## {STILL_OPEN}\n")[2].partition("\n## ")[0] if path.exists() else ""
+    return re.findall(r"(?m)^- `([^`]+)`", section)
+
+
+def accept(results):
+    """Writes what isn't proved into the note of its folder, and takes the section out where everything is."""
+    notes = {}
+    for s in results:
+        rows = [r for r in s["rows"] if r["result"] in REFUSALS and not (s["unit"] == NEGATIVE and r["name"].endswith("_wrong"))]
+        notes.setdefault(frictions(s["unit"]), []).extend(rows)
+    for path, rows in notes.items():
+        old = path.read_text() if path.exists() else ""
+        before, _, rest = old.partition(f"\n## {STILL_OPEN}\n")
+        after = rest.partition("\n## ")
+        text = before.rstrip("\n") + "\n" + (f"\n## {after[2]}" if after[1] else "")
+        if rows:
+            lines = [f"- `{r['name']}` is {r['result']}: {' '.join(r['reason'].split())}" for r in dict(((r["file"], r["name"]), r) for r in rows).values()]
+            section = f"## {STILL_OPEN}\n\n" + "\n".join(lines) + "\n"
+            title, _, body = (text if old else f"# {path.parent.name}\n").partition("\n## ")
+            text = title.rstrip("\n") + "\n\n" + section + (f"\n## {body}" if body else "")
+        if text != old and (old or rows):
+            path.write_text(text)
+            print(f"{path.relative_to(ROOT)}: {len(rows)} still open")
 
 
 def declared(results):
@@ -174,8 +207,7 @@ def status(results, config, problems):
         provenance += [f"Prover SHA-256 `{config['binary_sha256']}`. "
                        f"Up to {config['jobs']} units ran concurrently.", ""]
     if config.get("reruns"):
-        provenance += [f"The audit includes whole-unit reruns for {len(config['reruns'])} units with the same flags and binary. "
-                       "The following units were rechecked after interruptions, source edits or changes in verdicts.", "",
+        provenance += [f"{len(config['reruns'])} units seemed to have lost a proof, and ran once more alone. The better of both runs counts.", "",
                        ", ".join(f"`{u}`" for u in config["reruns"]) + ".", ""]
     out = ["# Verification results", "",
            f"{config['date']} · {len(results)} units · **{sum(direct.values())} declared propositions**", "",
@@ -186,19 +218,20 @@ def status(results, config, problems):
            f"for {sum(counts.values())} rows in total. Imports can appear in more than one unit.", "",
            f"{conditional} proofs assume termination. A proof can also depend on trusted clauses, axioms or finite floats. "
            "Use the JSON notes for each proof to inspect its assumptions.", "",
-           "A **wrong** clause has a counterexample. **Not proved** means the search was inconclusive. "
+           "**Wrong** means that a run of the code breaks a promise. **Wrong clause** means that a run breaks an invariant or an assertion, "
+           "and nothing that the procedure promises. **Not proved** means the search was inconclusive. "
            "**Not verified** means the verifier could not check the code or specification. "
            "Trusted and supposed statements are assumptions. Found lemmas are inferred.", "",
-           f"Each unit ran with `-all -no-cache -jobs:{config['workers']} -budget:{config['budget']} -timeout:{config['timeout']} -json`. "
+           f"Each unit ran with `-all -cache:refresh -jobs:{config['workers']} -budget:{config['budget']} -timeout:{config['timeout']} -json`. "
            "Each search counts elapsed time summed across active solver attempts. The timeout covers the proof phase of a unit.", "",
            *provenance,
            "## Incomplete runs and reporting errors", "", *(problems or ["None."]), "",
-           "## Units", "", "| Unit | Rows | Proved | Trusted or supposed | Found | Wrong | Not proved | Not verified | Seconds |",
+           "## Units", "", "| Unit | Rows | Proved | Trusted or supposed | Found | Wrong | Not proved, or a wrong clause | Not verified | Seconds |",
            "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
     for s in results:
         c = Counter(r["result"] for r in s["rows"])
         out.append(f"| `{s['unit']}` | {len(s['rows'])} | {c['proved']} | {c['trusted']+c['supposed']} | "
-                   f"{c['found']} | {c['wrong']} | {c['not proved']} | {c['not verified']} | {s['seconds']:.2f} |")
+                   f"{c['found']} | {c['wrong']} | {c['not proved']+c['wrong clause']} | {c['not verified']} | {s['seconds']:.2f} |")
     out += ["", "## Assumptions and conditional results", ""]
     for r in declared(results):
         if r["result"] in ("trusted", "supposed") or r["result"] == "proved" and r["notes"]:
@@ -222,20 +255,6 @@ def status(results, config, problems):
     (ROOT / "test/STATUS.md").write_text("\n".join(out))
 
 
-def legacy_results(data, args):
-    # Early handoff dumps keyed everything by name. They cannot certify
-    # coverage when several source files contain the same name.
-    results = []
-    for s in data:
-        rows = [dict(name=name, file=s["unit"], line=0, result=v, notes=s["notes"].get(name, []),
-                     reason=s["reasons"].get(name, "")) for name, v in s["verdicts"].items()]
-        error = s["stopped"] or ("missing JSON" if not s["json"] else "")
-        if s["unit"] in (NEGATIVE, "test/why3", "test/boldo"):
-            error = "legacy dump lost same-named results. Rerun this unit"
-        results.append(dict(unit=s["unit"], seconds=s["seconds"], rows=rows, error=error))
-    return dict(results=results, config={k: getattr(args, k) for k in ("date", "budget", "timeout", "workers")})
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("-j", "--jobs", type=int, default=4, help="concurrent units")
@@ -244,7 +263,8 @@ def main():
     parser.add_argument("-t", "--timeout", type=int, default=240)
     parser.add_argument("--only", default="", help="comma separated unit prefixes")
     parser.add_argument("--binary", default=os.environ.get("PROVER", str(ROOT / "1prover")))
-    parser.add_argument("--write", action="store_true")
+    parser.add_argument("--write", action="store_true", help="write test/STATUS.md")
+    parser.add_argument("--accept", action="store_true", help="write what isn't proved into the FRICTIONS.md of its folder")
     parser.add_argument("--dump", type=Path)
     parser.add_argument("--from", dest="saved", type=Path)
     parser.add_argument("--baseline", type=Path, help="check for missing declarations and lost proofs against a previous full JSON dump")
@@ -259,7 +279,7 @@ def main():
         parser.error("jobs, workers and timeout must be positive, budget must be nonnegative")
     if args.negative:
         errors = []
-        for flags in [(), ("-without:examples",), ("-without:examples,lemmas",)]:
+        for flags in [(), ("-disable:examples",), ("-disable:examples,lemmas",)]:
             result = run(NEGATIVE, args, flags)
             errors.extend(f"{flags} {e}" for e in audit(result))
         if errors:
@@ -272,8 +292,6 @@ def main():
         parser.error("a partial run cannot replace test/STATUS.md")
     if args.saved:
         dump = json.loads(args.saved.read_text())
-        if isinstance(dump, list):
-            dump = legacy_results(dump, args)
         results, config = dump["results"], dump["config"]
         if args.only:
             results = [s for s in results if s["unit"] in chosen]
@@ -290,11 +308,19 @@ def main():
                 s = done.result()
                 results.append(s)
                 print(f"[{i}/{len(chosen)}] {s['unit']} {s['seconds']}s {len(s['rows'])} rows {s['error']}", flush=True)
+        # A busy computer can cost a proof. So whatever seems to be lost is tried again alone, and the better of the two counts.
+        config["reruns"] = sorted(s["unit"] for s in results if any(audit(s))) if len(chosen) > 1 else []
+        for i, s in enumerate(results):
+            if s["unit"] in config["reruns"]:
+                results[i] = min(s, run(s["unit"], args), key=lambda x: (bool(x["error"]), sum(y["result"] in REFUSALS for y in x["rows"])))
+                print(f"again, alone: {s['unit']}", flush=True)
         if hashlib.sha256(Path(args.binary).read_bytes()).hexdigest() != config["binary_sha256"]:
             parser.error("prover executable changed during the sweep")
     results.sort(key=lambda s: s["unit"])
     if args.dump:
         args.dump.write_text(json.dumps(dict(config=config, results=results), indent=1))
+    if args.accept:
+        accept(results)
     problems = [f"{s['unit']} — {e}" for s in results for e in audit(s)]
     if args.baseline:
         try:

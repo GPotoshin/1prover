@@ -71,7 +71,7 @@ next :: proc(a: []int) -> (result: bool) {
 	invariant 0 <= pivot && pivot < i
 	invariant is_permutation(a, old(a))
 	invariant forall k in 0..<pivot :: a[k] == old(a[k])
-	invariant old(a[pivot]) < a[pivot]
+	invariant old(a)[pivot] < a[pivot]
 	decreases j - i
 	invariant i <= j + 1 && j < n && i > 0
 	*/

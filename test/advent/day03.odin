@@ -5,7 +5,7 @@ package advent
 House :: struct { x, y: int }
 
 /* @Verif
-house_after :: pred(moves: string, n: int) -> House {
+house_after :: func(moves: string, n: int) -> House {
 	House{0, 0} if n <= 0 else step(house_after(moves, n - 1), moves[n - 1])
 }
 */
@@ -24,7 +24,7 @@ step :: proc(from: House, move: u8) -> House {
 
 /* @Verif
 // how many of the first n houses weren't there before
-different :: pred(houses: []House, n: int) -> int {
+different :: func(houses: []House, n: int) -> int {
 	0 if n <= 0 else different(houses, n - 1) + (0 if exists k in 0..<n - 1 :: houses[k] == houses[n - 1] else 1)
 }
 */

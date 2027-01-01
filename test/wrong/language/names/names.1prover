@@ -1,0 +1,25 @@
+package names
+
+// Each of these was provable as long as a value was put in as text, so that another x could catch it.
+
+shadow_wrong :: lemma() { x := 0
+	ensures forall x: int :: x == 0 }
+capture_wrong :: lemma(x: int) { y := x
+	ensures forall x: int :: x == y }
+exists_wrong :: lemma(x: int) { y := x
+	ensures !(exists x: int :: x != y) }
+element_wrong :: lemma(a: []int) { requires len(a) == 1 && a[0] == 0
+	ensures forall x in a :: forall x: int :: x == 0 }
+element_capture_wrong :: lemma(a: []int, x: int) { requires len(a) == 1 && a[0] == 0
+	y := x
+	ensures forall x in a :: x == y }
+range_wrong :: lemma(i, n: int) { requires i < n
+	ensures forall i in i..<n :: i == n - 1 }
+earlier_range_wrong :: lemma(j: int) { requires 0 <= j && j < 5
+	ensures forall i in j..<9, j in 0..<9 :: j <= i }
+hint_wrong :: lemma(x: int) { y := x
+	assert forall x: int :: x == y
+	ensures false }
+less_wrong :: lemma(x: int) { y := x
+	z := y
+	ensures forall x: int, y: int :: x == z && y == z }

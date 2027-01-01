@@ -40,7 +40,7 @@ z3-check:
 	echo "z3: or point the build at it: make Z3_CANDIDATES=/path/to/libz3.a"; \
 	exit 1
 
-1prover: z3-check $(wildcard *.odin learning/* running/*) built_in.1prover z3/z3.odin Makefile
+1prover: $(wildcard *.odin learning/* running/*) built_in.1prover z3/z3.odin Makefile | z3-check
 	odin build . -extra-linker-flags:"-lc++" -out:1prover
 	codesign -s - -f ./1prover
 
@@ -56,15 +56,25 @@ release: z3-check
 wrong: 1prover
 	@python3 test/verdicts.py --negative --workers 4 -b 60000
 
-# Every proposition in test/, and the verdict the prover gives it: proved, or refused with a
-# reason in its folder's FRICTIONS.md. Writes test/STATUS.md, and fails when a proposition is
-# unexplained, a negative control disappears or a unit fails to report completely.
-# The suite is big and a few units are slow: VERDICTS_ARGS="" for a quiet run, or
-# `make verdicts VERDICTS_ARGS="--only test/toccata/ropes -j 1"` for one of them.
-VERDICTS_ARGS ?= -j 4
+# Everything in test/, compared with what the notes say is still open. Writes test/STATUS.md if they agree. About seven minutes.
+# `make verdicts VERDICTS_ARGS="--only test/toccata/ropes"` for one folder, and --accept writes what isn't proved into the notes.
+VERDICTS_ARGS ?= --write -j 2 --workers 4 -b 20000
 .PHONY: verdicts
 verdicts: 1prover
-	python3 test/verdicts.py --write $(VERDICTS_ARGS)
+	python3 test/verdicts.py $(VERDICTS_ARGS)
+
+# The unit tests of 1prover, and of the exact arithmetic of its runs.
+.PHONY: units
+units: z3-check
+	odin test . -extra-linker-flags:"-lc++" -out:units
+	odin test running -out:units
+	rm -f units
+
+# What 1prover does with small programs that Odin runs too, with mistakes, flags, its cache and its own source. See checks/run.py.
+# `make checks CHECKS="floats heap"` for some of them.
+.PHONY: checks
+checks: 1prover
+	python3 checks/run.py ./1prover $(CHECKS)
 
 # The prover's own source, proved by itself. Every sidecar target must prove, and the two
 # trusted SIMD byte searches are the only ones allowed to say so. Also runs the per-file,

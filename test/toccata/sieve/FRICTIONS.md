@@ -1,6 +1,12 @@
-# What was in the way
+# sieve
 
-[sieve](https://toccata.gitlabpages.inria.fr/toccata/gallery/sieve.en.html): every number starts marked, each prime strikes out its multiples from i*i on.
-- `incr` is proved; the sieve is not: `NOT PROVED in sieve: maybe 'invariant forall j in 2..<i :: t[j] ==> is_prime(j)' isn't kept by an iteration` (32638 runs of the code don't break it) and `maybe the return breaks 'ensures forall i in 2..<n :: is_prime(i) ==> result[i]'`.
-- The inner loop keeps `i * i <= s` and `(s - i * i) % i == 0`, the ghost `r` of the original (`s = r * i`); what is missing is that a struck number is composite and that an earlier round struck every number below i*i with a factor below i. The original states both as `[@expl:thm]` asserts over `k * l`; kept as an invariant, `no_factor_lt bnd num` (a `forall` over two ranges) took 186 s of work and proved nothing, so it is only defined here.
-- What it needs: `prime` as a built-in or the number theory of `int.Prime`, and lemmas about `x % k`. The folder costs about half a minute of proof search.
+[sieve](https://toccata.gitlabpages.inria.fr/toccata/gallery/sieve.en.html). Every number begins with a mark, and each prime takes the marks of its multiples away, from `i * i` on.
+
+## Still open
+
+- `sieve` is not proved: maybe 'invariant forall j in 2..<i :: t[j] ==> is_prime(j)' isn't kept by an iteration
+
+## What was in the way
+
+- What is missing is that a number without a mark has a factor, and that the rounds before have reached every multiple below `i * i`. The original says both as asserts about `k * l`.
+- `no_factor_lt` as an invariant took three minutes of work and proved nothing, so it's only defined here. [euler_sieve](../euler_sieve/FRICTIONS.md) has a sieve whose lemmas are proved.

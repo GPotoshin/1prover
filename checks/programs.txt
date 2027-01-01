@@ -1,0 +1,266 @@
+// Small programs with every kind of statement of Odin. What is above the line of '=' is there for all of them. Below, each line is a procedure of an int:
+// its name, the argument, and the body. A '?' in front means that 1prover can't prove yet what it returns. See check_programs.py.
+V :: struct { x, y: int }
+W :: struct { v: V, k: int }
+E :: enum { A, B, C }
+inc :: proc(p: ^int) { p^ += 1 }
+swap :: proc(a, b: ^int) { a^, b^ = b^, a^ }
+inc_and_get :: proc(p: ^int) -> int { p^ += 1; return p^ }
+move :: proc(v: ^V, by: int) { v.x += by }
+// @Verif ensures forall i in 0..<len(s) :: s[i] == with
+fill :: proc(s: []int, with: int) { for i in 0..<len(s) { s[i] = with } }
+// @Verif ensures p^ == to
+set_to :: proc(p: ^int, to: int) { p^ = to }
+R :: struct { items: []int, k: int }
+B :: struct { a: [4]int }
+d1 :: proc(p: ^int) { d2(p) }
+d2 :: proc(p: ^int) { d3(p) }
+d3 :: proc(p: ^int) { d4(p) }
+d4 :: proc(p: ^int) { d5(p) }
+d5 :: proc(p: ^int) { d6(p) }
+d6 :: proc(p: ^int) { d7(p) }
+d7 :: proc(p: ^int) { p^ += 1 }
+sw :: proc(s: []int) { s[0], s[1] = s[1], s[0] }
+swb :: proc(b: ^B) { sw(b.a[:]) }
+add_to :: proc(p: ^int, by: int) { p^ += by }
+swap2 :: proc(a, b: ^int) { x := a^; a^ = b^; b^ = x }
+byval :: proc(v: V) -> int { v := v; v.x += 1; return v.x }
+put :: proc(m: ^map[int]int, k, v: int) { m[k] = v }
+push :: proc(a: ^[dynamic]int, v: int) { append(a, v) }
+movw :: proc(w: ^W) { move(&w.v, 4); w.k = w.v.x }
+flip :: proc(b: ^bool) { b^ = !b^ }
+idf :: proc(a: []int) -> []int { return a }
+Q :: struct { items: [dynamic]int, count: int }
+T :: struct { m: map[int]int }
+H :: struct { p: ^int }
+U :: union { int, bool }
+glob: int
+s2: [dynamic]int
+pushq :: proc(q: ^Q, x: int) { append(&q.items, x); q.count += 1 }
+elem :: proc(s: []int, i: int) -> ^int { return &s[i] }
+same :: proc(p: ^int) -> ^int { return p }
+fresh_int :: proc(n: int) -> ^int { p := new(int); p^ = n; return p }
+fresh_v :: proc(n: int) -> ^V { return new_clone(V{n, 0}) }
+====
+p_basic | 5 | x := 1; p := &x; p^ = n; x += 1; return p^ * 10 + x
+p_two_names | 3 | x := n; p := &x; q := p; q^ += 1; p^ *= 2; return x
+p_reassign | 3 | x, y := n, 10; p := &x; p^ += 1; p = &y; p^ += 1; return x * 100 + y
+p_branch | 3 | x, y := n, 10; p := &x; if n > 2 { p = &y }; p^ += 1; return x * 100 + y
+p_field | 3 | v: V; p := &v.y; p^ = n; v.x = 4; w := v; v.y = 9; return w.x * 100 + w.y * 10 + p^
+p_struct | 3 | v: V; p := &v; p.x = n; p^ = V{p.x + 1, 7}; return v.x * 10 + v.y
+p_element | 2 | a := [4]int{1, 2, 3, 4}; p := &a[n]; p^ = 50; a[n-1] = 9; return p^ + a[1] + a[2]
+p_element_moves | 2 | a := [4]int{1, 2, 3, 4}; i := n; p := &a[i]; i = 0; p^ = 50; return a[0] * 100 + a[2]
+p_nested | 1 | g: [3][3]int; p := &g[n]; p[2] = 8; q := &p[2]; q^ += 1; return g[1][2] * 10 + g[2][2]
+p_in_struct_array | 1 | a: [3]V; p := &a[n]; p.y = 6; a[n].x = 7; return p.x * 10 + a[1].y
+?p_loop | 4 | x := 0; p := &x; for i in 0..<n { p^ += i }; return x
+?p_loop_two | 4 | x, y := 0, 5; p := &x; for i in 0..<n { p^ += 1; y += p^ }; return y * 100 + x
+?p_loop_while | 4 | x := 0; p := &x; i := 0; for i < n { p^ += 2; i += 1 }; return x + i
+p_new | 4 | p := new(int); p^ = n; q := p; q^ += 1; return p^
+p_new_clone | 4 | x := n; p := new_clone(x); x = 9; p^ += 1; return p^ * 10 + x
+p_literal | 4 | p := &V{n, 2}; q := p; q.x += 1; return p.x * 10 + p.y
+p_call | 4 | x := n; inc(&x); inc(&x); return x
+p_call_ptr | 4 | x := n; p := &x; inc(p); return x * 10 + p^
+p_call_field | 4 | v := V{n, 1}; inc(&v.y); inc(&v.x); return v.x * 10 + v.y
+p_call_element | 2 | a := [4]int{1, 2, 3, 4}; inc(&a[n]); inc(&a[n+1]); return a[0] + 10 * a[1] + 100 * a[2] + 1000 * a[3]
+p_call_swap | 2 | a := [4]int{1, 2, 3, 4}; swap(&a[0], &a[n]); return a[0] * 10 + a[2]
+p_call_swap_other | 2 | x, y := n, 7; swap(&x, &y); return x * 10 + y
+p_call_result | 2 | x := n; y := inc_and_get(&x); return x * 10 + y
+?p_call_order | 2 | x := n; y := inc_and_get(&x) + inc_and_get(&x); return x * 10 + y
+p_call_struct | 2 | v := V{n, 1}; move(&v, 5); return v.x * 10 + v.y
+p_call_struct_in | 2 | w := W{{n, 1}, 3}; move(&w.v, 5); return w.v.x * 100 + w.v.y * 10 + w.k
+p_call_clauses | 2 | x := n; set_to(&x, 5); return x
+p_call_clauses_element | 2 | a := [4]int{1, 2, 3, 4}; set_to(&a[n], 9); return a[2] * 10 + a[1]
+p_call_loop | 3 | x := 0; for i in 0..<n { inc(&x) }; return x
+?p_call_loop_field | 3 | v: V; for i in 0..<n { inc(&v.y); v.x += v.y }; return v.x * 10 + v.y
+p_deref_copy | 3 | v := V{n, 2}; p := &v; w := p^; p.x = 9; return w.x * 10 + v.x
+p_swap_deref | 3 | x, y := n, 8; p, q := &x, &y; p^, q^ = q^, p^; return x * 10 + y
+p_shadow | 3 | x := n; p := &x; { x := 50; x += 1; p^ += x }; return x
+?p_nil | 3 | p: ^int; x := n; if p == nil { p = &x }; p^ += 1; return x
+p_array_ptr | 2 | a := [4]int{1, 2, 3, 4}; p := &a; p[n] = 9; b := p^; p[0] = 7; return b[2] * 100 + b[0] * 10 + a[0]
+p_slice_elem | 2 | s := make([]int, 4); p := &s[n]; p^ = 6; s[0] = 3; return s[2] * 10 + p^ + s[0]
+p_param_slice | 2 | s := make([]int, 4); fill(s, n); return s[0] + s[3]
+s_part | 1 | a := [5]int{1, 2, 3, 4, 5}; s := a[n:4]; s[0] = 9; a[2] = 8; return a[1] * 100 + s[1] * 10 + len(s)
+s_part_part | 1 | a := [5]int{1, 2, 3, 4, 5}; s := a[n:4]; t := s[1:]; t[0] = 7; return a[2] * 100 + s[1] * 10 + len(t)
+?s_part_loop | 5 | a := [5]int{1, 2, 3, 4, 5}; s := a[1:n]; t := 0; for x in s { t += x }; return t
+?s_part_ref | 5 | a := [5]int{1, 2, 3, 4, 5}; s := a[1:n]; for &x in s { x *= 2 }; return a[0] + a[1] * 10 + a[4] * 100
+s_part_call | 1 | a := [5]int{1, 2, 3, 4, 5}; fill(a[n:3], 7); return a[0] + a[1] * 10 + a[2] * 100 + a[3] * 1000
+s_part_name_call | 1 | a := [5]int{1, 2, 3, 4, 5}; s := a[n:3]; fill(s, 7); return a[0] + a[1] * 10 + a[2] * 100 + a[3] * 1000
+s_make_part | 1 | a := make([]int, 5); s := a[n:4]; s[0] = 9; a[2] = 8; return a[1] * 100 + s[1] * 10 + len(s)
+s_make_name | 1 | a := make([]int, 5); s := a; s[n] = 9; a[2] = 8; return a[1] * 100 + s[2] * 10 + len(s)
+s_make_again | 1 | a := make([]int, 5); s := a; s[n] = 9; a = make([]int, 2); return a[1] * 100 + a[0] * 10 + len(a)
+s_copy | 1 | a := [5]int{1, 2, 3, 4, 5}; s := a[n:]; copy(s, []int{8, 9}); return a[0] + a[1] * 10 + a[2] * 100 + a[3] * 1000
+s_swap | 1 | a := [5]int{1, 2, 3, 4, 5}; s := a[n:]; s[0], s[1] = s[1], s[0]; return a[0] + a[1] * 10 + a[2] * 100
+s_literal | 1 | s := []int{4, 5, 6}; s[n] = 9; return s[0] + s[1] * 10 + s[2] * 100
+s_ptr | 1 | a := [5]int{1, 2, 3, 4, 5}; s := a[n:]; p := &s[1]; p^ = 9; return a[2] * 10 + s[1]
+?s_shift | 3 | a := [5]int{1, 2, 3, 4, 5}; s := a[1:]; for i in 0..<n { s[i] = a[i] }; return a[0] + a[1] * 10 + a[2] * 100 + a[3] * 1000 + a[4] * 10000
+?s_unknown_loop | 3 | a := [5]int{1, 2, 3, 4, 5}; s := a[2:]; i := 0; for i < n { s[i] += 1; i += 1 }; return a[1] * 100 + a[2] * 10 + a[4]
+r_ref | 3 | a := [3]int{1, 2, n}; for &x in a { x += 1 }; return a[0] + a[1] * 10 + a[2] * 100
+r_ref_index | 3 | a := [3]int{1, 2, n}; for &x, i in a { x += i }; return a[0] + a[1] * 10 + a[2] * 100
+r_ref_struct | 3 | a: [3]V; for &v, i in a { v.x = i; v.y = n }; return a[2].x * 10 + a[1].y
+r_ref_break | 1 | a := [3]int{1, 2, 3}; for &x, i in a { if i == n { break }; x = 9 }; return a[0] + a[1] * 10 + a[2] * 100
+r_ref_dynamic | 1 | a: [dynamic]int; append(&a, 1, 2, 3); for &x in a { x += n }; return a[0] + a[1] * 10 + a[2] * 100
+r_value | 1 | a := [3]int{1, 2, 3}; t := 0; for x, i in a { a[2] = 9; t = t * 10 + x }; return t
+d_ordered | 1 | a: [dynamic]int; append(&a, 1, 2, 3, 4); ordered_remove(&a, n); return a[0] + a[1] * 10 + a[2] * 100 + len(a) * 1000
+d_unordered | 1 | a: [dynamic]int; append(&a, 1, 2, 3, 4); unordered_remove(&a, n); return a[0] + a[1] * 10 + a[2] * 100 + len(a) * 1000
+d_inject | 1 | a: [dynamic]int; append(&a, 1, 2, 3, 4); inject_at(&a, n, 7); return a[0] + a[1] * 10 + a[2] * 100 + a[4] * 1000 + len(a) * 10000
+d_inject_end | 3 | a: [dynamic]int; append(&a, 1, 2, 3); inject_at(&a, n, 7); return a[2] * 10 + a[3] + len(a) * 100
+d_assign | 1 | a: [dynamic]int; append(&a, 1, 2, 3, 4); assign_at(&a, n, 7); return a[0] + a[1] * 10 + a[2] * 100 + len(a) * 10000
+d_assign_end | 3 | a: [dynamic]int; append(&a, 1, 2, 3); assign_at(&a, n, 7); return a[2] * 10 + a[3] + len(a) * 100
+d_remove_range | 1 | a: [dynamic]int; append(&a, 1, 2, 3, 4, 5); remove_range(&a, n, 3); return a[0] + a[1] * 10 + a[2] * 100 + len(a) * 1000
+d_resize_up | 5 | a: [dynamic]int; append(&a, 1, 2, 3); resize(&a, n); return a[2] * 10 + a[4] + len(a) * 100
+d_resize_down | 2 | a: [dynamic]int; append(&a, 1, 2, 3); resize(&a, n); append(&a, 8); return a[2] * 10 + a[1] + len(a) * 100
+d_pop_front | 2 | a: [dynamic]int; append(&a, 1, n, 3); x := pop_front(&a); return a[0] * 10 + a[1] + len(a) * 100 + x * 1000
+d_reserve | 2 | a: [dynamic]int; append(&a, 1, n); reserve(&a, 20); return a[1] + len(a) * 10
+d_make_cap | 2 | a := make([dynamic]int, n, 10); append(&a, 5); return a[1] + a[2] * 10 + len(a) * 100
+d_make_len | 2 | a := make([dynamic]int, n); append(&a, 5); return a[1] + a[2] * 10 + len(a) * 100
+d_make_alloc | 2 | a := make([]int, n, context.temp_allocator); return len(a) + a[1]
+?d_loop | 4 | a: [dynamic]int; for i in 0..<n { inject_at(&a, 0, i) }; return a[0] * 10 + a[3] + len(a) * 100
+d_ptr_then_write | 2 | a: [dynamic]int; append(&a, 1, 2, 3); p := &a[n]; p^ = 9; return a[2]
+m_string | 2 | m: map[string]int; m["a"] = n; m["b"] = 5; m["a"] += 1; return m["a"] * 10 + m["b"] + len(m) * 100
+m_missing | 2 | m: map[string]int; m["a"] = n; return m["c"] + len(m)
+m_enum | 2 | m: map[E]int; m[.A] = n; m[.B] = 4; delete_key(&m, E.A); return m[.A] * 10 + m[.B] + len(m) * 100
+m_struct_key | 2 | m: map[V]int; m[V{1, 2}] = n; m[{1, 3}] = 4; return m[{1, 2}] * 10 + m[{1, 3}] + len(m) * 100
+m_int_len | 2 | m: map[int]int; m[1] = 1; m[1] = 2; m[n] = 3; return len(m) * 10 + m[1]
+m_literal | 2 | m := map[string]int{"x" = 1, "y" = n}; return m["x"] + m["y"] * 10 + len(m) * 100
+m_ok | 2 | m := map[string]int{"x" = 1, "y" = n}; v, ok := m["y"]; w, no := m["z"]; return v * 10 + w + (100 if ok else 0) + (1000 if no else 0)
+m_in | 2 | m := map[string]int{"x" = 1}; return (1 if "x" in m else 0) + (10 if "y" not_in m else 0) + n
+?m_loop_count | 2 | m := map[int]int{1 = 5, 7 = n}; c := 0; for k in m { c += 1 }; return c
+?m_loop_ref | 2 | m := map[int]int{1 = 5, 7 = n}; for k, &v in m { v = 3 }; return m[1] * 10 + m[7] + len(m) * 100
+m_delete_missing | 2 | m := map[int]int{1 = 5}; delete_key(&m, n); return len(m) * 10 + m[1]
+m_clear | 2 | m := map[int]int{1 = 5}; clear(&m); return len(m) * 10 + m[1] + n
+m_i32 | 2 | m: map[u8]i32; m[u8(n)] = 7; m[250] = 1; return int(m[2]) * 10 + len(m)
+m_struct_elem | 2 | m: map[int]V; m[1] = {n, 3}; v := m[1]; v.x = 9; return m[1].x * 10 + m[1].y + v.x * 100
+v_ops | 2 | a := [3]int{1, 2, n}; b := a * 2 + {1, 1, 1}; return b.x + b.y * 10 + b.z * 100
+v_swizzle | 2 | a := [3]int{1, 2, n + 1}; b := a.zyx; b.x = 8; return b.x + b.y * 10 + b.z * 100 + a.z * 1000
+?f_defer_loop | 3 | t := 0; for i in 0..<n { defer t = t * 2 + 1; if i == 1 { continue }; t += 3 }; return t
+f_defer_ptr | 3 | x := n; { p := &x; defer p^ += 1; p^ *= 2 }; return x
+f_fall | 1 | t := 0; switch n { case 0: t += 1; fallthrough; case 1: t += 2; fallthrough; case 2: t += 4; case: t += 8 }; return t
+?f_label | 3 | t := 0; outer: for i in 0..<n { for j in 0..<n { if j == 2 { continue outer }; if i == 2 { break outer }; t += 1 } }; return t
+f_when | 3 | t := n; when size_of(int) == 8 { t += 1 } else { t += 2 }; return t
+e_loop_keys | 3 | t := 0; a := [E]int{.A = n, .B = 5, .C = 6}; for x, k in a { if k == .B { t += x } }; return t
+?e_partial | 3 | a := #partial [E]int{.B = n}; return a[.A] + a[.B] * 10 + a[.C] * 100
+u_struct_slice | 2 | s := make([]V, 3); s[n].x = 4; p := &s[n]; p.y = 5; q := s[n]; p.x = 1; return q.x * 10 + q.y + s[2].x * 100
+m_nil_1 | 2 | m: map[int]int; return (1 if m == nil else 0) + n
+m_nil_2 | 2 | m := make(map[int]int); return (1 if m == nil else 0) + n
+?m_nil_3 | 2 | m := map[int]int{1 = n}; delete_key(&m, 1); return (1 if m == nil else 0) + len(m)
+?m_nil_4 | 2 | m := map[int]int{1 = n}; clear(&m); return (1 if m == nil else 0) + len(m)
+?m_len_loop | 3 | m: map[int]int; for i in 0..<n { m[i % 2] = i }; return len(m)
+m_len_two | 3 | m := map[int]int{1 = n}; m[n] = 1; m[1] = 0; m[4] = 2; delete_key(&m, n); return len(m)
+l_ptr | 4 | x := 0; p := &x; /* @Verif invariant x == i */ for i in 0..<n { p^ += 1 }; return x
+l_ptr_two | 4 | x, y := 0, 5; p := &x; /* @Verif invariant x == i && y == 5 */ for i in 0..<n { p^ += 1 }; return x + y
+l_ptr_both | 4 | x := 0; p := &x; /* @Verif invariant x == 2 * i && p^ == x */ for i in 0..<n { p^ += 1; x += 1 }; return x + p^
+l_ptr_name | 4 | x := 0; p := &x; q := p; /* @Verif invariant x == i */ for i in 0..<n { q^ += 1 }; return x
+l_ptr_call | 4 | x := 0; p := &x; /* @Verif invariant x == i */ for i in 0..<n { inc(p) }; return x
+l_ptr_field | 4 | v := V{0, 3}; p := &v; /* @Verif invariant v.x == i && v.y == 3 */ for i in 0..<n { p.x += 1 }; return v.x * 10 + v.y
+l_ptr_field_call | 4 | v := V{0, 3}; /* @Verif invariant v.x == i && v.y == 3 */ for i in 0..<n { inc(&v.x) }; return v.x * 10 + v.y
+l_part | 3 | a := [5]int{1, 2, 3, 4, 5}; s := a[1:]; /* @Verif invariant forall j in 0..<5 :: a[j] == (0 if 1 <= j && j <= i else j + 1) */ for i in 0..<n { s[i] = 0 }; return a[0] + a[1] * 10 + a[3] * 100 + a[4] * 1000
+l_part_read | 3 | a := [5]int{1, 2, 3, 4, 5}; s := a[1:]; /* @Verif invariant s[0] == 2 + i */ for i in 0..<n { a[1] += 1 }; return s[0]
+l_part_make | 3 | a := make([]int, 5); s := a[1:]; /* @Verif invariant a[0] == 0 && forall j in 0..<i :: s[j] == 7 */ for i in 0..<n { s[i] = 7 }; return a[0] + a[1] * 10 + a[3] * 100
+l_inner | 3 | t := 0; /* @Verif invariant t == i */ for i in 0..<n { x := 0; p := &x; p^ += 1; t += x }; return t
+l_new | 3 | p := new(int); /* @Verif invariant p^ == i */ for i in 0..<n { p^ += 1 }; return p^
+l_map | 3 | m: map[int]int; /* @Verif invariant len(m) == i && forall k: int :: (k in m) == (0 <= k && k < i) */ for i in 0..<n { m[i] = i }; return len(m)
+l_map_string | 3 | m: map[string]int; m["a"] = 0; /* @Verif invariant "a" in m && m["a"] == i && len(m) == 1 */ for i in 0..<n { m["a"] += 1 }; return m["a"] * 10 + len(m)
+l_dyn_front | 3 | a: [dynamic]int; /* @Verif invariant len(a) == i && forall j in 0..<i :: a[j] == i - 1 - j */ for i in 0..<n { inject_at(&a, 0, i) }; return a[0] * 10 + a[2]
+l_dyn_remove | 3 | a := make([dynamic]int, 5); a[4] = 9; /* @Verif invariant len(a) == 5 - i && a[4 - i] == 9 */ for i in 0..<n { ordered_remove(&a, 0) }; return a[1] * 10 + len(a)
+l_dyn_pop | 3 | a := make([dynamic]int, 5); a[0] = 9; /* @Verif invariant len(a) == 5 - i && a[0] == 9 */ for i in 0..<n { pop(&a) }; return a[0] * 10 + len(a)
+l_ref | 3 | a := [3]int{1, 2, n}; /* @Verif invariant forall j in 0..<3 :: a[j] == (j + 1 + (1 if j < i else 0)) */ for &x, i in a { x += 1 }; return a[0] + a[1] * 10 + a[2] * 100
+l_ref_slice | 3 | a := make([]int, n); /* @Verif invariant forall j in 0..<i :: a[j] == j */ for &x, i in a { x = i }; return a[2] * 10 + a[1]
+l_ref_part | 4 | a := make([]int, n); a[0] = 5; /* @Verif invariant a[0] == 5 && forall j in 0..<i :: a[j + 1] == j */ for &x, i in a[1:] { x = i }; return a[0] * 10 + a[3]
+l_break | 3 | x := 0; p := &x; /* @Verif invariant x == i && x <= 2 */ for i in 0..<10 { if i == 2 { break }; p^ += 1 }; return x + n
+?a_struct_slice | 2 | r := R{make([]int, 3), 1}; r.items[0] = n; s := r; s.items[0] = 9; return r.items[0]
+?a_struct_slice_fill | 2 | b := make([]int, 3); r := R{b, 1}; fill(r.items, 7); return b[0] + r.items[1]
+?a_struct_slice_from | 2 | b := make([]int, 3); r := R{b, 1}; b[0] = 5; return r.items[0]
+a_helper_deep | 2 | x := n; d1(&x); return x
+a_helper_part | 2 | a := [5]int{1, 2, 3, 4, 5}; sw(a[1:3]); return a[1] * 10 + a[2]
+a_helper_whole | 2 | a := [5]int{1, 2, 3, 4, 5}; sw(a[:]); return a[0] * 10 + a[1]
+a_helper_struct_part | 2 | b: B; b.a[1] = n; sw(b.a[:]); return b.a[0] * 10 + b.a[1]
+a_helper_ptr_part | 2 | b: B; b.a[1] = n; swb(&b); return b.a[0] * 10 + b.a[1]
+a_same_twice | 2 | x := n; add_to(&x, x); return x
+?a_same_elem | 1 | a := [3]int{1, 2, 3}; swap(&a[n], &a[n]); return a[1]
+?a_same_elem_maybe | 1 | a := [3]int{1, 2, 3}; i, j := n, n; swap2(&a[i], &a[j]); return a[1]
+a_overlap | 2 | a := [5]int{1, 2, 3, 4, 5}; s := a[0:3]; t := a[1:4]; s[1] = 9; t[1] = 8; return s[1] + t[0] * 10 + s[2] * 100
+a_copy_overlap | 2 | a := [5]int{1, 2, 3, 4, 5}; copy(a[1:], a[:3]); return a[1] + a[2] * 10 + a[3] * 100
+a_named_arg | 2 | x := n; set_to(to = 7, p = &x); return x
+a_named_helper | 2 | x := n; add_to(by = 3, p = &x); return x
+a_ptr_in_struct_copy | 2 | v := V{n, 1}; p := &v; w := V{p.x, p.y}; p.x = 5; return w.x * 10 + v.x
+a_ptr_result | 2 | v := V{n, 1}; p := &v; x := p.x; p.x = 9; return x
+a_value_param | 2 | v := V{n, 1}; t := byval(v); return t * 10 + v.x
+a_eval_order | 2 | x := n; p := &x; y := x + p^; p^ = y; return x * 10 + y
+a_swap_through | 2 | a := [3]int{1, 2, 3}; p := &a[n]; a[0], p^ = p^, a[0]; return a[0] * 10 + a[2]
+a_shadow_index | 1 | a := [3]int{1, 2, 3}; i := n; s := a[i:]; i = 2; return s[0] * 10 + len(s)
+a_defer_part | 1 | a := [3]int{1, 2, 3}; { s := a[n:]; defer s[0] = 9; s[0] = 4 }; return a[1]
+a_defer_len | 1 | a: [dynamic]int; append(&a, 1); { defer append(&a, 5); append(&a, 3) }; return len(a) * 10 + a[2]
+a_array_value | 1 | a := [3]int{1, 2, 3}; b := a; p := &b[n]; p^ = 9; return a[1] * 10 + b[1]
+a_two_d | 1 | g: [2][3]int; for &row, y in g { for &c, x in row { c = y * 3 + x } }; return g[1][2] * 10 + g[n][0]
+a_slice_of_struct_ref | 2 | s := make([]V, 3); for &v, i in s { v.x = i }; return s[2].x * 10 + s[n].y
+a_reslice | 2 | a := [5]int{1, 2, 3, 4, 5}; s := a[:]; s = s[1:]; s = s[1:]; s[0] = 9; return a[2] * 10 + len(s)
+?a_reslice_loop | 2 | a := [5]int{1, 2, 3, 4, 5}; s := a[:]; t := 0; for len(s) > 3 { t += s[0]; s = s[1:] }; return t
+a_ptr_then_append | 2 | a: [dynamic]int; append(&a, 1, 2, 3); s := a[:]; s[0] = 5; append(&a, 4); return a[0] * 10 + len(a)
+?a_ternary_ptr | 2 | x, y := n, 5; p := &x if n > 1 else &y; p^ += 1; return x * 10 + y
+a_map_two | 2 | m := map[int]int{1 = 1}; p := &m; p[2] = n; return m[2] * 10 + len(m)
+a_map_param | 2 | m := map[int]int{1 = 1}; put(&m, 5, n); return m[5] * 10 + len(m)
+a_dyn_param | 2 | a: [dynamic]int; push(&a, n); push(&a, 3); return a[0] * 10 + a[1] + len(a) * 100
+a_dyn_struct | 2 | a: [dynamic]V; append(&a, V{n, 1}); p := &a[0]; p.y = 6; return a[0].x * 10 + a[0].y
+a_struct_ptr_param | 2 | w := W{{n, 1}, 3}; movw(&w); return w.v.x * 10 + w.k
+a_bool_ptr | 2 | b := false; flip(&b); return (1 if b else 0) + n
+a_float_ptr | 2 | f: f64 = 1.5; p := &f; p^ *= 2; return int(f) + n
+a_enum_ptr | 2 | e := E.A; p := &e; p^ = .C; return int(e) + n
+a_u8_ptr | 2 | e: u8 = 255; p := &e; p^ += 1; return int(e) + n
+a_new_in_loop | 2 | t := 0; for i in 0..<3 { p := new_clone(i); p^ += 1; t += p^ }; return t + n
+a_nested_block | 2 | x := 1; { y := 5; p := &y; p^ += x; x = p^ }; return x + n
+x_shadow_loop | 3 | x := n; p := &x; { x := 50; /* @Verif invariant p^ == 3 + i */ for i in 0..<n { p^ += 1 }; x += 1 }; return x
+x_shadow_loop_2 | 3 | x := n; p := &x; { x := 50; /* @Verif invariant x == 50 */ for i in 0..<n { p^ += 1 }; x += 1; if x != 51 { return 0 } }; return n
+x_new_two | 3 | p, q := new(int), new(int); /* @Verif invariant p^ == i && q^ == 0 */ for i in 0..<n { p^ += 1 }; q^ = 5; return p^ * 10 + q^
+x_new_loop_struct | 3 | p := new(V); p.y = 8; /* @Verif invariant p.x == i && p.y == 8 */ for i in 0..<n { p.x += 1 }; return p.x * 10 + p.y
+x_new_call_loop | 3 | p := new(int); /* @Verif invariant p^ == i */ for i in 0..<n { inc(p) }; return p^
+?x_part_of_part_loop | 3 | a := make([]int, 5); s := a[1:]; t := s[1:]; /* @Verif invariant forall j in 0..<i :: a[j + 2] == 7 */ for i in 0..<n { t[i] = 7 }; return a[4] * 10 + a[0]
+?x_map_alias | 2 | m := map[int]int{1 = 1}; p := &m; for k in m { p[3] = 1 }; return n
+?x_map_alias_2 | 2 | m := map[int]int{1 = 1}; for k, &v in m { v = 9 }; return m[1] + len(m)
+?x_map_shadow | 2 | m := map[int]int{1 = 1}; for k, &v in m { v := &m; v[1] = 9 }; return m[1] + len(m)
+?x_dyn_append_in_loop | 2 | a: [dynamic]int; append(&a, 1, 2); c := 0; for x in a { if len(a) < 5 { append(&a, x) }; c += 1 }; return c * 10 + len(a)
+x_array_alias_loop | 2 | a := [3]int{1, 2, 3}; p := &a[2]; t := 0; for x, i in a { p^ = 9; t = t * 10 + x }; return t
+x_slice_alias_loop | 2 | a := [3]int{1, 2, 3}; s := a[:]; p := &a[2]; t := 0; for x, i in s { p^ = 9; t = t * 10 + x }; return t
+x_ref_alias | 2 | a := [3]int{1, 2, 3}; for &x, i in a { a[2] = 9; x += 1 }; return a[0] + a[1] * 10 + a[2] * 100
+?x_ptr_index_changes | 1 | a := [3]int{1, 2, 3}; i := n; for &x in a[i:] { i = 0; x = 7 }; return a[0] + a[1] * 10 + a[2] * 100
+x_if_else_ptr | 2 | x, y := 1, 2; p := &x; if n == 2 { p = &y } else { p = &x }; p^ = 7; return x * 10 + y
+x_switch_ptr | 2 | x, y := 1, 2; p: ^int; switch n { case 1: p = &x; case 2: p = &y; case: p = &x }; if p != nil { p^ = 7 }; return x * 10 + y
+x_state_join | 2 | x, y := 1, 2; p := &x; if n == 2 { y = 5 }; p^ = 7; if n == 3 { x = 1 }; return x * 10 + y
+x_deref_len | 2 | a := [4]int{1, 2, 3, 4}; p := &a; t := len(p); for x in p { t += x }; return t + p[n]
+x_slice_cmp | 2 | a := [4]int{1, 2, 3, 4}; s := a[1:3]; return (1 if len(s) == 2 else 0) + s[1]
+?x_helper_return | 2 | a := make([]int, 3); b := idf(a); b[0] = n; return a[0]
+x_defer_order | 2 | x := n; p := &x; defer p^ = 100; return x
+x_defer_order_named | 2 | p := new(int); defer p^ = 100; p^ = n; return p^
+x_or_assign | 2 | b := true; p := &b; p^ &&= n == 3; return (1 if b else 0)
+x_multi_assign | 2 | x, y := 1, 2; p, q := &x, &y; p^, q^ = 5, p^; return x * 10 + y
+x_multi_assign_index | 1 | a := [3]int{0, 1, 2}; i := n; i, a[i] = 2, 9; return a[1] * 10 + a[2] + i * 100
+x_compound_slice | 1 | a := [3]int{0, 1, 2}; s := a[1:]; s[0] += s[1]; s[1] *= s[0]; return a[1] * 10 + a[2]
+y_dyn_ptr | 2 | a: [dynamic]int; p := &a; append(p, 1); append(p, n); return len(a) * 10 + a[1]
+y_dyn_ptr_read | 2 | a: [dynamic]int; p := &a; append(&a, 1); append(&a, n); return len(p) * 10 + p[1]
+?y_dyn_ptr_loop | 2 | a: [dynamic]int; p := &a; append(&a, 1); c := 0; for x in a { if len(a) < 4 { append(p, 1) }; c += 1 }; return c
+y_dyn_deref | 2 | a: [dynamic]int; p := &a; append(&a, 1, 2); c := 0; for x in p { c += x }; return c + n
+?y_struct_dyn | 2 | q: Q; append(&q.items, n); append(&q.items, 3); q.items[0] += 1; return q.items[0] * 10 + len(q.items)
+?y_struct_dyn_param | 2 | q: Q; pushq(&q, n); pushq(&q, 4); return q.items[1] * 10 + len(q.items) + q.count * 100
+?y_struct_map | 2 | t: T; t.m[3] = n; t.m[4] = 1; return t.m[3] * 10 + len(t.m)
+?y_struct_copy_dyn | 2 | q: Q; append(&q.items, 1); r := q; r.items[0] = 9; return q.items[0] + n
+?y_map_copy | 2 | m := map[int]int{1 = 1}; w := m; w[1] = 5; return m[1] + n
+?y_dyn_copy | 2 | a := make([dynamic]int, 2); b := a; b[0] = 7; return a[0] + n
+?y_dyn_copy_append | 2 | a := make([dynamic]int, 2); b := a; append(&b, 7); return len(a) * 10 + len(b)
+?y_slice_of_dyn | 2 | a := make([dynamic]int, 3); s := a[1:]; s[0] = 5; append(&s2, 1); return a[1] + n
+?y_ptr_to_ptr_field | 2 | x := n; h := H{&x}; h.p^ = 7; return x
+?y_ptr_array | 2 | x := n; h := [2]^int{&x, &x}; h[0]^ = 7; return x
+?y_ptr_return | 2 | x := make([]int, 3); p := elem(x, 1); p^ = 7; return x[1]
+?y_ptr_param_ret | 2 | x := n; p := same(&x); p^ = 7; return x
+?y_ptr_new_ret | 2 | p := fresh_int(n); p^ += 1; return p^
+?y_ptr_struct_ret | 2 | p := fresh_v(n); p.x += 1; q := p; q.y = 4; return p.x * 10 + p.y
+?y_global | 2 | glob = n; p := &glob; p^ = 9; return glob
+y_string_bytes | 2 | s := "hello"; t := s[1:3]; return int(t[0]) + len(t)
+?y_ptr_eq | 2 | x := n; p, q := &x, &x; return 1 if p == q else 0
+?y_ptr_eq_2 | 2 | x, y := n, n; p, q := &x, &y; return 1 if p == q else 0
+?y_swap_slices | 2 | a, b := make([]int, 2), make([]int, 3); a, b = b, a; a[0] = 1; return len(a) * 10 + b[0]
+?y_swap_names | 2 | a, b := make([]int, 2), make([]int, 3); s := a; a, b = b, a; s[0] = 4; return b[0] * 10 + a[0]
+?y_dyn_clear | 2 | a := make([dynamic]int, 3); s := a[:]; clear(&a); append(&a, 7); return len(a) * 10 + a[0] + len(s)
+y_ptr_elem_shift | 2 | a: [dynamic]int; append(&a, 1, 2, 3); p := &a[1]; ordered_remove(&a, 0); return a[0] * 10 + a[1]
+?y_switch_ref | 2 | u: U = 5; switch &v in u { case int: v = 7; case bool: }; return u.(int)
+y_if_init | 2 | x := 1; if p := &x; n == 2 { p^ = 5 }; return x
+y_for_init | 3 | x := 0; for p, i := &x, 0; i < 3; i += 1 { p^ += 1 }; return x
+y_const_arr | 1 | p := &[3]int{4, 5, 6}; p[n] = 9; return p[0] * 10 + p[1]

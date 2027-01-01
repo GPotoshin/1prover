@@ -4,7 +4,7 @@ Tree :: struct { left, right: ^Tree }
 List :: struct { tree: ^Tree, next: ^List }
 
 /* @Verif
-size :: pred(t: ^Tree) -> Nat { 0 if t == nil else size(t.left) + 1 + size(t.right) }
+size :: func(t: ^Tree) -> Nat { 0 if t == nil else size(t.left) + 1 + size(t.right) }
 is_in :: pred(t: ^Tree, l: ^List) -> bool { l != nil && (t == l.tree || is_in(t, l.next)) }
 is_distinct :: pred(l: ^List) -> bool { l == nil || !is_in(l.tree, l.next) && is_distinct(l.next) }
 has_all :: pred(l: ^List, n: Zahl) -> bool { is_distinct(l) && forall t: ^Tree :: is_in(t, l) == (size(t) == n) }

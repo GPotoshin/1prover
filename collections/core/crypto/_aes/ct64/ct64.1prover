@@ -5,14 +5,22 @@ Additional formalisation for core:crypto/_aes/ct64/ct64.odin.
 rotr32 rotates a u64 by 32 bits (swaps upper and lower halves).
 */
 
-@(Verify=core:crypto/_aes/ct64/ct64.odin:rotr32#d04fcede8d4d6bcf)
-ensures result == (x << 32) | (x >> 32)
+@(verify = "core:crypto/_aes/ct64/ct64.odin")
+rotr32 :: contract {
+	ensures result == (x << 32) | (x >> 32)
+}
 
-@(Verify=core:crypto/_aes/ct64/ct64.odin:rotr32#d04fcede8d4d6bcf)
-ensures x == 0 ==> result == 0
+@(verify = "core:crypto/_aes/ct64/ct64.odin")
+rotr32 :: contract {
+	ensures x == 0 ==> result == 0
+}
 
-@(Verify=core:crypto/_aes/ct64/ct64.odin:rotr32#d04fcede8d4d6bcf)
-ensures x == max(u64) ==> result == max(u64)
+@(verify = "core:crypto/_aes/ct64/ct64.odin")
+rotr32 :: contract {
+	ensures x == max(u64) ==> result == max(u64)
+}
 
-@(Verify=core:crypto/_aes/ct64/ct64.odin:rotr32#d04fcede8d4d6bcf)
-ensures x == 1 ==> result == (1 << 32)
+@(verify = "core:crypto/_aes/ct64/ct64.odin")
+rotr32 :: contract {
+	ensures x == 1 ==> result == (1 << 32)
+}

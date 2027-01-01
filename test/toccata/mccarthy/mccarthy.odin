@@ -13,7 +13,7 @@ may write without taking it as a parameter, and there is no ghost state to obser
 
 // The mathematical answer: 91 below 101, and n - 10 above it.
 /* @Verif
-spec :: pred(x: Zahl) -> Zahl { 91 if x <= 100 else x - 10 }
+spec :: func(x: Zahl) -> Zahl { 91 if x <= 100 else x - 10 }
 */
 
 // The direct translation. It descends only on `n <= 100`, where `101 - n` is at least 1.
@@ -51,7 +51,7 @@ f91_tco :: proc(n0: int) -> int {
 // `iter spec e n` in Why3 is spec applied e times to n, so the counter e is the depth of the
 // recursion that is still owed. The loop is done when nothing is owed.
 /* @Verif
-iter_spec :: pred(e: Zahl, n: Zahl) -> Zahl { n if e <= 0 else iter_spec(e - 1, spec(n)) }
+iter_spec :: func(e: Zahl, n: Zahl) -> Zahl { n if e <= 0 else iter_spec(e - 1, spec(n)) }
 
 // Everything at or below 101 is 91 after one step, so it stays 91 however many steps are still owed.
 reaches_91 :: lemma(e: Zahl, n: Zahl) { requires 1 <= e && n <= 101 ensures iter_spec(e, n) == 91 }

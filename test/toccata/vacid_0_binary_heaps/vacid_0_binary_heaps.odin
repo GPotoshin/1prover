@@ -13,7 +13,7 @@ package vacid_0_binary_heaps
 is_heap :: pred(h: []int) { forall i in 1..<len(h) :: h[(i - 1) / 2] <= h[i] }
 
 // How often e is in h: that is what the bag of the original says, for every e at once.
-count :: pred(h: []int, e: int) -> int { count_equal(h, e, 0, len(h)) }
+count :: func(h: []int, e: int) -> int { count_equal(h, e, 0, len(h)) }
 
 // The first one is the smallest of all of them, which the original derives from is_heap_array.
 first_is_smallest :: lemma(h: []int, i: int) {

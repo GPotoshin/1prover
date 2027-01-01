@@ -1,7 +1,7 @@
 package power
 
 /* @Verif
-power :: pred(x, n: Zahl) -> Zahl { 1 if n <= 0 else x * power(x, n - 1) }
+power :: func(x, n: Zahl) -> Zahl { 1 if n <= 0 else x * power(x, n - 1) }
 fits :: pred(x, n: Zahl) -> bool { forall k in 0..=n :: abs(power(x, k)) <= max(int) }
 
 halve :: lemma(q, e: Zahl) {

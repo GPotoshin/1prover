@@ -1,8 +1,10 @@
 package hex
 
-@(Verify=core:encoding/hex/hex.odin:hex_digit#49e5d5e77750b373)
-ensures result1 == ((48 <= char && char <= 57) || (65 <= char && char <= 70) || (97 <= char && char <= 102))
-ensures 48 <= char && char <= 57 ==> result0 == char - 48
-ensures 65 <= char && char <= 70 ==> result0 == char - 55
-ensures 97 <= char && char <= 102 ==> result0 == char - 87
-ensures !result1 ==> result0 == 0
+@(verify = "core:encoding/hex/hex.odin")
+hex_digit :: contract {
+	ensures result1 == ((48 <= char && char <= 57) || (65 <= char && char <= 70) || (97 <= char && char <= 102))
+	ensures 48 <= char && char <= 57 ==> result0 == char - 48
+	ensures 65 <= char && char <= 70 ==> result0 == char - 55
+	ensures 97 <= char && char <= 102 ==> result0 == char - 87
+	ensures !result1 ==> result0 == 0
+}

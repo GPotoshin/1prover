@@ -1,18 +1,24 @@
 package diff
 
-@(Verify=core:diff/compact.odin:line_indent#57462532e8717005)
-ensures 0 <= result && result <= 255
-ensures line == "" ==> result == 255
+@(verify = "core:diff/compact.odin")
+line_indent :: contract {
+	ensures 0 <= result && result <= 255
+	ensures line == "" ==> result == 255
+}
 
-@(Verify=core:diff/diff.odin:changes_size#b4ec1e159d9b6714)
-requires 0 <= n && n <= 1_000_000_000
-requires 0 <= m && m <= 1_000_000_000
-ensures result >= 0
+@(verify = "core:diff/diff.odin")
+changes_size :: contract {
+	requires 0 <= n && n <= 1_000_000_000
+	requires 0 <= m && m <= 1_000_000_000
+	ensures result >= 0
+}
 
 // Box has only int and bool fields, no slices.
-@(Verify=core:diff/myers.odin:box_size#083e5c344b081796)
-ensures result == (box.a_hi - box.a_lo) + (box.b_hi - box.b_lo)
+@(verify = "core:diff/myers.odin")
+box_size :: contract {
+	ensures result == (box.a_hi - box.a_lo) + (box.b_hi - box.b_lo)
 
-// Blocked: indent_compare's clause is too complex for the prover.
-// Blocked: rough_sqrt and intern_table_len have loops that need invariants.
-// Blocked: myers_cost depends on rough_sqrt.
+	// Blocked: indent_compare's clause is too complex for the prover.
+	// Blocked: rough_sqrt and intern_table_len have loops that need invariants.
+	// Blocked: myers_cost depends on rough_sqrt.
+}

@@ -4,7 +4,7 @@ package nistonacci
 // The Why3 program keeps two references and carries an invariant about both of them; this is the same loop.
 
 /* @Verif
-nist :: pred(n: int) -> int { decreases n  n if n < 2 else nist(n - 2) + 2 * nist(n - 1) }
+nist :: func(n: int) -> int { decreases n  n if n < 2 else nist(n - 2) + 2 * nist(n - 1) }
 */
 
 /* @Verif

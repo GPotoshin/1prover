@@ -1,6 +1,6 @@
-# What was in the way
+# registers
 
-Notes from porting the register allocation. In the end there is no assert, no `use` and no lemma. `is_complete` is the only thing
+The register allocation. In the end there is no assert, no `use` and no lemma. `is_complete` is the only thing
 that Why3 doesn't need: its expressions can't be nil.
 
 ## Solved in 1prover
@@ -30,17 +30,3 @@ that Why3 doesn't need: its expressions can't be nil.
 
 - A pred with the result `int` isn't limited to an int. That is right for something like a sum, where it shows that the
   code can overflow, but here it was only "no proof was found". See the notes on explaining what is wrong.
-
-<!-- what the prover says about the propositions of this folder -->
-
-## Earlier sweep on 28 December 2026
-
-Run with `./1prover test/toccata/registers -all -no-cache -jobs:1 -budget:20000`
-
-- `compile_for` — **not proved** — maybe the return breaks 'ensures computes(result, e, r)'
-
-## Search with a 5,000 ms budget on 28 December
-
-At return, `compile_best` must establish `computes(result, e, r)`. The
-register allocation argument still needs to connect the chosen instruction
-sequence with evaluation of the expression.

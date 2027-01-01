@@ -1,6 +1,14 @@
-# What was in the way
-Notes from porting [knuth_prime_numbers](https://toccata.gitlabpages.inria.fr/toccata/gallery/knuth_prime_numbers.en.html). `lemma_exists_prime` is proved; `bertrand_postulate`, `test`, `prime_numbers` are **not proved**.
+# knuth_prime_numbers
 
-- **`bertrand_postulate: maybe what it says isn't always true`** — it is Why3's `axiom`, so there is no proof of it to port, and 1prover can only report that it is an assumption. `trusted` would mark it, but *"expected requires, ensures, decreases, use, assert or '}', got 'trusted'"*: `trusted` is a clause of a procedure, not of a lemma.
-- **`test: maybe the call of test breaks its 'requires n < 2 * p[j - 1]'`** — the step to `n + 2` needs Why3's `assert { prime !n }` before it, which is a `lemma` here and not a call the prover chains.
-- **`prime_numbers: maybe 'invariant no_prime_in(p[j - 1], n)' isn't kept by an iteration`** — it needs `first_primes p j` to unfold through `p[j] <- n`, which the whole `no_prime_in`/`prime` quantifier nest at every step does not do. This file also costs 200-900 s, so it can hit a per-check budget and make the run exit 1 with nothing but "not proved" in it.
+[knuth_prime_numbers](https://toccata.gitlabpages.inria.fr/toccata/gallery/knuth_prime_numbers.en.html). The first n primes, with the algorithm of Knuth.
+
+## Still open
+
+- `bertrand_postulate` is not proved: maybe what it says isn't always true
+- `test` is not proved: search budget exhausted
+- `prime_numbers` is not proved: search budget exhausted
+
+## What was in the way
+
+- `bertrand_postulate` is an axiom in the original: between a prime and its double there is another one. Here it is a lemma that isn't proved, so it stays visible as something open. An `axiom` would be supposed without a word.
+- `test` goes on with `n + 2` and needs that there was a prime before. `prime_numbers` needs that nothing between two primes of the table is one, also after the next one was written.

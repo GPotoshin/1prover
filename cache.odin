@@ -21,23 +21,22 @@ For every package there is a file in ~/.cache/1prover with what is known about i
 
 What isn't proved is in there with its message, or the same few seconds would be lost each time.
 */
-CACHE_FORMAT :: 12
+CACHE_FORMAT :: 18
 
 Cache_File :: struct {
 	format: int,
 	file: string,
 	theorems: map[string]Cached_Theorem, // by the name of the procedure, or "lemma name"
-	places: map[string][]string, // the lines around the code of a block in a .1prover file, see find_line()
 }
 
 Cached_Theorem :: struct {
 	location, code_hash: string,
 	statements: []Statement,
 	certificate: string,
-	failure: string, // the message, if it isn't proved
-	length: int, // in lines, see move_message()
+	failure: []Message, // if it isn't proved
+	length: int, // in lines, see moved_messages()
 	uses, together, axioms: []string,
-	may_not_end, has_floats, is_wrong: bool,
+	may_not_end, has_floats, is_up_to_callers, is_ieee, is_wrong: bool,
 	endings: []Way_To_End,
 	how: How,
 }
@@ -116,16 +115,16 @@ find_in_cache :: proc(theorem: ^Theorem) -> bool {
 	}
 	if found do theorem.how = cached.how
 	if known, is_known := find_knowledge(theorem); is_known && len(theorem.how.steps) == 0 do theorem.how = without_questions(known.how)
-	if !found || cached.certificate != (certificate(theorem) if cached.failure == "" else certificate_of_failure(theorem)) || options.again || options.keep || options.annotate != "" do return false
-	if options.inferred && len(cached.how.invariants) > 0 do return false
-	if cached.failure != "" {
-		if options.attempts || options.checks || options.states || options.inferred || !have_places(theorem, cached) do return false
-		log("%s", moved_message(theorem, cached))
+	if !found || cached.certificate != (certificate(theorem) if len(cached.failure) == 0 else certificate_of_failure(theorem)) || !reads_results() || options.keep || options.annotate != "" do return false
+	if options.fewer_invariants && len(cached.how.invariants) > 0 do return false
+	if len(cached.failure) > 0 {
+		if options.attempts || options.checks || options.states || options.fewer_invariants || !have_places(theorem, cached) do return false
+		add_messages(log_entry, moved_messages(theorem, cached))
 		theorem.state, theorem.is_wrong, theorem.is_failure_in_cache = .Not_Proved, cached.is_wrong, true
 		return true
 	}
 	if !take_dependencies(theorem, cached.uses, cached.together, cached.axioms, cached.may_not_end) do return false
-	theorem.has_floats, theorem.endings = cached.has_floats, cached.endings
+	theorem.has_floats, theorem.is_up_to_callers, theorem.is_ieee, theorem.endings = cached.has_floats, cached.is_up_to_callers, cached.is_ieee, cached.endings
 	theorem.state = .In_Cache
 	return true
 }
@@ -137,13 +136,15 @@ hash_of_body :: proc(theorem: ^Theorem) -> string { return hash_of_code(verifier
 certificate_of_failure :: proc(theorem: ^Theorem) -> string {
 	texts: [dynamic]string
 	append(&texts, certificate(theorem))
-	for lemma in verifier.lemma_theorems do append(&texts, lemma.lemma.text)
+	for lemma in verifier.lemma_theorems do append(&texts, whole_text(lemma.lemma))
 	return hash_of(..texts[:])
 }
 
 // The lines in a .1prover file aren't moved.
 have_places :: proc(theorem: ^Theorem, cached: Cached_Theorem) -> bool {
-	if !strings.contains(cached.failure, ".1prover:") do return true
+	is_moving := true
+	for message in cached.failure do is_moving &&= !strings.has_suffix(message.file, ".1prover")
+	if is_moving do return true
 	now := statements_of(theorem)
 	if len(now) != len(cached.statements) do return false
 	for statement, i in now do if statement.location != cached.statements[i].location do return false
@@ -151,70 +152,49 @@ have_places :: proc(theorem: ^Theorem, cached: Cached_Theorem) -> bool {
 }
 
 // The path and the lines in a message are the ones of now, although the code above it may have changed since.
-moved_message :: proc(theorem: ^Theorem, cached: Cached_Theorem) -> string {
-	number_after :: proc(text: string) -> (value, length: int) {
-		for length < len(text) && text[length] >= '0' && text[length] <= '9' do length += 1
-		value, _ = strconv.parse_int(text[:length], 10)
-		return
-	}
-	before, _ := strconv.parse_int(cached.location[strings.last_index_byte(cached.location, ':')+1:], 10)
+moved_messages :: proc(theorem: ^Theorem, cached: Cached_Theorem) -> []Message {
+	at := strings.last_index_byte(cached.location, ':')
+	before, _ := strconv.parse_int(cached.location[at+1:], 10)
 	now := line_in_file(line_of(theorem))
 	first := before // its clauses are above it
-	for statement in cached.statements do if at := strings.last_index_byte(statement.location, ':'); statement.location[:at] == cached.location[:strings.last_index_byte(cached.location, ':')] {
-		line, _ := strconv.parse_int(statement.location[at+1:], 10)
+	for statement in cached.statements do if end := strings.last_index_byte(statement.location, ':'); statement.location[:end] == cached.location[:at] {
+		line, _ := strconv.parse_int(statement.location[end+1:], 10)
 		first = min(first, line)
 	}
-	builder := strings.builder_make()
-	text := cached.failure
-	for i := 0; i < len(text); {
-		is_path := text[i] == PATH_IN_MESSAGE
-		if is_path do fmt.sbprint(&builder, source_of(line_of(theorem)).path)
-		prefix := "line " if strings.has_prefix(text[i:], "line ") else ":" if is_path && i + 1 < len(text) && text[i+1] == ':' else "\n" if text[i] == '\n' else ""
-		if is_path do i += 1
-		if prefix != "" {
-			strings.write_string(&builder, prefix)
-			i += len(prefix)
-			for prefix == "\n" && i < len(text) && text[i] == ' ' {
-				strings.write_byte(&builder, ' ')
-				i += 1
-			}
-			value, length := number_after(text[i:])
-			is_moved := length > 0 && value >= first && value <= before + cached.length && (prefix != "\n" || strings.has_prefix(text[i+length:], " | "))
-			if is_moved do fmt.sbprint(&builder, value - before + now)
-			else do strings.write_string(&builder, text[i:i+length])
-			i += length
-		} else if !is_path {
-			strings.write_byte(&builder, text[i])
-			i += 1
+	Lines :: struct { first, last, by: int }
+	lines := Lines{first, before + cached.length, now - before}
+	moved :: proc(line: int, lines: Lines) -> int { return line + lines.by if line >= lines.first && line <= lines.last else line }
+	moved_text :: proc(text: string, lines: Lines) -> string { // 'the loop on line 7'
+		builder := strings.builder_make()
+		rest := text
+		for at := strings.index(rest, "line "); at >= 0; at = strings.index(rest, "line ") {
+			end := at + len("line ")
+			for end < len(rest) && rest[end] >= '0' && rest[end] <= '9' do end += 1
+			number, is_number := strconv.parse_int(rest[at+len("line "):end], 10)
+			strings.write_string(&builder, rest[:at+len("line ")])
+			if is_number do strings.write_int(&builder, moved(number, lines))
+			rest = rest[end:]
 		}
+		strings.write_string(&builder, rest)
+		return strings.to_string(builder)
 	}
-	message := strings.to_string(builder)
-	for kind in ([]string{"WRONG", "NOT PROVED"}) do message = strings.replace_all(message, fmt.tprintf(" %s in ", kind), fmt.tprintf(" %s in ", paint(kind, .Red))) or_else message
-	return message
+	messages := slice.clone(cached.failure)
+	for &message in messages {
+		message.text = moved_text(message.text, lines)
+		details := make([dynamic]string, len(message.details))
+		for &line, i in details do line = moved_text(message.details[i], lines)
+		message.details = details
+		if message.file == "" && message.kind != .Text do message.file, message.line = source_of(line_of(theorem)).path, moved(message.line, lines)
+	}
+	return messages
 }
 
-PATH_IN_MESSAGE :: '\x01'
-
-message_for_cache :: proc(theorem: ^Theorem) -> string {
-	text := strings.to_string(theorem.entry.text)
-	if source := source_of(line_of(theorem)); source != nil do text, _ = strings.replace_all(text, fmt.tprintf("%s:", source.path), "\x01:")
-	builder := strings.builder_make()
-	for i := 0; i < len(text); i += 1 {
-		if text[i] == '\x1b' do i += strings.index_byte(text[i:], 'm') // a color
-		else do strings.write_byte(&builder, text[i])
-	}
-	return strings.to_string(builder)
-}
-
-places_in_cache :: proc() -> map[string][]string {
-	@(static) known: map[string]map[string][]string
-	path := path_of_cache(cache_folder(), verifier.key)
-	if path not_in known {
-		context.allocator = permanent_allocator
-		cache, _ := read_cache_file(path)
-		known[strings.clone(path)] = cache.places
-	}
-	return known[path]
+messages_for_cache :: proc(theorem: ^Theorem) -> []Message {
+	finish_text(theorem.entry)
+	messages := slice.clone(theorem.entry.messages[:])
+	source := source_of(line_of(theorem))
+	for &message in messages do if source != nil && message.file == source.path do message.file = ""
+	return messages
 }
 
 take_dependencies :: proc(theorem: ^Theorem, uses, together, axiom_names: []string, may_not_end: bool) -> bool {
@@ -225,7 +205,8 @@ take_dependencies :: proc(theorem: ^Theorem, uses, together, axiom_names: []stri
 		used: ^Theorem
 		for list in ([2][]^Theorem{verifier.lemma_theorems, verifier.procs}) do for other in list do if cache_name(other) == name do used = other
 		if used == nil do return false
-		if is_found != "" { // it isn't in the text of the proof, so certificate() doesn't know about it
+		if hash == "forall" do theorem.for_all[used] = true
+		else if is_found != "" { // it isn't in the text of the proof, so certificate() doesn't know about it
 			if hash != certificate(used) || i == 0 && (used == theorem || used.needs[theorem]) do return false
 			if i == 0 do theorem.found[used] = true
 			else do append(&members, used)
@@ -253,6 +234,7 @@ dependencies :: proc(theorem: ^Theorem) -> (uses, together, axioms: []string) {
 	for used in theorem.calls do if !used.is_about_axioms && !slice.contains(theorem.together, used) {
 		name := cache_name(used)
 		if theorem.found[used] do name = fmt.aprintf("%s#%s", name, certificate(used))
+		else if theorem.for_all[used] do name = fmt.aprintf("%s#forall", name)
 		add_once(&names, name)
 	}
 	for axiom in theorem.relies_on {
@@ -266,12 +248,12 @@ dependencies :: proc(theorem: ^Theorem) -> (uses, together, axioms: []string) {
 save_cache :: proc(pkg: ^Package, is_finished := false) {
 	cache := &verifier.cache
 	cache.saved = time.tick_now()
-	if cache.path == "" || options.record != "" do return // these proofs were made with other candidates
+	if cache.path == "" || options.record != "" || options.try || !writes_cache() do return // these proofs were made with other candidates, or there are none
 	theorems: map[string]Cached_Theorem
 	for theorem in verifier.all do if !theorem.trusted && !theorem.is_discovered || is_proved(theorem) && !theorem.trusted {
 		if theorem.budget_hit do continue // a later run may have a larger budget
 		has_failed := !is_proved(theorem) && theorem.state != .Not_Needed && theorem.state != .Not_Tried
-		if !is_proved(theorem) && (!has_failed || !is_finished || len(theorem.entry.text.buf) == 0 || is_interrupted) do continue
+		if !is_proved(theorem) && (!has_failed || !is_finished || len(theorem.entry.messages) == 0 || is_interrupted) do continue
 		cached := Cached_Theorem{
 			location = absolute_place(line_of(theorem)),
 			statements = statements_of(theorem),
@@ -279,6 +261,8 @@ save_cache :: proc(pkg: ^Package, is_finished := false) {
 			may_not_end = theorem.may_not_end,
 			endings = theorem.endings,
 			has_floats = theorem.has_floats,
+			is_up_to_callers = theorem.is_up_to_callers,
+			is_ieee = theorem.is_ieee,
 			is_wrong = theorem.is_wrong,
 			how = theorem.how,
 		}
@@ -286,15 +270,9 @@ save_cache :: proc(pkg: ^Package, is_finished := false) {
 			cached.code_hash = hash_of_body(theorem)
 			cached.length = theorem.lit.end.line - line_of(theorem)
 		}
-		if has_failed do cached.failure = message_for_cache(theorem)
+		if has_failed do cached.failure = messages_for_cache(theorem)
 		else do cached.uses, cached.together, cached.axioms = dependencies(theorem)
 		theorems[cache_name(theorem)] = cached
-	}
-	places: map[string][]string
-	for block in pkg.blocks do if block.number != 0 {
-		key := key_of_place(block)
-		if strings.has_suffix(block.new_place, fmt.tprintf("#%s", block.hash)) do places[key] = block.around
-		else if around, is_known := places_in_cache()[key]; is_known do places[key] = around
 	}
 	begin_scratch()
 	context.allocator = context.temp_allocator
@@ -305,11 +283,11 @@ save_cache :: proc(pkg: ^Package, is_finished := false) {
 		if is_still_right(name, cached) do theorems[name] = cached
 		else if is_there(name) do theorems[name] = {how = cached.how}
 	}
-	if len(theorems) == 0 && len(places) == 0 {
+	if len(theorems) == 0 {
 		if bytes != nil do os.remove(cache.path)
 		return
 	}
-	encoded, error := cbor.marshal(Cache_File{format = CACHE_FORMAT, file = cache.file, theorems = theorems, places = places}, cbor.ENCODE_FULLY_DETERMINISTIC)
+	encoded, error := cbor.marshal(Cache_File{format = CACHE_FORMAT, file = cache.file, theorems = theorems}, cbor.ENCODE_FULLY_DETERMINISTIC)
 	if error != nil {
 		log_line("failed encoding the cache: %v", error)
 		return
@@ -357,6 +335,7 @@ delete_caches_without_file :: proc() {
 	_ = os.write_entire_file(stamp, "")
 	infos, error := os.read_all_directory_by_path(folder, context.allocator)
 	if error != nil do return
+	for info in infos do if age(info) > 30 * DAY && strings.has_suffix(info.name, COMPILED) do os.remove(fmt.aprintf("%s/%s", folder, info.name))
 	for info in infos do if strings.has_suffix(info.name, ".cbor") && age(info) > 30 * DAY {
 		path := fmt.aprintf("%s/%s", folder, info.name)
 		if cache, bytes := read_cache_file(path); bytes != nil && !os.exists(strings.truncate_to_byte(cache.file, '|')) do os.remove(path)
@@ -385,7 +364,7 @@ statements_of :: proc(theorem: ^Theorem) -> []Statement {
 		for clause in clauses do append(statements, Statement{clause.text, absolute_place(clause.line), absolute_place(line), hash})
 	}
 	if theorem.lemma != nil {
-		append(&statements, Statement{text = theorem.lemma.text, location = absolute_place(theorem.lemma.place.line)})
+		append(&statements, Statement{text = whole_text(theorem.lemma), location = absolute_place(theorem.lemma.place.line)})
 		return statements[:]
 	}
 	tokens := verifier.cache.tokens
@@ -425,7 +404,7 @@ collect_sources :: proc() {
 		return strings.to_string(builder)
 	}
 	base := strings.builder_make()
-	fmt.sbprintf(&base, "%d %d ieee=%t\n", ODIN_COMPILE_TIMESTAMP, CACHE_FORMAT, options.ieee)
+	fmt.sbprintf(&base, "%d %d\n", ODIN_COMPILE_TIMESTAMP, CACHE_FORMAT)
 	for declaration in verifier.file.decls {
 		start := declaration.pos.offset
 		if d, ok := declaration.derived_stmt.(^ast.Value_Decl); ok do for attr in d.attributes do start = min(start, attr.pos.offset)
@@ -450,7 +429,7 @@ collect_sources :: proc() {
 		if named.kind == .Axiom do fmt.sbprintf(&names, "%s ", named.name)
 	}
 	for lemma in verifier.lemma_theorems {
-		add_source(cache, lemma.key, lemma.lemma.text, line_of(lemma))
+		add_source(cache, lemma.key, whole_text(lemma.lemma), line_of(lemma))
 		fmt.sbprintf(&names, "%s ", lemma.key)
 	}
 	if verifier.about_axioms != nil do add_source(cache, AXIOMS, strings.to_string(names), line_of(verifier.about_axioms))

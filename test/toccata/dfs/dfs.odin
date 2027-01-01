@@ -14,7 +14,7 @@ is_marked :: pred(marked: []bool, c: int) -> bool { c == -1 || marked[c] }
 is_done :: pred(left, right: []int, before, now: []bool) -> bool {
 	forall x in 0..<len(left) :: now[x] && !before[x] ==> is_marked(now, left[x]) && is_marked(now, right[x])
 }
-unmarked :: pred(marked: []bool, n: Zahl) -> Nat { 0 if n <= 0 else unmarked(marked, n - 1) + (0 if marked[n - 1] else 1) }
+unmarked :: func(marked: []bool, n: Zahl) -> Nat { 0 if n <= 0 else unmarked(marked, n - 1) + (0 if marked[n - 1] else 1) }
 fewer_are_unmarked :: lemma(before, now: []bool, n: Zahl) {
 	requires 0 <= n && n <= len(before) && len(now) == len(before) && forall k in 0..<n :: before[k] ==> now[k]
 	ensures unmarked(now, n) <= unmarked(before, n) && forall k in 0..<n :: now[k] && !before[k] ==> unmarked(now, n) < unmarked(before, n)

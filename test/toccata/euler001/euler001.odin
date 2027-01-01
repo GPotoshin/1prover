@@ -8,7 +8,7 @@ package euler001
 
 /* @Verif
 // The sum of the multiples of 3 or 5 below n: SumEmpty, SumNo and SumYes, in one recursion.
-sum_multiple_3_5_lt :: pred(n: Zahl) -> Zahl {
+sum_multiple_3_5_lt :: func(n: Zahl) -> Zahl {
 	decreases n
 	0 if n <= 0 else sum_multiple_3_5_lt(n - 1) + (n - 1 if ((n - 1) % 3 == 0 || (n - 1) % 5 == 0) else 0)
 }
@@ -19,13 +19,13 @@ bounded_sum :: lemma(i, n: Zahl) {
 	ensures sum_multiple_3_5_lt(i) <= sum_multiple_3_5_lt(n)
 }
 
-square :: pred(n: Zahl) -> Zahl { n * n }
+square :: func(n: Zahl) -> Zahl { n * n }
 
 // tr n, the n-th triangular number
-tr :: pred(n: Zahl) -> Zahl { n * (n + 1) / 2 }
+tr :: func(n: Zahl) -> Zahl { n * (n + 1) / 2 }
 
 // closed_formula_aux and closed_formula of the Why3 file
-closed_formula :: pred(n: Zahl) -> Zahl { 3 * tr((n - 1) / 3) + 5 * tr((n - 1) / 5) - 15 * tr((n - 1) / 15) }
+closed_formula :: func(n: Zahl) -> Zahl { 3 * tr((n - 1) / 3) + 5 * tr((n - 1) / 5) - 15 * tr((n - 1) / 15) }
 
 // The step the induction needs, for the case where n is not a multiple of 3 or 5
 step_no_multiple :: lemma(n: Zahl) {
@@ -33,7 +33,7 @@ step_no_multiple :: lemma(n: Zahl) {
 	ensures sum_multiple_3_5_lt(n) == sum_multiple_3_5_lt(n - 1)
 }
 
-twice :: pred(q: Zahl) -> Zahl { q * (q + 1) }
+twice :: func(q: Zahl) -> Zahl { q * (q + 1) }
 
 increase :: lemma(q: Zahl) {
 	requires 0 <= q
@@ -58,7 +58,7 @@ step15 :: lemma(j: Zahl) {
 	ensures 15 * twice(j / 15) == 15 * twice((j - 1) / 15) + (2 * j if j % 15 == 0 else 0)
 }
 
-total :: pred(j: Zahl) -> Zahl { 3 * twice(j / 3) + 5 * twice(j / 5) - 15 * twice(j / 15) }
+total :: func(j: Zahl) -> Zahl { 3 * twice(j / 3) + 5 * twice(j / 5) - 15 * twice(j / 15) }
 
 // Count a multiple of fifteen once, even though both progressions contain it.
 next_total :: lemma(j: Zahl) {

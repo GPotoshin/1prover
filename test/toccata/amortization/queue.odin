@@ -18,18 +18,18 @@ Real_Queue :: struct {
 /* @Verif
 ghost steps: Zahl
 
-length :: pred(l: ^List) -> Nat { decreases l  0 if l == nil else 1 + length(l.next) }
-joined :: pred(a, b: ^List) -> ^List { decreases a  b if a == nil else &List{a.value, joined(a.next, b)} }
-turned :: pred(l, onto: ^List) -> ^List { decreases l  onto if l == nil else turned(l.next, &List{l.value, onto}) }
+length :: func(l: ^List) -> Nat { decreases l  0 if l == nil else 1 + length(l.next) }
+joined :: func(a, b: ^List) -> ^List { decreases a  b if a == nil else &List{a.value, joined(a.next, b)} }
+turned :: func(l, onto: ^List) -> ^List { decreases l  onto if l == nil else turned(l.next, &List{l.value, onto}) }
 
-contents :: pred(q: Real_Queue) -> ^List { joined(q.front, turned(q.back, nil)) }
-size     :: pred(q: Real_Queue) -> Nat { length(q.front) + length(q.back) }
-credits  :: pred(q: Real_Queue) -> Nat { length(q.back) }
+contents :: func(q: Real_Queue) -> ^List { joined(q.front, turned(q.back, nil)) }
+size     :: func(q: Real_Queue) -> Nat { length(q.front) + length(q.back) }
+credits  :: func(q: Real_Queue) -> Nat { length(q.back) }
 
-joined_nil :: lemma(l: ^List) { joined(l, nil) == l }
-joined_joined :: lemma(a, b, c: ^List) { joined(joined(a, b), c) == joined(a, joined(b, c)) }
-turned_joined :: lemma(l, a, b: ^List) { turned(l, joined(a, b)) == joined(turned(l, a), b) }
-length_turned :: lemma(l, onto: ^List) { length(turned(l, onto)) == length(l) + length(onto) }
+joined_nil :: lemma(l: ^List) { ensures joined(l, nil) == l }
+joined_joined :: lemma(a, b, c: ^List) { ensures joined(joined(a, b), c) == joined(a, joined(b, c)) }
+turned_joined :: lemma(l, a, b: ^List) { ensures turned(l, joined(a, b)) == joined(turned(l, a), b) }
+length_turned :: lemma(l, onto: ^List) { ensures length(turned(l, onto)) == length(l) + length(onto) }
 */
 
 /* @Verif

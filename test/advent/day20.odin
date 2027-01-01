@@ -6,8 +6,8 @@ MOST :: 3_000_000_000 // the square of it is still an int
 
 /* @Verif
 // from the first elves
-presents :: pred(house, elves: int) -> Zahl { 0 if elves <= 0 else presents(house, elves - 1) + (elves if house % elves == 0 else 0) }
-not_too_many :: lemma(house, elves: int) { elves in 0..=MOST ==> 0 <= presents(house, elves) && presents(house, elves) <= Zahl(elves) * MOST }
+presents :: func(house, elves: int) -> Zahl { 0 if elves <= 0 else presents(house, elves - 1) + (elves if house % elves == 0 else 0) }
+not_too_many :: lemma(house, elves: int) { ensures elves in 0..=MOST ==> 0 <= presents(house, elves) && presents(house, elves) <= Zahl(elves) * MOST }
 */
 
 // @Verif requires len(houses) <= MOST && forall h in 0..<len(houses) :: houses[h] == 0

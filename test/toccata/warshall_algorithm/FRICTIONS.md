@@ -1,6 +1,11 @@
-# Warshall’s transitive closure
+# warshall_algorithm
 
-The first outer-loop obligation for `transitive_closure` relates the copy
-of the adjacency matrix to `path(m, n, x, y, 0)`. The inner loops then
-mix rows and columns at two consecutive values of `k`. The search reached
-its budget with the initial quantified equality and index bounds unresolved.
+[warshall_algorithm](https://toccata.gitlabpages.inria.fr/toccata/gallery/warshall_algorithm.en.html). The transitive closure of a graph with three loops.
+
+## Still open
+
+- `transitive_closure` is not proved: search budget exhausted
+
+## What was in the way
+
+- A path through the first k vertices is a pred with `k` in it. The inner loops change the matrix while they read it, so a row and a column belong to two values of `k`. That this makes no difference is the step that is missing.

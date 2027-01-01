@@ -1,13 +1,16 @@
-# What was in the way
+# maximum_subarray
 
-## Verification on 30 December 2026
+[maximum_subarray](https://toccata.gitlabpages.inria.fr/toccata/gallery/maximum_subarray.en.html). The largest sum and the largest product of a part of an array, with six algorithms.
 
-15 of 15 declarations proved.
+## Still open
 
-All six algorithms retain their original range and optimality claims. The linear scans use a recurrence for the best suffix, then induction bounds every subarray. Product bounds track both extremes, so the proof also covers negative multipliers. Each update uses the original representability hypothesis.
+- `algo3` is not proved: search budget exhausted
+- `algo3_top` is not proved: without algo3
 
-## Earlier notes from the port
+## How it is proved
 
-Notes from porting [maximum_subarray](https://toccata.gitlabpages.inria.fr/toccata/gallery/maximum_subarray.en.html). `algo1` and `algo2` are proved; `algo3`, `algo3_top`, `algo4`, `algo5`, `max_prod` are **not proved**.
-- **Overflow first.** `WRONG in max_prod: the return breaks 'ensures forall l in 0..=len(a), h in l..=len(a) :: prod(a, l, h) <= maxprd'` with `with a = [9223372036854775807, 2], it returns 9223372036854775807` and `'curmaxp *= a[i]' on line 264 overflows there: 9223372036854775807 * 2 is -2`. Why3's integers do not wrap, so each procedure carries the bound of the file's own `BoundedIntegers` module: `requires forall l in 0..=len(a), h in l..=len(a) :: min(int) <= sum_of(a, l, h) && sum_of(a, l, h) <= max(int)`.
-- **`algo4: it is proved if this doesn't overflow: 's += a[i]' on line 202`** — `s` is `sum_of(a, l, i)` and the bound covers every subarray sum; joining the two is the step that does not go through, and it costs 211.68 s to find out. The same recursive-vs-iterative gap is what leaves `s == sum_of(a, l, i)` unkept in `algo5` and `prod` in `max_prod`. What it would need is a lemma unfolding `sum_of`/`prod` one step per iteration.
+The linear versions use a recurrence for the best end of what was read, and an induction covers all parts. For the product the smallest and the largest value are followed, so negative numbers are included. Each step relies on the requirement that the sums and products fit.
+
+## What was in the way
+
+- **The sum of a loop and the sum of a pred** only meet with a lemma that takes one more element. Without it `algo4` wasn't found in more than three minutes.

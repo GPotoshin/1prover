@@ -2,7 +2,6 @@ package main
 
 import "core:mem"
 import "core:slice"
-import "core:strings"
 import "core:time"
 
 /*
@@ -33,11 +32,12 @@ Effort :: enum {
 	Full,
 	Short, // nothing that seldom helps
 	Quick, // the same, and the first failure ends it
+	Note, // the first failure ends it too, and it is only about a note to a proof that is already there, see finite.odin
 	As_Before, // only what is in the queue at the beginning
 }
 
 // What promises less isn't worth it. Of all proofs that were recorded one of a hundred promised less than 2e-4 at the end.
-LEAST :: [Effort]f32{.Full = 3e-5, .Short = 3e-4, .Quick = 3e-4, .As_Before = 0}
+LEAST :: [Effort]f32{.Full = 3e-5, .Short = 3e-4, .Quick = 3e-4, .Note = 2.5e-3, .As_Before = 0}
 FOR_IDEAS :: 3e-4 // then others may help more, see ideas.odin
 FOR_ONE_OF_MANY :: 5e-3 // a lemma that is still alone, but could be proved together with others
 AT_ONCE :: 1 // the first attempts of all, with a few checks together
@@ -85,7 +85,7 @@ run :: proc(q: ^Queue) {
 		for {
 			attempt, most := most_promising(q)
 			if assume_more(q, most) do continue main
-			if q.has_failed && q.effort == .Quick || is_disproved_by(verifier.runs) do return
+			if q.has_failed && (q.effort == .Quick || q.effort == .Note) || is_disproved_by(verifier.runs) do return
 			if most < FOR_IDEAS && q.effort == .Full && is_any_open(q) && !q.has_failed && options.record == "" && may_ask_for_ideas() do verifier.asks_for_ideas = true
 			if attempt == nil do break
 			// assume_more() above can end this very attempt: fail(), give_up(), drop_attempts(), end_attempt(). It is then
@@ -110,7 +110,7 @@ run :: proc(q: ^Queue) {
 		}
 		// Compiling a large package speculatively can cost more than the
 		// proof. Failures and requests for examples still run the package.
-		speculate := len(verifier.file.src) < 128 * 1024 && q.work^ > MILLISECONDS_BEFORE_RUNS * time.Millisecond
+		speculate := q.effort != .Note && len(verifier.file.src) < 128 * 1024 && q.work^ > MILLISECONDS_BEFORE_RUNS * time.Millisecond
 		if helper.to != 0 && (q.has_failed && q.effort == .Full || speculate) do start_runs(verifier.theorem)
 		listen(q)
 	}
@@ -135,6 +135,7 @@ listen :: proc(q: ^Queue) {
 		give_way(q.work^)
 	}
 	if is_ready[1] && take_runs() {
+		add_event({phase = "runs", outcome = "broken" if len(verifier.runs.broken) > 0 else "nothing broken"}, verifier.runs.time)
 		if options.attempts do log_line("  %s, %v: %d runs, %d clauses are broken", verifier.theorem.name, show_time(verifier.runs.time), verifier.runs.runs, len(verifier.runs.broken))
 		for i in q.needed do if .Proved not_in q.states[i].flags && is_broken_in(verifier.runs, verifier.checks[i]) {
 			give_up(q, i)
@@ -200,11 +201,10 @@ add_first :: proc(q: ^Queue, positions: []int) {
 		first := strategies_for(verifier.checks[i])[0]
 		append(&groups[first], i)
 	}
-	size := 1 if options.checks else CHECKS_AT_ONCE
 	for first in Strategy {
 		group := groups[first][:]
 		for len(group) > 0 {
-			n := min(size, len(group))
+			n := min(CHECKS_AT_ONCE, len(group))
 			add_attempt(q, Attempt{checks = group[:n], strategy = first, milliseconds = FIRST_MILLISECONDS, is_first = true, fixed = AT_ONCE})
 			group = group[n:]
 		}
@@ -270,7 +270,7 @@ pause :: proc(q: ^Queue, attempt: ^Attempt, is_gone := false) {
 	attempt.state = .Paused
 	q.paused += 1
 	attempt.spent = attempt.until
-	if options.attempts do log_attempt(attempt^)
+	log_attempt(attempt^)
 	clear(&attempt.received)
 	if is_gone do forget_process(q, attempt)
 	else if q.paused > MOST_PAUSED {
@@ -305,7 +305,7 @@ end_attempt :: proc(q: ^Queue, attempt: ^Attempt) {
 	was_running := attempt.state == .Running
 	note_work(q, attempt)
 	if attempt.state != .Waiting do forget_process(q, attempt)
-	if was_running && options.attempts do log_attempt(attempt^)
+	if was_running do log_attempt(attempt^)
 	if at, is_there := slice.linear_search(q.attempts[:], attempt); is_there do ordered_remove(&q.attempts, at)
 }
 
@@ -315,7 +315,7 @@ finish :: proc(q: ^Queue, attempt: ^Attempt) {
 	end_attempt(q, attempt)
 	if attempt.has_crashed && !verifier.has_crash {
 		verifier.has_crash = true
-		log_line("%s: NOTE in %s: an attempt to prove it crashed, or Z3 didn't accept a formula. The others go on without it.", place(line_of(verifier.theorem)), verifier.theorem.name)
+		tell(.Note, line_of(verifier.theorem), verifier.theorem.name, "an attempt to prove it crashed, or Z3 didn't accept a formula. The others go on without it")
 	}
 	take_answers(q, attempt)
 }
@@ -419,6 +419,7 @@ look_for_lemmas :: proc() -> (is_worth_it: bool) {
 	verifier.has_explored = true
 	start := time.tick_now()
 	verifier.guesses = explore(theorem)
+	add_event({phase = "lemmas", outcome = "some" if len(verifier.guesses) > 0 else "none"}, time.tick_since(start))
 	if options.attempts do log_line("  %s, %v: looked for lemmas, %d are worth a try", theorem.name, show_time(time.tick_since(start)), len(verifier.guesses))
 	verifier.asks_for_lemmas = len(verifier.guesses) > 0
 	return verifier.asks_for_lemmas

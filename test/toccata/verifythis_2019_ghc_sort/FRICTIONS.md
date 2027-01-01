@@ -1,17 +1,13 @@
-# What was in the way
+# verifythis_2019_ghc_sort
 
-Notes from porting `verifythis_2019_ghc_sort`. `cutpoints`, `run_of`, `merge` and `copy_run` are proved; `merge_pair`
-still has one check 1prover calls wrong.
+[verifythis_2019_ghc_sort](https://toccata.gitlabpages.inria.fr/toccata/gallery/verifythis_2019_ghc_sort.en.html). The sort of GHC: it cuts the array into runs and merges them.
 
-- **The list of lists has no counterpart**: `sorted_lists` returns `list (list int)` with `permut (fold_right (++) result Nil) ...` and `num_occ`; 1prover has no nested slice, so the runs live in one buffer with `start`/`length`, and the merge is written out in `merge_pair` because `calling 'merge' with slices that may overlap isn't supported`.
-- **The bounds of a run need `start[k] <= len(tmp) - length[k]`, not the sum**: with `start[k] + length[k] <= len(tmp)` 1prover builds `start = [9223372036854775807]`, the sum overflows, and `dst[dst_at + x] = tmp[start[i] + x]` comes back `WRONG ... Bounds check failed: 9223372036854775807 is out of range 0..<1`. It needs the subtraction form in the requires, which is also what would stop the `scratch[k] = tmp[start[i] + a1]` report (`3 is out of range 0..<3`).
-- **Every pair of slices a procedure touches needs `is_disjoint`**: `changing a slice without 'requires is_disjoint(tmp, dstart)', because they may overlap, isn't supported`, one pair per run.
+## Still open
 
-<!-- what the prover says about the propositions of this folder -->
+- `ghc_sort` is not proved: maybe the call of merge_pair breaks its 'requires forall k in 0..<count :: 0 <= start[k] && 0 <= length[k] && length[k] <= len(tmp) - start[k]'
 
-## Earlier sweep on 28 December 2026
+## What was in the way
 
-Run with `./1prover test/toccata/verifythis_2019_ghc_sort -all -no-cache -jobs:1 -budget:20000`
-
-- `ghc_sort` — **not proved** — maybe 'invariant 0 < count' doesn't hold before the loop
-- `merge_pair` — **not verified** — writing 'dstart', which may overlap 'dst', without 'requires is_disjoint(dstart, dst)' isn't supported
+- The original has a list of lists. Here the runs are in one buffer with `start` and `length`.
+- **`start[k] <= len(tmp) - length[k]`** has to be written with the difference. With the sum `start = [max(int)]` overflows, and 1prover showed that.
+- The merge is written out where it is needed, because two parts of one slice can't be passed to a procedure that writes one of them.

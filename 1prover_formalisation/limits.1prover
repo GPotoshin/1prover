@@ -2,27 +2,34 @@
 package main
 
 // Range, termination and the two base cases for a widening product.
-@(Verify=../equations.odin:power_modulo#ec321ee31ab3e79d)
-ensures result < PRIME
-ensures exponent == 0 ==> result == 1
-ensures exponent == 1 ==> result == x % PRIME
+@(verify = "../equations.odin")
+power_modulo :: contract {
+	ensures result < PRIME
+	ensures exponent == 0 ==> result == 1
+	ensures exponent == 1 ==> result == x % PRIME
 
-@(Verify=../equations.odin:power_modulo:4#b0d9b8910581cede)
-invariant result < PRIME && x < PRIME
-invariant old(exponent) == 0 ==> exponent == 0 && result == 1
-invariant old(exponent) == 1 ==> (exponent == 1 && x == old(x) % PRIME && result == 1 || exponent == 0 && result == old(x) % PRIME)
-decreases Zahl(exponent)
+	loop 1 {
+		invariant result < PRIME && x < PRIME
+		invariant old(exponent) == 0 ==> exponent == 0 && result == 1
+		invariant old(exponent) == 1 ==> (exponent == 1 && x == old(x) % PRIME && result == 1 || exponent == 0 && result == old(x) % PRIME)
+		decreases Zahl(exponent)
+	}
+}
 
 // Only scalar fields are read. The params slice stays opaque.
-@(Verify=../types.odin:size_of_type#2d5221c182e9c2fa)
-requires type != nil
-ensures type.kind == .Int ==> result == 8
-ensures type.kind == .Bool ==> result == 1
-ensures type.kind == .String ==> result == 16
-ensures (type.kind == .Sized || type.kind == .Real) ==> result == i64(type.length) / 8
-ensures !(type.kind == .Int || type.kind == .Bool || type.kind == .String || type.kind == .Sized || type.kind == .Real) ==> result == 0
+@(verify = "../types.odin")
+size_of_type :: contract {
+	requires type != nil
+	ensures type.kind == .Int ==> result == 8
+	ensures type.kind == .Bool ==> result == 1
+	ensures type.kind == .String ==> result == 16
+	ensures (type.kind == .Sized || type.kind == .Real) ==> result == i64(type.length) / 8
+	ensures !(type.kind == .Int || type.kind == .Bool || type.kind == .String || type.kind == .Sized || type.kind == .Real) ==> result == 0
+}
 
 // The checks slice stays opaque here too.
-@(Verify=../attempts.odin:time_for#6fb56345efe323b6)
-ensures !attempt.is_known ==> result == attempt.milliseconds
-ensures attempt.is_known ==> result == clamp(5 * attempt.milliseconds, attempt.milliseconds, max(LONG_MILLISECONDS, attempt.milliseconds))
+@(verify = "../attempts.odin")
+time_for :: contract {
+	ensures !attempt.is_known ==> result == attempt.milliseconds
+	ensures attempt.is_known ==> result == clamp(5 * attempt.milliseconds, attempt.milliseconds, max(LONG_MILLISECONDS, attempt.milliseconds))
+}

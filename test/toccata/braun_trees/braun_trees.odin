@@ -9,11 +9,11 @@ Tree :: struct {
 }
 
 /* @Verif
-size :: pred(t: ^Tree) -> Nat { 0 if t == nil else size(t.left) + 1 + size(t.right) }
-height :: pred(t: ^Tree) -> Nat { 0 if t == nil else 1 + max(height(t.left), height(t.right)) }
-power :: pred(n: Zahl) -> Nat { 1 if n <= 0 else 2 * power(n - 1) }
-is_one :: pred(x, y: int) -> Nat { 1 if x == y else 0 }
-count :: pred(t: ^Tree, x: int) -> Nat { 0 if t == nil else count(t.left, x) + is_one(t.value, x) + count(t.right, x) }
+size :: func(t: ^Tree) -> Nat { 0 if t == nil else size(t.left) + 1 + size(t.right) }
+height :: func(t: ^Tree) -> Nat { 0 if t == nil else 1 + max(height(t.left), height(t.right)) }
+power :: func(n: Zahl) -> Nat { 1 if n <= 0 else 2 * power(n - 1) }
+is_one :: func(x, y: int) -> Nat { 1 if x == y else 0 }
+count :: func(t: ^Tree, x: int) -> Nat { 0 if t == nil else count(t.left, x) + is_one(t.value, x) + count(t.right, x) }
 
 is_below :: pred(x: int, t: ^Tree) -> bool { t == nil || x <= t.value }
 is_heap :: pred(t: ^Tree) -> bool { t == nil || is_below(t.value, t.left) && is_below(t.value, t.right) && is_heap(t.left) && is_heap(t.right) }
@@ -66,7 +66,7 @@ merge :: proc(l, r: ^Tree) -> ^Tree {
 remove_min :: proc(t: ^Tree) -> (least: int, rest: ^Tree) { return t.value, merge(t.left, t.right) }
 
 // The size in O(log² n), from 'Three Algorithms on Braun Trees' by Chris Okasaki. There is at most one node more than m.
-// @Verif requires is_braun(t) && 0 <= m && m <= size(t) && size(t) <= m + 1
+// @Verif requires is_braun(t) && 0 <= m && m <= size(t) && size(t) <= Zahl(m) + 1
 // @Verif ensures result == size(t) - m
 one_more :: proc(t: ^Tree, m: int) -> int {
 	if t == nil do return 0

@@ -9,6 +9,7 @@ collect_theorems :: proc(pkg: ^Package) -> bool {
 	others: [dynamic]^Theorem
 	definitions: Definitions
 	is_broken := false
+	choose_declarations()
 	move_out_declarations()
 	for other in pkg.imports {
 		before := statistics
@@ -42,19 +43,19 @@ collect_theorems :: proc(pkg: ^Package) -> bool {
 	names: map[string]bool
 	repeated := false
 	for named in all_named(&definitions) {
-		if names[named.name] do log_line("%s: '%s' is defined more than once", place(named.line), named.name)
+		if names[named.name] do tell(.Not_Verified, named.line, "", "'%s' is defined more than once", named.name)
 		repeated |= names[named.name]
 		names[named.name] |= named.kind != .Pred
 	}
 	for pred, i in definitions.preds {
 		for other in definitions.preds[:i] do if other.name == pred.name && have_same_types(other, pred) && source_of(other.place.line) == source_of(pred.place.line) {
-			log_line("%s: '%s' is defined more than once with the same types", place(pred.place.line), pred.name)
+			tell(.Not_Verified, pred.place.line, "", "'%s' is defined more than once with the same types", pred.name)
 			repeated = true
 		}
 	}
 	if repeated do return false
 	for ghost in definitions.ghosts do for value_decl in value_decls() do for name in value_decl.names do if plain_name(name) == ghost.name {
-		log_line("%s: there is something else with the name '%s'", place(ghost.place.line), ghost.name)
+		tell(.Not_Verified, ghost.place.line, "", "there is something else with the name '%s'", ghost.name)
 		return false
 	}
 	slice.sort_by(definitions.lemmas[:], proc(a, b: ^Pred) -> bool {
@@ -104,7 +105,7 @@ collect_theorems :: proc(pkg: ^Package) -> bool {
 			if find_changed_ghosts(theorem, changes) do changed = true
 			for param in theorem.params do if name := param.name; param.type.kind == .Slice {
 				is_resized := param.type.is_dynamic && changes.lengths[name]
-				is_changed := is_resized || changes.elements[name]
+				is_changed := is_resized || changes.elements[name] || changes.through[name]
 				if is_resized && !theorem.resized[name] do theorem.resized[name], changed = true, true
 				if is_changed && !theorem.changed[name] do theorem.changed[name], changed = true, true
 			}
@@ -117,7 +118,7 @@ collect_theorems :: proc(pkg: ^Package) -> bool {
 			theorem.length_only[param.name] = true
 		}
 	}
-	open_cache(!options.no_cache)
+	open_cache(reads_cache())
 	check_procedures_in_clauses()
 	all: [dynamic]^Theorem
 	for list in ([2][]^Theorem{verifier.lemma_theorems, verifier.procs}) do for theorem in list {
@@ -147,7 +148,7 @@ collect_package :: proc(pkg: ^Package, all_procs: ^[dynamic]^Theorem, definition
 				spec := parse_spec(value_decl.docs)
 				add_definitions(definitions, spec.definitions)
 				for clause in spec.clauses do if clause.type != .Invariant {
-					log("%s: a struct can only have invariants\n", place(clause.line))
+					tell(.Not_Verified, clause.line, "", "a struct can only have invariants")
 					spec.broken = true
 				}
 				if spec.broken do return false
@@ -187,8 +188,8 @@ collect_package :: proc(pkg: ^Package, all_procs: ^[dynamic]^Theorem, definition
 				if loop != nil do theorem.loops[loop.pos.offset] = rest
 				else if len(rest.clauses) > 0 || rest.broken {
 					if !rest.broken {
-						log("%s: there is no loop right below, so only assert, use, label and ghost can be here. A requires or ensures belongs above the procedure\n", place(comments.pos.line))
-						for other in loops do if other.pos.offset < offset && offset < other.end.offset do log_line("  the invariants of a loop are above it, before the 'for' on line %d", line_in_file(other.pos.line))
+						tell(.Not_Verified, comments.pos.line, "", "there is no loop right below, so only assert, use, label and ghost can be here. A requires or ensures belongs above the procedure")
+						for other in loops do if other.pos.offset < offset && offset < other.end.offset do detail("the invariants of a loop are above it, before the 'for' on line %d", line_in_file(other.pos.line))
 					}
 					theorem.spec.broken = true
 				}
@@ -201,7 +202,8 @@ collect_package :: proc(pkg: ^Package, all_procs: ^[dynamic]^Theorem, definition
 		add_definitions(definitions, spec.definitions)
 		if spec.broken do statistics.broken += 1
 		else if len(spec.clauses) > 0 {
-			log("%s: warning, this @Verif comment isn't right above a procedure or a loop, its clauses are ignored\n", place(comments.list[0].pos.line))
+			tell(.Not_Verified, comments.list[0].pos.line, "", "these clauses belong to nothing. A @Verif comment has to be right above a procedure or a loop, without an empty line")
+			statistics.broken += 1
 		}
 	}
 	tokens := code_tokens(file)
@@ -212,7 +214,7 @@ collect_package :: proc(pkg: ^Package, all_procs: ^[dynamic]^Theorem, definition
 		add_definitions(definitions, spec.definitions)
 		if spec.broken do statistics.broken += 1
 		else if len(spec.clauses) > 0 {
-			log_line("%s: this belongs to no code, there has to be a @(Verify=path:procedure) above it", place(spec.clauses[0].line))
+			tell(.Not_Verified, spec.clauses[0].line, "", "this belongs to no code, there has to be a @(Verify=path:procedure) above it")
 			statistics.broken += 1
 		}
 	}

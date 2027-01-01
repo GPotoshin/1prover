@@ -1,7 +1,7 @@
 package word_common_factor
 
 /* @Verif
-power :: pred(w: string, n: Zahl) -> string { "" if n <= 0 else w + power(w, n - 1) }
+power :: func(w: string, n: Zahl) -> string { "" if n <= 0 else w + power(w, n - 1) }
 
 power_of_sum :: lemma(w: string, n, m: Nat) { ensures power(w, n + m) == power(w, n) + power(w, m) }
 */

@@ -96,6 +96,8 @@ Traversal_Flag :: enum {
 	Global,
 	Range,
 	Inclusive,
+	Real, // inside of a #Real: what is calculated here is exact, see reals.odin
+	As_Real, // and this is all of it, so its value is a Real
 }
 
 Traversal_Flags :: distinct bit_set[Traversal_Flag; u64]
@@ -122,6 +124,8 @@ Clause_Type :: enum {
 	Trusted,
 	Ghost,
 	Where,
+	Modifies,
+	Witness,
 }
 
 Clause :: struct {
@@ -143,10 +147,11 @@ Pred :: struct {
 	params: [dynamic]string,
 	types: [dynamic]Type_Name,
 	result: Type_Name,
-	body, decreases: ^Ast_Node,
+	body, decreases, requires: ^Ast_Node,
 	hints: [dynamic]Clause,
-	is_built_in, is_opaque: bool,
+	is_built_in, is_opaque, is_abstract: bool,
 	is_constant: bool, // name :: expression
+	is_real: bool, // in an @Verif @Real
 	using declared: Declared_Pred,
 	using copies: Pred_Copies,
 }
@@ -183,7 +188,9 @@ Pred_Copies :: struct {
 Type_Name :: struct {
 	name: string,
 	is_slice, is_pointer: bool,
-	is_map: bool, // map[int]name
+	is_map: bool, // map[key]name
+	key: ^Type_Name, // of the map, if it isn't an int
+	is_counted: bool, // [?]name
 	is_elements: bool, // what a recursive pred gets for a slice, its length is a parameter of its own
 	is_polymorphic: bool, // $name
 	is_procedure: bool, // proc(...) -> type, the name is "proc" and the last of the arguments is the type of the result
@@ -224,6 +231,7 @@ Ghost_Variable :: struct {
 	type: Type_Name,
 	place: ^Ast_Node,
 	text: string,
+	is_fixed: bool, // witness, see ghosts.odin
 }
 
 Type_Invariant :: struct {
@@ -248,13 +256,16 @@ Named :: struct {
 
 all_named :: proc(definitions: ^Definitions) -> []Named {
 	all: [dynamic]Named
-	for axiom in definitions.axioms do append(&all, Named{axiom.name, axiom.text, axiom.place.line, .Axiom})
-	for lemma in definitions.lemmas do append(&all, Named{lemma.name, lemma.text, lemma.place.line, .Lemma})
+	for axiom in definitions.axioms do append(&all, Named{axiom.name, whole_text(axiom), axiom.place.line, .Axiom})
+	for lemma in definitions.lemmas do append(&all, Named{lemma.name, whole_text(lemma), lemma.place.line, .Lemma})
 	for type in definitions.types do append(&all, Named{type.name, type.text, type.place.line, .Type})
 	for ghost in definitions.ghosts do append(&all, Named{ghost.name, ghost.text, ghost.place.line, .Ghost})
-	for pred in definitions.preds do if pred.original == nil do append(&all, Named{pred.name, pred.text, pred.place.line, .Pred})
+	for pred in definitions.preds do if pred.original == nil do append(&all, Named{pred.name, whole_text(pred), pred.place.line, .Pred})
 	return all[:]
 }
+
+// The same words mean something else in an @Verif @Real.
+whole_text :: proc(pred: ^Pred) -> string { return fmt.aprintf("@Real %s", pred.text) if pred.is_real else pred.text }
 
 value_decls :: proc() -> []^ast.Value_Decl {
 	found := make([dynamic]^ast.Value_Decl, context.temp_allocator)
@@ -278,6 +289,13 @@ is_recursive_call :: proc(node: ^Ast_Node) -> bool { return is_call(node) && len
 copy_node :: proc(node: ^Ast_Node) -> ^Ast_Node {
 	copied := new_clone(node^)
 	copied.children = slice.clone_to_dynamic(node.children[:])
+	return copied
+}
+
+copy_of_tree :: proc(node: ^Ast_Node) -> ^Ast_Node {
+	if node == nil do return nil
+	copied := copy_node(node)
+	for &child in copied.children do child = copy_of_tree(child)
 	return copied
 }
 
@@ -403,11 +421,12 @@ is_same_code :: proc(a, b: string) -> bool {
 }
 
 // One that is put together here has no words of its own.
-text_of_new_node :: proc(node: ^Ast_Node) -> string {
+text_of_new_node :: proc(node: ^Ast_Node, in_real := false) -> string {
+	if .Real in node.traversal_flags && !in_real && len(node.children) > 0 do return fmt.tprintf("#Real(%s)", text_of_new_node(node, true))
 	parts := make([]string, len(node.children))
 	for &part, i in parts {
 		child := node.children[i]
-		part = text_of_new_node(child)
+		part = text_of_new_node(child, in_real)
 		if node.id != .None && child.id != .None && operators[child.id].precedence < operators[node.id].precedence + int(i == 1) do part = fmt.tprintf("(%s)", part)
 	}
 	switch {
@@ -418,8 +437,9 @@ text_of_new_node :: proc(node: ^Ast_Node) -> string {
 	case node.type == .Index: return fmt.tprintf("%s[%s]", parts[0], parts[1])
 	case node.type == .Literal: return fmt.tprintf("{%s}", strings.join(parts, ", "))
 	case node.type == .Rest: return fmt.tprintf("..%s", parts[0])
+	case node.type == .List: return strings.join(parts, ", ", context.temp_allocator)
 	case node.type == .Field: return fmt.tprintf("%s.%s", parts[0], node.text)
-	case node.type == .Forall || node.type == .Exists: return text_of_quantifier(node)
+	case node.type == .Forall || node.type == .Exists: return text_of_quantifier(node, in_real)
 	case node.type == .If && len(parts) == 3: return fmt.tprintf("(%s if %s else %s)", parts[1], parts[0], parts[2])
 	case node.id != .None && len(parts) == 1: return fmt.tprintf("%s%s", operators[node.id].text, parts[0])
 	case node.type == .Func && node.id == .None: return fmt.tprintf("%s(%s)", node.text, strings.join(parts, ", "))
@@ -430,7 +450,7 @@ text_of_new_node :: proc(node: ^Ast_Node) -> string {
 }
 
 // The parser has written a range down twice, for the variable and as a condition, see parse_forall().
-text_of_quantifier :: proc(node: ^Ast_Node) -> string {
+text_of_quantifier :: proc(node: ^Ast_Node, in_real := false) -> string {
 	b := strings.builder_make(context.temp_allocator)
 	strings.write_string(&b, "forall " if node.type == .Forall else "exists ")
 	body := last(node)
@@ -454,11 +474,11 @@ text_of_quantifier :: proc(node: ^Ast_Node) -> string {
 	strings.write_string(&b, " :: ")
 	if ranges > 0 {
 		conditions = conditions[ranges:]
-		for condition, i in conditions do fmt.sbprintf(&b, "%s%s", " && " if i > 0 else "", text_of_new_node(condition))
+		for condition, i in conditions do fmt.sbprintf(&b, "%s%s", " && " if i > 0 else "", text_of_new_node(condition, in_real))
 		if node.type == .Exists do return strings.to_string(b)
 		if len(conditions) > 0 do strings.write_string(&b, " ==> ")
 		body = last(body)
 	}
-	strings.write_string(&b, text_of_new_node(body))
+	strings.write_string(&b, text_of_new_node(body, in_real))
 	return strings.to_string(b)
 }

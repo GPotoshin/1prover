@@ -20,9 +20,9 @@ Deck :: struct {
 // `constant n: int` with `0 <= n`. Here they are the arguments the two predicates need.
 
 /* @Verif
-length :: pred(l: ^Deck) -> Nat { 0 if l == nil else 1 + length(l.next) }
+length :: func(l: ^Deck) -> Nat { 0 if l == nil else 1 + length(l.next) }
 same :: pred(a, b: ^Deck) -> bool { (a == nil && b == nil) || (a != nil && b != nil && a.value == b.value && same(a.next, b.next)) }
-rev :: pred(l, onto: ^Deck) -> ^Deck { decreases l  onto if l == nil else rev(l.next, &Deck{l.value, onto}) }
+rev :: func(l, onto: ^Deck) -> ^Deck { decreases l  onto if l == nil else rev(l.next, &Deck{l.value, onto}) }
 
 // `shuffle a b c`: c is a riffle shuffle of a and b -- the cards of c come from a or from b, in order
 shuffle :: pred(a, b, c: ^Deck) -> bool {

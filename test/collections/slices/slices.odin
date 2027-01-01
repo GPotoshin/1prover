@@ -3,7 +3,7 @@ package slices
 import "base:intrinsics"
 import "base:builtin"
 
-// The passing subset of core:slice's generic procedures from playground/collections/slice_real.
+// Some of the generic procedures of core:slice, as they are there.
 // reverse and binary_search_by are omitted: the first needs a stored invariant, the second uses
 // '<==>', which this verifier does not parse. Nothing is weakened to make the subset pass.
 

@@ -5,11 +5,17 @@ Formalisation of core:compress/lz4/compress.odin.
 lz4_length_extra computes the extra bytes needed for LZ4 length encoding.
 */
 
-@(Verify=core:compress/lz4/compress.odin:lz4_length_extra#bddb1a0df572c06f)
-ensures n < 15 ==> result == 0
+@(verify = "core:compress/lz4/compress.odin")
+lz4_length_extra :: contract {
+	ensures n < 15 ==> result == 0
+}
 
-@(Verify=core:compress/lz4/compress.odin:lz4_length_extra#bddb1a0df572c06f)
-ensures n >= 15 ==> result == 1 + (n - 15) / 255
+@(verify = "core:compress/lz4/compress.odin")
+lz4_length_extra :: contract {
+	ensures n >= 15 ==> result == 1 + (n - 15) / 255
+}
 
-@(Verify=core:compress/lz4/compress.odin:lz4_length_extra#bddb1a0df572c06f)
-ensures result >= 0
+@(verify = "core:compress/lz4/compress.odin")
+lz4_length_extra :: contract {
+	ensures result >= 0
+}

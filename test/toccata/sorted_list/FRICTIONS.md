@@ -1,6 +1,8 @@
-# What was in the way
+# sorted_list
 
-Notes from porting [sorted_list](https://toccata.gitlabpages.inria.fr/toccata/gallery/sorted_list.en.html): find a number in a sorted list, once by recursion and once with a loop. @RESULT@
+[sorted_list](https://toccata.gitlabpages.inria.fr/toccata/gallery/sorted_list.en.html). Find a number in a sorted list, once by recursion and once with a loop.
+
+## What was in the way
 
 - **Nothing was proved after 20 s**, because it needs an induction over the list. Now a check may assume that nothing smaller breaks it: if there is a counterexample then there is a smallest one. So no lemma has to be written.
 - The loop needs an invariant about what was skipped, and 1prover guesses it.

@@ -1,7 +1,7 @@
 package fib_memo
 
 /* @Verif
-fib :: pred(n: Zahl) -> Nat { 0 if n <= 0 else 1 if n == 1 else fib(n - 1) + fib(n - 2) }
+fib :: func(n: Zahl) -> Nat { 0 if n <= 0 else 1 if n == 1 else fib(n - 1) + fib(n - 2) }
 is_right :: pred(memo: map[int]int) -> bool { forall n in memo :: memo[n] == fib(n) }
 */
 

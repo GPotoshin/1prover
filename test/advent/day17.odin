@@ -3,7 +3,7 @@ package advent
 // How many ways are there to fill containers of these sizes with exactly so many liters?
 
 /* @Verif
-ways :: pred(sizes: []int, n, liters: int) -> Zahl {
+ways :: func(sizes: []int, n, liters: int) -> Zahl {
 	(1 if liters == 0 else 0) if n <= 0 else ways(sizes, n - 1, liters) + (ways(sizes, n - 1, liters - sizes[n - 1]) if sizes[n - 1] <= liters else 0)
 }
 ways_grow :: lemma(sizes: []int, n, m, liters: int) {

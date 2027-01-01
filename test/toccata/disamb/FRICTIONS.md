@@ -1,6 +1,8 @@
-# What was in the way
+# disamb
 
-Notes from porting [disamb](https://toccata.gitlabpages.inria.fr/toccata/gallery/disamb.en.html): a grammar that can be read in two ways, and one that can't, have the same words. @RESULT@
+[disamb](https://toccata.gitlabpages.inria.fr/toccata/gallery/disamb.en.html). A grammar that can be read in two ways, and one that can't, have the same words.
+
+## What was in the way
 
 - **`is_sum(e[:i]) && is_sum(e[i + 1:])`**: a pred about parts of a slice had no induction. Now it goes over the length.
 - There are three short lemmas. In the original two of them need each other and have ghost arguments.

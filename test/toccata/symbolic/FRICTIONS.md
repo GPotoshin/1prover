@@ -1,24 +1,14 @@
-# What was in the way
+# symbolic
 
-## 27 December 2026 · Evening check
+The symbolic execution of a small language, and that it finds exactly what the real execution does. `is_possible` is trusted, because it asks Z3. `run` is proved for the case that it
+comes to an end, and the results say "if no ensure stops it" because of the limit in `assigned`.
 
-27 proved and 1 trusted. `run` is conditional on termination. The exploration proofs depend
-on the trusted `is_possible` contract and assume that the `ensure` in `assigned` does not stop
-execution. See the [uncached timings](../../../HISTORY/KERNEL-2026-12-27.md).
+## Still open
 
-## Porting history
-
-Notes from porting the symbolic interpreter, and what became of them. The first version was written with 1prover as it
-was (apart from points 1, 2 and 3, without which it couldn't go on), the second one after the improvements.
-
-|                                   | first version         | now    |
-|-----------------------------------|-----------------------|--------|
-| lines of clauses                  | 269                   | 217    |
-| asserts                           | 33                    | 6      |
-| uses of lemmas                    | 23                    | 19     |
-| preds that copy a procedure       | 5                     | 0      |
-| trusted procedures                | 2                     | 1      |
-| proving the whole file            | 50 s, and it failed   | 2 s    |
+- `explore` is not proved: search budget exhausted
+- `explore_all` is not proved: without explore
+- `explore_loop` is not proved: without explore, explore_loop_all
+- `explore_loop_all` is not proved: without explore_loop
 
 ## Solved in 1prover
 
@@ -39,7 +29,7 @@ was (apart from points 1, 2 and 3, without which it couldn't go on), the second 
    about just that node. A pred is unfolded as often as it takes now for nodes that the code writes out, for `nil`,
    and for pointers that the code compares with `nil`. (A pred that can stay at the same pointer is left out.)
 8. **Asserts only told Z3 a number.** For `exists n` it tries 0, 1 and the numbers that another `exists` provides by itself.
-9. **Nobody knows which asserts are still needed.** `-hints` tries every one and names the needless ones. In the older ports
+9. **Nobody knows which asserts are still needed.** `-audit:hints` tries every one and names the needless ones. In the older ports
    there were 39.
 10. **The same expression three times.** `first := execute(...)` in a pred or a lemma gives it a name.
 11. **Long chains of `x if kind == .A else y if ...`.** There is a `switch` for that. It complains about a missing case.
@@ -80,14 +70,3 @@ was (apart from points 1, 2 and 3, without which it couldn't go on), the second 
   right when it says "no solution" is trusted, as in the original.
 - Numbers are ints that wrap around, in both interpreters.
 - `run()` is only proved for the case that it comes to an end, as in the original.
-
-<!-- what the prover says about the propositions of this folder -->
-
-## Earlier sweep on 28 December 2026
-
-Run with `./1prover test/toccata/symbolic -all -no-cache -jobs:1 -budget:20000`
-
-- `explore` — **not proved** — maybe the return breaks 'ensures is_right(result, s, limit, limit, false, c)'
-- `explore_all` — **not proved** — it relies on explore, and that isn't proved
-- `explore_loop` — **not proved** — maybe the return breaks 'ensures is_right(result, s, limit, left, true, c)'
-- `explore_loop_all` — **not proved** — it relies on explore_loop, and that isn't proved

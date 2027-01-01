@@ -1,15 +1,16 @@
 package discri
 
 // Kahan's algorithm for an accurate discriminant (Boldo), proved correct within 2 ulps in the original.
-// The C contract needs an 'ulp' function with axioms about normal and subnormal numbers, and it needs Dekker's result to be
-// an error, which is invisible when a float is a real number here. What is stated is what the code does, branch by branch.
+// The C contract needs an 'ulp' function with axioms about normal and subnormal numbers, and it needs Dekker's theorem, which is still
+// open here (see ../dekker). So there is only what is known about the absolute value, for any f that is a number.
 
 fabs :: proc(f: f64) -> f64 {
 	return f if f >= 0 else -f
 }
 
-/* @Verif
-ensures result >= 0
+/* @Verif @Real
+requires fp_is_finite(f)
+ensures result == abs(f)
 */
 fabs_only :: proc(f: f64) -> f64 {
 	return f if f >= 0 else -f

@@ -1,6 +1,12 @@
-# Software Foundations loops
+# sf
 
-The `factorial` loop moves a factor from `fact(z2)` into `y2`. Preserving
-`y2 * fact(z2) == fact(x)` requires the recursive factorial equation at the
-current index and arithmetic consistent with the machine product. The
-invariant was still open in the 20-second search.
+[sf](https://toccata.gitlabpages.inria.fr/toccata/gallery/sf.en.html). Three loops of Software Foundations.
+
+## Still open
+
+- `sqrt` is not proved: maybe 'invariant 0 <= z2' isn't kept by an iteration
+
+## What was in the way
+
+- `factorial` moves one factor after the other from `fact(z2)` into `y2`, so the pred has to be opened at the current number.
+- `sqrt` is proved in 3 s alone. With many other proofs at the same time it can stay open.

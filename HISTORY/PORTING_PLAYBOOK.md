@@ -1,126 +1,51 @@
-# Porting playbook
+# How to port a program
 
-How to turn a Why3, Toccata, LeetCode, or Odin `core:` example into a 1prover test without producing a proof of something false, and without leaving behind a harness that proves less than its name suggests.
+From Why3, LeetCode, `core:` or anywhere else, so that the proof says something in the end.
 
-This playbook is distilled from the ten Toccata ports and the counting-sort attempts. It assumes the commands in the repository root.
+## 1. What is it about?
 
-## 1. Choose the claim, not the file
+One sentence: "`binary_search` gives an index where `target` is, or a negative number if it isn't there". A port with a weaker contract than that makes the tests worse, and somebody will believe it later.
 
-Decide in one sentence what the test is evidence for. Examples:
+- The algorithm of the original, not a simpler one. If something had to change, the comment at the top says what and why.
+- Exact integers stay exact: `Zahl` in the clauses, and a `requires` for the code if it may overflow.
+- The name of the original and its address. For Why3 that is `https://raw.githubusercontent.com/AdaCore/why3/master/examples/<name>.mlw`.
+- Nothing is copied from a puzzle, neither its text nor its input.
 
-- “`binary_search` returns an index whose value is `target`, or a negative index when absent.”
-- “`counting_sort` returns a sorted permutation of its input.”
-- “`trim` removes leading zeros without changing the numeric value.”
-
-A port that only compiles is not evidence. A port whose contract is weaker than the algorithm's advertised behaviour is a regression in the test suite's meaning. Write the strongest contract that is both true and useful, then record why anything weaker was chosen.
-
-Prefer one test folder per idea. A folder named after the algorithm may contain several related procedures, but every procedure should have a contract you can state aloud.
-
-## 2. Check the licence and the shape of the original
-
-For Why3/Toccata sources:
-
-- keep the original algorithm, not a simplified rewrite;
-- translate the specification faithfully; do not silently replace a mathematical integer with `int` unless overflow is part of the claim;
-- keep helper functions (`is_sorted`, `is_permutation`, `count_equal`) in the test package if they are needed to state the contract;
-- note the source URL and the original module in a comment at the top of the Odin file.
-
-For `core:` procedures:
-
-- copy the real procedure shape, including pointer and slice types;
-- add the nil and length guards the real code needs; a missing guard in the test is a missing requirement in the contract, not an invitation to weaken the proof;
-- do not “fix” the library behaviour to make the proof easier without recording the difference.
-
-## 3. Make it run before making it prove
-
-From the repository root:
+## 2. First it runs
 
 ```sh
-odin run test/<theme>/<name> -out:/tmp/<name>
+odin run test/toccata/gcd -out:/tmp/gcd
 ```
 
-The package must build and its own `main` (if any) must run. `try.sh` refuses a folder whose program does not run, and rightly so: a verifier result on code that cannot execute is not useful.
+`<name>.odin` has the code and its clauses, and `examples.odin` a `main` with some small inputs and `assert`. Small ones: three examples once calculated so long that nobody saw them end.
 
-If the example is a pure library with no `main`, omit one; `try.sh` handles folders without a runnable program.
+## 3. Then the clauses
 
-## 4. Write the clauses in the smallest useful form
+- `requires` for what the caller has to take care of, `ensures` for the result, and nothing else for now.
+- An invariant goes directly above its `for`. One line lower and 1prover says that there is no loop below.
+- If the same long formula comes twice, it's a `pred`. A value is a `func`. Names are whole words, because they come back in the messages.
+- Every slice that is written to needs `is_disjoint` from the others that are used.
+- A trusted clause is an assumption that nobody checks. It needs a reason in a comment, and is never there to make something green.
 
-- Put `@Verif` immediately above the procedure. One tag can cover a multi-line comment; do not repeat the tag per line.
-- Use `requires` for what the caller must guarantee, `ensures` for the result, and loop `invariant`s only for facts the verifier cannot guess.
-- Every loop invariant should name the reason it is needed: index bounds, a count, a partition, or a relationship to `old`.
-- Prefer a named helper `pred` or `lemma` over repeating a large formula. Built-in facts about `count_equal`, slices, and stores are available; use them before inventing an axiom.
-- Do not mark a helper as trusted merely to make a later proof pass. Trusted clauses must be reviewed like code because nothing checks them.
-- When a proof needs an arithmetic fact, first try `use` of a proved lemma. If you must introduce an axiom, write down why it is true and keep it local to the test.
+## 4. What does it say?
 
-Names should be verbose enough to read in a timing report: `count_below`, `emit_counts`, `is_permutation`, not `cb`, `ec`, `perm`.
-
-## 5. Run the acceptance script
+| | |
+|---|---|
+| `WRONG` | There is an input that breaks it, and it's printed. The clause is wrong more often than the code. If the mistake is interesting, it belongs to `test/wrong` |
+| `NOT PROVED` | A fact is missing, or it's too hard. Look at `-show:invariants`, then try a smaller procedure, a lemma, and an invariant at last |
+| `NOT VERIFIED` | 1prover doesn't know something. Write it down with the smallest example |
+| proved, at once | Be suspicious. Is there an input that fits the `requires` at all? Does the contract say anything? |
 
 ```sh
-sh playground/opus_codex/try.sh test/<theme>/<name>
+./1prover test/toccata/gcd -all
+./1prover test/toccata/gcd -audit:mutations
+./1prover test/toccata/gcd -audit:hints
 ```
 
-What it checks:
+The second one makes mistakes in the code, and lists those that the contract doesn't notice. The third one lists clauses that can go. Take them out one after the other and look at the time.
 
-1. the Odin program runs;
-2. a normal 1prover run finishes within 60 s and prints its verdicts;
-3. a strict run with `-without:examples,lemmas` prints any `_wrong … proved`, which would be the most serious possible result;
-4. the summary counts right/proved, false/not-proved, and right-but-unproved procedures.
+## 5. What stays
 
-Read the output, do not just look at the exit status. Acceptance means:
-
-- every intended true procedure is `proved` in the normal run;
-- every `_wrong` procedure is `not proved` or `wrong` in the normal run;
-- no `_wrong … proved` appears in the strict run;
-- no procedure is `not verified` because of a crash, parser refusal, or unsupported feature that the test claims to cover.
-
-`-without:examples,lemmas` is not required to prove a true theorem. It is a trap for false lemmas: it removes examples and unnamed lemmas so a proof that depends on a bad helper is exposed. A true theorem that needs its named helpers may legitimately fail this strict run; record that, do not weaken the test to make it pass. See Opus O-013.
-
-## 6. Inspect failures before changing the contract
-
-Classify the result:
-
-- **WRONG with a concrete example:** the statement or the code is false. Preserve the example. Fix the code if the test is about the code; fix the clause if the clause was wrong. Add the example to a `_wrong` companion when the point is the false claim itself.
-- **not proved, no example:** the verifier lacks a fact, the invariant is too weak, or the query is too hard. Try a smaller lemma, a named helper, or a decomposition. Time-box the search.
-- **not verified / crash / timeout:** a tool defect or unsupported feature. Record it in `FRICTIONS_AND_FIXES.md` with a minimal reproducer. Do not call the port accepted.
-- **proved too easily:** suspect a vacuous `requires`, an unused clause, or a contract that excludes the interesting inputs. Ask `-hints`/`-ask` and mutate the code.
-
-Before accepting a contract, try to falsify it: remove a guard, change a bound, or seed a wrong return. A test that cannot fail is not evidence.
-
-## 7. Keep the evidence
-
-For each accepted port, preserve:
-
-- the Odin source in `test/`;
-- the exact command used;
-- a short result line (`N/N proved, X s`) in the commit message or a note;
-- any non-obvious invariant with a one-line justification;
-- failures that taught something, in `HISTORY/`, with a minimal reproducer.
-
-Do not keep multi-megabyte raw logs for a green test. Keep the summary and the command. Archive the raw log only when it is the sole evidence of an unresolved failure.
-
-## 8. Counting sort: a worked example of what not to settle for
-
-The first integrated version used a concrete `[0, 1, 0]` harness. It proved quickly and was honest about being concrete, but it was much weaker than “sorting a permutation”. The attempts to prove the generic contract exposed the real difficulties:
-
-- the combined invariant `count_equal(a, f, 0, j)` over all values below `v` was not inductive when split into separate ranges;
-- built-in `count_equal` facts do not provide a sum over values, so `j == len(a)` and index bounds needed a recursive `count_below` predicate in internal invariants;
-- a `count_equal_write` lemma captured the store-update relationship that Z3 could not chain through the quantified `f`;
-- the modular normal proof reached 11/11, including both generic contracts, at about 7.3 s; the strict run exceeded 60 s because unnamed helper lemmas are not available without `use` directives.
-
-The durable version is the generic proof now in `test/toccata/counting_sort` (from `playground/mistral/counting_sort_min_fast`; normal run). The concrete harness is archived and is not the public evidence for counting sort. Full details: `playground/mistral/counting_sort_modular/FRICTIONS.md` and `HISTORY/WHAT_DID_NOT_WORK.md`.
-
-## 9. Porting checklist
-
-- [ ] Claim stated in one sentence.
-- [ ] Original source and licence noted.
-- [ ] Program runs with `odin run`.
-- [ ] `@Verif` contracts express the claim, not a weaker one.
-- [ ] No trusted clause without written justification.
-- [ ] Verbose names.
-- [ ] `try.sh` run read in full.
-- [ ] All intended true procedures proved.
-- [ ] No `_wrong` proved, normal or strict.
-- [ ] Failures classified and recorded.
-- [ ] Summary and command preserved; raw logs not hoarded.
-- [ ] Opus/George notified if the port changes a public claim or a test's meaning.
+- `FRICTIONS.md` with what it is, how it is proved, and what was in the way. `python3 test/verdicts.py --only test/toccata/gcd --accept` adds what is still open.
+- A false claim in `test/wrong`, with a name that ends with `_wrong`, if the port needed something new from 1prover.
+- No logs, no second version, no script.

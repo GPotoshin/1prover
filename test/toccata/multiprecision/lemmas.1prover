@@ -1,5 +1,5 @@
 package multiprecision
 
-power_of_sum :: lemma(m, n: Nat) { power(m + n) == power(m) * power(n) }
+power_of_sum :: lemma(m, n: Nat) { ensures power(m + n) == power(m) * power(n) }
 
-value_of_parts :: lemma(a: []u64, m, n: Nat) { m <= n ==> value(a, n) == value(a, m) + power(m) * value(a[m:], n - m) }
+value_of_parts :: lemma(a: []u64, m, n: Nat) { ensures m <= n ==> value(a, n) == value(a, m) + power(m) * value(a[m:], n - m) }

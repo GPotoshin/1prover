@@ -498,8 +498,8 @@ tokens_of_idea :: proc(idea: Idea, loop: Seen_Loop, without: int) -> []learning.
 execute_again :: proc() -> bool {
 	verifier.checks, verifier.candidates, verifier.endings, verifier.jump_targets = {}, {}, {}, {}
 	verifier.ending, verifier.measure, verifier.eventual, verifier.loops = nil, nil, nil, 0
-	length := len(log_entry.text.buf)
-	defer take_log(length)
+	position := position_in_log()
+	defer take_messages(position)
 	return execute_procedure()
 }
 
@@ -581,7 +581,7 @@ loop_of_idea :: proc(idea: Idea) -> Seen_Loop {
 // 'failure' is where the log about the failure begins.
 prove_with_ideas :: proc(work: ^time.Duration) -> bool {
 	start := time.tick_now()
-	begin := len(log_entry.text.buf)
+	begin := position_in_log()
 	if !find_ideas() do return false
 	known := &verifier.collected
 	for &idea in known.ideas {
@@ -596,11 +596,12 @@ prove_with_ideas :: proc(work: ^time.Duration) -> bool {
 		for idea in best_ideas(IDEAS_AT_ONCE) do log_line("    %.2f  %s", idea.score, idea.text)
 	}
 	work^ += time.tick_since(start)
-	text := take_log(begin)
+	about := take_messages(begin)
 	is_proved := prove_with(best_ideas(IDEAS_AT_ONCE), work)
-	rest := take_log(begin)
-	log("%s%s", text, rest if is_proved else "")
-	if is_proved && !options.inferred do log_line("%s: %s for %s: the invariants that nobody has written, -inferred shows them", place(line_of(verifier.theorem)), paint("FOUND", .Green), verifier.theorem.name)
+	rest := take_messages(begin)
+	add_messages(log_entry, about)
+	if is_proved do add_messages(log_entry, rest)
+	if is_proved && !options.fewer_invariants && !options.invariants do tell(.Found, line_of(verifier.theorem), verifier.theorem.name, "the invariants that nobody has written, -show:invariants shows them")
 	return is_proved
 }
 
@@ -608,6 +609,8 @@ try_ideas :: proc(states: []Check_State, work: ^time.Duration) -> bool {
 	verifier.asks_for_ideas, verifier.has_tried_ideas = false, true
 	runs := runs_like_examples(verifier.theorem, states, try_runs(verifier.theorem))
 	before, theorem := verifier^, verifier.theorem^
+	own_storage(verifier, Verifier)
+	own_storage(verifier.theorem, Theorem)
 	verifier.is_proved_with_ideas = len(runs.broken) == 0 && prove_with_ideas(work)
 	if verifier.is_proved_with_ideas do return true
 	verifier^, verifier.theorem^ = before, theorem

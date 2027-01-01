@@ -38,7 +38,7 @@ Code :: struct {
 /* @Verif
 // What the language means
 
-value_of :: pred(e: ^Expression, memory: map[int]int) -> int {
+value_of :: func(e: ^Expression, memory: map[int]int) -> int {
 	0 if e == nil else switch e.kind {
 	case .Number:   e.n
 	case .Variable: memory[e.n]
@@ -61,10 +61,10 @@ State :: struct {
 }
 
 has_two :: pred(s: State) -> bool { s.stack != nil && s.stack.below != nil }
-with_two :: pred(s: State, result: Zahl) -> State { s{at = s.at + 1, stack = &Stack{int(result), s.stack.below.below}} if has_two(s) else s }
-jump_if :: pred(s: State, yes: bool, n: int) -> State { s{at = s.at + 1 + (n if yes else 0), stack = s.stack.below.below} if has_two(s) else s }
+with_two :: func(s: State, result: Zahl) -> State { s{at = s.at + 1, stack = &Stack{int(result), s.stack.below.below}} if has_two(s) else s }
+jump_if :: func(s: State, yes: bool, n: int) -> State { s{at = s.at + 1 + (n if yes else 0), stack = s.stack.below.below} if has_two(s) else s }
 
-after :: pred(i: Instruction, s: State) -> State {
+after :: func(i: Instruction, s: State) -> State {
 	switch i.operation {
 	case .Push:  s{at = s.at + 1, stack = &Stack{i.n, s.stack}}
 	case .Load:  s{at = s.at + 1, stack = &Stack{s.memory[i.n], s.stack}}
@@ -89,7 +89,7 @@ joined :: lemma(whole: map[int]Instruction, a, b, c: State) {
 	ensures reaches(whole, a, c)
 }
 
-length :: pred(code: ^Code) -> Nat { 0 if code == nil else 1 + length(code.next) }
+length :: func(code: ^Code) -> Nat { 0 if code == nil else 1 + length(code.next) }
 is_at :: pred(whole: map[int]Instruction, at: Zahl, code: ^Code) -> bool { code == nil || whole[at] == code.first && is_at(whole, at + 1, code.next) }
 */
 
@@ -105,7 +105,7 @@ join :: proc(first, second: ^Code) -> ^Code {
 single :: proc(operation: Operation, n := 0) -> ^Code { return new_clone(Code{{operation, n}, nil}) }
 
 /* @Verif
-with_value :: pred(s: State, e: ^Expression, n: Zahl) -> State { s{at = s.at + n, stack = &Stack{value_of(e, s.memory), s.stack}} }
+with_value :: func(s: State, e: ^Expression, n: Zahl) -> State { s{at = s.at + n, stack = &Stack{value_of(e, s.memory), s.stack}} }
 
 // Its value is on the stack then.
 computes :: pred(code: ^Code, e: ^Expression) -> bool {
@@ -140,7 +140,7 @@ holds :: pred(c: ^Condition, memory: map[int]int) -> bool {
 	case .At_Most: value_of(c.x, memory) <= value_of(c.y, memory)
 	}
 }
-moved :: pred(s: State, n: Zahl) -> State { s{at = s.at + n} }
+moved :: func(s: State, n: Zahl) -> State { s{at = s.at + n} }
 
 // It jumps over the next 'offset' instructions if the condition is like 'jump_if'.
 decides :: pred(code: ^Code, c: ^Condition, jump_if: bool, offset: int) -> bool {
@@ -177,7 +177,7 @@ runs :: pred(c: ^Command, before, now: map[int]int) -> bool {
 	case .While:  (exists m: map[int]int :: runs(c.a, before, m) && runs(c, m, now)) if holds(c.test, before) else before == now
 	}
 }
-with_memory :: pred(s: State, n: Zahl, memory: map[int]int) -> State { s{at = s.at + n, memory = memory} }
+with_memory :: func(s: State, n: Zahl, memory: map[int]int) -> State { s{at = s.at + n, memory = memory} }
 
 // The machine does the same.
 does_it :: pred(code: ^Code, c: ^Command) -> bool {

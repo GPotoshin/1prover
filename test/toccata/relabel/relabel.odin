@@ -24,7 +24,7 @@ is_tree :: pred(t: ^Tree($T)) -> bool {
 	t != nil && (is_leaf(t) || (t.left != nil && t.right != nil && is_tree(t.left) && is_tree(t.right)))
 }
 // the number of leaves, which is `length (labels t)` in the original
-leaves :: pred(t: ^Tree($T)) -> Nat { 0 if t == nil else (1 if is_leaf(t) else leaves(t.left) + leaves(t.right)) }
+leaves :: func(t: ^Tree($T)) -> Nat { 0 if t == nil else (1 if is_leaf(t) else leaves(t.left) + leaves(t.right)) }
 // `same_shape t1 t2`: they are both leaves, or both nodes with children of the same shape
 same_shape :: pred(t1: ^Tree($T), t2: ^Tree($U)) -> bool {
 	(t1 == nil && t2 == nil) ||

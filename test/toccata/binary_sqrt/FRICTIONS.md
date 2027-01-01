@@ -1,6 +1,8 @@
-# What was in the way
+# binary_sqrt
 
-Notes from porting [binary_sqrt](https://toccata.gitlabpages.inria.fr/toccata/gallery/binary_sqrt.en.html). 2 proved in 0.8 s. The procedure has no assert, and that it ends is found.
+[binary_sqrt](https://toccata.gitlabpages.inria.fr/toccata/gallery/binary_sqrt.en.html). The procedure has no assert, and that it ends is found.
+
+## What was in the way
 
 - **The original calculates with real numbers.** Odin has none, and with `f64` every doubling of `eps` adds a rounding error to what can be said at the end. So the procedure is about
   `int`s, which are fixed-point numbers if one likes, and it's proved that nothing overflows. The theorem about real numbers is there too, as a lemma.

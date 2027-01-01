@@ -1,6 +1,8 @@
-# What was in the way
+# combinators
 
-Notes from porting [vstte12_combinators](https://toccata.gitlabpages.inria.fr/toccata/gallery/vstte12_combinators.en.html): the calculus of S and K from the VSTTE 2012 competition, with all three of its tasks. 11 proved in 2.2 s, one of them if it terminates: a term can be calculated for ever. 12 of 12 planted mistakes are noticed.
+[vstte12_combinators](https://toccata.gitlabpages.inria.fr/toccata/gallery/vstte12_combinators.en.html). The calculus of S and K from the VSTTE 2012 competition, with all three of its tasks. One of them is proved "if it terminates": a term can be calculated for ever. 12 of 12 planted mistakes are noticed.
+
+## What was in the way
 
 - **"Reaches in some steps" isn't a recursion.** `reaches(a, b)` is true if a step leads to a c that reaches b, and nothing gets smaller. That is a recursive set now: the least one with these rules, with an
   induction over the number of steps.

@@ -3,6 +3,7 @@ package main
 import "core:fmt"
 import "core:odin/ast"
 import "core:slice"
+import "core:strings"
 
 /*
 They only exist in clauses, to count or to remember something that the code doesn't need:
@@ -32,7 +33,7 @@ find_changed_ghosts :: proc(theorem: ^Theorem, changes: Changes) -> (is_new: boo
 	for ghost in verifier.ghosts {
 		is_changed := changes.names[ghost.name]
 		if theorem.trusted do for clause in theorem.spec.clauses do is_changed ||= clause.type == .Ensures && mentions(clause.prop, ghost.name)
-		if !is_changed || theorem.changed_ghosts[ghost.name] do continue
+		if !is_changed || ghost.is_fixed || theorem.changed_ghosts[ghost.name] do continue
 		theorem.changed_ghosts[ghost.name] = true
 		is_new = true
 	}
@@ -41,8 +42,9 @@ find_changed_ghosts :: proc(theorem: ^Theorem, changes: Changes) -> (is_new: boo
 
 fresh_ghosts :: proc(state: ^State) -> []Binding {
 	ghosts := make([]Binding, len(verifier.ghosts) + len(verifier.heap_columns))
-	for c, i in verifier.heap_columns do ghosts[len(verifier.ghosts)+i] = {c.name, fresh(state, c.name, c.type), c.type}
-	for &ghost, i in ghosts[:len(verifier.ghosts)] do ghost = {verifier.ghosts[i].name, fresh(state, verifier.ghosts[i].name, verifier.ghost_types[i]), verifier.ghost_types[i]}
+	for c, i in verifier.heap_columns do ghosts[len(verifier.ghosts)+i] = {name = c.name, value = fresh(state, c.name, c.type), ghost_type = c.type}
+	for &ghost, i in ghosts[:len(verifier.ghosts)] do ghost = {name = verifier.ghosts[i].name, value = fresh(state, verifier.ghosts[i].name, verifier.ghost_types[i]), ghost_type = verifier.ghost_types[i]}
+	for ghost in ghosts do verifier.comes_from_nowhere ||= has_floats(ghost.ghost_type)
 	return ghosts
 }
 
@@ -68,28 +70,105 @@ assign_ghost :: proc(clause: Clause, state: ^State) -> (ok: bool) {
 	if clause.is_new {
 		for other in verifier.ghosts do if other.name == clause.target do return clause_error(clause.prop, "there is a ghost variable '%s' for all procedures", clause.target)
 		if value.kind == .Slice || without_type(value) do return clause_error(clause.prop, "a ghost variable can't have this value")
-		append(&state.env, Binding{clause.target, value, type_zahl if value.kind == .Int else value.type})
+		append(&state.env, Binding{name = clause.target, value = value, ghost_type = type_zahl if value.kind == .Int else value.type})
 		return true
 	}
+	for ghost in verifier.ghosts do if ghost.is_fixed && ghost.name == clause.target do return clause_error(clause.prop, "'%s' is a witness, so it stays what it is. 'ghost %s: ...' is for what changes", ghost.name, ghost.name)
 	variable := lookup(state.env[:], clause.target)
 	if variable == nil || variable.ghost_type == nil do return clause_error(clause.prop, "there is no ghost variable '%s' here, 'ghost %s: Zahl' next to the definitions makes one", clause.target, clause.target)
 	fitting, fits := coerce(value, variable.value.type)
 	if !fits do return clause_error(clause.prop, "'%s' has another type", clause.target)
 	limits := fits_type(variable.ghost_type, fitting.ast)
-	must_be_true(state, limits, clause.line, fmt.tprintf("the value of '%s' doesn't fit in its type", clause.text))
+	must_be_true(state, limits, clause.line, step(fmt.tprintf("the value of '%s' doesn't fit in its type", clause.text)))
 	assume(state, limits)
 	variable.value.ast = fitting.ast
 	return true
 }
 
-change_ghosts :: proc(state: ^State, callee: ^Theorem, env: []Binding) {
+/*
+WITNESSES
+
+	witness nodes: map[int]^Node
+
+is a ghost variable that nobody ever changes. Its procedure is right for every one that the requires fits, so whoever calls it only has to show
+that there is one. That is the own one of the caller if it fits, and what the ensures says is about the chosen one.
+*/
+choose_witnesses :: proc(state: ^State, callee: ^Theorem, before: ^Scope, line: int) -> (ok: bool) {
+	is_needed := false
+	for clause in callee.spec.clauses do is_needed ||= is_about_witness(clause)
+	if !is_needed do return true
+	env := slice.clone(before.env)
+	limits, is_own := true_formula, true_formula
+	for ghost, i in verifier.ghosts do if ghost.is_fixed {
+		type := verifier.ghost_types[i]
+		new := variable_value(type, fresh_constant(ghost.name, sort_of(type)))
+		limits, is_own = and(limits, is_valid(type, new)), and(is_own, equal(new.ast, find_ghost(env, ghost.name).value.ast))
+		find_ghost(env, ghost.name).value = new
+	}
+	there := before^
+	there.env, there.old = env, env
+	fits, own_fits, texts := limits, true_formula, make([dynamic]string)
+	all: ^Ast_Node
+	for clause in callee.spec.clauses do if is_about_witness(clause) {
+		own_fits = and(own_fits, evaluate_clause(clause, before, is_claimed = true) or_return)
+		fits = and(fits, evaluate_clause(clause, &there) or_return)
+		all = clause.prop if all == nil else join_nodes(.And, all, clause.prop)
+		append(&texts, clause.text)
+	}
+	there_is := evaluate_node(about_witnesses(.Exists, all, line), before) or_return
+	must_be_true(state, or(own_fits, there_is.ast), line, {kind = .Call, whose = callee.name, clause = strings.join(texts[:], "; ")})
+	assume(state, fits)
+	assume(state, implies(own_fits, is_own))
+	before^ = there
+	return true
+}
+
+about_witnesses :: proc(type: Node_Type, what: ^Ast_Node, line: int) -> ^Ast_Node {
+	node := make_node(type, line, "exists" if type == .Exists else "forall")
+	for ghost in verifier.ghosts do if ghost.is_fixed {
+		variable := make_node(.Var, line, ghost.name, make_node(.Ident, line, ghost.type.name))
+		variable.type_name = ghost.type
+		append(&node.children, variable)
+	}
+	append(&node.children, what)
+	return node
+}
+
+// The ensures is right for the chosen one, and also for every other one that fits.
+assume_for_witnesses :: proc(state: ^State, callee: ^Theorem, after: ^Scope, line: int) -> (ok: bool) {
+	all: ^Ast_Node
+	for clause in callee.spec.clauses do if is_about_witness(clause) do all = clause.prop if all == nil else join_nodes(.And, all, clause.prop)
+	if all == nil do return true
+	for clause in callee.spec.clauses do if is_about_witness(clause, .Ensures) {
+		fits := make_node(.Func, line, "old", all)
+		assume(state, (evaluate_node(about_witnesses(.Forall, join_nodes(.Implies, fits, clause.prop), line), after) or_return).ast)
+	}
+	return true
+}
+
+is_about_witness :: proc(clause: Clause, type := Clause_Type.Requires) -> bool {
+	if clause.type != type || clause.prop == nil do return false
+	for ghost in verifier.ghosts do if ghost.is_fixed && mentions(clause.prop, ghost.name) do return true
+	return false
+}
+
+change_ghosts :: proc(state: ^State, callee: ^Theorem, env: []Binding, regions: []Region, says_where: bool, line: int) {
 	for c in verifier.heap_columns do if callee.changed_ghosts[c.name] && verifier.defining == nil {
-		value := fresh(state, c.name, c.type)
+		value: Value
+		if !says_where || c.field == "" || strings.has_suffix(c.name, "#false") {
+			if !strings.has_suffix(c.name, "#false") do must_be_allowed(state, {column = c.name}, line)
+			value = fresh(state, c.name, c.type)
+		} else {
+			for region in regions do if region.column == c.name do must_be_allowed(state, region, line)
+			value = after_writes(state, find_ghost(state.env[:], c.name).value, {column = c.name}, regions, c.name)
+		}
+		verifier.comes_from_nowhere ||= has_floats(c.type)
 		find_ghost(state.env[:], c.name).value = value
 		find_ghost(env, c.name).value = value
 	}
 	for ghost, i in verifier.ghosts do if callee.changed_ghosts[ghost.name] && verifier.defining == nil {
 		value := fresh(state, ghost.name, verifier.ghost_types[i])
+		verifier.comes_from_nowhere ||= has_floats(verifier.ghost_types[i])
 		find_ghost(state.env[:], ghost.name).value = value
 		find_ghost(env, ghost.name).value = value
 	}
@@ -105,9 +184,9 @@ result1 and so on if they don't have one.
 read_results :: proc(theorem: ^Theorem, list: ^ast.Field_List) -> (ok: bool) {
 	results: [dynamic]Param
 	for field in list.list {
-		if field.default_value != nil do return unsupported(field.pos, "a default result")
-		type := read_type(field.type, field.pos) or_return
+		type := type_of_result(field) or_return
 		if type.kind == .Procedure || type.kind == .Array && has_struct(type.element) do return unsupported(field.pos, "returning this together with something else")
+		read_initial(theorem, field, type) or_return
 		for name in field.names do append(&results, Param{name_of_identifier(name) or_return, type})
 		if len(field.names) == 0 do append(&results, Param{"_", type})
 	}
@@ -124,8 +203,27 @@ number_of_named_results :: proc(theorem: ^Theorem) -> int { return len(theorem.r
 has_named_results :: proc(theorem: ^Theorem) -> bool { return number_of_named_results(theorem) > 0 }
 
 append_named_results :: proc(state: ^State, theorem: ^Theorem) {
-	if theorem.has_names do for result in theorem.results do append(&state.env, Binding{name = result.name, value = zero(result.type)})
-	else if theorem.result.name != "" do append(&state.env, Binding{name = theorem.result.name, value = zero(theorem.result.type)})
+	if theorem.has_names do for result in theorem.results do append(&state.env, Binding{name = result.name, value = initial_value(theorem, result)})
+	else if theorem.result.name != "" do append(&state.env, Binding{name = theorem.result.name, value = initial_value(theorem, theorem.result)})
+}
+
+type_of_result :: proc(field: ^ast.Field) -> (type: ^Type, ok: bool) {
+	if field.type == nil && field.default_value != nil do return type_of_default(field.default_value), true
+	return read_type(field.type, field.pos)
+}
+
+// 0, or the 5 in (n: int = 5)
+initial_value :: proc(theorem: ^Theorem, result: Param) -> Value {
+	if written := theorem.initial[result.name]; written != nil do if value, fits := coerce(constant(written), result.type); fits do return value
+	return zero(result.type)
+}
+
+read_initial :: proc(theorem: ^Theorem, field: ^ast.Field, type: ^Type) -> (ok: bool) {
+	if field.default_value == nil do return true
+	for name in field.names do theorem.initial[plain_name(name)] = field.default_value
+	value := constant(field.default_value)
+	if value.type != nil do _, ok = coerce(value, type)
+	return ok || unsupported(field.pos, "a result that starts as %s", quoted(field.default_value))
 }
 
 named_result :: proc(theorem: ^Theorem, env: []Binding) -> Value {
@@ -164,7 +262,7 @@ evaluate_results :: proc(expression: ^ast.Expr, state: ^State, count: int, may_w
 	}
 	if element, is_element := strip_parens(expression).derived_expr.(^ast.Index_Expr); is_element && count == 2 {
 		if whole, is_one := map_in_code(element.expr, state) or_return; is_one {
-			key := key_in_code(element.index, state) or_return
+			key := key_in_code(element.index, whole.type, state) or_return
 			return slice.clone([]Value{element_of_map(whole, key), bool_value(is_key(whole, key))}), true
 		}
 	}
@@ -183,7 +281,8 @@ for a struct in a struct, but nothing is said about the elements of a slice, or 
 
 Broken_Invariant :: struct {
 	condition: Term,
-	text: string,
+	clause: Clause,
+	type: string,
 }
 
 has_type_invariant :: proc(type: ^Type) -> bool {
@@ -205,7 +304,7 @@ type_invariants :: proc(value: Value) -> []Broken_Invariant {
 	scope := Scope{theorem = theorem, env = names}
 	for invariant in verifier.type_invariants do if invariant.name == value.record.declared_name do for clause in invariant.clauses {
 		condition, ok := evaluate_clause(clause, &scope)
-		append(&found, Broken_Invariant{condition if ok else false_formula, fmt.tprintf("'%s' of %s", clause.text, invariant.name)})
+		append(&found, Broken_Invariant{condition if ok else false_formula, clause, invariant.name})
 	}
 	for field in fields do append(&found, ..type_invariants(field.value))
 	return found[:]

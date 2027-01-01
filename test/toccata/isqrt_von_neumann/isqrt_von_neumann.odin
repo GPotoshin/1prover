@@ -11,11 +11,11 @@ package isqrt_von_neumann
 // The loop also tracks the unscaled root res_g and its next bit bits_g.
 
 /* @Verif
-pow2 :: pred(n: Nat) -> Zahl { 1 if n == 0 else 2 * pow2(n - 1) }
+pow2 :: func(n: Nat) -> Zahl { 1 if n == 0 else 2 * pow2(n - 1) }
 
-sqr :: pred(x: Zahl) -> Zahl { x * x }
+sqr :: func(x: Zahl) -> Zahl { x * x }
 
-place :: pred(m: Zahl) -> Zahl { 0 if m <= 0 else pow2(m-1) }
+place :: func(m: Zahl) -> Zahl { 0 if m <= 0 else pow2(m-1) }
 
 shift :: lemma(m: Zahl) {
 	requires 1 <= m && m <= 16

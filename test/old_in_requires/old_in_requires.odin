@@ -6,7 +6,7 @@ import "core:slice"
 // In a requires, old(values) is the same as values. Writing a value back to its own
 // position keeps every count, so this must prove without inventing a missing clone.
 /* @Verif
-requires 0 < range_size && is_disjoint(values, counts)
+requires 0 < range_size && range_size <= len(counts) && is_disjoint(values, counts)
 requires forall value in 0..<range_size :: counts[value] == count_equal(old(values), value, 0, len(values))
 ensures forall value in 0..<range_size :: count_equal(values, value, 0, len(values)) == count_equal(old(values), value, 0, len(values))
 */

@@ -9,8 +9,8 @@ import "core:time"
 /*
 Every guess at an invariant comes from a schema, and every attempt at a proof from a strategy. Is each of them worth its time?
 
-	1prover -schemas test               counts what each of them has achieved, and proves again without it what has used it
-	1prover -without:cut-off,ordered    does without some of them. What is proved then is still right, but there may be less of it
+	1prover -audit:strategies test        counts what each of them has achieved, and proves again without it what has used it
+	1prover -disable:cut-off,ordered      does without some of them. What is proved then is still right, but there may be less of it
 
 To add a schema, give it a name and a meaning here and write a procedure that sets g.schema to it and guesses, for the
 table GUESSES in guesses.odin.
@@ -82,20 +82,25 @@ strategy_counts: [Strategy]Strategy_Count // of the theorem that this process pr
 
 name_of_schema :: proc(value: $E) -> string { return strings.to_kebab_case(reflect.enum_string(value)) or_else "" }
 
-do_without :: proc(names: string) {
+disable :: proc(names: string) {
 	known: [dynamic]string
+	append(&known, "examples", "auto-lemmas", "invariant-retry", "learned-order")
 	for schema in Schema do if schema != .None do append(&known, name_of_schema(schema))
 	for strategy in Strategy do append(&known, name_of_schema(strategy))
 	names := names
-	for name in strings.split_iterator(&names, ",") {
-		is_known := name == "examples" || name == "lemmas"
-		if name == "examples" do strategies_off, without_examples = strategies_off + {.Small_Examples, .Examples_With_Facts}, true
-		without_lemmas ||= name == "lemmas"
+	for part in strings.split_iterator(&names, ",") {
+		name := strings.trim_space(part)
+		is_known := true
+		switch name {
+		case "examples": strategies_off, without_examples = strategies_off + {.Small_Examples, .Examples_With_Facts}, true
+		case "lemmas", "auto-lemmas": without_lemmas = true
+		case "invariant-retry": options.no_ideas = true
+		case "learned-order": options.untrained = true
+		case: is_known = false
+		}
 		for schema in Schema do if schema != .None && name_of_schema(schema) == name do switched_off, is_known = switched_off + {schema}, true
 		for strategy in Strategy do if name_of_schema(strategy) == name do strategies_off, is_known = strategies_off + {strategy}, true
-		if is_known do continue
-		fmt.eprintfln("-without: there is no schema or strategy '%s'%s\n\n%s", name, did_you_mean(name, known[:]), list_of_schemas())
-		end_now(1)
+		if !is_known do input_error(fmt.aprintf("-disable: there is no '%s'%s. -help:disable lists them", name, did_you_mean(name, known[:])))
 	}
 }
 
@@ -105,7 +110,7 @@ list_of_schemas :: proc() -> string {
 	fmt.sbprint(&b, "strategies:")
 	for strategy in Strategy do fmt.sbprintf(&b, " %s", name_of_schema(strategy))
 	fmt.sbprint(&b, "\nand examples: then nothing is given up because an input breaks it, so everything is tried that could prove it")
-	fmt.sbprint(&b, "\nand lemmas: then only those are used that a 'use' names")
+	fmt.sbprint(&b, "\nand auto-lemmas: then only those are used that a 'use' names")
 	return strings.to_string(b)
 }
 

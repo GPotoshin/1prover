@@ -12,16 +12,16 @@ package induction
 p :: pred(k: Zahl) -> bool { decreases k  k >= 0 && (k <= 1 || p(k - 2)) }
 pr :: pred(k: Zahl) -> bool { p(k) && p(k + 1) }
 
-H0 :: lemma() { p(0) }
-H1 :: lemma() { p(1) }
+H0 :: lemma() { ensures p(0) }
+H1 :: lemma() { ensures p(1) }
 H2 :: lemma(n: Zahl) { requires 0 <= n && p(n) ensures p(n + 2) }
 
 // Induction1: clone int.SimpleInduction with predicate p = pr -- the step is p k && p (k+1) -> p (k+1) && p (k+2)
-simple_induction_base :: lemma() { pr(0) }
+simple_induction_base :: lemma() { ensures pr(0) }
 simple_induction_step :: lemma(k: Zahl) { requires 0 <= k && pr(k) ensures pr(k + 1) }
 
 // Induction2: clone int.Induction with predicate p = p and constant bound = zero -- the base case is `p bound`, so `p 0`
-induction_base :: lemma() { p(0) }
+induction_base :: lemma() { ensures p(0) }
 induction_step :: lemma(k: Zahl) { requires 0 <= k && p(k) ensures p(k + 1) }
 
 // LemmaFunction1: `let rec lemma ind (n:int) requires { 0 <= n } ensures { p n } variant { n }`

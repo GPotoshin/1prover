@@ -133,17 +133,30 @@ with_witnesses :: proc(path, condition: Term, env: []Binding) -> Term {
 	return path
 }
 
-type_from_use :: proc(name: string, node: ^Ast_Node, scope: ^Scope) -> ^Type {
+// The type that all calls with the variable want. If they want several of them, nobody knows which one is meant.
+type_from_uses :: proc(var, body: ^Ast_Node, scope: ^Scope) -> (type: ^Type, ok: bool) {
+	types: [dynamic]^Type
+	add_types_from_use(&types, var.text, body, scope)
+	for other in types do if other != types[0] {
+		return nil, clause_error(var, "'%s' could be %s or %s here, so it needs its type: '%s: %s'", var.text, text_of_type(types[0]), text_of_type(other), var.text, text_of_type(types[0]))
+	}
+	return types[0] if len(types) > 0 else nil, true
+}
+
+add_types_from_use :: proc(types: ^[dynamic]^Type, name: string, node: ^Ast_Node, scope: ^Scope) {
 	if is_call(node) {
 		less := lookup(scope.env, node.text)
 		for arg, i in node.children {
 			if arg.type != .Ident || arg.text != name do continue
-			if less != nil && less.value.type != nil && less.value.kind == .Procedure && i < less.value.length do return less.value.params[i]
-			for pred in node.meanings do if pred.types[i].name != "" do return named_type(pred.place, pred.types[i]) or_else nil
+			if less != nil && less.value.type != nil && less.value.kind == .Procedure && i < less.value.length do add_once(types, less.value.params[i])
+			// Several meanings are only one way to call it, and they are told apart by the types.
+			for pred in node.meanings do if type := pred.types[i]; type.name != "" && (!type.is_polymorphic || type.name in verifier.type_names) {
+				if one, is_known := named_type(pred.place, type); is_known do add_once(types, one)
+				break
+			}
 		}
 	}
-	for child in node.children do if type := type_from_use(name, child, scope); type != nil do return type
-	return nil
+	for child in node.children do add_types_from_use(types, name, child, scope)
 }
 
 has_length_of :: proc(node: ^Ast_Node, name: string) -> bool {
@@ -182,8 +195,14 @@ evaluate_forall :: proc(node, body_node: ^Ast_Node, scope: ^Scope, smaller: ^Sma
 			if low.unbounded || high.unbounded do type = type_zahl if size != .Fits_In_Int else type_int
 			else do interval = {interval_of(low).low, interval_of(high).high - (0 if .Inclusive in var.traversal_flags else 1)}
 		} else {
-			if var.type_name.name == "" do type = type_from_use(var.text, body_node, scope)
+			if var.type_name.name == "" do type = type_from_uses(var, body_node, scope) or_return
 			if var.type_name.name != "" || type == nil do type = named_type(var, var.type_name, allow_slice = smaller != nil) or_return
+			if smaller == nil && has_floats(type) && scope.may_use {
+				if verifier.is_ieee do return {}, clause_error(var, "this can only be used for one number after the other, because '%s' could be a NaN", var.text)
+			} else if smaller == nil && has_floats(type) {
+				if .Real in body_node.traversal_flags do return {}, clause_error(var, "'%s' would be any number here, also one that isn't in %s. Write '%s: Real'", var.text, text_of_type(type), var.text)
+				verifier.needs_ieee = true // it is about NaN too, and about nothing that isn't a float
+			}
 		}
 		variable := fresh_constant(var.text, sort_of(type))
 		limits = and(limits, fits_type(type, variable))

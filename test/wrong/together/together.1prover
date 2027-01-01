@@ -33,19 +33,19 @@ never_odd_wrong :: lemma(n: Nat) { requires n > 0 ensures !is_odd(n) }
 Rose :: union #no_nil { Leaf, Branch }
 Leaf :: struct { n: Nat }
 Branch :: struct { of: []Rose }
-sum :: pred(t: Rose) -> Nat {
+sum :: func(t: Rose) -> Nat {
 	switch t in t {
 	case Leaf: t.n
 	case Branch: sums(t.of)
 	}
 }
-sums :: pred(a: []Rose) -> Nat { 0 if len(a) == 0 else sum(a[0]) + sums(a[1:]) }
-biggest :: pred(t: Rose) -> Nat {
+sums :: func(a: []Rose) -> Nat { 0 if len(a) == 0 else sum(a[0]) + sums(a[1:]) }
+biggest :: func(t: Rose) -> Nat {
 	switch t in t {
 	case Leaf: t.n
 	case Branch: biggest_of(t.of)
 	}
 }
-biggest_of :: pred(a: []Rose) -> Nat { 0 if len(a) == 0 else max(biggest(a[0]), biggest_of(a[1:])) }
+biggest_of :: func(a: []Rose) -> Nat { 0 if len(a) == 0 else max(biggest(a[0]), biggest_of(a[1:])) }
 same_wrong :: lemma(t: Rose) { ensures sum(t) == biggest(t) }
 all_same_wrong :: lemma(a: []Rose) { ensures sums(a) == biggest_of(a) }

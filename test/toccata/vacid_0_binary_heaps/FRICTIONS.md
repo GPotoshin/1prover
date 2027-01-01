@@ -1,12 +1,7 @@
-# VACID-0 binary heaps
+# vacid_0_binary_heaps
 
-The heap uses a dynamic array and expresses element multiplicity through
-`count_equal`. Insertion and extraction must preserve both parent ordering
-and those counts before heap sort can use them. All five propositions
-proved in the 5,000 ms and 20,000 ms searches on 28 December. Earlier
-timeouts give no counterexample to the heap contracts.
+[vacid_0_binary_heaps](https://toccata.gitlabpages.inria.fr/toccata/gallery/vacid_0_binary_heaps.en.html). The heap of VACID-0 on a dynamic array, with the number of times each element is in it. [binary_heaps](../binary_heaps/FRICTIONS.md) has the same with another contract.
 
-The repeated 5,000 ms release sweep reached its budget checking that
-`extract_min` restores `is_heap(h)`. This left `heap_sort` and its caller
-`test_harness` without a verified dependency. The earlier success and this
-inconclusive run show why the budget and the individual results matter.
+## What was in the way
+
+- `extract_min` takes long and isn't found with a small budget. `heap_sort` and `test_harness` depend on it.

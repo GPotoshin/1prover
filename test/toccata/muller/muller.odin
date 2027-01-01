@@ -2,7 +2,7 @@ package muller
 
 /* @Verif
 // How many of the first n aren't 0
-nonzero :: pred(a: []int, n: Zahl) -> Nat { 0 if n <= 0 else nonzero(a, n - 1) + (1 if a[n - 1] != 0 else 0) }
+nonzero :: func(a: []int, n: Zahl) -> Nat { 0 if n <= 0 else nonzero(a, n - 1) + (1 if a[n - 1] != 0 else 0) }
 */
 
 // What isn't 0, in the same order

@@ -1,5 +1,6 @@
 package main
 
+import "core:fmt"
 import "core:odin/ast"
 import "core:strings"
 import "z3"
@@ -25,16 +26,18 @@ read_variants :: proc(record: ^Record, variants: []^ast.Expr, kind: ast.Union_Ty
 	return fields, true
 }
 
-holder_of :: proc(record: ^Record) -> ^Record {
-	if record.holder == nil {
-		record.holder = new_clone(Record{name = record.name, fields = make([]Param, 1), complete = true})
-		record.holder.fields[0] = {"value", type_of_record(record)}
-		append(&verifier.records_in_order, record.holder)
-	}
-	return record.holder
+// A pointer to a number or a union goes to a struct with only that in it, which nobody sees.
+holder_of :: proc(type: ^Type) -> ^Record {
+	key := fmt.tprintf("^!%d", number_of(type))
+	if known, is_known := verifier.records[key]; is_known do return known
+	holder := new_clone(Record{name = strings.clone(text_of_type(type)), fields = make([]Param, 1), complete = true, is_holder = true})
+	holder.fields[0] = {"value", type}
+	verifier.records[strings.clone(key)] = holder
+	append(&verifier.records_in_order, holder)
+	return holder
 }
 
-is_holder :: proc(record: ^Record) -> bool { return len(record.fields) == 1 && is_union(record.fields[0].type) && record.fields[0].type.record.holder == record }
+is_holder :: proc(record: ^Record) -> bool { return record.is_holder }
 type_behind :: proc(pointer: ^Type) -> ^Type { return pointer.record.fields[0].type if is_holder(pointer.record) else type_of_record(pointer.record) }
 
 union_in_code :: proc(expression: ^ast.Expr) -> ^Type {
@@ -83,8 +86,8 @@ read_variant :: proc(e: ^ast.Type_Assertion, state: ^State) -> (value: Value, is
 
 pointer_to :: proc(value: Value) -> (pointer: Value, ok: bool) {
 	if value.kind == .Record && len(value.record.heap_fields) == 0 do return make_struct(type_of_pointer(value.record), fields_of(value)), true
-	if value.kind == .Union do return make_struct(type_of_pointer(value.record), {value}), true
-	return
+	if value.type == nil || value.kind == .Record || value.kind == .Slice || value.kind == .Procedure || value.kind == .Pointer || value.kind == .Map || without_type(value) do return
+	return make_struct(pointer_type(value.type), {value}), true
 }
 
 behind :: proc(pointer: Value) -> Value {
@@ -120,7 +123,7 @@ execute_type_switch :: proc(statement: ^ast.Type_Switch_Stmt, states: [dynamic]S
 		if data.values[i].kind != .Union do return {}, unsupported(statement.pos, "a switch over the type of something that isn't a union")
 	}
 	rest: [dynamic]State
-	out, rest = execute_cases(statement.body, states, &data, proc(data: ^Switch, clause: ^ast.Case_Clause, state: ^State, i: int) -> (inside: State, ok: bool) {
+	out, rest = execute_cases(statement, statement.body, states, &data, proc(data: ^Switch, clause: ^ast.Case_Clause, state: ^State, i: int) -> (inside: State, ok: bool) {
 		types := make([]^Type, len(clause.list))
 		for &type, j in types do type = type_nil if plain_name(clause.list[j]) == "nil" else read_type(clause.list[j], clause.pos) or_return
 		this, fits := type_case(data.values[i], types)

@@ -17,6 +17,8 @@ narrow_meanings :: proc(pred: ^Pred) {
 			type := type_of_node(first(node), variables)
 			if type == nil || type.kind != .Pointer && type.kind != .Record do return nil
 			if position := find_field(type.record, node.text); position >= 0 do return type.record.fields[position].type
+		case .Index: if type := type_of_node(first(node), variables); type != nil && (type.kind == .Slice || type.kind == .Array) do return type.element
+		case .Part:  return type_of_node(first(node), variables)
 		}
 		return nil
 	}
@@ -36,15 +38,26 @@ narrow_meanings :: proc(pred: ^Pred) {
 		}
 		if node.type != .Func || len(node.meanings) < 2 do return
 		left: [dynamic]^Pred
+		is_known := false
 		for pred in node.meanings {
 			fits := true
 			for name, i in pred.types {
 				if name.name != "" do if type := type_of_node(node.children[i], variables[:]); type != nil {
+					is_known = true
 					if wanted, ok := named_type(pred.place, name, allow_slice = true); ok do fits &&= is_like(type, wanted)
+					else if pred.is_polymorphic { // no T makes a ^List out of a []T
+						args := make([]Value, len(pred.types))
+						args[i].type = type
+						known := match_types(pred, args)
+						if name.is_polymorphic do fits &&= name.name in known
+					}
 				}
 			}
 			if fits do append(&left, pred)
 		}
+		is_own := false
+		for pred in left do is_own ||= !pred.is_built_in
+		if is_own do #reverse for pred, i in left do if pred.is_built_in && !is_known do ordered_remove(&left, i) // whoever defines a sum means that one
 		if len(left) > 0 do node.meanings = left[:]
 	}
 	if pred.body == nil do return
@@ -54,6 +67,11 @@ narrow_meanings :: proc(pred: ^Pred) {
 		type: ^Type
 		if pred.types[i].name != "" do type, _ = named_type(pred.place, pred.types[i], allow_slice = true)
 		append(&variables, Variable_Type{name, type})
+	}
+	if pred.is_built_in do for node in nodes_in(pred.body) do if len(node.meanings) > 1 { // it means itself, whoever else has the name
+		own: [dynamic]^Pred
+		for other in node.meanings do if other.is_built_in do append(&own, other)
+		if len(own) > 0 do node.meanings = own[:]
 	}
 	narrow(pred.body, &variables)
 	for clause in pred.hints do narrow(clause.prop, &variables)
@@ -145,20 +163,20 @@ with_its_length :: proc(value: Value, node: ^Ast_Node, scope: ^Scope) -> Value {
 	return {type = unique_type({kind = .Slice, element = value.type.element}), ast = value.ast, len = length.value.ast, is_loose = true} if length != nil else value
 }
 
-evaluate_overloaded :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, ok: bool) {
-	args: [dynamic]Value
-	for arg, i in node.children do append(&args, evaluate_argument(arg, i, node.meanings, scope) or_return)
-	if len(node.meanings) == 1 do return evaluate_pred(node, node.meanings[0], args[:], scope)
-	best, best_points, others := (^Pred)(nil), -1, 0
+// The one that the types of the arguments fit best, and how many others are just as good
+meaning_for :: proc(node: ^Ast_Node, args: []Value) -> (best: ^Pred, others: int, ok: bool) {
+	if len(node.meanings) == 1 do return node.meanings[0], 0, true
+	best_points := -1
 	for pred in node.meanings {
 		points := 0
 		keep_type_names()
 		if pred.is_polymorphic {
-			verifier.type_names = match_types(pred, args[:])
+			verifier.type_names = match_types(pred, args)
 			if !are_known(pred) do continue
 			points = -1
 		}
-		for arg, i in args do if name := pred.types[i]; name.is_procedure do points = points + 1 if arg.kind == .Procedure else min(int)
+		for arg, i in args do if name := pred.types[i]; arg.type == nil do continue // nobody knows, so it says nothing
+		else if name.is_procedure do points = points + 1 if arg.kind == .Procedure else min(int)
 		else if name.name != "" {
 			type := named_type(pred.place, name, allow_slice = !pred.recursive) or_return
 			if _, fits := coerce_argument(arg, type); !fits do points = min(int)
@@ -167,6 +185,14 @@ evaluate_overloaded :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, ok
 		if points > best_points do best, best_points, others = pred, points, 0
 		else if points == best_points do others += 1
 	}
+	return best, others, true
+}
+
+evaluate_overloaded :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, ok: bool) {
+	args: [dynamic]Value
+	for arg, i in node.children do append(&args, evaluate_argument(arg, i, node.meanings, scope) or_return)
+	if len(node.meanings) == 1 do return evaluate_pred(node, node.meanings[0], args[:], scope)
+	best, others := meaning_for(node, args[:]) or_return
 	if best == nil do clause_error(node, "there is a '%s', but not for these types", node.text)
 	else if others > 0 do clause_error(node, "'%s' can be the one from %s or another one with the same types", node.text, place(best.place.line))
 	else do return evaluate_pred(node, best, args[:], scope)
@@ -181,7 +207,7 @@ coerce_argument :: proc(value: Value, type: ^Type) -> (result: Value, ok: bool) 
 text_of_type_name :: proc(type: Type_Name) -> string {
 	if type.is_pointer && type.name == LIST do return fmt.aprintf("[]%s", text_of_type_name(type.arguments[0]))
 	length := fmt.tprintf("[%s]", type.length.text) if type.length != nil else ""
-	name := fmt.aprintf("%s%s%s%s%s", "[]" if type.is_slice || type.is_elements else "map[int]" if type.is_map else "", length, "^" if type.is_pointer else "", "$" if type.is_polymorphic else "", type.name)
+	name := fmt.aprintf("%s%s%s%s%s", "[]" if type.is_slice || type.is_elements else fmt.tprintf("map[%s]", text_of_type_name(type.key^) if type.key != nil else "int") if type.is_map else "[?]" if type.is_counted else "", length, "^" if type.is_pointer else "", "$" if type.is_polymorphic else "", type.name)
 	for argument, i in type.arguments do if !type.is_procedure do name = fmt.aprintf("%s%s%s", name, "(" if i == 0 else ", ", text_of_type_name(argument))
 	return name if len(type.arguments) == 0 || type.is_procedure else fmt.aprintf("%s)", name)
 }
@@ -358,7 +384,7 @@ evaluate_pred :: proc(node: ^Ast_Node, pred: ^Pred, args: []Value, scope: ^Scope
 	if !has_only_values(type) do inner.body, inner.body_type = pred.body, type
 	value, ok = evaluate_node(pred.body, &inner)
 	if ok do return as_result(value, pred, node)
-	if verifier.defining == nil && !verifier.is_quiet do log("  in the pred '%s'\n", pred.name)
+	if verifier.defining == nil && !verifier.is_quiet do detail("in the pred '%s'", pred.name)
 	return
 }
 
@@ -581,10 +607,13 @@ declare_unknown :: proc(pred: ^Pred) -> (ok: bool) {
 // A definition that doesn't come to an end can be a contradiction, like f(x) = f(x) + 1. So one of the pointers has to be replaced by one
 // of its own fields wherever the pred uses itself, or it goes by what is after 'decreases'.
 declare_recursive :: proc(node: ^Ast_Node, pred: ^Pred) -> (ok: bool) {
+	was_guarded := verifier.is_guarded
+	verifier.is_guarded = false
+	defer verifier.is_guarded = was_guarded
 	for member in pred.group do member.failed = true
 	defer if !ok {
 		for member in pred.group do member.why_failed = verifier.last_failure
-		if verifier.defining == nil && !verifier.is_quiet do log("  in the pred '%s'\n", pred.name)
+		if verifier.defining == nil && !verifier.is_quiet do detail("in the pred '%s'", pred.name)
 	}
 	for member in pred.group {
 		sorts := read_pred_types(member) or_return
@@ -851,7 +880,7 @@ prove_natural :: proc(group: []^Pred, bodies: []Term, args: [][]Term, only_natur
 		member.is_natural, member.only_natural = is_proved, only_natural
 		if is_proved do for declaration in versions_of(member) {
 			append(&verifier.definitions_of_preds, always_natural(member, declaration))
-		} else do log("%s: warning, it isn't clear that '%s' always is a Nat, so the proofs can't use it\n", place(member.place.line), member.name)
+		} else do tell(.Note, member.place.line, "", "it isn't clear that '%s' always is a Nat, so the proofs can't use it", member.name)
 	}
 	return
 }

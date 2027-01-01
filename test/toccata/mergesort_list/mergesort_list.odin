@@ -20,21 +20,21 @@ List :: struct($T: typeid) {
 }
 
 /* @Verif
-length :: pred(l: ^List(int)) -> Nat { 0 if l == nil else 1 + length(l.next) }
+length :: func(l: ^List(int)) -> Nat { 0 if l == nil else 1 + length(l.next) }
 
-append :: pred(l1, l2: ^List(int)) -> ^List(int) {
+append :: func(l1, l2: ^List(int)) -> ^List(int) {
 	l2 if l1 == nil else &List(int){l1.value, append(l1.next, l2)}
 }
 
-reverse :: pred(l: ^List(int)) -> ^List(int) {
+reverse :: func(l: ^List(int)) -> ^List(int) {
 	rev_append(l, nil)
 }
 
-rev_append :: pred(l1, l2: ^List(int)) -> ^List(int) {
+rev_append :: func(l1, l2: ^List(int)) -> ^List(int) {
 	l2 if l1 == nil else rev_append(l1.next, &List(int){l1.value, l2})
 }
 
-count_of :: pred(x: int, l: ^List(int)) -> Nat {
+count_of :: func(x: int, l: ^List(int)) -> Nat {
 	0 if l == nil else (1 if l.value == x else 0) + count_of(x, l.next)
 }
 
@@ -67,7 +67,7 @@ count_append :: lemma(x: int, l1, l2: ^List(int)) {
 permut :: pred(l1, l2: ^List(int)) -> bool { forall x: int :: count_of(x, l1) == count_of(x, l2) }
 
 // the first n elements, which Why3 leaves as an axiomatic `prefix`
-take :: pred(n: Zahl, l: ^List(int)) -> ^List(int) {
+take :: func(n: Zahl, l: ^List(int)) -> ^List(int) {
 	decreases n
 	nil if n <= 0 || l == nil else &List(int){l.value, take(n - 1, l.next)}
 }

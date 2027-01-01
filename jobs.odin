@@ -47,9 +47,9 @@ Theorem_Job :: struct {
 }
 
 Theorem_Result :: struct {
-	needs_bits: bool,
+	needs_bits, needs_ieee: bool,
 	state: Proof_State,
-	is_wrong, may_not_end, has_floats, was_run: bool,
+	is_wrong, is_blocked, may_not_end, has_floats, is_up_to_callers, was_run: bool,
 	unseen: int,
 	endings: []Way_To_End,
 	uses, together, guesses: []string,
@@ -62,7 +62,7 @@ Theorem_Result :: struct {
 	checks: int,
 	slowest_check: Spot,
 	was_stopped, budget_hit: bool,
-	log: string,
+	messages: []Message,
 }
 
 is_interrupted, is_a_part: bool
@@ -213,13 +213,22 @@ prove_theorem :: proc(job: Theorem_Job, parent: int) {
 	for part in job.unassumed do part^ = {type = .Ident, text = "true", pos = part.pos, line = part.line}
 	context.allocator = permanent_allocator
 	theorem := job.theorem
+	theorem.is_wrong = false // that was only the guess of a First_Try
 	if options.try {
 		token := take_token(true)
 		if token == nil do return
-		runs := try_runs(theorem)
+		// If nobody can say what a clause means then no run says anything about it. What only the proof doesn't support can still run.
+		position := position_in_log()
+		execute_theorem(job)
+		is_understood := true
+		for message in take_messages(position) do if message.kind == .Not_Verified {
+			is_understood = false
+			append(&log_entry.messages, message)
+		}
+		runs := runs_with_special_floats(theorem, try_runs(theorem)) if is_understood else Runs{why_not = "a clause can't be understood"}
 		give_token(token)
-		theorem.state = report_only_runs(theorem, runs)
-		encoded, error := cbor.marshal(Theorem_Result{state = theorem.state, is_wrong = len(runs.broken) > 0, was_run = runs.runs > 0, unseen = len(never_looked_at(runs)), time = runs.time, log = strings.to_string(log_entry.text)})
+		theorem.state = report_only_runs(theorem, runs) if is_understood else .Not_Tried
+		encoded, error := cbor.marshal(Theorem_Result{state = theorem.state, is_wrong = len(runs.broken) > 0, was_run = runs.runs > 0, unseen = len(never_looked_at(runs)), time = runs.time, messages = all_messages()})
 		if error == nil do write_all(job.pipe, encoded)
 		return
 	}
@@ -228,20 +237,23 @@ prove_theorem :: proc(job: Theorem_Job, parent: int) {
 	if !is_short && job.kind != .Exploring && !without_examples do start_helper(job)
 	token := take_token(true)
 	if token == nil do return
+	if theorem.is_ieee do limit_try_with_bits(theorem.with_numbers)
 	start := time.tick_now()
 	is_ready := execute_theorem(job)
 	work := time.tick_since(start)
 	if options.attempts do log_line("  %s, %v to execute it, %v", theorem.name, show_time(work), job.kind)
+	add_event({phase = "execute", outcome = "ready" if is_ready else "not verified"}, work)
 	give_token(token)
 	result: Theorem_Result
-	if verifier.needs_bits do result.needs_bits = true
+	if verifier.needs_ieee && !verifier.is_ieee do result.needs_ieee = true
+	else if verifier.needs_bits do result.needs_bits = true
 	else if job.kind == .Exploring do result.guesses = explore(theorem)
 	else if is_ready && job.question != nil && !verifier.was_asked do not_verified(job.question.?.line, "no statement begins there, or nothing ever gets there")
 	else if is_ready {
-		if job.question != nil do only_asked_checks()
+		if question, is_asked := job.question.?; is_asked do only_checks_before(question)
 		// The axioms are fine if there is no proof that they aren't.
 		if prove_checks(is_short, &work) != theorem.is_about_axioms do theorem.state = .Proved
-		result.checks = len(verifier.checks)
+		result.checks, result.is_blocked = len(verifier.checks), verifier.is_blocked
 		if options.schemas && theorem.state == .Proved do result.schemas = count_schemas(&work)
 		if (options.keep || options.annotate != "") && theorem.state == .Proved do result.facts = facts_of(theorem, &work)
 	}
@@ -250,12 +262,12 @@ prove_theorem :: proc(job: Theorem_Job, parent: int) {
 	result.was_stopped = is_interrupted
 	result.state = theorem.state
 	result.is_wrong = theorem.is_wrong
-	result.may_not_end, result.has_floats, result.endings = theorem.may_not_end, theorem.has_floats, theorem.endings
+	result.may_not_end, result.has_floats, result.is_up_to_callers, result.endings = theorem.may_not_end, theorem.has_floats, theorem.is_up_to_callers, theorem.endings
 	result.uses, result.together, result.axioms = dependencies(theorem)
 	result.time = work
 	result.how, result.strategies = theorem.how, strategy_counts
 	result.slowest_check = verifier.slowest_check
-	result.log = strings.to_string(log_entry.text)
+	result.messages = all_messages()
 	encoded, error := cbor.marshal(result)
 	if error == nil do write_all(job.pipe, encoded)
 	if options.record != "" && theorem.state == .Proved && theorem.lemma == nil && job.kind == .Whole do record_ideas()
@@ -263,7 +275,7 @@ prove_theorem :: proc(job: Theorem_Job, parent: int) {
 
 execute_theorem :: proc(job: Theorem_Job) -> bool {
 	theorem := job.theorem
-	verifier.has_bits = theorem.has_bits
+	verifier.has_bits, verifier.is_ieee = theorem.has_bits, theorem.is_ieee
 	start_z3()
 	verifier.theorem = theorem
 	theorem.state = .Not_Tried
@@ -282,39 +294,41 @@ finish_theorem :: proc(job: ^Theorem_Job) -> (again: bool) {
 	if job.result.was_stopped || is_interrupted && is_unknown {
 		job.theorem.interrupted = true
 		job.theorem.state = .Not_Tried
-		if job.entry != nil do strings.write_string(&job.entry.text, job.result.log)
+		if job.entry != nil do add_messages(job.entry, job.result.messages)
 		return
 	}
 	if is_unknown {
 		job.result = {state = .Not_Tried}
-		job.result.log = fmt.aprintf("%s: NOT VERIFIED in %s: 1prover or Z3 crashed\n", place(line_of(job.theorem)), job.theorem.name)
+		file, line := file_of_line(line_of(job.theorem))
+		job.result.messages = slice.clone([]Message{{kind = .Not_Verified, file = strings.clone(file), line = line, theorem = job.theorem.name, text = "1prover or Z3 crashed", evidence = {round = -1}}})
 	}
 	if job.result.needs_bits {
 		job.theorem.has_bits = true
 		return true
 	}
+	if job.kind != .Exploring && try_with_bits(job) do return true
 	if job.entry == nil || job.kind == .Exploring do return
 	theorem, result := job.theorem, job.result
 	theorem.budget_hit = result.budget_hit
 	was_proved := result.state == .Proved
-	if options.attempts && (theorem.is_discovered || job.kind != .Whole && !was_proved) do os.write_string(human_out, result.log)
+	if options.attempts && (theorem.is_discovered || job.kind != .Whole && !was_proved) do os.write_string(human_out, text_of_messages(result.messages))
 	if job.kind == .Together do result.time += theorem.time
 	if job.kind == .Second_Try {
 		theorem.time += result.time
 		if !was_proved do return
-		strings.builder_reset(&job.entry.text)
+		forget_messages(job.entry)
 		result.time = theorem.time
 	}
 	if theorem.lemma == nil && result.state == .Postponed {
 		theorem.state, theorem.was_explored = .Postponed, true
 		theorem.time_before = result.time
-		if options.attempts do os.write_string(human_out, result.log)
+		if options.attempts do os.write_string(human_out, text_of_messages(result.messages))
 		return
 	}
 	if was_proved do theorem.how = result.how
 	theorem.schemas, theorem.strategies = result.schemas, result.strategies
 	if len(result.facts) > 0 do theorem.facts = result.facts
-	theorem.is_wrong, theorem.has_floats, theorem.was_run, theorem.unseen, theorem.endings = result.is_wrong, result.has_floats, result.was_run, result.unseen, result.endings
+	theorem.is_wrong, theorem.has_floats, theorem.is_up_to_callers, theorem.was_run, theorem.unseen, theorem.endings = result.is_wrong, result.has_floats, result.is_up_to_callers, result.was_run, result.unseen, result.endings
 	if job.kind == .First_Try && result.state == .Not_Proved {
 		if !theorem.is_discovered || len(theorem.how.steps) > 0 do result.state = .Postponed
 		theorem.state, theorem.time = result.state, theorem.time + result.time
@@ -328,7 +342,7 @@ finish_theorem :: proc(job: ^Theorem_Job) -> (again: bool) {
 	}
 	if is_chosen(theorem.name) do note_time(&statistics.slowest_check, result.slowest_check)
 	statistics.checks += result.checks
-	strings.write_string(&job.entry.text, result.log)
+	add_messages(job.entry, result.messages)
 	if theorem.lemma == nil && !is_proved(theorem) || is_proved(theorem) && len(theorem.found) == 0 do finish_log_entry(job.entry)
 	return
 }
@@ -369,9 +383,7 @@ find_needless_hints :: proc(at_once: int) {
 		tried: ^Clause
 		tried, next.without = leave_out(hints_of(job.theorem), job.without, is_same && !is_worth_it)
 		if tried != nil && is_same {
-			log("%s: %s doesn't need '%s'", place(tried.line), job.theorem.name, tried.text)
-			if is_worth_it do log(", but takes %v instead of %v without it", show_time(job.result.time), show_time(job.time_with))
-			log_line("")
+			tell(.Not_Needed, tried.line, job.theorem.name, "it is proved without '%s'%s", tried.text, fmt.tprintf(", but that takes %v instead of %v", show_time(job.result.time), show_time(job.time_with)) if is_worth_it else "")
 		}
 		if next.without != nil do append(jobs, next)
 	})
@@ -391,7 +403,7 @@ hints_of :: proc(theorem: ^Theorem) -> []^Clause {
 folder_of_runs :: proc() -> string {
 	if runs_folder == "" {
 		base, _ := os.temp_directory(context.allocator)
-		runs_folder = fmt.aprintf("%s/1prover_%d", strings.trim_right(base, "/"), process_id(), allocator = permanent_allocator)
+		runs_folder = options.runs_directory if options.runs_directory != "" else fmt.aprintf("%s/1prover_%d", strings.trim_right(base, "/"), process_id(), allocator = permanent_allocator)
 		os.make_directory_all(runs_folder)
 	}
 	return runs_folder
@@ -399,4 +411,4 @@ folder_of_runs :: proc() -> string {
 
 runs_folder: string
 
-delete_runs :: proc() { if runs_folder != "" && !options.log_runs do os.remove_all(runs_folder) }
+delete_runs :: proc() { if runs_folder != "" && !options.log_runs && options.runs_directory == "" do os.remove_all(runs_folder) }

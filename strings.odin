@@ -171,6 +171,10 @@ known_bytes_of :: proc(text: Term) -> (bytes: []u32, ok: bool) {
 known_byte_at :: proc(text: Value, k: Term) -> (value: Value, ok: bool) {
 	MOST_RUNS :: 12
 	bytes := known_bytes_of(text.ast) or_return
+	if at, is_known := known_number(k); is_known && at >= 0 && int(at) < len(bytes) {
+		type := type_of_sized(8)
+		return {type = type, ast = known_bits(type, u64(bytes[at]))}, true
+	}
 	if is_number(k) || len(bytes) == 0 || verifier.has_bits do return
 	outside := element_at(apply(verifier.strings.bytes, text.ast), k) if verifier.strings.bytes != nil else int_const(0)
 	byte := outside

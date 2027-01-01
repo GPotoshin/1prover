@@ -42,21 +42,13 @@ and a line-by-line translation of the Why3 helper lemmas are outside this port.
   relates such a model to slice evaluation whenever they agree on all nonnegative indices.
   Satisfiability quantifies over finite models, independently of any one supplied slice length.
 
-## Run from the repository root
-
-Use a binary built from sources with structural termination inference for mutual recursion.
-Set `PROVER` to its path if the release binary is older.
+## Run it
 
 ```sh
-odin run test/logicgallery -out:/tmp/logicgallery -thread-count:2
-"${PROVER:-./1prover}" test/logicgallery -all -jobs:2 -no-cache -untrained -no-ideas
-"${PROVER:-./1prover}" test/logicgallery -all -jobs:2 -no-cache -without:examples,lemmas
-"${PROVER:-./1prover}" test/logicgallery -all -jobs:2 -no-cache -stable:3
-odin run playground/opus_codex/review/cnf -out:/tmp/check-logic -thread-count:2
+odin run test/logicgallery -out:/tmp/logicgallery
+./1prover test/logicgallery -all
 ```
 
-The first run prints `logicgallery: ok`. It includes a contradiction first visible on pass 65
-of the old solver, a long disjunction, and all 4,096 subsets of twelve two-variable rules
-compared with their four-row truth tables. The last run checks 152,355 formula/assignment
-pairs and compares 14,583 Horn decisions with truth tables. The finite checks complement
-the proof. See [FRICTIONS.md](FRICTIONS.md) for reproduction notes and earlier blockers.
+The first one prints `logicgallery: ok`. It has a chain of 64 rules that ends in a contradiction, a long disjunction, and all 4,096 subsets of twelve rules with two variables, compared with their truth
+tables. `checks/check_logic.py` also runs [another program](../../checks/guards/cnf/check.odin) that compares 152,355 pairs of a formula and an assignment, and 14,583 answers of the Horn solver, with truth
+tables. And it puts three mistakes into a copy, which must not be proved. What was in the way is in [FRICTIONS.md](FRICTIONS.md).

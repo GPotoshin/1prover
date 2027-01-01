@@ -6,7 +6,7 @@ package wrong
 
 /* @Verif
 minus_wrong :: lemma(a: []int, i: int) { ensures len(a[i:]) == Zahl(len(a)) - i }
-rest_of :: pred(a: []int, i: int) -> int { len(a[i:]) }
+rest_of :: func(a: []int, i: int) -> int { len(a[i:]) }
 inside_wrong :: lemma(a: []int, i: int) { ensures i <= len(a) assert len(a[i:]) >= 0 }
 inside2_wrong :: lemma(a: []int, i: int) { ensures i <= len(a) assert len(a[i:]) == Zahl(len(a)) - i }
 inside3_wrong :: lemma(a: []int, i: int) { requires len(a[i:]) != 7 ensures i <= len(a) }
@@ -16,11 +16,11 @@ absurd_wrong :: lemma(a: []int) { ensures 1 == 2 assert forall i: int :: len(a[i
 
 nonneg :: lemma(a: []int) { ensures len(a) >= 0 }
 nonneg_s :: lemma(s: string) { ensures len(s) >= 0 }
-length :: pred(a: []int) -> int { len(a) }
-length_s :: pred(s: string) -> int { len(s) }
+length :: func(a: []int) -> int { len(a) }
+length_s :: func(s: string) -> int { len(s) }
 is_short :: pred(a: []int) -> bool { len(a) <= 1 << 60 && len(a) >= 0 }
-total :: pred(a: []int) -> Zahl { 0 if len(a) == 0 else a[0] + total(a[1:]) }
-size :: pred(a: []int) -> Nat { 0 if len(a) == 0 else 1 + size(a[1:]) }
+total :: func(a: []int) -> Zahl { 0 if len(a) == 0 else a[0] + total(a[1:]) }
+size :: func(a: []int) -> Nat { 0 if len(a) == 0 else 1 + size(a[1:]) }
 
 by_use_wrong :: lemma(a: []int, i: int) { ensures i <= len(a) use nonneg(a[i:]) }
 by_use2_wrong :: lemma(a: []int, i, j: int) { ensures i <= j use nonneg(a[i:j]) }
@@ -42,12 +42,12 @@ by_total_wrong :: lemma(a: []int, i: int) { ensures i <= len(a) assert total(a[i
 by_equal_wrong :: lemma(a, b: []int, i: int) { requires a[i:] == b ensures i <= len(a) }
 by_equal2_wrong :: lemma(a: []int, i: int) { ensures i <= len(a) assert a[i:] == a[i:] }
 
-count :: pred(a: []int) -> Nat { len(a) }
-next_count :: pred(a: []int) -> Nat { 0 if len(a) == 0 else count(a[1:]) }
-count_s :: pred(s: string) -> Nat { len(s) }
-next_count_s :: pred(s: string) -> Nat { 0 if s == "" else count_s(s[1:]) }
-before :: pred(n: Nat) -> Nat { n }
-next_before :: pred(n: Nat) -> Nat { 0 if n == 0 else before(n - 1) }
+count :: func(a: []int) -> Nat { len(a) }
+next_count :: func(a: []int) -> Nat { 0 if len(a) == 0 else count(a[1:]) }
+count_s :: func(s: string) -> Nat { len(s) }
+next_count_s :: func(s: string) -> Nat { 0 if s == "" else count_s(s[1:]) }
+before :: func(n: Nat) -> Nat { n }
+next_before :: func(n: Nat) -> Nat { 0 if n == 0 else before(n - 1) }
 
 untaken_wrong :: lemma(a: []int) { ensures len(a) != 0 || next_count(a) == 1 }
 untaken_s_wrong :: lemma(s: string) { ensures len(s) != 0 || next_count_s(s) == 1 }
@@ -57,11 +57,11 @@ guarded2_wrong :: lemma(a: []int, i: int) { ensures i <= len(a) || (i <= len(a) 
 
 natural :: lemma(n: Nat) { ensures n >= 0 }
 small :: lemma(x: u8) { ensures x <= 255 }
-half :: pred(n: Nat) -> Nat { n / 2 }
-twice :: pred(n: Nat) -> Nat { 2 * n }
-chosen :: pred(n: int) -> Nat { half(n - 5) if n > 5 else 0 }
-sum :: pred(a: []int, n: int) -> Zahl { 0 if n <= 0 else sum(a, n - 1) + a[n - 1] }
-ones :: pred(a: []bool, n: Nat) -> Nat { 0 if n == 0 else ones(a, n - 1) + (1 if a[n - 1] else 0) }
+half :: func(n: Nat) -> Nat { n / 2 }
+twice :: func(n: Nat) -> Nat { 2 * n }
+chosen :: func(n: int) -> Nat { half(n - 5) if n > 5 else 0 }
+sum :: func(a: []int, n: int) -> Zahl { 0 if n <= 0 else sum(a, n - 1) + a[n - 1] }
+ones :: func(a: []bool, n: Nat) -> Nat { 0 if n == 0 else ones(a, n - 1) + (1 if a[n - 1] else 0) }
 
 use_nat_wrong :: lemma(z: Zahl) { ensures z >= 0 use natural(z) }
 use_nat2_wrong :: lemma(z: Zahl) { ensures z >= 1 use natural(z - 1) }
@@ -189,7 +189,7 @@ both_wrong :: proc(a: []int, i: int) -> bool {
 }
 
 /* @Verif
-below :: pred(a: []int, n: Nat) -> Nat { 0 if n == 0 else below(a, n - 1) + (1 if a[n - 1] < 0 else 0) }
+below :: func(a: []int, n: Nat) -> Nat { 0 if n == 0 else below(a, n - 1) + (1 if a[n - 1] < 0 else 0) }
 */
 
 // The smallest example of something false is still one.

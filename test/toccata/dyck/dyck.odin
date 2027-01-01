@@ -12,7 +12,7 @@ Word :: struct {
 is_dyck :: pred(w, rest: ^Word) -> bool {
 	w == rest || w != nil && w.letter == .L && exists r: ^Word :: r != nil && r.letter == .R && is_dyck(w.next, r) && is_dyck(r.next, rest)
 }
-length :: pred(w: ^Word) -> Nat { 0 if w == nil else 1 + length(w.next) }
+length :: func(w: ^Word) -> Nat { 0 if w == nil else 1 + length(w.next) }
 
 rest_is_not_longer :: lemma(w, rest: ^Word) { requires is_dyck(w, rest) ensures length(rest) <= length(w) }
 */

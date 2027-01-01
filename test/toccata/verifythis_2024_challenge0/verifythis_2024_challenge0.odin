@@ -26,12 +26,12 @@ Rope :: struct {
 
 /* @Verif
 // How many characters the rope stands for: Why3's `length (to_str r)`.
-rope_len :: pred(r: ^Rope) -> Nat {
+rope_len :: func(r: ^Rope) -> Nat {
 	0 if r == nil else (len(r.text) if r.left == nil && r.right == nil else rope_len(r.left) + rope_len(r.right))
 }
 
 // An empty leaf adds no bytes, but a descent still removes a node.
-nodes :: pred(r: ^Rope) -> Nat { 0 if r == nil else 1 + nodes(r.left) + nodes(r.right) }
+nodes :: func(r: ^Rope) -> Nat { 0 if r == nil else 1 + nodes(r.left) + nodes(r.right) }
 
 is_leaf :: pred(r: ^Rope) -> bool { r != nil && r.left == nil && r.right == nil }
 

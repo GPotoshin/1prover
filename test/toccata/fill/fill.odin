@@ -15,7 +15,7 @@ Tree :: struct($T: typeid) {
 
 /* @Verif
 contains :: pred(t: ^Tree($T), x: $T) -> bool { t != nil && (contains(t.left, x) || x == t.value || contains(t.right, x)) }
-size :: pred(t: ^Tree($T)) -> Nat { 0 if t == nil else size(t.left) + 1 + size(t.right) }
+size :: func(t: ^Tree($T)) -> Nat { 0 if t == nil else size(t.left) + 1 + size(t.right) }
 */
 
 // @Verif requires 0 <= start && start <= len(a)

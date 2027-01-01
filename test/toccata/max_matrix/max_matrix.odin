@@ -49,7 +49,7 @@ member :: pred(c: []int, x: Zahl) -> bool { c[x] != 0 }
 full :: pred(c: []int) -> bool { forall k in 0..<len(c) :: c[k] == 0 || c[k] == 1 }
 
 // Why3's `cardinal`: how many columns are still free
-cardinal :: pred(c: []int, n: Zahl) -> Zahl { count_equal(c, 1, 0, n) }
+cardinal :: func(c: []int, n: Zahl) -> Zahl { count_equal(c, 1, 0, n) }
 
 // a slice of n ones counts n, which is why `below n` has cardinal n
 cardinal_below :: lemma(c: []int, n: Zahl) {
@@ -134,12 +134,12 @@ cardinality :: proc(c: []int) -> (result: int) {
 
 /* @Verif
 // Why3's `m[i][j]`, which reads `elts[i * columns + j]` of `matrix.Matrix`
-element_at :: pred(m_elts: []int, rows: Zahl, columns: Zahl, i: Zahl, j: Zahl) -> Zahl {
+element_at :: func(m_elts: []int, rows: Zahl, columns: Zahl, i: Zahl, j: Zahl) -> Zahl {
 	m_elts[i * columns + j]
 }
 
 // The Why3 `Sum` theory, which is the sum of the chosen elements of rows i..rows
-sum_from :: pred(m_elts: []int, rows: Zahl, columns: Zahl, sol: []int, i: Zahl) -> Zahl {
+sum_from :: func(m_elts: []int, rows: Zahl, columns: Zahl, sol: []int, i: Zahl) -> Zahl {
 	0 if i >= rows else element_at(m_elts, rows, columns, i, sol[i]) + sum_from(m_elts, rows, columns, sol, i + 1)
 }
 

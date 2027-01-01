@@ -8,10 +8,10 @@ Tree :: struct {
 }
 
 /* @Verif
-size :: pred(h: ^Tree) -> Nat { 0 if h == nil else 1 + size(h.children) + size(h.next) }
-length :: pred(h: ^Tree) -> Nat { 0 if h == nil else 1 + length(h.next) }
-count :: pred(h: ^Tree, x: int) -> Nat { 0 if h == nil else (1 if h.value == x else 0) + count(h.children, x) + count(h.next, x) }
-power :: pred(n: Nat) -> Nat { 1 if n == 0 else 2 * power(n - 1) }
+size :: func(h: ^Tree) -> Nat { 0 if h == nil else 1 + size(h.children) + size(h.next) }
+length :: func(h: ^Tree) -> Nat { 0 if h == nil else 1 + length(h.next) }
+count :: func(h: ^Tree, x: int) -> Nat { 0 if h == nil else (1 if h.value == x else 0) + count(h.children, x) + count(h.next, x) }
+power :: func(n: Nat) -> Nat { 1 if n == 0 else 2 * power(n - 1) }
 
 is_below :: pred(x: int, h: ^Tree) -> bool { h == nil || x <= h.value && is_below(x, h.next) }
 // No child is less than its parent.
@@ -79,8 +79,8 @@ merge :: proc(a, b: ^Tree) -> ^Tree {
 }
 
 /* @Verif
-is_one :: pred(x, y: int) -> Nat { 1 if x == y else 0 }
-rank_of_all :: pred(h: ^Tree) -> Zahl { 0 if h == nil else Zahl(h.rank) + 1 }
+is_one :: func(x, y: int) -> Nat { 1 if x == y else 0 }
+rank_of_all :: func(h: ^Tree) -> Zahl { 0 if h == nil else Zahl(h.rank) + 1 }
 */
 
 // The tree with the smallest value, and the others

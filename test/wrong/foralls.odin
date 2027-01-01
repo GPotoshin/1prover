@@ -10,13 +10,13 @@ elements_wrong :: proc(a: []int) {}
 // @Verif ensures forall v: int :: (exists i in 0..<len(a) :: a[i] == v) ==> v > 0
 elements :: proc(a: []int) {}
 
-// @Verif ensures forall v: int :: (exists i, j in 0..<len(a) :: i != j && a[i] == v && a[j] == v) ==> v == 0
+// @Verif ensures forall v: int :: (exists i in 0..<len(a), j in 0..<len(a) :: i != j && a[i] == v && a[j] == v) ==> v == 0
 twice_wrong :: proc(a: []int) {}
 
-// @Verif requires forall i, j in 0..<len(a) :: i != j ==> a[i] != a[j] || a[i] == 0
-// @Verif ensures forall v: int :: (exists i, j in 0..<len(a) :: i != j && a[i] == v && a[j] == v) ==> v == 0
+// @Verif requires forall i in 0..<len(a), j in 0..<len(a) :: i != j ==> a[i] != a[j] || a[i] == 0
+// @Verif ensures forall v: int :: (exists i in 0..<len(a), j in 0..<len(a) :: i != j && a[i] == v && a[j] == v) ==> v == 0
 // The name is 'twice_only' and not 'twice': wrong.odin has a pred called twice, and a pred and a procedure with one
-// name is an ambiguity in every clause that mentions it, which 1prover now refuses (see HISTORY/GALLERY_PORT.md).
+// name is an ambiguity in every clause that mentions it, which 1prover now refuses.
 twice_only :: proc(a: []int) {}
 
 // @Verif ensures forall v: int :: (exists i in 0..<len(a), j in 0..<len(b) :: a[i] == v && b[j] == v + 1) ==> v < 0
@@ -46,7 +46,7 @@ inside_wrong :: proc(a: []int) {}
 // @Verif ensures forall i in 0..<len(a) :: forall j in i..<len(a) :: (0 if j >= i else 1) == 0
 inside :: proc(a: []int) {}
 
-// @Verif ensures forall i, j in 0..<len(a) :: i <= j ==> (0 if i < j else 1) == 0
+// @Verif ensures forall i in 0..<len(a), j in 0..<len(a) :: i <= j ==> (0 if i < j else 1) == 0
 in_same_place_wrong :: proc(a: []int) {}
 
 // @Verif ensures forall i in 0..<len(a), j: int :: (0 if j < len(a) else 1) == 0

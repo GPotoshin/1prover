@@ -5,24 +5,26 @@ The small parts of what slice.sort_by gets are sorted by this one, and here noth
 strict weak order. There is nothing about the other kinds of comparisons yet.
 */
 
-@(Verify=core:slice/hodgepodge_sort.odin:hodgepodge_insertion_sort#a1bb01b76ae78956)
-where P == proc(i, j: E) -> bool, KIND == .Less
-requires is_strict_weak_order(call)
-ensures is_permutation(old(a), a)
-ensures is_sorted(a, call)
+@(verify = "core:slice/hodgepodge_sort.odin")
+hodgepodge_insertion_sort :: contract {
+	where P == proc(i, j: E) -> bool, KIND == .Less
+	requires is_strict_weak_order(call)
+	ensures is_permutation(old(a), a)
+	ensures is_sorted(a, call)
 
-@(Verify=core:slice/hodgepodge_sort.odin:hodgepodge_insertion_sort:2#9cce1fb9c0c7c0b4)
-invariant is_permutation(old(a), a)
-invariant forall x in 0..<i, y in x..<i :: !call(a[y], a[x])
+	loop 1 {
+		invariant is_permutation(old(a), a)
+		invariant forall x in 0..<i, y in x..<i :: !call(a[y], a[x])
+	}
 
-@(Verify=core:slice/hodgepodge_sort.odin:hodgepodge_insertion_sort:5#537dfdfb00f95ca1)
-invariant 0 <= j && j <= i
-invariant is_permutation(old(a), with_element(a, j, item))
-invariant forall x in 0..=i, y in x..=i :: x != j && y != j ==> !call(a[y], a[x])
-invariant forall y in j + 1..=i :: call(item, a[y])
+	loop 2 {
+		invariant 0 <= j && j <= i
+		invariant is_permutation(old(a), with_element(a, j, item))
+		invariant forall x in 0..=i, y in x..=i :: x != j && y != j ==> !call(a[y], a[x])
+		invariant forall y in j + 1..=i :: call(item, a[y])
+	}
 
-@(Verify=core:slice/hodgepodge_sort.odin:hodgepodge_insertion_sort:6#62c4b5698b205058)
-label before
+	before "a[j] = a[j-1]" { label before }
 
-@(Verify=core:slice/hodgepodge_sort.odin:hodgepodge_insertion_sort:7#1dbec46d0e06c5fb)
-assert is_swapped(with_element(at(a, before), j, item), with_element(a, j - 1, item), j - 1, j)
+	before "j -= 1" { assert is_swapped(with_element(at(a, before), j, item), with_element(a, j - 1, item), j - 1, j) }
+}

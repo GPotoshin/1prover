@@ -72,7 +72,7 @@ almost_rbtree :: pred(n: Zahl, t: ^Node) -> bool {
 }
 
 // Choose a concrete witness for the existential black height, following the left spine.
-depth :: pred(t: ^Node) -> Zahl {
+depth :: func(t: ^Node) -> Zahl {
 	0 if t == nil else depth(t.left) + (1 if t.color == .Black else 0)
 }
 height_unique :: lemma(t: ^Node, n: Zahl) {

@@ -1,0 +1,39 @@
+package contracts
+
+// loop 1 { is only a comment, and '}' too
+
+@(verify = "sort.odin")
+sort :: contract {
+	ensures is_sorted(a)
+	ensures is_permutation(old(a), a)
+
+	loop outer {
+		invariant is_sorted(a[:i])
+		invariant is_permutation(old(a), a)
+	}
+	loop 2 {
+		invariant 0 <= j && j <= i
+		invariant is_permutation(old(a), a)
+		invariant forall k in 0..=i, l in k..=i :: l != j ==> a[k] <= a[l]
+	}
+}
+
+@(verify = "sort.odin")
+sum_up_to :: contract {
+	requires n >= 0 && n < 1000
+	ensures 2 * result == n * (n + 1)
+	loop 1 { invariant 2 * sum == i * (i - 1) }
+	before "return sum" { assert 2 * sum == n * (n + 1) }
+}
+
+@(verify = "sort.odin")
+twice :: contract {
+	requires fits(int, 2 * Zahl(n))
+	ensures result == 2 * Zahl(n)
+}
+
+@(verify = "sort.odin")
+four_times :: contract {
+	requires fits(int, 4 * Zahl(n))
+	ensures result == 4 * Zahl(n)
+}

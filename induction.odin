@@ -74,11 +74,11 @@ is_smaller :: proc(new, old: []Term) -> Term {
 	return smaller
 }
 
-must_be_smaller :: proc(state: ^State, new, old: []Term, line: int, what: string) {
+must_be_smaller :: proc(state: ^State, new, old: []Term, line: int, whose: string) {
 	path := state.path
 	defer state.path = path
 	for fact in verifier.depth_facts do assume(state, fact)
-	must_be_true(state, is_smaller(new, old), line, what)
+	must_be_true(state, is_smaller(new, old), line, {kind = .Smaller, whose = whose})
 }
 
 // How many pointers and unions there are one after another at most until nil. A pointer has a greater one than its fields.

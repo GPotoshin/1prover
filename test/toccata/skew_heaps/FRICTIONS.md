@@ -1,5 +1,7 @@
-# Skew heaps
+# skew_heaps
 
-The search for `heapsort` reached the 5,000 ms limit while checking the
-multiplicity invariant. After each insertion, `count(t, y)` must agree
-with `count_equal(a, y, 0, i)` for every integer, including repeated keys.
+[skew_heaps](https://toccata.gitlabpages.inria.fr/toccata/gallery/skew_heaps.en.html). Skew heaps, and a sort with them.
+
+## What was in the way
+
+- After each insertion `count(t, y)` has to agree with `count_equal(a, y, 0, i)` for every `y`, also for numbers that are there twice.

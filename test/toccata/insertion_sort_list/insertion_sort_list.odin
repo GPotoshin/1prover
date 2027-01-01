@@ -15,9 +15,9 @@ List :: struct {
 /* @Verif
 sorted_list :: pred(l: ^List) -> bool { l == nil || (l.next == nil || l.value <= l.next.value) && sorted_list(l.next) }
 
-count_in :: pred(x: int, l: ^List) -> Nat { 0 if l == nil else (1 if l.value == x else 0) + count_in(x, l.next) }
+count_in :: func(x: int, l: ^List) -> Nat { 0 if l == nil else (1 if l.value == x else 0) + count_in(x, l.next) }
 
-cons :: pred(x: int, l: ^List) -> ^List { &List{value = x, next = l} }
+cons :: func(x: int, l: ^List) -> ^List { &List{value = x, next = l} }
 
 permut :: pred(a, b: ^List) -> bool { forall x: int :: count_in(x, a) == count_in(x, b) }
 */

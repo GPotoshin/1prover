@@ -26,20 +26,20 @@ Itree :: struct {
 }
 
 /* @Verif
-size :: pred(t: ^Tree) -> Nat { 0 if t == nil else 1 + size(t.left) + size(t.right) }
+size :: func(t: ^Tree) -> Nat { 0 if t == nil else 1 + size(t.left) + size(t.right) }
 mem :: pred(x: int, t: ^Tree) -> bool { t != nil && (mem(x, t.left) || x == t.value || mem(x, t.right)) }
 // Compare against every member so insertion's membership contract can be used directly.
 lt_tree :: pred(x: int, t: ^Tree) -> bool { forall y: int :: mem(y, t) ==> y < x }
 gt_tree :: pred(x: int, t: ^Tree) -> bool { forall y: int :: mem(y, t) ==> x < y }
 bst :: pred(t: ^Tree) -> bool { t == nil || (bst(t.left) && bst(t.right) && lt_tree(t.value, t.left) && gt_tree(t.value, t.right)) }
 
-enum_length :: pred(e: ^Enum) -> Nat { 0 if e == nil else 1 + size(e.right) + enum_length(e.next) }
-nth_in_order :: pred(t: ^Tree, i: int) -> int {
+enum_length :: func(e: ^Enum) -> Nat { 0 if e == nil else 1 + size(e.right) + enum_length(e.next) }
+nth_in_order :: func(t: ^Tree, i: int) -> int {
 	0 if t == nil else
 	(nth_in_order(t.left, i) if i < size(t.left) else
 	 (t.value if i == size(t.left) else nth_in_order(t.right, i - size(t.left) - 1)))
 }
-nth_enum :: pred(e: ^Enum, i: int) -> int {
+nth_enum :: func(e: ^Enum, i: int) -> int {
 	0 if e == nil else
 	(e.value if i <= 0 else
 	 (nth_in_order(e.right, i - 1) if i <= size(e.right) else nth_enum(e.next, i - 1 - size(e.right))))

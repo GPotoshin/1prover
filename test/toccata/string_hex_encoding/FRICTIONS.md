@@ -1,6 +1,8 @@
-# What was in the way
+# string_hex_encoding
 
-Notes from porting [string_hex_encoding](https://toccata.gitlabpages.inria.fr/toccata/gallery/string_hex_encoding.en.html): bytes to hexadecimal digits and back. @RESULT@
+[string_hex_encoding](https://toccata.gitlabpages.inria.fr/toccata/gallery/string_hex_encoding.en.html). Bytes to hexadecimal digits and back.
+
+## What was in the way
 
 - **A pred with several parts wasn't taken apart.** `is_encoding(s, t)` says something about the length and something about every element. As an invariant only the second part is true up to `i`. Now every part is its own guess.
 - **`t` is twice as long as `s`.** Guesses went up to `i` in both. Now `len(t) == 2 * len(s)` makes it `2 * i` in `t`. It wasn't proved in 16 s before, and takes 0.2 s now without an invariant.

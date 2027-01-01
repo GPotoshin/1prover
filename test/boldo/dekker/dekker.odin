@@ -1,11 +1,12 @@
 package dekker
 
 // Dekker's algorithm: the exact error of the multiplication, from the split of each factor into 27 + 26 bits.
-// The C version needs 'xy' to be the rounded product at hand; with floats as reals the whole thing is an identity:
-// hx*hy + hx*ty + hy*tx + tx*ty == (hx + tx) * (hy + ty) == x * y, so the error is 0. The algebra is the real content.
+// This is the theorem as it is in the C version. It is true and stays open: all of it depends on hx and tx having only 27 and 26 bits,
+// and about a rounding the proof only knows how large it can be. A wrong bound for x would get a counterexample, see ../FRICTIONS.md.
 
-/* @Verif
-requires xy == x*y
+/* @Verif @Real
+requires xy == f64(x*y)
+requires 1e-140 <= abs(x) && abs(x) <= 1e140 && 1e-140 <= abs(y) && abs(y) <= 1e140
 ensures x*y == xy + result
 */
 dekker :: proc(x, y, xy: f64) -> f64 {

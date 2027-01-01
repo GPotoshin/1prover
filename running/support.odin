@@ -29,7 +29,7 @@ FF_State :: struct {
 	choices: [dynamic]u64,
 	at: int,
 	random: u64,
-	is_repeated: bool,
+	is_repeated, is_ieee: bool, // NaN and the infinities are tried too
 	numbers: [dynamic]i128, // the ones in this input
 	floats: [dynamic]f64,
 	constants, given: []i128, // the ones in the code, and in examples of Z3
@@ -78,7 +78,7 @@ when ODIN_OS == .Windows {
 		_statusfp :: proc() -> u32 ---
 	}
 	ff_forget_floats :: proc() { _clearfp() }
-	ff_has_no_number :: proc() -> bool { return !FF_IEEE && _statusfp() & 0x1c != 0 }
+	ff_has_no_number :: proc() -> bool { return !ff.is_ieee && _statusfp() & 0x1c != 0 }
 } else {
 	foreign import ff_libm "system:m"
 	@(default_calling_convention = "c")
@@ -88,7 +88,7 @@ when ODIN_OS == .Windows {
 	}
 	FF_NO_NUMBER :: 1 | 4 | 8 when ODIN_ARCH == .amd64 || ODIN_ARCH == .i386 else 1 | 2 | 4 // invalid, divided by zero, too large
 	ff_forget_floats :: proc() { feclearexcept(FF_NO_NUMBER) }
-	ff_has_no_number :: proc() -> bool { return !FF_IEEE && fetestexcept(FF_NO_NUMBER) != 0 }
+	ff_has_no_number :: proc() -> bool { return !ff.is_ieee && fetestexcept(FF_NO_NUMBER) != 0 }
 }
 
 ff_stop :: proc(why: string, line := 0) -> ! {
@@ -101,6 +101,7 @@ ff_failed :: proc(prefix, message: string, loc: ff_runtime.Source_Code_Location)
 	context.allocator = ff_virtual.arena_allocator(&ff.arena)
 	context.assertion_failure_proc = ff_failed
 	if prefix == "unsatisfied ensure" do ff_stop("") // that is allowed, see 'ensure' in the clauses
+	if ff_strings.has_suffix(loc.file_path, "ff_support.odin") || ff_strings.has_suffix(loc.file_path, "ff_reals.odin") do ff_stop("") // a mistake in here says nothing about the program
 	ff.stopped_file = loc.file_path
 	ff_stop(ff_fmt.aprintf("%s%s%s", prefix, ": " if message != "" else "", message), int(loc.line))
 }
@@ -173,7 +174,7 @@ ff_number :: proc(low, high: i128) -> (n: i128) {
 ff_float :: proc(size: int) -> (x: f64) {
 	// Keep edge cases in the replayable choice stream. In particular,
 	// shrinking a failing division may reach either sign of zero.
-	when FF_IEEE {
+	if ff.is_ieee {
 		if ff_choose(4) == 0 {
 			switch ff_choose(9) {
 			case 0: return 0
@@ -181,8 +182,8 @@ ff_float :: proc(size: int) -> (x: f64) {
 			case 2: return transmute(f64)u64(0x7ff8_0000_0000_0000)
 			case 3: return transmute(f64)u64(0x7ff0_0000_0000_0000)
 			case 4: return transmute(f64)u64(0xfff0_0000_0000_0000)
-			case 5: return f64(max(f32)) if size == 4 else max(f64)
-			case 6: return f64(min(f32)) if size == 4 else min(f64)
+			case 5: return f64(ff_builtin.max(f32)) if size == 4 else ff_builtin.max(f64)
+			case 6: return f64(ff_builtin.min(f32)) if size == 4 else ff_builtin.min(f64)
 			case 7: return f64(transmute(f32)u32(1)) if size == 4 else transmute(f64)u64(1)
 			case 8: return f64(transmute(f32)u32(1<<23)) if size == 4 else transmute(f64)u64(1<<52)
 			}
@@ -256,6 +257,10 @@ ff_exact :: proc(natural: bool) -> (n: i128) {
 }
 
 ff_fill :: proc(data: rawptr, info: ^ff_runtime.Type_Info, depth: int, natural := false) {
+	if info.id == FF_Real {
+		(^FF_Real)(data)^ = ff_real(ff_float(8))
+		return
+	}
 	is_box := ff_is_box(info)
 	info := ff_runtime.type_info_base(info)
 	at :: proc(data: rawptr, offset: int) -> rawptr { return rawptr(uintptr(data) + uintptr(offset)) }
@@ -367,7 +372,7 @@ ff_fill :: proc(data: rawptr, info: ^ff_runtime.Type_Info, depth: int, natural :
 }
 
 // A requires says which length it has, so it gets that one: the same elements again and again
-ff_fit :: proc{ff_fit_slice, ff_fit_dynamic, ff_fit_number, ff_fit_float}
+ff_fit :: proc{ff_fit_slice, ff_fit_dynamic, ff_fit_number}
 ff_fit_slice :: proc(place: ^$T/[]$E, length: $L) {
 	if ff.is_lost || i128(length) == i128(ff_builtin.len(place)) || length < 0 || i128(length) > 1 << 16 do return
 	fitting := ff_runtime.make([]E, int(length))
@@ -380,15 +385,14 @@ ff_fit_dynamic :: proc(place: ^$T/[dynamic]$E, length: $L) {
 	ff_runtime.clear(place)
 	ff_runtime.append(place, ..part)
 }
-ff_fit_number :: proc(place: ^$T, number: $N) where ff_intrinsics.type_is_integer(T), ff_intrinsics.type_is_integer(N) { if !ff.is_lost do place^ = T(number) }
-
-ff_fit_float :: proc(place: ^$T, number: $N) where ff_intrinsics.type_is_float(T) {
+ff_fit_number :: proc(place: ^$T, number: $N) where T == FF_Real || ff_intrinsics.type_is_numeric(T) {
 	if ff.is_lost do return
-	place^ = T(number)
+	when T == FF_Real do place^ = ff_real(number)
+	else when N != FF_Real do place^ = T(number)
+	else when ff_intrinsics.type_is_float(T) do place^ = ff_rounded(T, number)
+	else do place^ = T(ff_about(number))
 	// Equality constrains the magnitude of zero, but leaves its sign free.
-	when FF_IEEE {
-		if place^ == 0 && ff_choose(2) != 0 do place^ = -place^
-	}
+	when ff_intrinsics.type_is_float(T) do if ff.is_ieee && place^ == 0 && ff_choose(2) != 0 do place^ = -place^
 }
 
 ff_make_map :: proc(place: ^map[$K]$V) {
@@ -412,7 +416,10 @@ ff_same_mixed :: proc(a: $A, b: $B) -> bool where A != B, ff_intrinsics.type_is_
 // A u8 and an int in the same clause are calculated exactly.
 // A three-way comparison would mistake unordered operands for equality.
 ff_less :: proc{ff_less_same, ff_less_mixed}
-ff_less_same :: proc(a, b: $T, inclusive: bool) -> bool where ff_builtin.size_of(T) > 0 { return a <= b if inclusive else a < b }
+ff_less_same :: proc(a, b: $T, inclusive: bool) -> bool where ff_builtin.size_of(T) > 0 {
+	when T == FF_Real do return ff_exact_less(a, b, inclusive)
+	else do return a <= b if inclusive else a < b
+}
 ff_less_mixed :: proc(a: $A, b: $B, inclusive: bool) -> bool where A != B, ff_intrinsics.type_is_integer(A), ff_intrinsics.type_is_integer(B) { return ff_less_same(i128(a), i128(b), inclusive) }
 
 ff_fp_is_nan :: proc(x: $T) -> bool where ff_intrinsics.type_is_float(T) { return ff_math.is_nan(x) }
@@ -450,6 +457,7 @@ ff_same_any :: proc(a, b: $T) -> bool where !ff_intrinsics.type_is_numeric(T) &&
 }
 
 ff_same_data :: proc(a, b: rawptr, info: ^ff_runtime.Type_Info, depth: int) -> bool {
+	if info.id == FF_Real do return ff_exact_same((^FF_Real)(a)^, (^FF_Real)(b)^) // its parts can be different ones
 	at :: proc(data: rawptr, offset: int) -> rawptr { return rawptr(uintptr(data) + uintptr(offset)) }
 	list :: proc(a, b: rawptr, count: int, element: ^ff_runtime.Type_Info, depth: int) -> bool {
 		for i in 0..<count do if !ff_same_data(at(a, i * element.size), at(b, i * element.size), element, depth) do return false
@@ -656,7 +664,7 @@ ff_minus :: proc(a, b: i128) -> i128 { n, is_too_large := ff_intrinsics.overflow
 ff_times :: proc(a, b: i128) -> i128 { n, is_too_large := ff_intrinsics.overflow_mul(a, b); if is_too_large do ff_lose(); return n }
 
 ff_not_zero :: proc(a: $T) -> T {
-	when FF_IEEE && ff_intrinsics.type_is_float(T) do return a
+	when ff_intrinsics.type_is_float(T) do if ff.is_ieee do return a
 	if a != 0 do return a
 	ff_lose()
 	return 1
@@ -665,7 +673,7 @@ ff_not_zero :: proc(a: $T) -> T {
 ff_divisor :: proc(a: $T, line: int, divided: $U) -> T {
 	when ff_intrinsics.type_is_integer(T) {
 		is_too_large := false
-		when T == U && !ff_intrinsics.type_is_unsigned(T) do is_too_large = a == -1 && divided == min(T)
+		when T == U && !ff_intrinsics.type_is_unsigned(T) do is_too_large = a == -1 && divided == ff_builtin.min(T)
 		if a == 0 || is_too_large {
 			if ff.quiet > 0 do ff_lose()
 			else do ff_stop("there is a division by zero" if a == 0 else "the smallest number is divided by -1", line)
@@ -879,6 +887,10 @@ ff_told_result :: proc(values: ..any) {
 
 ff_write :: proc(b: ^[dynamic]u8, value: any, depth := 0) {
 	if ff_builtin.len(b) > 1500 do return
+	if number, is_real := value.(FF_Real); is_real {
+		ff_write(b, ff_about(number), depth)
+		return
+	}
 	list :: proc(b: ^[dynamic]u8, data: rawptr, count: int, element: ^ff_runtime.Type_Info, depth: int) {
 		ff_runtime.append(b, "[")
 		for i in 0..<count {
@@ -979,8 +991,7 @@ ff_once :: proc(test: proc() -> bool, watched: int, is_told: bool) -> (next: FF_
 	return .Stopped, {ff.broken, ff.stopped_line, kind}
 }
 
-// FF-ONLY-HERE: the library has the real ones of these two.
-FF_IEEE :: false
+// FF-ONLY-HERE: the library has the real ones of these.
 FF_CLAUSES :: 1
 ff_tests := []proc() -> bool{}
 ff_letters := []rune{}
@@ -998,7 +1009,7 @@ ff_times_lost :: proc "c" (id: int) -> int { return ff.lost[id] }
 ff_used :: proc() -> int { return int(ff_libc.clock()) * 1000 / int(ff_libc.CLOCKS_PER_SEC) }
 
 @(export)
-ff_explore :: proc "c" (watched: int, milliseconds: int, seed: u64, constants, given: []i128, floats: []f64, reports: []FF_Broken_Report) -> (found: int) {
+ff_explore :: proc "c" (watched: int, milliseconds: int, seed: u64, is_ieee: bool, constants, given: []i128, floats: []f64, reports: []FF_Broken_Report) -> (found: int) {
 	context = ff_runtime.default_context()
 	handler :: proc "c" (signal: i32) {
 		context = ff_runtime.default_context()
@@ -1008,6 +1019,7 @@ ff_explore :: proc "c" (watched: int, milliseconds: int, seed: u64, constants, g
 	ff_libc.signal(ff_libc.SIGSEGV, handler)
 	ff_libc.signal(10, handler)
 	test := ff_tests[watched]
+	ff.is_ieee = is_ieee
 	ff.wrong, ff.known, ff.seen, ff.lost = ff_runtime.make([]bool, FF_CLAUSES), ff_runtime.make([]bool, FF_CLAUSES), ff_runtime.make([]int, FF_CLAUSES), ff_runtime.make([]int, FF_CLAUSES)
 	ff.choices, ff.numbers, ff.floats, ff.lengths = ff_runtime.make([dynamic]u64), ff_runtime.make([dynamic]i128), ff_runtime.make([dynamic]f64), ff_runtime.make([dynamic]int)
 	ff.random, ff.constants, ff.given, ff.float_constants = seed * 0x9E3779B97F4A7C15 + 1, constants, given, floats

@@ -1,8 +1,0 @@
-playground/aoc_2025/day11/solution.odin    50.9 ms  2 proved
-  route_product     proved          42.8 ms
-  add_route_counts  proved           8.1 ms
-
-2 files (1 without clauses), 2 procedures and lemmas: 2 proved
-85.4 ms for 209 lines, 0.4 s per 1000, 50.9 ms of work on 1 processes at once
-slowest one:    42.8 ms  playground/aoc_2025/day11/solution.odin:165: route_product
-slowest check:  15.8 ms  playground/aoc_2025/day11/solution.odin:167: route_product, never: the return breaks 'ensures result >= 0'

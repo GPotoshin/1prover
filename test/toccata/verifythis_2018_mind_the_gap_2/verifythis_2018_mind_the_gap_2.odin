@@ -10,13 +10,13 @@ package verifythis_2018_mind_the_gap_2
 buffer_ok :: pred(data: []u8, l: int, r: int) -> bool { 0 <= l && l <= r && r <= len(data) }
 
 // How many characters the buffer holds: data.length - r + l.
-len_contents :: pred(data: []u8, l: int, r: int) -> int { len(data) - r + l }
+len_contents :: func(data: []u8, l: int, r: int) -> int { len(data) - r + l }
 
 // The cursor, which is l.
-cursor_pos :: pred(l: int) -> int { l }
+cursor_pos :: func(l: int) -> int { l }
 
 // Character i of the content: in front of the hole, or behind it.
-contents :: pred(data: []u8, l: int, r: int, i: Zahl) -> u8 { data[i] if i < l else data[i + r - l] }
+contents :: func(data: []u8, l: int, r: int, i: Zahl) -> u8 { data[i] if i < l else data[i + r - l] }
 
 // Moving the cursor does not change the content.
 same_contents :: pred(after: []u8, la: int, ra: int, before: []u8, lb: int, rb: int) -> bool {

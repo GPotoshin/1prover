@@ -13,7 +13,7 @@ What 1prover says about something that isn't proved. There are only two things t
 	NOT PROVED  no run has done that. Then most of the time a clause is missing: about a loop the proof only knows its invariants, and
 	            about a procedure that is called only its ensures. It says which ones these are.
 
-What Z3 has as an example is a state that these clauses allow. The code may never get there, so that is only shown with -states.
+What Z3 has as an example is a state that these clauses allow. The code may never get there, so that is only shown with -show:models.
 */
 
 Calculation :: struct {
@@ -32,15 +32,20 @@ Running :: struct {
 	exits: [dynamic]Exit,
 	block_depth, inlining: int,
 	called_from: string,
+	regions: []Region, // that the procedure may write, see modifies.odin
+	has_regions: bool, // no region at all means nothing
 }
 
 Execution :: struct {
 	using running: Running,
 	question: Maybe(Asked),
 	was_asked: bool,
+	lemmas_with_types: map[^Theorem]bool, // see has_types()
+	is_blocked: bool, // something fails that an answer relies on
 	calculating: Calculation,
 	only_call: ^ast.Call_Expr, // that may change something inside of an expression
 	calculations: [dynamic]Calculation,
+	literals: map[^ast.Comp_Lit]Value, // of the constants, see constant()
 	expanding, instances: int,
 	deadline: time.Tick,
 	is_small, has_explored, asks_for_lemmas, asks_for_ideas, has_tried_ideas, is_proved_with_ideas: bool,
@@ -60,16 +65,12 @@ EXPLAIN_MILLISECONDS :: 2000
 
 // If a run breaks what the procedure promises, or stops the program, then it is wrong whatever the other clauses are.
 is_disproved_by :: proc(runs: Runs) -> bool {
-	for one in runs.broken do if !one.is_clause || breaks_ensures(one.what) do return true
+	for one in runs.broken do if !one.is_clause || is_promise(one.goal) do return true
 	return false
 }
 
-breaks_ensures :: proc(what: string) -> bool { return strings.has_prefix(what, "the return breaks ") || what == NOT_ALWAYS_TRUE }
-
-NOT_ALWAYS_TRUE :: "what it says isn't always true"
-
 is_broken_in :: proc(runs: Runs, check: Check) -> bool {
-	for one in runs.broken do if one.what == check.what || !one.is_clause && one.stopped_line == check.line do return true
+	for one in runs.broken do if one.is_clause && is_same_goal(one.goal, check.goal) || !one.is_clause && one.stopped_line == check.line do return true
 	return false
 }
 
@@ -87,11 +88,11 @@ report_failures :: proc(states: []Check_State, reported: []int, others: int, wor
 	// First what is promised, and then where it goes wrong at first, or what else is wrong if nothing that is promised is
 	more: [dynamic]string
 	most := 2
-	for is_promise in ([]bool{true, false}) {
+	for is_promised in ([]bool{true, false}) {
 		shown := 0
-		for one in runs.broken do if (!one.is_clause || breaks_ensures(one.what)) == is_promise {
+		for one in runs.broken do if (!one.is_clause || is_promise(one.goal)) == is_promised {
 			if shown < most do report_run(one)
-			else do append(&more, one.what)
+			else do append(&more, clause_of(one.goal))
 			shown += 1
 		}
 		if shown > 0 do most = 1
@@ -99,28 +100,22 @@ report_failures :: proc(states: []Check_State, reported: []int, others: int, wor
 	open: [dynamic]int
 	for i in reported do if !is_broken_in(runs, verifier.checks[i]) do append(&open, i)
 	if theorem.is_wrong {
-		for i in open do append(&more, verifier.checks[i].what)
+		for i in open do append(&more, clause_of(verifier.checks[i].goal))
 		clear(&open)
-	} else if len(runs.broken) > 0 && runs.runs >= MANY_RUNS do log_line("  but %d runs break nothing that the procedure promises, so maybe only this clause is wrong", runs.runs)
+	} else if len(runs.broken) > 0 && runs.runs >= MANY_RUNS do detail("but %d runs break nothing that the procedure promises, so maybe only this clause is wrong", runs.runs)
 	if len(open) > MOST_EXPLAINED {
-		for i in open[MOST_EXPLAINED:] do append(&more, verifier.checks[i].what)
+		for i in open[MOST_EXPLAINED:] do append(&more, clause_of(verifier.checks[i].goal))
 		resize(&open, MOST_EXPLAINED)
 	}
 	if len(open) > 0 do report_open(states, open[:], runs, limits, start, work)
 	may_be_endless := false
-	for check, i in verifier.checks do may_be_endless ||= check.candidate == 0 && .Proved not_in states[i].flags && strings.has_suffix(check.what, "makes nothing smaller")
+	for check, i in verifier.checks do may_be_endless ||= check.candidate == 0 && .Proved not_in states[i].flags && check.goal.kind == .Smaller
 	if may_be_endless && !theorem.is_wrong do for one in runs.endless do report_endless(one)
 	names: [dynamic]string
-	for what in more do add_once(&names, clause_in(what))
+	for clause in more do add_once(&names, clause)
 	if count := others + len(more); count > 0 {
-		log_line("%s: %d more %s of %s %s%s", place(line_of(theorem)), count, "check" if count == 1 else "checks", theorem.name, "isn't proved" if count == 1 else "aren't proved", fmt.tprintf(": %s", some_of(names[:])) if len(names) > 0 else "")
+		tell(.Not_Proved, line_of(theorem), theorem.name, "%d more %s %s%s", count, "check" if count == 1 else "checks", "isn't proved" if count == 1 else "aren't proved", fmt.tprintf(": %s", some_of(names[:])) if len(names) > 0 else "")
 	}
-}
-
-// 'ensures ...' out of "the return breaks 'ensures ...'"
-clause_in :: proc(what: string) -> string {
-	from, to := strings.index_byte(what, '\''), strings.last_index_byte(what, '\'')
-	return what[from:to+1] if from >= 0 && to > from else what
 }
 
 report_open :: proc(states: []Check_State, open: []int, runs: Runs, limits: []string, start: time.Tick, work: ^time.Duration) {
@@ -130,31 +125,31 @@ report_open :: proc(states: []Check_State, open: []int, runs: Runs, limits: []st
 	if len(limits) != len(open) do limits = what_overflows(checks, open, start, work)
 	for i, at in open {
 		check := checks[i]
-		log_line("%s: %s in %s: maybe %s", place(check.line), paint("NOT PROVED", .Red), theorem.name, what_of(check))
-		log_source_line(check.line)
+		tell(.Not_Proved, check.line, theorem.name, "maybe %s", failure_of(goal_of(check))).goal = goal_of(check)
+		show_code(check.line)
 		switch {
-		case runs.runs == 0: log_line("  it couldn't be tried: %s", why_never_run(runs))
-		case is_unknown_in(runs, check) != "": log_line("  %d runs of the code can't tell: %s", runs.runs, is_unknown_in(runs, check))
-		case check.what == "an iteration makes nothing smaller" || strings.has_suffix(check.what, " makes nothing smaller"):
-			log_line("  %s", "see below" if len(runs.endless) > 0 else fmt.tprintf("%d runs terminated. Check the decreases clause and loop invariants", runs.runs))
-		case times_seen(runs, check) == 0 && times_seen(runs, check, is_lost = true) > 0: log_line("  %d runs of the code get there, but it is about more than what they can try", min(runs.runs, times_seen(runs, check, is_lost = true)))
-		case times_seen(runs, check) == 0: log_line("  none of %d runs of the code gets there", runs.runs)
-		case times_seen(runs, check) < 0 && strings.contains(check.what, "'") && !strings.has_prefix(check.what, "an index") && !strings.has_prefix(check.what, "a pointer"): log_line("  the runs of the code don't look at this")
-		case runs.runs < 1000 && runs.rejected > 10 * runs.runs: log_line("  only %d of %d inputs satisfy the requires, and with these the code doesn't break it", runs.runs, runs.runs + runs.rejected)
-		case: log_line("  no counterexample in %d runs. The proof remains open", min(runs.runs, max(times_seen(runs, check), 1)))
+		case runs.runs == 0: detail("it couldn't be tried: %s", why_never_run(runs))
+		case is_unknown_in(runs, check) != "": detail("%d runs of the code can't tell: %s", runs.runs, is_unknown_in(runs, check))
+		case check.goal.kind == .Smaller:
+			detail("%s", "see below" if len(runs.endless) > 0 else fmt.tprintf("%d runs terminated. Check the decreases clause and loop invariants", runs.runs))
+		case times_seen(runs, check) == 0 && times_seen(runs, check, is_lost = true) > 0: detail("%d runs of the code get there, but it is about more than what they can try", min(runs.runs, times_seen(runs, check, is_lost = true)))
+		case times_seen(runs, check) == 0: detail("none of %d runs of the code gets there", runs.runs)
+		case times_seen(runs, check) < 0 && check.goal.kind != .Step: detail("the runs of the code don't look at this")
+		case runs.runs < 1000 && runs.rejected > 10 * runs.runs: detail("only %d of %d inputs satisfy the requires, and with these the code doesn't break it", runs.runs, runs.runs + runs.rejected)
+		case: detail("no counterexample in %d runs. The proof remains open", min(runs.runs, max(times_seen(runs, check), 1)))
 		}
-		if limits[at] != "" do log_line("  %s", limits[at])
+		if limits[at] != "" do detail("%s", limits[at])
 		else {
 			missing := ""
 			if time.tick_since(start) < EXPLAIN_MILLISECONDS * time.Millisecond do missing = missing_parts(check, work)
-			if missing != "" do log_line("  %s", missing)
+			if missing != "" do detail("%s", missing)
 			for quantifier, index in verifier.too_large do if contains(revealed(check.condition), quantifier) {
-				log_line("  '%s' goes up to '%s', and that could be more than max(int), but it is used as an int. If it never is that large, a requires can say so", index.text, text_of_node(last(index)))
+				detail("'%s' goes up to '%s', and that could be more than max(int), but it is used as an int. If it never is that large, a requires can say so", index.text, text_of_node(last(index)))
 				break
 			}
 			log_what_is_known(check)
 		}
-		if options.states && states[i].example != "" do log("  what is known allows this, and maybe the code never gets there:\n%s", states[i].example)
+		if options.states && states[i].example != "" do detail("what is known allows this, and maybe the code never gets there:\n%s", strings.trim_right(states[i].example, "\n"))
 	}
 }
 
@@ -162,17 +157,14 @@ report_open :: proc(states: []Check_State, open: []int, runs: Runs, limits: []st
 MANY_RUNS :: 1000 // less than that says nothing about what is never broken
 
 is_unknown_in :: proc(runs: Runs, check: Check) -> string {
-	whole := fmt.tprintf("%s: ", check.what)
-	clause := check.what[:strings.last_index_byte(check.what, '\'')+1]
-	for text in runs.unsure do if strings.has_prefix(text, whole) do return text[len(whole):]
-	else if len(clause) > 0 && strings.has_prefix(text, clause) do return strings.trim_left(text[len(clause):], ": ")
+	for one in runs.unsure do if is_same_clause(one.goal, check.goal) do return one.why
 	return ""
 }
 
 // How often a run has looked at this clause, or -1 if it isn't one
 times_seen :: proc(runs: Runs, check: Check, is_lost := false) -> int {
 	times := -1
-	for one in runs.seen do if strings.has_prefix(check.what, one.what) do times = max(times, 0) + (one.lost if is_lost else one.times)
+	for one in runs.seen do if is_same_clause(one.goal, check.goal) do times = max(times, 0) + (one.lost if is_lost else one.times)
 	return times
 }
 
@@ -187,15 +179,15 @@ log_what_is_known :: proc(check: Check) {
 			found += 1
 			if len(known) < 4 do append(&known, fmt.aprintf("'%s'", readable(candidate.text)))
 		}
-		if len(known) == 0 do log_line("  there is a loop on line %d, and without an invariant the proof knows nothing about what it does", line_in_file(check.round.line))
-		else do log_line("  about the loop on line %d the proof only knows %s%s", line_in_file(check.round.line), strings.join(known[:], " and "), " and a few more" if found > 4 else "")
+		if len(known) == 0 do detail("there is a loop on line %d, and without an invariant the proof knows nothing about what it does", line_in_file(check.round.line))
+		else do detail("about the loop on line %d the proof only knows %s%s", line_in_file(check.round.line), strings.join(known[:], " and "), " and a few more" if found > 4 else "")
 		return
 	}
 	called: [dynamic]string
 	for callee in theorem.calls do if callee != theorem && callee.lemma == nil && !callee.body_is_known do append(&called, name_in_file(callee.name))
-	if check.abstract && len(called) > 0 do log_line("  about %s the proof only knows what the ensures says", some_of(called[:]))
-	else if has_unused_axioms() do log_line("  the axioms may be needed for it")
-	else if check.has_facts do log_line("  it may need a fact that isn't built in, or an assert on the way")
+	if check.abstract && len(called) > 0 do detail("about %s the proof only knows what the ensures says", some_of(called[:]))
+	else if has_unused_axioms() do detail("the axioms may be needed for it")
+	else if check.has_facts do detail("it may need a fact that isn't built in, or an assert on the way")
 }
 
 line_of_loop :: proc(offset: int) -> int {

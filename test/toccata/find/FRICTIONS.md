@@ -1,6 +1,3 @@
-# Hoare’s FIND
+# find
 
-The procedure partitions a one-based array around the requested rank. The
-open termination check for `find` concerns progress of the active interval.
-Re-establishing the partition says where values lie. It still leaves the
-proof that a further iteration narrows the interval.
+[find](https://toccata.gitlabpages.inria.fr/toccata/gallery/find.en.html). Hoare's FIND on an array that begins at 1. That it ends was the hard part: where the values lie says nothing about the next round having a smaller part to look at.

@@ -219,11 +219,11 @@ missing_name :: proc(from: Import, name: string, line: int) {
 	verifier.has_missing_names = true
 	for value_decl in value_decls() do if source_of(value_decl.pos.line).owner == from.owner {
 		for other in value_decl.names do if name_in_file(plain_name(other)) == name {
-			log_line("%s: '%s' is private in the package %s", place(line), name, from.owner.path)
+			tell(.Not_Verified, line, "", "'%s' is private in the package %s", name, from.owner.path)
 			return
 		}
 	}
-	log_line("%s: there is no '%s' in the package %s", place(line), name, from.owner.path)
+	tell(.Not_Verified, line, "", "there is no '%s' in the package %s", name, from.owner.path)
 }
 
 rename_name :: proc(name: ^string, source: ^Source_File) {
@@ -240,6 +240,7 @@ rename_node :: proc(node: ^Ast_Node, source: ^Source_File, locals: ^Local_Names)
 		node.traversal_flags += {.Global}
 		rename_name(&node.text, source)
 		find_meanings(node)
+		if node.type == .Func && len(node.meanings) == 0 do write_out(node)
 		if node.type == .Func && len(node.children) == 1 && is_exact_function(before) && before != node.text {
 			if value := find_declaration(node.text); value != nil do if _, is_group := value.derived_expr.(^ast.Proc_Group); is_group do node.text = before
 		}
@@ -260,7 +261,25 @@ rename_node :: proc(node: ^Ast_Node, source: ^Source_File, locals: ^Local_Names)
 	for child in node.children do rename_node(child, source, locals)
 }
 
+// unchanged(x) is x == old(x), and fits(T, x) is x in min(T)..=max(T), if the code has nothing else with this name.
+write_out :: proc(node: ^Ast_Node) {
+	if node.text != "unchanged" && node.text != "fits" || find_declaration(node.text) != nil do return
+	for list in ([2][]^Pred{verifier.lemmas[:], verifier.axioms[:]}) do for own in list do if own.name == node.text do return
+	children := node.children
+	switch {
+	case node.text == "unchanged" && len(children) == 1:
+		node.type, node.id, node.text = .Rel, .Eq, operators[.Eq].text
+		node.children = {}
+		append(&node.children, children[0], make_node(.Func, node.line, "old", copy_of_tree(children[0])))
+	case node.text == "fits" && len(children) == 2 && children[0].type == .Ident:
+		end :: proc(name: string, type: ^Ast_Node) -> ^Ast_Node { return make_node(.Func, type.line, name, copy_of_tree(type)) }
+		whole := join_nodes(.And, join_nodes(.Leq, end("min", children[0]), children[1]), join_nodes(.Leq, copy_of_tree(children[1]), end("max", children[0])))
+		node.type, node.id, node.text, node.children = whole.type, whole.id, whole.text, whole.children
+	}
+}
+
 rename_type :: proc(type: ^Type_Name, source: ^Source_File) {
+	if type.key != nil do rename_type(type.key, source)
 	if type.inside != nil do rename_type(type.inside, source)
 	else if !type.is_polymorphic && !type.is_procedure do rename_name(&type.name, source)
 	for &argument in type.arguments do rename_type(&argument, source)
@@ -290,6 +309,7 @@ rename_inside :: proc(pred: ^Pred) {
 	for param in pred.params do locals[param] = true
 	rename_node(pred.body, source, &locals)
 	rename_node(pred.decreases, source, &locals)
+	rename_node(pred.requires, source, &locals)
 	for &clause in pred.hints do rename_clause(&clause, &locals)
 }
 
@@ -338,9 +358,47 @@ rename_theorem :: proc(theorem: ^Theorem) {
 	for ghost in theorem.ghosts do for clause in ghost.clauses {
 		if clause.type == .Label || clause.type == .Ghost && clause.is_new do locals[clause.target] = false
 	}
+	if theorem.lit != nil do for label in labels_in(theorem.lit.body) do locals[label.name] = false
 	for &clause in theorem.spec.clauses do rename_clause(&clause, &locals)
 	for _, &spec in theorem.loops do for &clause in spec.clauses do rename_clause(&clause, &locals)
 	for ghost in theorem.ghosts do for &clause in ghost.clauses do rename_clause(&clause, &locals)
+}
+
+// 'when MODE == .Small { LIMIT :: 10 }' outside of all procedures: what is in the branch that is taken is declared like everything else.
+// All names are still the ones from the files, and two of them can have the same one. So each file only sees what is there for it.
+choose_declarations :: proc() {
+	sources: [dynamic]^Source_File
+	for declaration in verifier.file.decls do if _, is_when := declaration.derived_stmt.(^ast.When_Stmt); is_when do add_once(&sources, source_of(declaration.pos.line))
+	all := verifier.file.decls
+	for source in sources {
+		verifier.file.decls, verifier.records, verifier.enumerations, verifier.literals = {}, {}, {}, {}
+		for declaration in all do if source_of(declaration.pos.line) == source do append(&verifier.file.decls, declaration)
+		for declaration in all do if other := source_of(declaration.pos.line); other != source && other.owner == source.owner {
+			value_decl := declaration.derived_stmt.(^ast.Value_Decl) or_continue
+			if visibility(other.file.tree, value_decl) != .File do append(&verifier.file.decls, declaration)
+		}
+		for again := true; again; {
+			again = false
+			for i := 0; i < len(verifier.file.decls); i += 1 {
+				verifier.declared.count = -1
+				choice := verifier.file.decls[i].derived_stmt.(^ast.When_Stmt) or_continue
+				condition := constant(choice.cond)
+				if condition.type == nil || condition.kind != .Bool do continue
+				value := simplified(condition.ast)
+				if value != true_formula && value != false_formula do continue // it depends on the build
+				verifier.file.decls[i], again = ast.new(ast.Empty_Stmt, choice.pos, choice.end), true
+				chosen := choice.body if value == true_formula else choice.else_stmt
+				if chosen == nil do continue
+				if block, is_block := chosen.derived_stmt.(^ast.Block_Stmt); is_block {
+					append(&verifier.file.decls, ..block.stmts)
+					append(&all, ..block.stmts)
+				} else do append(&verifier.file.decls, chosen)
+			}
+		}
+		start_z3() // the types will be read again, and Z3 takes a name only once
+	}
+	verifier.file.decls, verifier.declared.count = all, -1
+	if len(sources) > 0 do verifier.records, verifier.enumerations, verifier.literals = {}, {}, {}
 }
 
 // A procedure, type or constant inside of a procedure becomes a declaration of the package: 'sum' inside of solve() is 'sum@solve'. A
@@ -382,6 +440,7 @@ move_out_declarations :: proc() {
 	is_statement :: proc(comment: ^ast.Comment_Group) -> bool {
 		_, _, clauses := strings.partition(comment.list[0].text, "@Verif")
 		words := strings.fields(clauses, context.temp_allocator)
+		if len(words) > 0 && words[0] == "@Real" do words = words[1:]
 		return len(words) > 0 && (words[0] == "ghost" || words[0] == "assert" || words[0] == "use" || words[0] == "label")
 	}
 	can_move :: proc(search: ^Search, block: ^ast.Node, value_decl: ^ast.Value_Decl) -> bool {
@@ -406,6 +465,12 @@ move_out_declarations :: proc() {
 }
 
 with_known_elements :: proc(statement: ^ast.Stmt) -> ^ast.Stmt {
+	if unrolled, is_unrolled := statement.derived_stmt.(^ast.Unroll_Range_Stmt); is_unrolled { // it does the same as any other loop
+		loop := ast.new(ast.Range_Stmt, statement.pos, statement.end)
+		loop.label, loop.expr, loop.body = unrolled.label, unrolled.expr, unrolled.body
+		loop.vals = slice.clone([]^ast.Expr{unrolled.val0, unrolled.val1}[:2 if unrolled.val1 != nil else 1 if unrolled.val0 != nil else 0])
+		return with_known_elements(loop)
+	}
 	loop, is_range := statement.derived_stmt.(^ast.Range_Stmt)
 	if !is_range do return statement
 	name_elements(loop)
@@ -551,6 +616,9 @@ complete_calls :: proc() {
 complete_call :: proc(call: ^ast.Call_Expr, type: ^ast.Proc_Type) {
 	names: [dynamic]string
 	args: [dynamic]^ast.Expr
+	if last := type.params.list[len(type.params.list)-1] if len(type.params.list) > 0 else nil; last != nil && last.type != nil do if rest, is_variadic := last.type.derived_expr.(^ast.Ellipsis); is_variadic {
+		put_together(call, type, rest)
+	}
 	for field in type.params.list do for name in field.names {
 		append(&names, plain_name(name))
 		left_out: ^ast.Expr
@@ -570,6 +638,23 @@ complete_call :: proc(call: ^ast.Call_Expr, type: ^ast.Proc_Type) {
 		args[position] = named.value if is_named else arg
 	}
 	if !slice.contains(args[:], nil) do call.args = args[:]
+}
+
+// sum(1, 2, 3) is sum([]int{1, 2, 3}), and sum(..a) is sum(a).
+put_together :: proc(call: ^ast.Call_Expr, type: ^ast.Proc_Type, rest: ^ast.Ellipsis) {
+	before := -1
+	for field in type.params.list do before += len(field.names)
+	if call.ellipsis.kind == .Ellipsis {
+		if len(call.args) == before + 1 do call.ellipsis = {}
+		return
+	}
+	named := 0
+	for arg in call.args do if _, is_one := arg.derived_expr.(^ast.Field_Value); is_one do named += 1
+	if named > 0 || len(call.args) < before do return
+	pos := call.args[before].pos if len(call.args) > before else call.pos
+	elements, of := ast.new(ast.Comp_Lit, pos, call.end), ast.new(ast.Array_Type, rest.pos, rest.end)
+	of.elem, elements.type, elements.elems = rest.expr, of, call.args[before:]
+	call.args = slice.concatenate([][]^ast.Expr{call.args[:before], {elements}})
 }
 
 DEFAULT :: "#default"

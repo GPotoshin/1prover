@@ -1,4 +1,6 @@
-# What was in the way
+# anagrammi
+
+## What was in the way
 
 Notes from three small ports.
 
@@ -18,4 +20,4 @@ Notes from three small ports.
 
 ## Not noticed
 
-`-mutate` finds 8 of 14 changes in ewd673 that are still proved, like `x -= 2`. That is right: the program only promises to end, and it still does.
+`-audit:mutations` finds 8 of 14 changes in ewd673 that are still proved, like `x -= 2`. That is right: the program only promises to end, and it still does.

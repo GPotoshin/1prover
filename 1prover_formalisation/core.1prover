@@ -2,52 +2,72 @@
 package main
 import "core:strings"
 
-@(Verify=../numbers.odin:is_inside#0b3e9a7984fe2ce0)
-ensures result == (b.low <= a.low && a.high <= b.high)
+@(verify = "../numbers.odin")
+is_inside :: contract {
+	ensures result == (b.low <= a.low && a.high <= b.high)
+}
 
-@(Verify=../numbers.odin:union_of#701ad64fdef71814)
-ensures is_inside(a, result) && is_inside(b, result)
-ensures result.low == min(a.low, b.low) && result.high == max(a.high, b.high)
-ensures (a.low <= a.high || b.low <= b.high) ==> result.low <= result.high
+@(verify = "../numbers.odin")
+union_of :: contract {
+	ensures is_inside(a, result) && is_inside(b, result)
+	ensures result.low == min(a.low, b.low) && result.high == max(a.high, b.high)
+	ensures (a.low <= a.high || b.low <= b.high) ==> result.low <= result.high
+}
 
-@(Verify=../numbers.odin:product_of#2efebeacb4da5534)
-ensures (x.low == 0 && x.high == 0 || y.low == 0 && y.high == 0) ==> result.low == 0 && result.high == 0
-ensures result.low <= result.high
-ensures forall a, b: Zahl ::
-    ((x.low == min(i128) || Zahl(x.low) <= a) && (x.high == max(i128) || a <= Zahl(x.high)) &&
-     (y.low == min(i128) || Zahl(y.low) <= b) && (y.high == max(i128) || b <= Zahl(y.high))) ==>
-    ((result.low == min(i128) || Zahl(result.low) <= a * b) &&
-     (result.high == max(i128) || a * b <= Zahl(result.high)))
+@(verify = "../numbers.odin")
+product_of :: contract {
+	ensures (x.low == 0 && x.high == 0 || y.low == 0 && y.high == 0) ==> result.low == 0 && result.high == 0
+	ensures result.low <= result.high
+	ensures forall a, b: Zahl ::
+	    ((x.low == min(i128) || Zahl(x.low) <= a) && (x.high == max(i128) || a <= Zahl(x.high)) &&
+	     (y.low == min(i128) || Zahl(y.low) <= b) && (y.high == max(i128) || b <= Zahl(y.high))) ==>
+	    ((result.low == min(i128) || Zahl(result.low) <= a * b) &&
+	     (result.high == max(i128) || a * b <= Zahl(result.high)))
+}
 
-@(Verify=../numbers.odin:interval_sum#9d744a6354c5ab24)
-ensures forall a, b: Zahl ::
-    ((x.low == min(i128) || Zahl(x.low) <= a) && (x.high == max(i128) || a <= Zahl(x.high)) &&
-     (y.low == min(i128) || Zahl(y.low) <= b) && (y.high == max(i128) || b <= Zahl(y.high))) ==>
-    ((result.low == min(i128) || Zahl(result.low) <= a + b) &&
-     (result.high == max(i128) || a + b <= Zahl(result.high)))
+@(verify = "../numbers.odin")
+interval_sum :: contract {
+	ensures forall a, b: Zahl ::
+	    ((x.low == min(i128) || Zahl(x.low) <= a) && (x.high == max(i128) || a <= Zahl(x.high)) &&
+	     (y.low == min(i128) || Zahl(y.low) <= b) && (y.high == max(i128) || b <= Zahl(y.high))) ==>
+	    ((result.low == min(i128) || Zahl(result.low) <= a + b) &&
+	     (result.high == max(i128) || a + b <= Zahl(result.high)))
+}
 
-@(Verify=../numbers.odin:interval_difference#c4fc096a6b9f29ff)
-ensures forall a, b: Zahl ::
-    ((x.low == min(i128) || Zahl(x.low) <= a) && (x.high == max(i128) || a <= Zahl(x.high)) &&
-     (y.low == min(i128) || Zahl(y.low) <= b) && (y.high == max(i128) || b <= Zahl(y.high))) ==>
-    ((result.low == min(i128) || Zahl(result.low) <= a - b) &&
-     (result.high == max(i128) || a - b <= Zahl(result.high)))
+@(verify = "../numbers.odin")
+interval_difference :: contract {
+	ensures forall a, b: Zahl ::
+	    ((x.low == min(i128) || Zahl(x.low) <= a) && (x.high == max(i128) || a <= Zahl(x.high)) &&
+	     (y.low == min(i128) || Zahl(y.low) <= b) && (y.high == max(i128) || b <= Zahl(y.high))) ==>
+	    ((result.low == min(i128) || Zahl(result.low) <= a - b) &&
+	     (result.high == max(i128) || a - b <= Zahl(result.high)))
+}
 
-@(Verify=../numbers.odin:plus#659ebc82004faadc)
-// The endpoints represent infinities. A lower endpoint takes precedence.
-ensures result == (min(i128) if x == min(i128) || y == min(i128) else
-                   max(i128) if x == max(i128) || y == max(i128) else
-                   max(i128) if y > 0 && x > max(i128) - y else
-                   min(i128) if y < 0 && x < min(i128) - y else x + y)
+@(verify = "../numbers.odin")
+plus :: contract {
+	// The endpoints represent infinities. A lower endpoint takes precedence.
+	ensures result == (min(i128) if x == min(i128) || y == min(i128) else
+	                   max(i128) if x == max(i128) || y == max(i128) else
+	                   max(i128) if y > 0 && x > max(i128) - y else
+	                   min(i128) if y < 0 && x < min(i128) - y else x + y)
+}
 
-@(Verify=../main.odin:is_source#22b319e731e2359e)
-ensures result == (strings.has_suffix(name, ".odin") || strings.has_suffix(name, ".1prover"))
+@(verify = "../main.odin")
+is_source :: contract {
+	ensures result == (strings.has_suffix(name, ".odin") || strings.has_suffix(name, ".1prover"))
+}
 
-@(Verify=../clause_parser.odin:is_part_of_name#1e1cc6cc9c843096)
-ensures result == (b == '_' || b >= 'a' && b <= 'z' || b >= 'A' && b <= 'Z' || b >= '0' && b <= '9' || b >= 0x80)
+@(verify = "../clause_parser.odin")
+is_part_of_name :: contract {
+	ensures result == (b == '_' || b >= 'a' && b <= 'z' || b >= 'A' && b <= 'Z' || b >= '0' && b <= '9' || b >= 0x80)
+}
 
-@(Verify=../discovery.odin:is_number_type#2604b03e9ccd0d1f)
-ensures result == (type == "Nat" || type == "Zahl" || type == "int")
+@(verify = "../discovery.odin")
+is_number_type :: contract {
+	ensures result == (type == "Nat" || type == "Zahl" || type == "int")
+}
 
-@(Verify=../choices.odin:output_for#33c296b627351851)
-ensures result == kind * 3 + limit
+@(verify = "../choices.odin")
+output_for :: contract {
+	ensures result == kind * 3 + limit
+}

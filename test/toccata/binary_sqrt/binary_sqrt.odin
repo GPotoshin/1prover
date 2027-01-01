@@ -14,11 +14,11 @@ square_root :: proc(r, eps: int) -> int {
 
 /* @Verif
 // The original is about real numbers, which no computer has. There eps can be as small as one likes, and n says how often it is doubled.
-root :: pred(r, eps: Real, n: Nat) -> Real {
+root :: func(r, eps: Real, n: Nat) -> Real {
 	low := root(r, 2 * eps, n - 1)
 	0 if n == 0 else low + eps if (low + eps) * (low + eps) <= r else low
 }
-power :: pred(n: Nat) -> Nat { 1 if n == 0 else 2 * power(n - 1) }
+power :: func(n: Nat) -> Nat { 1 if n == 0 else 2 * power(n - 1) }
 
 is_near :: pred(root, r, eps: Real) -> bool { 0 <= root && root * root <= r && r < (root + eps) * (root + eps) }
 

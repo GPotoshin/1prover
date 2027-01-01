@@ -1,6 +1,8 @@
-# What was in the way
+# bfs
 
-Notes from porting [vstte12_bfs](https://toccata.gitlabpages.inria.fr/toccata/gallery/vstte12_bfs.en.html): the shortest way in a graph with breadth-first search. The original takes the graph and its paths from a library, here it is a slice of edges. @RESULT@
+[vstte12_bfs](https://toccata.gitlabpages.inria.fr/toccata/gallery/vstte12_bfs.en.html). The shortest way in a graph with breadth-first search. The original takes the graph and its paths from a library, here it is a slice of edges.
+
+## What was in the way
 
 - **The inner loop repeated the invariants of the outer one.** Two of six were only copies. Now what the enclosing loops know is a guess for the inner one.
 - **`count_equal(a, x, l, u) <= u - l`** wasn't known, so it wasn't clear that the search ends.

@@ -115,7 +115,7 @@ type_is :: pred(v: Value, dt: Datatype) -> bool {
 }
 
 // Why3's `eval_term` for the arithmetic case: the value a term has in the environment sigma.
-eval_int :: pred(sigma: map[string]int, t: ^Term) -> int {
+eval_int :: func(sigma: map[string]int, t: ^Term) -> int {
 	(t.value.i if t.kind == .Tvalue else
 		(sigma[t.name] if t.kind == .Tvar else
 			(sigma[t.name] if t.kind == .Tderef else

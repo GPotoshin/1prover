@@ -15,7 +15,7 @@ Computer :: struct {
 }
 
 /* @Verif
-executed :: pred(i: Command, c: Computer) -> Computer {
+executed :: func(i: Command, c: Computer) -> Computer {
 	switch i.kind {
 	case .Half: Computer{c.a, c.b / 2, c.next + 1} if i.is_b else Computer{c.a / 2, c.b, c.next + 1}
 	case .Triple: Computer{c.a, c.b * 3, c.next + 1} if i.is_b else Computer{c.a * 3, c.b, c.next + 1}
@@ -27,10 +27,10 @@ executed :: pred(i: Command, c: Computer) -> Computer {
 }
 
 // after n steps, and a program that has come to its end stays there
-after_steps :: pred(program: []Command, length: int, start: Computer, n: int) -> Computer {
+after_steps :: func(program: []Command, length: int, start: Computer, n: int) -> Computer {
 	start if n <= 0 else after_one(program, length, after_steps(program, length, start, n - 1))
 }
-after_one :: pred(program: []Command, length: int, c: Computer) -> Computer { executed(program[c.next], c) if 0 <= c.next && c.next < length else c }
+after_one :: func(program: []Command, length: int, c: Computer) -> Computer { executed(program[c.next], c) if 0 <= c.next && c.next < length else c }
 */
 
 // @Verif ensures result == executed(i, c)

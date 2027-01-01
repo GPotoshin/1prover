@@ -1,5 +1,7 @@
-# What was in the way
+# all_distinct
 
-Notes from porting [all_distinct](https://toccata.gitlabpages.inria.fr/toccata/gallery/all_distinct.en.html): are all numbers of a slice different? 1 proved in 0.1 s with one invariant, and no hint. The only planted mistake is noticed.
+[all_distinct](https://toccata.gitlabpages.inria.fr/toccata/gallery/all_distinct.en.html). Are all numbers of a slice different? With one invariant, and no hint. The only planted mistake is noticed.
+
+## What was in the way
 
 - Nothing was in the way.

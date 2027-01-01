@@ -14,7 +14,7 @@ check() {
 	name=$1
 	targets=$2
 	shift 2
-	"$binary" "$@" -all -no-cache -json >"$tmp/results" 2>"$tmp/log" || { cat "$tmp/log" >&2; exit 1; }
+	"$binary" "$@" -all -cache:refresh -json >"$tmp/results" 2>"$tmp/log" || { cat "$tmp/log" >&2; exit 1; }
 	python3 - "$tmp/results" "$name" "$targets" <<'PY'
 import json, sys
 
@@ -48,7 +48,7 @@ PY
 
 dir=1prover_formalisation
 core="is_inside union_of product_of interval_sum interval_difference plus is_source is_part_of_name is_number_type output_for has_suffix"
-more="minus end_of_digits end_of_float part_of_place is_built_in_call basic_name time_of is_provable new_name_of breaks_ensures is_given is_name_byte has_prefix ieee_predicate"
+more="minus end_of_digits end_of_float part_of_place is_built_in_call basic_name time_of is_provable new_name_of is_promise is_help is_given is_name_byte ieee_predicate"
 samples="number truth"
 witnesses="atoms_in is_atom_in without_atom contains linear_search gcd quotient_of"
 limits="power_modulo size_of_type time_for"
@@ -71,7 +71,7 @@ check intervals "$intervals" "$dir/intervals.1prover"
 check report "$report" "$dir/report.1prover"
 check predicates "$predicates" "$dir/predicates.1prover"
 check answers "$answers" "$dir/answers.1prover"
-check functions "is_float $functions" "$dir/functions.1prover"
+check functions "$functions" "$dir/functions.1prover"
 check folder "$all" "$dir"
 # Multiple arguments, including aliases for the same file, form a set.
 check mixed "$all" "$dir/more.1prover" "$dir" "$PWD/$dir/core.1prover"

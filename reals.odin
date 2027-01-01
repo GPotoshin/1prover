@@ -11,11 +11,12 @@ import "z3"
 A Real only exists in clauses, and whatever is calculated with one is exact. A float is the number that it stands for. With two of them
 Odin takes the nearest float to the exact result, and how far away that can be is all that is known about it:
 
-	x + y                   for x, y: f64 the nearest one
-	Real(x) + y             exact
+	x + y                   for x, y: f64 the nearest one, like in the code
+	#Real(x + y)            exact
+	#Real(f64(x + y))       rounded once
 
-There is no infinity and no NaN here: x == x is proved, and wrong for a NaN. So whatever is about a float is only true if none is one of these, and
-that is said with the result.
+There is no infinity and no NaN here: x == x is proved, and wrong for a NaN. So a proof is about floats that are numbers, and whether they are is
+another question, see finite.odin. What isn't proved here, and what asks for a NaN or the sign of a zero, is tried with the bits, see ieee.odin.
 exp, ln, log2, sqrt and cos in a clause are the exact ones.
 */
 
@@ -25,15 +26,16 @@ type_real, type_f32, type_f64, type_written: ^Type // the last one is a number l
 
 Reals :: struct {
 	ieee_classes: map[Term]IEEE_Class,
-	has_reals, has_crash: bool,
+	has_reals, has_crash, is_ieee: bool,
 	real_functions: [Real_Function][2]^z3.Func_Decl,
+	using floats: Floats,
 }
 
 WRITTEN :: -1
 
 is_float :: proc(type: ^Type) -> bool { return type.kind == .Real && type.length > 0 }
 
-note_floats :: proc() { if !options.ieee && verifier.defining == nil && verifier.theorem != nil do verifier.theorem.has_floats = true }
+note_floats :: proc() { if !verifier.is_ieee && verifier.defining == nil && verifier.theorem != nil do verifier.theorem.has_floats = true }
 
 Real_Function :: enum {
 	Sum, // the nearest float to x + y, for two floats
@@ -206,6 +208,7 @@ same_reals :: proc(left, right: Value) -> (x, y: Value, ok: bool) {
 	if left.type != type_real && right.type != type_real {
 		if is_float(left.type) do type = left.type
 		if is_float(right.type) do type = right.type
+		if type == type_real && is_number(left.ast) && is_number(right.ast) do type = type_written // 1.0 / (1 << 53)
 	}
 	x = to_real(left, type) or_return
 	y = to_real(right, type) or_return
@@ -233,7 +236,8 @@ calculate_reals :: proc(op: tokenizer.Token_Kind, left, right: Value) -> (value:
 	}
 	if ieee_float(x.type) do return ieee_binary(op, x, y)
 	a, b := x.ast, y.ast
-	if formula := compared(op, a, b, real_less, real_at_most); formula != nil do return bool_value(formula), true
+	if is_float(x.type) do note_floats()
+	if formula := compared(op, a, b, real_less, real_at_most); formula != nil do return guarded(op, x, y, bool_value(formula)), true
 	if op != .Add && op != .Sub && op != .Mul && op != .Quo do return
 	zero := real_zero()
 	if op == .Quo && b == zero do return
@@ -253,7 +257,8 @@ calculate_reals :: proc(op: tokenizer.Token_Kind, left, right: Value) -> (value:
 	}
 	if !is_float(x.type) do return {type = x.type, ast = exact_result(op, a, b)}, true
 	value.type = x.type
-	note_floats()
+	exact := exact_result(op, a, b)
+	if a != zero && b != zero do note_rounding(a, b, exact, x.length)
 	#partial switch op {
 	case .Add, .Sub:
 		if op == .Sub do b = negated(b)
@@ -266,13 +271,12 @@ calculate_reals :: proc(op: tokenizer.Token_Kind, left, right: Value) -> (value:
 		}
 	case .Mul, .Quo:
 		if op == .Mul && is_number(a) do a, b = b, a
-		exact := exact_result(op, a, b)
 		if power, is_power := power_of_two(b); is_power {
 			if op == .Quo do power = -power
 			value.ast = exact if power >= 0 else apply(real_function(.Scaled, x.length), exact)
 		} else do value.ast = apply(real_function(.Nearest, x.length), exact)
 	}
-	return value, true
+	return guarded(op, x, y, value, exact), true
 }
 
 power_of_two :: proc(a: Term) -> (n: int, ok: bool) {
@@ -311,10 +315,12 @@ convert_real :: proc(value: Value, type: ^Type) -> (converted: Value, ok: bool) 
 			limits := interval_of(value)
 			most := i128(1) << 53 if type.length == 64 else 1 << 24
 			if -most <= limits.low && limits.high <= most do return {type = type, ast = int_to_real(value.ast)}, true
-			return {type = type, ast = apply(real_function(.Of_Int, type.length), value.ast)}, true
+			if value.unbounded || value.length == 128 && type.length == 32 do note_rounding(nil, nil, int_to_real(value.ast), type.length)
+			return guarded_conversion({type = type, ast = apply(real_function(.Of_Int, type.length), value.ast)}, int_to_real(value.ast)), true
 		case .Real:
 			if value.length == 32 do return {type = type, ast = value.ast}, true
-			return {type = type, ast = apply(real_function(.Nearest, type.length), value.ast)}, true
+			note_rounding(nil, nil, value.ast, type.length)
+			return guarded_conversion({type = type, ast = apply(real_function(.Nearest, type.length), value.ast)}, value.ast), true
 		}
 		return
 	}
@@ -338,6 +344,7 @@ built_in_of_reals :: proc(name: string, arguments: []Value) -> (value: Value, kn
 			value = x
 			is_less := real_less(y.ast, x.ast)
 			value.ast = if_then_else(is_less, x.ast, y.ast) if name == "max" else if_then_else(is_less, y.ast, x.ast)
+			value = guarded(.Mod, x, y, value, value.ast)
 		}
 		return value, true, true
 	case "abs":
@@ -542,7 +549,12 @@ facts_of_roundings :: proc(terms: []Real_Term, facts: ^[dynamic]Term) {
 facts_of_two_reals :: proc(s, t: Real_Term) -> Term {
 	zero := real_zero()
 	if s.function == .Exp && t.function == .Ln do return implies(real_less(zero, t.x), go_together(s.x, t.ast, s.ast, t.x))
-	if s.function != t.function || s.bits != t.bits do return true_formula
+	if s.bits != t.bits do return true_formula
+	if s.function == .Sum && t.function == .Nearest || s.function == .Nearest && t.function == .Sum { // x + y and f64(x + y) in a #Real
+		sum, other := s if s.function == .Sum else t, s if s.function == .Nearest else t
+		return equal(s.ast, t.ast) if (is_operation(other.x, z3.OP_ADD) || is_operation(other.x, z3.OP_SUB)) && simplified(sub(add(sum.x, sum.y), other.x)) == zero else true_formula
+	}
+	if s.function != t.function do return true_formula
 	#partial switch s.function {
 	case .Exp: return go_together(s.x, t.x, s.ast, t.ast)
 	case .Ln, .Log2: return implies(and(real_less(zero, s.x), real_less(zero, t.x)), go_together(s.x, t.x, s.ast, t.ast))
@@ -567,6 +579,25 @@ fact_of_tiny_number :: proc(n: int) -> Term { return and(real_less(real_zero(), 
 
 MOST_OF_THREE :: 6
 
+// The floats between 64 and 128 are all equally far from each other. So below 128 the error is at most half of that, and 100 * epsilon is more.
+error_below_a_power :: proc(term: Real_Term, most: f64) -> Term {
+	if !(most < 1e30) || most < 1e-30 do return nil
+	exact := add(term.x, term.y) if term.function == .Sum else term.x
+	exponent := int(math.ceil(math.log2(most * (1 - 1e-5))))
+	power :: proc(n: int) -> Term { return real_number(doubled(1, n)) if n >= 0 else one_half_to_the(-n) }
+	is_below := and(real_at_most(negated(power(exponent)), exact), real_at_most(exact, power(exponent)))
+	return implies(is_below, real_at_most(apply(real_function(.Error), term.ast, exact), power(exponent - (25 if term.bits == 32 else 54))))
+}
+
+// If the exact result isn't above 1 then the nearest float isn't either, because 1 is one.
+stays_on_its_side :: proc(term: Real_Term, number: Term) -> Term {
+	if x, ok := nearest_float(number, term.bits); !ok || float_number(x) != number do return true_formula
+	exact := add(term.x, term.y) if term.function == .Sum else term.x
+	return and(implies(real_at_most(exact, number), real_at_most(term.ast, number)), implies(real_at_most(number, exact), real_at_most(number, term.ast)))
+}
+
+MOST_NUMBERS :: 8
+
 facts_about_reals :: proc(formula: Term) -> []Term {
 	alone, together, lines := facts_of_reals_in(formula)
 	return slice.concatenate([][]Term{alone, together, lines})
@@ -587,6 +618,7 @@ lines_of_two_reals :: proc(s, t: Real_Term) -> Term {
 facts_of_reals_in :: proc(formula: Term, only_ground := false, has_more := true) -> (alone, together, lines: []Term) {
 	Search :: struct {
 		terms: [dynamic]Real_Term,
+		numbers: [dynamic]Term, // that something is compared with
 		seen: map[Term]bool,
 		with_variable: [Real_Function][2]bool,
 	}
@@ -601,6 +633,8 @@ facts_of_reals_in :: proc(formula: Term, only_ground := false, has_more := true)
 		case .APP_AST:
 			for part in arguments(a) do if find(search, part) do has_variable = true
 			search.seen[a] = has_variable
+			kind := function_kind(function_of(a))
+			if kind == z3.OP_LE || kind == z3.OP_LT do for part in arguments(a) do if is_number(part) && sort_in(part) == real_sort && part != real_zero() do add_once(&search.numbers, part)
 			term, is_real := real_term(a)
 			if !is_real do return
 			if has_variable do search.with_variable[term.function][1 if term.bits == 32 else 0] = true
@@ -618,11 +652,18 @@ facts_of_reals_in :: proc(formula: Term, only_ground := false, has_more := true)
 		for term in search.terms do is_there ||= (term.function == .Nearest || term.function == .Scaled) && (term.bits == 32) == (i == 1)
 		if is_there do append(&facts, fact_of_tiny_number(n))
 	}
+	limits := limits_in(formula, max(f64))
+	is_about_functions := false // with exp in it there is enough to think about
+	for term in search.terms do is_about_functions ||= term.function == .Exp || term.function == .Ln || term.function == .Log2
 	of_function: [Real_Function][dynamic]Real_Term
 	for term in search.terms {
 		basic, more, lines := facts_of_real(term)
 		if basic != true_formula do append(&facts, basic)
 		if more != true_formula && has_more do append(&facts, more)
+		if has_more && !is_about_functions && (term.function == .Sum || term.function == .Nearest) {
+			if fact := error_below_a_power(term, most_of(&limits, term.ast)); fact != nil do append(&facts, fact)
+			if len(search.numbers) <= MOST_NUMBERS do for number in search.numbers do append(&facts, stays_on_its_side(term, number))
+		}
 		if lines != true_formula do append(&straight, lines)
 		append(&of_function[term.function], term)
 	}

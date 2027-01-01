@@ -1,9 +1,0 @@
-playground/aoc_2025/day02/solution.odin    97.3 ms  3 proved
-  invalid_twice_digits     proved          34.0 ms
-  chunk_matches_digits     proved          29.0 ms
-  invalid_repeated_digits  proved          34.3 ms
-
-2 files (1 without clauses), 3 procedures and lemmas: 3 proved
-154.6 ms for 251 lines, 0.6 s per 1000, 97.3 ms of work on 1 processes at once
-slowest one:    34.3 ms  playground/aoc_2025/day02/solution.odin:79: invalid_repeated_digits
-slowest check:   4.4 ms  playground/aoc_2025/day02/solution.odin:47: invalid_twice_digits, never: an iteration makes nothing smaller

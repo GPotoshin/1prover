@@ -28,15 +28,15 @@ fibonacci :: proc(n: int) -> int {
 }
 
 /* @Verif
-rope_len :: pred(r: ^Rope) -> Nat { 0 if r == nil else r.count }
+rope_len :: func(r: ^Rope) -> Nat { 0 if r == nil else r.count }
 is_leaf :: pred(r: ^Rope) -> bool { r != nil && r.left == nil && r.right == nil }
 is_app :: pred(r: ^Rope) -> bool { r != nil && r.left != nil && r.right != nil }
-count_nodes :: pred(r: ^Rope) -> Nat { 0 if r == nil else 1 + count_nodes(r.left) + count_nodes(r.right) }
-q_len :: pred(q: []^Rope, lo, hi: Zahl) -> Zahl {
+count_nodes :: func(r: ^Rope) -> Nat { 0 if r == nil else 1 + count_nodes(r.left) + count_nodes(r.right) }
+q_len :: func(q: []^Rope, lo, hi: Zahl) -> Zahl {
 	decreases hi - lo
 	0 if hi <= lo else rope_len(q[lo]) + q_len(q, lo + 1, hi)
 }
-fib :: pred(n: Zahl) -> Nat { 0 if n <= 0 else (1 if n == 1 else fib(n - 1) + fib(n - 2)) }
+fib :: func(n: Zahl) -> Nat { 0 if n <= 0 else (1 if n == 1 else fib(n - 1) + fib(n - 2)) }
 
 grows :: lemma(k, n: Zahl) { requires k <= n ensures fib(k) <= fib(n) }
 

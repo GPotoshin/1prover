@@ -11,6 +11,7 @@ Scope :: struct {
 	result: ^Value, // copied into the proof allocator, as nested scopes may retain it
 	bound: [dynamic]Binding,
 	labels: []Label,
+	later: []Binding, // in old() and at(): the variables of now, which weren't all there yet
 	pred: ^Pred,
 	body: ^Ast_Node, // of the pred, or the part of it that is its value, and
 	body_type: ^Type, // the type that it should have
@@ -19,6 +20,13 @@ Scope :: struct {
 	outer: ^Scope,
 	steps: Term,
 	known: Term, // the conditions around it: 's != ""' in 's != "" ==> ...', or nil
+}
+
+// p in the clauses of a procedure that changes what is behind it, see is_variable_of_caller()
+variable_of_caller :: proc(scope: ^Scope, name: string) -> (value: Value, is_one: bool) {
+	known := lookup(scope.env, name)
+	if known == nil || !known.is_of_caller || lookup(scope.bound[:], name) != nil do return
+	return known.value, true
 }
 
 // Until the end of the block nothing is printed, and nothing has to be proved.
@@ -56,10 +64,13 @@ or_error :: proc(value: Value, ok: bool, node: ^Ast_Node, format: string, args: 
 	return value, ok
 }
 
-evaluate_clause :: proc(clause: Clause, scope: ^Scope) -> (condition: Term, ok: bool) {
+evaluate_clause :: proc(clause: Clause, scope: ^Scope, is_claimed := false) -> (condition: Term, ok: bool) {
 	verifier.clause_has_facts = false
+	around := verifier.in_clause // the invariant of a type is another clause inside of this one
+	defer verifier.in_clause = around
+	verifier.in_clause = {claims = true_formula, claims_here = true_formula, is_claimed = is_claimed, is_required = clause.type == .Requires}
 	if clause.type == .Use && !use_axiom(clause) {
-		if verifier.defining == nil && !verifier.is_quiet do log("  in '%s'\n", clause.text)
+		if verifier.defining == nil && !verifier.is_quiet do detail("in '%s'", clause.text)
 		return
 	}
 	keep_type_names()
@@ -70,8 +81,8 @@ evaluate_clause :: proc(clause: Clause, scope: ^Scope) -> (condition: Term, ok: 
 	defer scope.closed = false
 	value, ok = evaluate_node(clause.prop, scope)
 	if ok && value.kind != .Bool do ok = clause_error(clause.prop, "the clause isn't a proposition")
-	if !ok && verifier.defining == nil && !verifier.is_quiet do log("  in '%s'\n", clause.text)
-	return value.ast, ok
+	if !ok && verifier.defining == nil && !verifier.is_quiet do detail("in '%s'", clause.text)
+	return and(value.ast, verifier.claims) if ok else nil, ok
 }
 
 use_axiom :: proc(clause: Clause) -> (ok: bool) {
@@ -86,6 +97,7 @@ use_axiom :: proc(clause: Clause) -> (ok: bool) {
 			if !slice.contains(members_with(verifier.theorem), lemma) {
 				if !may_use_lemma(verifier.theorem, lemma) do break
 				add_once(&verifier.theorem.calls, lemma)
+				if clause.prop.type == .Forall do verifier.theorem.for_all[lemma] = true
 			}
 			return true
 		}
@@ -119,6 +131,7 @@ evaluate_exactly :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, ok: b
 	case:
 		left := evaluate_exactly(first(node), scope) or_return
 		right := evaluate_exactly(node.children[1], scope) or_return
+		left, right = operands_of(node, left, right) or_return
 		value, ok = binary(operators[node.id].token, left, right)
 		if !ok do return evaluate_node(node, scope)
 	}
@@ -130,7 +143,9 @@ evaluate_argument :: proc(arg: ^Ast_Node, i: int, users: []^Pred, scope: ^Scope)
 	wants_exact := can_overflow(arg)
 	for user in users do wants_exact &&= is_exact_type(user.types[i])
 	if wants_exact do return evaluate_exactly(arg, scope)
-	return evaluate_node(arg, scope)
+	value = evaluate_node(arg, scope) or_return
+	if verifier.is_guarded && .Real in arg.traversal_flags && !is_float_value(value) do claim_finite(arg, value, scope) or_return
+	return value, true
 }
 
 branches_of :: proc(scope: ^Scope, condition: Value) -> (then, otherwise: Scope) {
@@ -157,7 +172,30 @@ clause_view_length :: proc(field: ^Ast_Node, scope: ^Scope) -> (length: Value, k
 	return
 }
 
+is_float_value :: proc(value: Value) -> bool { return value.type != nil && is_float(value.type) }
+
+exactly :: proc(node: ^Ast_Node, value: Value) -> (exact: Value, ok: bool) {
+	if !is_float_value(value) do return value, true
+	return or_error(to_real(value, type_real), node, ABOUT_REALS)
+}
+
+// In a #Real nothing is rounded. Without it there is no answer to whether x + y is, if one of them is a float and the other one a Real.
+operands_of :: proc(node: ^Ast_Node, left, right: Value) -> (x, y: Value, ok: bool) {
+	if .Real in node.traversal_flags do return exactly(node, left) or_return, exactly(node, right) or_return, true
+	if !(is_float_value(left) && right.type == type_real || is_float_value(right) && left.type == type_real) do return left, right, true
+	return left, right, clause_error(node, "'%s' is %s and '%s' is %s. In '%s(%s)' both are exact", text_of_node(first(node)), kind_of(left), text_of_node(last(node)), kind_of(right), REAL_MARK, text_of_node(node))
+}
+
 evaluate_node :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, ok: bool) {
+	is_whole := .As_Real in node.traversal_flags
+	if verifier.is_guarded || verifier.is_ieee do value = evaluate_with_claims(node, scope, is_whole) or_return
+	else do value = evaluate_as_written(node, scope) or_return
+	if len(verifier.roundings) > 0 do keep_clause_roundings(scope, node.line)
+	if is_whole do return exactly(node, value)
+	return value, true
+}
+
+evaluate_as_written :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, ok: bool) {
 	if precedence(node.id) == SINGLE do return or_error(unary(operators[node.id].token, evaluate_node(first(node), scope) or_return), node, "'%s' doesn't work on this type", node.text)
 	if node.id == .And && verifier.expanding > 0 {
 		first, second := first(node), last(node)
@@ -191,6 +229,10 @@ evaluate_node :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, ok: bool
 		if len(scope.bound) == 0 && scope.pred == nil do verifier.calculating = {clause = node, line = node.line}
 		is_number :: proc(value: Value) -> bool { return value.kind == .Int || value.kind == .Sized }
 		left, right = with_its_length(left, first(node), scope), with_its_length(right, last(node), scope)
+		if verifier.is_ieee && .Real in node.traversal_flags && (is_float_value(left) || is_float_value(right)) {
+			return or_error(ieee_exactly(operators[node.id].token, left, right), node, ABOUT_REALS)
+		}
+		left, right = operands_of(node, left, right) or_return
 		if value, ok = binary(operators[node.id].token, left, right); !ok && is_number(left) && is_number(right) { // a u8 and an int
 			is_shift := node.id == .Shift_Left || node.id == .Shift_Right // the result of 'x << n' has the type of x
 			value, ok = binary(operators[node.id].token, left if is_shift else to_zahl(left), to_zahl(right))
@@ -199,7 +241,7 @@ evaluate_node :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, ok: bool
 			side := text_of_node(first(node) if i == 0 else last(node))
 			if sides[0].kind == .Slice do return {}, clause_error(node, "a clause can't ask if a slice is nil, but 'len(%s) == 0' works", side)
 			// If something behind a parameter changes, then that is a variable of the caller and never nil.
-			if sides[0].kind == .Record && scope.theorem.changed[side] do return bool_value(true_formula if node.id == .Neq else false_formula), true
+			if _, is_one := variable_of_caller(scope, side); is_one do return bool_value(true_formula if node.id == .Neq else false_formula), true
 		}
 		if !ok do return {}, clause_error(node, "'%s' doesn't work here, '%s' is %s and '%s' is %s", node.text, text_of_node(first(node)), kind_of(left), text_of_node(last(node)), kind_of(right))
 		return value, true
@@ -231,8 +273,8 @@ evaluate_node :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, ok: bool
 	case .Forall, .Exists: return evaluate_quantifier(node, last(node), scope)
 	case .Address: return or_error(pointer_to(evaluate_node(first(node), scope) or_return), node, "'&' only works on a struct or a union")
 	case .Behind:
+		if variable, is_one := variable_of_caller(scope, text_of_node(first(node))); is_one do return variable, true
 		pointer := evaluate_node(first(node), scope) or_return
-		if pointer.kind == .Record && scope.theorem.changed[first(node).text] do return pointer, true
 		if pointer.kind != .Pointer || heap_pointer(pointer.type) do return {}, clause_error(node, "'^' only works on a pointer")
 		return behind(pointer), true
 	case .Variant:
@@ -249,13 +291,14 @@ evaluate_node :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, ok: bool
 		}
 		slice := evaluate_node(first(node), scope) or_return
 		index := evaluate_node(last(node), scope) or_return
-		if index.kind == .Sized do index = to_zahl(index)
+		if index.kind == .Sized && !is_map(slice) do index = to_zahl(index)
 		if is_list(slice.type) || slice.kind == .Literal do return element_of_list(node, slice, index, scope)
-		if is_map(slice) && index.kind == .Int {
-			value = element_of_map(slice if slice.kind == .Record else behind(slice), index.ast)
-			append(&verifier.applied, is_key(slice, index.ast))
+		if is_map(slice) do if key, fits := as_key(index, slice.type); fits {
+			value = element_of_map(slice if slice.kind == .Record else behind(slice), key)
+			append(&verifier.applied, is_key(slice, key))
 			return value, true
 		}
+		if slice.kind == .Array && slice.type.enumeration != nil do if position, is_key := position_in(slice.type, index); is_key do index = int_value(position)
 		is_bound := false
 		for variable in scope.bound do is_bound ||= variable.value.ast == index.ast
 		if slice.kind == .String {
@@ -329,10 +372,12 @@ evaluate_node :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, ok: bool
 		is_result ||= scope.theorem.result.name != "" && node.text == scope.theorem.result.name
 		if is_result && scope.result != nil do return scope.result^, true
 		value, ok = name_value(scope.env, node.text)
+		if _, is_one := variable_of_caller(scope, node.text); is_one && value.kind != .Record && value.kind != .Array do return {}, clause_error(node, "'%s' is a pointer here, and what is behind it is '%s^'", node.text, node.text)
 		if ok do return
 		if value = constant(identifier_expression(node.text)); value.ast != nil do return value, true
 		if theorem := find_procedure(node.text); theorem != nil do if value, ok = procedure_value(theorem); ok do return
-		if is_result do clause_error(node, "the result can't be used")
+		if lookup(scope.later, node.text) != nil do clause_error(node, "'%s' didn't exist yet at that point. If it is only an index, it belongs outside: 'old(a)[%s]'", node.text, node.text)
+		else if is_result do clause_error(node, "the result can't be used")
 		else if scope.result != nil && len(scope.theorem.results) > 0 {
 			names := make([]string, len(scope.theorem.results))
 			for result, i in scope.theorem.results do names[i] = result.name
@@ -366,19 +411,21 @@ evaluate_node :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, ok: bool
 			if slice.kind == .Map do return {}, clause_error(node, "nothing is known about the length of '%s' here, but it can be another parameter", first(node).text)
 			return {}, clause_error(node, "'len' doesn't work on this type")
 		}
+		if node.text == "size_of" && len(node.children) == 1 && len(node.meanings) == 0 {
+			size := static_size(identifier_expression(first(node).text)) if first(node).type == .Ident && lookup(scope.bound[:], first(node).text) == nil && lookup(scope.env, first(node).text) == nil else 0
+			if size == 0 do return {}, clause_error(node, "the size of '%s' isn't known here", text_of_node(first(node)))
+			return untyped(int_const(size)), true
+		}
 		if node.text == "old" && len(node.children) == 1 {
 			if scope.pred != nil do return {}, clause_error(node, "'old' can't be used in a pred, but its parameters can be old")
-			// A variable that wasn't there yet has the value that it has now.
 			old := scope^
-			old.env = slice.concatenate([][]Binding{scope.env, scope.old})
-			old.result = nil
+			old.env, old.later, old.result = scope.old, scope.env, nil
 			return evaluate_node(first(node), &old)
 		}
 		if node.text == "at" && len(node.children) == 2 {
 			#reverse for label in scope.labels do if label.name == last(node).text {
 				there := scope^
-				there.env = slice.concatenate([][]Binding{scope.env, label.env})
-				there.result = nil
+				there.env, there.later, there.result = label.env, scope.env, nil
 				return evaluate_node(first(node), &there)
 			}
 			return {}, clause_error(last(node), "there is no label '%s' before this: 'at(x, label)' is built in, so a pred of your own called 'at' is never used", last(node).text)
@@ -399,15 +446,13 @@ evaluate_node :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, ok: bool
 		}
 		if node.text == "Real" && len(node.children) == 1 {
 			x := evaluate_node(first(node), scope) or_return
-			if ieee_float(x.type) do return {}, clause_error(node, "Real(x) needs the default float model, since NaN and infinity have no real value")
 			return or_error(to_real(x, type_real), node, "'Real' only works on a number")
 		}
 		if ieee_predicate(node.text) && len(node.meanings) == 0 && find_declaration(node.text) == nil {
-			if !options.ieee do return {}, clause_error(node, "'%s' needs -ieee", node.text)
 			if len(node.children) != 1 do return {}, clause_error(node, "'%s' needs one float", node.text)
 			x := evaluate_node(first(node), scope) or_return
-			if !ieee_float(x.type) do return {}, clause_error(node, "'%s' needs f32 or f64", node.text)
-			return ieee_test(node.text, x.ast), true
+			if !is_float_value(x) do return {}, clause_error(node, "'%s' needs f32 or f64", node.text)
+			return ieee_test(node.text, x) if ieee_float(x.type) else test_of_number(node.text, x), true
 		}
 		if len(node.children) == 1 && first(node).type == .Ident do if limit, is_limit := limit_of_type(node.text, first(node).text); is_limit do return limit, true
 		for env in ([2][]Binding{scope.bound[:], scope.env}) do if binding := lookup(env, node.text); binding != nil && binding.value.type != nil && binding.value.kind == .Procedure {
@@ -471,6 +516,10 @@ evaluate_used :: proc(node: ^Ast_Node, used: ^Pred, scope: ^Scope) -> (value: Va
 	params: [dynamic]Binding
 	args: [dynamic]Value
 	for arg, i in node.children do append(&args, evaluate_argument(arg, i, {used}, scope) or_return)
+	for arg in args do if verifier.is_ieee && has_floats(arg.type) {
+		if verifier.has_all_patterns do return // the prover can come up with a NaN that isn't in the program
+		if used.is_polymorphic do known_for_numbers(arg.type)
+	}
 	keep_type_names()
 	if used.is_polymorphic do verifier.type_names = match_types(used, args[:])
 	for arg, i in args {

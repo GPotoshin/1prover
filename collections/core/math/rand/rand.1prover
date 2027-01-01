@@ -4,12 +4,16 @@ package rand
 What random numbers are is up to the generator, so these are trusted. They only say in which range the result is.
 */
 
-@(Verify=core:math/rand/rand.odin:int_max#3ec26251f5c11e44)
-trusted
-requires n > 0
-ensures 0 <= result && result < n
+@(verify = "core:math/rand/rand.odin", code = "3ec26251f5c11e44")
+int_max :: contract {
+	trusted
+	requires n > 0
+	ensures 0 <= result && result < n
+}
 
-@(Verify=core:math/rand/rand.odin:int_range#5d946f8556138e9d)
-trusted
-requires lo < hi
-ensures lo <= result && result < hi
+@(verify = "core:math/rand/rand.odin", code = "5d946f8556138e9d")
+int_range :: contract {
+	trusted
+	requires lo < hi
+	ensures lo <= result && result < hi
+}

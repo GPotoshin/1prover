@@ -1,6 +1,13 @@
-# What was in the way
+# patience
 
-Notes from porting [patience](https://toccata.gitlabpages.inria.fr/toccata/gallery/patience.en.html): the card game of VSCOMP 2014 problem 1. The game -- the stack of piles, the leftmost pile that takes a card -- is 4 of 5 proved in about a minute. The theorem about what the game computes is stated and left open.
+[patience](https://toccata.gitlabpages.inria.fr/toccata/gallery/patience.en.html). The card game of VSCOMP 2014, problem 1: the smallest number of piles is the length of the longest increasing subsequence.
 
-- **`PatienceAbstract` proves it from a ghost record of maps, and its `play_card` leaves through `exception Return`.** `inv` ties seven maps together (positions, stack sizes, predecessors) and `PatienceFull`'s `glue` joins them to the piles. Odin has no ghost record, no `s.values[idx <- c]` update and no `exception`, so `play_game`'s two ensures are stated here over lists instead (`increasing`, `subsequence`), and they are what stays open: `NOT PROVED in play_game: maybe the return breaks 'ensures exists s: ^Cards :: increasing(s) && subsequence(s, input) && pile_length(s) == count_piles(result)'`, then `1 more check of play_game isn't proved`. The witness Why3 builds by walking `preds` back from the last pile needs that history: a pile says nothing about where its cards came from. The pigeonhole half is the separate entry [pigeonhole](../pigeonhole/pigeonhole.odin).
-- **`type card = int` can't be an Odin alias:** `NOT VERIFIED in push_card: the type 'Card' isn't supported`, so the cards are plain `int`.
+## Still open
+
+- `play_game` is not proved: maybe the return breaks 'ensures exists s: ^Cards :: increasing(s) && subsequence(s, input) && pile_length(s) == count_piles(result)'
+
+## What was in the way
+
+- The game itself is proved. The theorem is stated in `play_game`, for lists, and it is open.
+- The original has a ghost record with seven maps: where a card lies, how high the piles are, and which card was on top of the pile before. The increasing subsequence is found by going back from the last pile. A pile alone doesn't say where its cards came from.
+- The other half, that no subsequence is longer, is the [pigeonhole](../pigeonhole/FRICTIONS.md).

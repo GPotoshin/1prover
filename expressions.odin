@@ -38,7 +38,7 @@ evaluate_outer :: proc(expression: ^ast.Expr, state: ^State, may_write: bool) ->
 		return evaluate(expression, state)
 	}
 	switch plain_name(call.expr) {
-	case "len", "new_clone", "": return evaluate(expression, state)
+	case "len", "cap", "new_clone", "": return evaluate(expression, state)
 	case "make": return evaluate_make(call, state)
 	case "size_of": if built_in_called(call) == "size_of" && lookup(state.env[:], "size_of") == nil do return evaluate(expression, state)
 	}
@@ -70,7 +70,14 @@ evaluate_as :: proc(expression: ^ast.Expr, state: ^State, type: ^Type, may_write
 	if type != nil && type.kind == .Record do if lit, ok := strip_parens(expression).derived_expr.(^ast.Comp_Lit); ok && lit.type == nil && len(lit.elems) > 0 {
 		return record_literal(lit, type, state)
 	}
-	return or_unsupported(coerce(evaluate_outer(expression, state, may_write) or_return, type), expression.pos, "a value of another type")
+	if cast_, is_cast := strip_parens(expression).derived_expr.(^ast.Auto_Cast); is_cast {
+		value = evaluate(cast_.expr, state) or_return
+		if value.type == type do return value, true
+		return or_unsupported(convert_number(value, type), expression.pos, "%s", quoted(expression))
+	}
+	value = evaluate_outer(expression, state, may_write) or_return
+	if type != nil && type.kind == .Array && value.type != type do if one, is_one := coerce(value, type.element); is_one do return same_everywhere(type, one), true // x: [4]u8 = 1
+	return or_unsupported(coerce(value, type), expression.pos, "a value of another type")
 }
 
 is_make :: proc(expression: ^ast.Expr) -> bool {
@@ -78,13 +85,26 @@ is_make :: proc(expression: ^ast.Expr) -> bool {
 	return is_call && built_in_called(call) == "make"
 }
 
+is_context :: proc(expression: ^ast.Expr) -> bool {
+	_, is_one := strip_parens(expression).derived_expr.(^ast.Implicit)
+	return is_one || plain_name(expression) == "context"
+}
+
 evaluate_make :: proc(call: ^ast.Call_Expr, state: ^State) -> (slice: Value, ok: bool) {
 	if len(call.args) > 0 do slice.type = read_type(call.args[0], call.pos) or_return
 	if is_map_type(slice.type) && slice.kind == .Record do return zero(slice.type), true
-	if len(call.args) == 1 && slice.type.is_dynamic do return zero(slice.type), true
-	if len(call.args) != 2 do return {}, unsupported(call.pos, "anything but make([]T, n)")
+	numbers: [dynamic]Value // the length and the capacity. Which allocator it is doesn't matter.
+	for arg in call.args[1:] {
+		selector, is_selector := arg.derived_expr.(^ast.Selector_Expr)
+		if named, is_named := arg.derived_expr.(^ast.Field_Value); is_named && (plain_name(named.field) == "allocator" || plain_name(named.field) == "loc") || is_selector && is_context(selector.expr) do continue
+		if len(numbers) > 0 && slice.kind == .Slice && !slice.type.is_dynamic do continue
+		append(&numbers, evaluate_kind(arg, state, .Int) or_return)
+	}
+	if len(numbers) == 0 && slice.kind == .Slice && slice.type.is_dynamic do return zero(slice.type), true
+	if len(numbers) == 0 || len(numbers) > 2 do return {}, unsupported(call.pos, "%s", quoted(call))
 	if slice.kind != .Slice do return {}, unsupported(call.pos, "making anything but a slice")
-	length := evaluate_kind(call.args[1], state, .Int) or_return
+	length := numbers[0]
+	if len(numbers) == 2 do has_to_hold(state, at_most(length.ast, numbers[1].ast), call.pos.line, "the capacity of a new array is less than its length")
 	has_to_hold(state, at_most(int_const(0), length.ast), call.pos.line, "the length of a new slice is negative")
 	assume(state, is_length(length.ast))
 	slice.len = length_if(is_length(length.ast), length.ast)
@@ -144,16 +164,27 @@ is_declared_in :: proc(theorem: ^Theorem, name: string) -> bool {
 }
 
 evaluate :: proc(expression: ^ast.Expr, state: ^State) -> (value: Value, ok: bool) {
+	value, ok = evaluate_expression(expression, state)
+	if len(verifier.roundings) > 0 do keep_roundings(state.path, expression.pos.line)
+	return
+}
+
+evaluate_expression :: proc(expression: ^ast.Expr, state: ^State) -> (value: Value, ok: bool) {
 	#partial switch e in expression.derived_expr {
 	case ^ast.Paren_Expr: return evaluate(e.expr, state)
 	case ^ast.Implicit_Selector_Expr: return {type = type_member, special = e.field.name}, true
 	case ^ast.Ident:
 		if binding := lookup(state.env[:], e.name); binding != nil && binding.ghost_type != nil {
-			for ghost in verifier.ghosts do if ghost.name == e.name && is_declared_in(verifier.theorem, e.name) do return {}, not_verified(e.pos.line, "the ghost variable '%s' has the name of a variable in the code, give it another one", e.name)
+			for ghost in verifier.ghosts do if ghost.name == e.name && is_declared_in(verifier.theorem, e.name) do return {}, not_verified(e.pos.line, "the %s '%s' has the name of a variable in the code, give it another one", "witness" if ghost.is_fixed else "ghost variable", e.name)
 			return {}, unsupported(e.pos, "the ghost variable '%s' in the code", e.name)
 		}
 		value, ok = name_value(state.env[:], e.name)
-		if ok do return
+		if ok {
+			if is_gone(value) do return {}, unsupported(e.pos, ABOUT_GONE, e.name)
+			place, is_place := value.special.(^Place)
+			if is_place && value.kind == .Pointer && !place.is_name do return {}, not_verified(e.pos.line, "'%s' points to a variable that can still change, so it can't be kept in something else or returned", e.name)
+			return as_expression(value), true
+		}
 		if value = constant(e); value.ast != nil do return value, true
 		if theorem := find_procedure(e.name); theorem != nil {
 			if value, ok = procedure_value(theorem); ok do return
@@ -169,13 +200,13 @@ evaluate :: proc(expression: ^ast.Expr, state: ^State) -> (value: Value, ok: boo
 			slot := checked_index(e, span.len, state) or_return
 			return {type = span.element, ast = element_at(span.ast, heap_slot(span, slot))}, true
 		}
-		if whole, is_one := map_in_code(e.expr, state) or_return; is_one do return element_of_map(whole, key_in_code(e.index, state) or_return), true
+		if whole, is_one := map_in_code(e.expr, state) or_return; is_one do return element_of_map(whole, key_in_code(e.index, whole.type, state) or_return), true
 		slice, index := evaluate_index(e, state) or_return
 		if slice.kind == .String do return known_byte_at(slice, index) or_else {type = type_of_sized(8), ast = element_at(bytes_of(slice).ast, index)}, true
 		value = {type = slice.type.element, ast = element_at(slice.ast, index)}
 		return as_int(value) if slice.kind != .Slice || slice.is_loose else value, true
 	case ^ast.Slice_Expr:
-		value = evaluate(e.expr, state) or_return
+		value = as_slice(evaluate_elements(e.expr, state) or_return)
 		is_text := value.kind == .String
 		if is_text && e.low == nil && e.high == nil do return value, true
 		if is_text do value = bytes_of(value)
@@ -187,7 +218,7 @@ evaluate :: proc(expression: ^ast.Expr, state: ^State) -> (value: Value, ok: boo
 		if name := plain_name(e.expr); name != "" && lookup(state.env[:], name) == nil {
 			if enumeration := read_enum(name); enumeration != nil do return or_unsupported(enum_value(enumeration, e.field.name), e.pos, "'%s', which isn't in the enum,", e.field.name)
 		}
-		value = evaluate(e.expr, state) or_return
+		value = evaluate_pointer(e.expr, state) or_return
 		if part, found := array_component(value, e.field.name); found do return as_int(part), true
 		position := -1
 		if value.kind == .Record || value.kind == .Pointer {
@@ -221,6 +252,7 @@ evaluate :: proc(expression: ^ast.Expr, state: ^State) -> (value: Value, ok: boo
 	case ^ast.Comp_Lit:
 		set_type: ^Type
 		if e.type != nil && plain_name(e.type) != "" do set_type = bit_set_named(plain_name(e.type))
+		else if e.type != nil do if _, is_set := e.type.derived_expr.(^ast.Bit_Set_Type); is_set do set_type = read_type(e.type, e.pos) or_return
 		if e.type == nil || set_type != nil {
 			elements := make([]Value, len(e.elems))
 			for elem, i in e.elems do elements[i] = evaluate(elem, state) or_return
@@ -229,19 +261,13 @@ evaluate :: proc(expression: ^ast.Expr, state: ^State) -> (value: Value, ok: boo
 			return or_unsupported(coerce(literal, set_type), e.pos, "this bit set")
 		}
 		_, is_array := e.type.derived_expr.(^ast.Array_Type)
-		if !is_array do is_array = (read_type(e.type, e.pos) or_return).kind == .Array
-		if is_array && e.tag == nil {
-			value = zero_array(e) or_return
-			for elem, i in e.elems {
-				elem_value := evaluate_as(elem, state, value.type.element, false) or_return
-				value.ast = with_element(value.ast, int_const(i64(i)), elem_value.ast)
-			}
-			return value, true
-		}
+		if !is_array do is_array = (read_type(e.type, e.pos) or_return).kind in (bit_set[Kind]{.Array, .Slice})
+		if is_array && e.tag == nil do return array_literal(e, state)
 		type := read_type(e.type, e.pos) or_return
 		if is_map_type(type) do return make_map(e, type, state)
 		return record_literal(e, type, state)
 	case ^ast.Call_Expr:
+		if _, is_directive := e.expr.derived_expr.(^ast.Basic_Directive); is_directive do if value = constant(e); value.type != nil do return value, true
 		if len(e.args) == 1 {
 			if limit, is_limit := limit_of_type(plain_name(e.expr), plain_name(e.args[0])); is_limit do return limit, true
 			if built_in_called(e) == "size_of" && lookup(state.env[:], "size_of") == nil {
@@ -266,6 +292,13 @@ evaluate :: proc(expression: ^ast.Expr, state: ^State) -> (value: Value, ok: boo
 			if type != nil do return or_unsupported(coerce(evaluate(e.args[0], state) or_return, type), e.pos, "this conversion")
 			if built_in_called(e) == "new_clone" do must_be_only_one(e.args[0], evaluate(e.args[0], state) or_return) or_return
 			if built_in_called(e) == "new_clone" do return or_unsupported(pointer_to(evaluate(e.args[0], state) or_return), e.pos, "new_clone of this")
+			if built_in_called(e) == "cap" && lookup(state.env[:], "cap") == nil {
+				of := evaluate_pointer(e.args[0], state) or_return
+				if of.kind != .Slice || !of.is_dynamic do return length_value(length_of(of)), of.kind == .Slice || of.kind == .Array || unsupported(e.pos, "cap of this")
+				value = fresh(state, "cap", type_int) // nobody says how much more memory there is
+				assume(state, and(at_most(of.len, value.ast), is_length(value.ast)))
+				return value, true
+			}
 			if built_in_called(e) == "len" && lookup(state.env[:], "len") == nil {
 				if name := plain_name(e.args[0]); name != "" && lookup(state.env[:], name) == nil {
 					if n, fixed := global_array_length(name); fixed do return int_value(int_const(n)), true
@@ -276,7 +309,7 @@ evaluate :: proc(expression: ^ast.Expr, state: ^State) -> (value: Value, ok: boo
 					}
 				}
 				if span, found := heap_span_in_code(e.args[0], state); found do return length_value(span.len), true
-				length := length_of(evaluate(e.args[0], state) or_return)
+				length := length_of(evaluate_pointer(e.args[0], state) or_return)
 				if length == nil do return {}, unsupported(e.pos, "the length of this")
 				return length_value(length), true
 			}
@@ -300,7 +333,7 @@ evaluate :: proc(expression: ^ast.Expr, state: ^State) -> (value: Value, ok: boo
 		if value.ast == nil do return {}, unsupported(e.pos, "using a call without a result")
 		return value, true
 	case ^ast.Deref_Expr:
-		pointer := evaluate(e.expr, state) or_return
+		pointer := evaluate_pointer(e.expr, state) or_return
 		if pointer.kind == .Slice && pointer.type.is_dynamic || is_variable_of_caller(plain_name(e.expr), state) do return pointer, true
 		if pointer.kind != .Pointer || heap_pointer(pointer.type) do break
 		has_to_hold(state, not(is_nil(pointer)), e.pos.line, "a pointer is nil at its '^'")
@@ -312,19 +345,21 @@ evaluate :: proc(expression: ^ast.Expr, state: ^State) -> (value: Value, ok: boo
 		return value, true
 	case ^ast.Unary_Expr:
 		if e.expr == nil do break
-		// '&Type{...}' is how Odin makes a pointer to a fresh value, and there is no value yet to point at. Saying so
-		// is worth a sentence of its own: "'&' on this type isn't supported" was reported against the enclosing proc,
-		// so it pointed at a clause that contains no '&' at all (test/toccata/*/FRICTIONS.md, GALLERY_PORT.md §3.2).
-		if e.op.kind == .And {
-			if _, is_literal := strip_parens(e.expr).derived_expr.(^ast.Comp_Lit); is_literal {
-				return {}, not_verified(e.pos.line, "'&' on a struct literal can't be verified, because there is no value to point at yet; make it first and take its address, or write new_clone()")
-			}
-		}
 		operand := evaluate(e.expr, state) or_return
 		if e.op.kind == .And && operand.kind == .Slice && operand.type.is_dynamic && plain_name(e.expr) != "" do return operand, true
+		if e.op.kind == .And {
+			_, is_literal := strip_parens(e.expr).derived_expr.(^ast.Comp_Lit)
+			_, is_variable := place_of(e.expr, state)
+			if is_literal do return {}, not_verified(e.pos.line, "'&' on a struct literal is a pointer into this procedure. Give it a name with 'p := %s', or write new_clone() if it has to last", quoted(e)[1:len(quoted(e))-1])
+			if is_variable do return {}, not_verified(e.pos.line, "%s points to a variable that can still change, so it can't be kept in something else or returned", quoted(e))
+			return or_unsupported(pointer_to(operand), e.pos, "%s", quoted(e))
+		}
 		verifier.calculating = {node = e, line = e.op.pos.line}
 		return or_unsupported(unary(e.op.kind, operand), e.pos, "'%s' on this type", e.op.text)
 	case ^ast.Binary_Expr:
+		for side, i in ([2]^ast.Expr{e.left, e.right}) do if other := strip_parens(e.right if i == 0 else e.left); plain_name(other) == "nil" && (e.op.kind == .Cmp_Eq || e.op.kind == .Not_Eq) {
+			if _, is_variable := pointed_at(side, state); is_variable do return bool_value(false_formula if e.op.kind == .Cmp_Eq else true_formula), true
+		}
 		left := evaluate_side(e.left, state) or_return
 		right: Value
 		if e.op.kind == .In || e.op.kind == .Not_In do if whole, is_one := map_in_code(e.right, state) or_return; is_one do return or_unsupported(binary(e.op.kind, left, whole), e.op.pos, "this key")
@@ -392,6 +427,7 @@ enum_default :: proc(expression: ^ast.Expr) -> (^Enumeration, string) {
 type_of_default :: proc(expression: ^ast.Expr) -> ^Type {
 	if enumeration, _ := enum_default(expression); enumeration != nil do return type_of_enum(enumeration)
 	type := inferred_default(expression).type
+	if type == nil do type = constant(expression).type
 	return type if type != nil else unknown_type("default")
 }
 
@@ -421,19 +457,52 @@ imports_strings :: proc() -> bool {
 	return false
 }
 
-zero_array :: proc(lit: ^ast.Comp_Lit) -> (value: Value, ok: bool) {
-	type := read_type(lit.type, lit.pos) or_return
-	named := false
+// {1, 2, 3} | {.North = 1, .East = 2} | {0..=3 = 1, 7 = 5}, where the ones without a value are zero. Then [?]T gets its length too.
+array_literal :: proc(lit: ^ast.Comp_Lit, state: ^State) -> (value: Value, ok: bool) {
+	type: ^Type
+	array, is_array := lit.type.derived_expr.(^ast.Array_Type)
+	is_counted := is_array && array.len != nil && counts_elements(array.len)
+	if is_counted do type = unique_type({kind = .Slice, element = read_element(array.elem, lit.pos) or_return})
+	else do type = read_type(lit.type, lit.pos) or_return
+	value = zero(type)
+	next, length, has_keys := 0, 0, false
 	for elem in lit.elems {
-		_, is_named := elem.derived_expr.(^ast.Field_Value)
-		named ||= is_named
+		given, from, to := elem, next, next
+		if named, is_named := elem.derived_expr.(^ast.Field_Value); is_named {
+			given, has_keys = named.value, true
+			from, to, ok = positions_of(type, named.field, state)
+			if !ok do return {}, unsupported(named.field.pos, "%s as the place of an element", quoted(named.field))
+		}
+		if type.kind == .Array && to >= type.length do return {}, unsupported(elem.pos, "an element behind the end of the array")
+		item := evaluate_as(given, state, type.element, false) or_return
+		for i in from..=to do value.ast = with_element(value.ast, int_const(i64(i)), item.ast)
+		next = to + 1
+		length = max(length, next)
 	}
-	if type.kind != .Array || named || len(lit.elems) != 0 && len(lit.elems) != type.length do return {}, unsupported(lit.pos, "anything but an array with all of its elements here")
-	return zero(type), true
+	if type.kind == .Array do return value, len(lit.elems) == 0 || has_keys || length == type.length || unsupported(lit.pos, "%d elements for %s", length, text_of_type(type))
+	value.len = int_const(i64(length))
+	if is_counted do value = {type = unique_type({kind = .Array, element = type.element, length = length}), ast = value.ast}
+	return value, true
+}
+
+counts_elements :: proc(length: ^ast.Expr) -> bool { mark, is_mark := length.derived_expr.(^ast.Unary_Expr); return is_mark && mark.op.kind == .Question }
+
+positions_of :: proc(type: ^Type, places: ^ast.Expr, state: ^State) -> (from, to: int, ok: bool) {
+	MOST :: 1 << 16
+	left, right := places, places
+	range, is_range := strip_parens(places).derived_expr.(^ast.Binary_Expr)
+	is_range &&= range.op.kind == .Range_Half || range.op.kind == .Range_Full || range.op.kind == .Ellipsis
+	if is_range do left, right = range.left, range.right
+	low := known_number(position_in(type, evaluate(left, state) or_return) or_return) or_return
+	high := known_number(position_in(type, evaluate(right, state) or_return) or_return) or_return
+	if is_range && range.op.kind == .Range_Half do high -= 1
+	return int(low), int(high), low >= 0 && high < MOST
 }
 
 length_of :: proc(value: Value, sure: ^Bounds = nil) -> Term {
 	if value.kind == .Array do return int_const(i64(value.length))
+	if is_pointer_to_array(value) do return int_const(i64(type_behind(value.type).length))
+	if is_map(value) do return number_of_keys(value)
 	if value.kind == .String {
 		bytes, is_known := known_bytes_of(value.ast)
 		return int_const(i64(len(bytes))) if is_known else bytes_of(value, sure).len
@@ -506,6 +575,11 @@ evaluate_overflow :: proc(call: ^ast.Call_Expr, state: ^State, op: tokenizer.Tok
 
 must_be_divisible :: proc(state: ^State, op: tokenizer.Token_Kind, left, right: Value, line: int) {
 	if op != .Quo && op != .Mod && op != .Mod_Mod do return
+	if left.kind == .Array || right.kind == .Array {
+		length := left.length if left.kind == .Array else right.length
+		for i in 0..<min(length, MOST_IN_VECTOR) do must_be_divisible(state, op, element_or_all(left, i), element_or_all(right, i), line)
+		return
+	}
 	if ieee_float(left.type) || ieee_float(right.type) do return // IEEE division by zero produces an infinity or NaN
 	if left.kind == .Real || right.kind == .Real {
 		if divisor, is_real := to_real(right, type_real); is_real do has_to_hold(state, not(equal(divisor.ast, real_zero())), line, "there is a division by zero")
@@ -519,56 +593,37 @@ must_be_divisible :: proc(state: ^State, op: tokenizer.Token_Kind, left, right: 
 	x, y := with_same_type(left, right)
 	if x.kind != .Int && x.kind != .Sized || x.type != y.type do return // binary() refuses it
 	has_to_hold(state, not(is(y, 0)), line, "there is a division by zero")
-	if limits := limits_of(x.type); limits.low < 0 do must_be_true(state, not(and(is(x, limits.low), is(y, -1))), line, fmt.tprintf("the smallest %s is divided by -1", text_of_type(x.type)))
+	if limits := limits_of(x.type); limits.low < 0 do must_be_true(state, not(and(is(x, limits.low), is(y, -1))), line, step(fmt.tprintf("the smallest %s is divided by -1", text_of_type(x.type))))
 }
 
-// Only materialize an explicitly read-only, fully initialized table.
-// Mutable globals with identical literal initializers are not constants.
-read_only_table :: proc(name: string) -> (table: Value, enumeration: ^Enumeration, ok: bool) {
-	for statement in verifier.file.decls {
-		d := statement.derived_stmt.(^ast.Value_Decl) or_continue
-		if !d.is_mutable || len(d.names) != 1 || plain_name(d.names[0]) != name do continue
-		readonly := false
-		for attr in d.attributes do for entry in attr.elems do readonly ||= plain_name(entry) == "rodata"
-		if !readonly || len(d.values) != 1 || d.type != nil do return
-		literal := strip_parens(d.values[0]).derived_expr.(^ast.Comp_Lit) or_return
-		if literal.type == nil || literal.tag != nil do return
-		array := literal.type.derived_expr.(^ast.Array_Type) or_return
-		if array.tag != nil || array.len == nil do return
-		keys := read_enum(plain_name(array.len))
-		elem := basic_type(plain_name(array.elem))
-		if keys == nil || elem == nil || !counts_from_zero(keys) || len(literal.elems) != len(keys.members) do return
-		values := zero(unique_type({kind = .Array, length = len(keys.members), element = elem}))
-		seen: map[string]bool
-		for entry in literal.elems {
-			pair := entry.derived_expr.(^ast.Field_Value) or_return
-			key := pair.field.derived_expr.(^ast.Implicit_Selector_Expr) or_return
-			index := slice.linear_search(keys.members, key.field.name) or_return
-			if seen[key.field.name] do return
-			seen[key.field.name] = true
-			if _, literal := pair.value.derived_expr.(^ast.Basic_Lit); !literal do return
-			item := constant(pair.value)
-			if item.type == nil do return
-			value := coerce(item, elem) or_return
-			values.ast = with_element(values.ast, int_const(i64(index)), value.ast)
-		}
-		return values, keys, true
-	}
-	return
+is_pointer_to_array :: proc(value: Value) -> bool { return value.type != nil && value.kind == .Pointer && !is_map(value) && !heap_pointer(value.type) && type_behind(value.type).kind == .Array }
+
+// p[i], p[1:] and 'for x in p' also work if p is a pointer to an array.
+evaluate_elements :: proc(expression: ^ast.Expr, state: ^State) -> (value: Value, ok: bool) {
+	value = evaluate_pointer(expression, state) or_return
+	if !is_pointer_to_array(value) do return value, true
+	has_to_hold(state, not(is_nil(value)), expression.pos.line, fmt.tprintf("the pointer %s is nil", quoted(expression)))
+	return behind(value), true
 }
 
 evaluate_index :: proc(element: ^ast.Index_Expr, state: ^State) -> (slice: Value, index: Term, ok: bool) {
-	if name := plain_name(element.expr); name != "" && lookup(state.env[:], name) == nil {
-		if table, enumeration, found := read_only_table(name); found {
-			member := evaluate_as(element.index, state, type_of_enum(enumeration), false) or_return
-			return table, simplified(number_of_member(member).ast), true
-		}
-	}
-	slice = evaluate(element.expr, state) or_return
+	slice = evaluate_elements(element.expr, state) or_return
 	length := length_of(slice)
 	if length == nil do return {}, {}, unsupported(element.pos, "indexing this")
+	if slice.kind == .Array && slice.type.enumeration != nil {
+		key := evaluate(element.index, state) or_return
+		index, ok = position_in(slice.type, key)
+		return slice, index, ok || unsupported(element.index.pos, "%s as an index", quoted(element.index))
+	}
 	index = checked_index(element, length, state) or_return
 	return slice, index, true
+}
+
+// In an [Enum]T the element of a member is where its number is, counted from the lowest one.
+position_in :: proc(type: ^Type, key: Value) -> (position: Term, ok: bool) {
+	if type.kind != .Array || type.enumeration == nil do return (convert_number(key, type_int) or_return).ast, true
+	member := coerce(key, type_of_enum(type.enumeration)) or_return
+	return simplified(sub(number_of_member(member).ast, int_const(i64(type.lowest)))), true
 }
 
 checked_index :: proc(element: ^ast.Index_Expr, length: Term, state: ^State) -> (index: Term, ok: bool) {

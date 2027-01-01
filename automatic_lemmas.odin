@@ -20,9 +20,27 @@ automatic_lemmas: [dynamic]Automatic_Lemma
 
 may_find :: proc(theorem, lemma: ^Theorem) -> bool {
 	if only_lemmas != "" && !is_line_of(only_lemmas, lemma.key) do return false
-	if theorem.in_clauses || lemma.has_failed || lemma.needs[theorem] || without_lemmas do return false
+	if theorem.in_clauses || lemma.has_failed || is_only_for_floats(theorem, lemma) || lemma.needs[theorem] || without_lemmas || !has_types(lemma) do return false
 	return may_use_lemma(theorem, lemma)
 }
+
+// A lemma about a type that 1prover doesn't have was reported already, and nobody can use it.
+has_types :: proc(theorem: ^Theorem) -> bool {
+	if theorem.lemma == nil || theorem.lemma.is_polymorphic do return true
+	if known, is_known := verifier.lemmas_with_types[theorem]; is_known do return known
+	be_quiet()
+	are_there := true
+	for type in theorem.lemma.types {
+		_, ok := named_type(theorem.lemma.place, type, allow_slice = true)
+		are_there &&= ok
+	}
+	verifier.lemmas_with_types[theorem] = are_there
+	return are_there
+}
+
+// With numbers 'forall x: f64' is about every real number. What is proved with the bits may be wrong for one that isn't a float.
+is_only_for_floats :: proc(theorem, lemma: ^Theorem) -> bool { return lemma.is_ieee && !theorem.is_ieee }
+is_used_for_other_numbers :: proc(theorem, lemma: ^Theorem) -> bool { return (theorem.found[lemma] || theorem.for_all[lemma]) && is_only_for_floats(theorem, lemma) }
 
 // A proof must never go in circles: a lemma can only use the ones above it, and none that relies on it. For lemmas that are proved together that is
 // so for all of them.
@@ -222,6 +240,9 @@ names_of_lemmas :: proc(lemmas: []Automatic_Lemma) -> string {
 	}
 	return strings.to_string(names)
 }
+
+// Whoever asks something and believes the answer has to say so here. The lemmas may not be proved yet, and if one is wrong the answer falls with it.
+use_lemmas_of :: proc(state: Check_State) { if .Proved in state.flags do use_automatic_lemmas(state.lemmas) }
 
 use_automatic_lemmas :: proc(names: string) {
 	names := names

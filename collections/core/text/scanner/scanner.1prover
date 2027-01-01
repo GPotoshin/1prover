@@ -1,14 +1,22 @@
 package text_scanner
 
-@(Verify=core:text/scanner/scanner.odin:position_is_valid#7d380e33e17877ad)
-ensures result == (pos.line > 0)
+@(verify = "core:text/scanner/scanner.odin")
+position_is_valid :: contract {
+	ensures result == (pos.line > 0)
+}
 
 // Private one-liners. lower sets bit 5, which turns 'A'..'Z' into 'a'..'z'.
-@(Verify=core:text/scanner/scanner.odin:lower#61f2e7694b162bdb)
-ensures 'A' <= ch && ch <= 'Z' ==> result == ch + ('a' - 'A')
+@(verify = "core:text/scanner/scanner.odin")
+lower :: contract {
+	ensures 'A' <= ch && ch <= 'Z' ==> result == ch + ('a' - 'A')
+}
 
-@(Verify=core:text/scanner/scanner.odin:is_decimal#3e2ab4e7128130d5)
-ensures result == ('0' <= ch && ch <= '9')
+@(verify = "core:text/scanner/scanner.odin")
+is_decimal :: contract {
+	ensures result == ('0' <= ch && ch <= '9')
+}
 
-@(Verify=core:text/scanner/scanner.odin:is_hex#a574ede3ace20cc4)
-ensures result == ('0' <= ch && ch <= '9' || 'a' <= lower(ch) && lower(ch) <= 'f')
+@(verify = "core:text/scanner/scanner.odin")
+is_hex :: contract {
+	ensures result == ('0' <= ch && ch <= '9' || 'a' <= lower(ch) && lower(ch) <= 'f')
+}

@@ -4,7 +4,7 @@ package fact
 // The original uses `fact` from int.Fact; here it is the recursion that library function is defined by.
 
 /* @Verif
-fact :: pred(n: Zahl) -> Nat { 1 if n <= 0 else n * fact(n - 1) }
+fact :: func(n: Zahl) -> Nat { 1 if n <= 0 else n * fact(n - 1) }
 */
 
 // FactRecursive: `let rec fact_rec (x:int) : int requires { x >= 0 } variant { x } ensures { result = fact x }`

@@ -18,23 +18,23 @@ Enum :: struct {
 }
 
 /* @Verif
-size :: pred(t: ^Tree) -> Nat { 0 if t == nil else 1 + size(t.left) + size(t.right) }
-enum_size :: pred(e: ^Enum) -> Nat { 0 if e == nil else 1 + size(e.right) + enum_size(e.next) }
-is_one :: pred(x, y: int) -> Nat { 1 if x == y else 0 }
+size :: func(t: ^Tree) -> Nat { 0 if t == nil else 1 + size(t.left) + size(t.right) }
+enum_size :: func(e: ^Enum) -> Nat { 0 if e == nil else 1 + size(e.right) + enum_size(e.next) }
+is_one :: func(x, y: int) -> Nat { 1 if x == y else 0 }
 
 // the elements of a tree, in order, as an index-based list
-nth_in_order :: pred(t: ^Tree, i: int) -> int {
+nth_in_order :: func(t: ^Tree, i: int) -> int {
 	0 if t == nil else
 	(nth_in_order(t.left, i) if i < size(t.left) else
 	 (t.value if i == size(t.left) else nth_in_order(t.right, i - size(t.left) - 1)))
 }
 // the elements still to come out of an enumeration
-nth_enum :: pred(e: ^Enum, i: int) -> int {
+nth_enum :: func(e: ^Enum, i: int) -> int {
 	0 if e == nil else
 	(e.value if i <= 0 else
 	 (nth_in_order(e.right, i - 1) if i <= size(e.right) else nth_enum(e.next, i - 1 - size(e.right))))
 }
-enum_length :: pred(e: ^Enum) -> Nat { 0 if e == nil else 1 + size(e.right) + enum_length(e.next) }
+enum_length :: func(e: ^Enum) -> Nat { 0 if e == nil else 1 + size(e.right) + enum_length(e.next) }
 same_elements :: pred(t1, t2: ^Tree) -> bool {
 	size(t1) == size(t2) && forall i in 0..<size(t1) :: nth_in_order(t1, i) == nth_in_order(t2, i)
 }

@@ -6,7 +6,7 @@
     python3 1prover_formalisation/coverage.py --list values.odin
 
 A procedure counts as covered when some `*.1prover` sidecar carries
-`@(Verify=../file.odin:name#hash)`. Covered means targeted, not proved: run
+`@(verify = "../file.odin") name :: contract`. Covered means targeted, not proved: run
 `sh 1prover_formalisation/check.sh ./1prover` for the verdicts.
 """
 import glob
@@ -18,7 +18,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SIDECARS = os.path.join(ROOT, "1prover_formalisation")
 
 PROC = re.compile(r"^(\w+) :: proc", re.M)
-TARGET = re.compile(r"@\(Verify=\.\./([\w.]+):(\w+)(?:#\w+)?\)")
+TARGET = re.compile(r'@\(verify = "\.\./([\w.]+)"(?:, code = "\w+")?\)\s*(\w+) :: contract')
 
 
 def kernel_procedures():

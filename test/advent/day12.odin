@@ -8,11 +8,11 @@ LARGE :: 1_000_000_000_000
 is_digit :: pred(c: u8) { '0' <= c && c <= '9' }
 
 // the number that ends before n, and its sign
-digits_before :: pred(text: string, n: int) -> Zahl { 0 if n <= 0 || !is_digit(text[n - 1]) else digits_before(text, n - 1) * 10 + Zahl(text[n - 1] - '0') }
+digits_before :: func(text: string, n: int) -> Zahl { 0 if n <= 0 || !is_digit(text[n - 1]) else digits_before(text, n - 1) * 10 + Zahl(text[n - 1] - '0') }
 is_negative :: pred(text: string, n: int) { n > 0 && (text[n - 1] == '-' || is_digit(text[n - 1]) && is_negative(text, n - 1)) }
-number_before :: pred(text: string, n: int) -> Zahl { -digits_before(text, n) if is_negative(text, n) else digits_before(text, n) }
+number_before :: func(text: string, n: int) -> Zahl { -digits_before(text, n) if is_negative(text, n) else digits_before(text, n) }
 
-sum_before :: pred(text: string, n: int) -> Zahl {
+sum_before :: func(text: string, n: int) -> Zahl {
 	0 if n <= 0 else sum_before(text, n - 1) + (0 if is_digit(text[n - 1]) else number_before(text, n - 1))
 }
 */

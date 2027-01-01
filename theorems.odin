@@ -35,6 +35,7 @@ Theorem :: struct {
 	lemma: ^Pred,
 	offset, line: int,
 	is_discovered, is_about_axioms: bool,
+	written_in: ^Source_File, // the proof file with its clauses, or nil if they are with the code
 	using signature: Signature,
 	using written: Written,
 	using progress: Progress,
@@ -45,6 +46,7 @@ Signature :: struct {
 	params: []Param,
 	result: Param,
 	results: []Param,
+	initial: map[string]^ast.Expr, // of the results that don't start as zero
 	type_names: map[string]^Type,
 	has_result, has_names, supported: bool,
 	has_utf16: bool,
@@ -78,6 +80,7 @@ Progress :: struct {
 	calls: [dynamic]^Theorem,
 	calls_at_start: []^Theorem,
 	found: map[^Theorem]bool,
+	for_all: map[^Theorem]bool, // the lemmas in a 'use forall x :: lemma(x)'
 	relies_on: [dynamic]^Pred,
 	endings: []Way_To_End,
 	found_axioms: map[^Pred]bool,
@@ -90,8 +93,10 @@ Progress :: struct {
 	known_below: int,
 	is_right_together, was_together: bool,
 	budget_hit, interrupted: bool,
-	is_wrong, is_reliable, may_not_end, has_floats, has_bits, is_second_try, has_failed, was_explored, was_run: bool,
-	unseen: int, // how many clauses no run says anything about, with -try
+	is_ieee: bool, // see ieee.odin
+	with_numbers: ^Theorem_Result, // what came out before it was tried with the bits
+	is_wrong, is_reliable, may_not_end, has_floats, is_up_to_callers, has_bits, is_second_try, has_failed, was_explored, was_run: bool,
+	unseen: int, // how many clauses no run says anything about, with -test
 }
 
 Ghost :: struct {
@@ -115,7 +120,7 @@ State :: struct {
 Check :: struct {
 	path, condition: Term,
 	line: int,
-	what: string,
+	goal: Goal,
 	env: []Binding,
 	locals: []Binding, // like env, but also at a return, where env only has what the caller knows
 	result: Value,
@@ -123,6 +128,7 @@ Check :: struct {
 	candidate: int,
 	way: int, // in verifier.inductions
 	abstract, has_facts: bool,
+	is_guidance: bool, // see defined.odin
 	is_about_requires: bool, // proved would be bad, because then no input satisfies them
 }
 
@@ -171,6 +177,7 @@ Verifier :: struct {
 	procs_named, helpers_named: map[string]^Theorem,
 	about_axioms: ^Theorem,
 	has_missing_names, has_maps, looked_for_maps: bool,
+	other_names: map[^ast.Proc_Lit][]Other_Name,
 	using definitions: Definitions,
 	cache: Cache,
 	using proof: Proof,
@@ -246,14 +253,14 @@ execute_axioms :: proc() -> bool {
 		assume(&state, (evaluate_node(use, &some) or_return).ast)
 	}
 	theorem.state = .Not_Proved
-	must_be_true(&state, false_formula, line_of(theorem), "the axioms contradict each other")
+	must_be_true(&state, false_formula, line_of(theorem), {kind = .Axioms})
 	return true
 }
 
 // Everything is assumed that smaller parameters would make true, if there is a decreases.
 execute_lemma :: proc() -> bool {
 	theorem, lemma := verifier.theorem, verifier.theorem.lemma
-	verifier.inductions, verifier.ways = nil, nil
+	verifier.inductions, verifier.ways, verifier.clause_uses = nil, nil, {}
 	for name in names_in(lemma) do theorem.type_names[name] = unknown_type(name)
 	verifier.type_names = theorem.type_names
 	types := make([]^Type, len(lemma.params))
@@ -277,29 +284,45 @@ execute_lemma :: proc() -> bool {
 	}
 	says := lemma.body
 	facts := false
+	verifier.is_claimed = true
+	required: [dynamic]Clause
 	if says.id == .Implies {
+		append(&required, Clause{type = .Requires, prop = first(says), line = first(says).line})
 		verifier.clause_has_facts = false
+		verifier.is_required = true
 		requires := evaluate_node(says.children[0], &scope) or_return
+		verifier.is_required = false
 		if requires.kind != .Bool do return clause_error(says.children[0], "a lemma has to be a proposition")
+		note_lemma(first(says), scope, state)
 		assume(&state, requires.ast)
 		facts = verifier.clause_has_facts
 		says = last(says)
 	}
+	if !lemma.is_real do begin_with_floats(state.env[:], required[:], &scope, line_of(theorem))
+	if theorem.has_floats do scope.known = state.path
 	for clause in lemma.hints do if !clause.is_off {
-		condition := evaluate_clause(clause, &scope) or_return
-		if clause.type == .Assert do must_be_true(&state, condition, clause.prop.line, fmt.tprintf("the '%s' fails", clause.text), facts || verifier.clause_has_facts)
+		condition := evaluate_clause(clause, &scope, is_claimed = clause.type == .Assert) or_return
+		if clause.type == .Assert do must_be_true(&state, condition, clause.prop.line, {kind = .Assert, clause = clause.text}, facts || verifier.clause_has_facts)
 		assume(&state, condition)
 	}
+	note_lemma(says, scope, state)
 	for node in conjuncts_of_node(says) {
-		verifier.clause_has_facts = false
+		verifier.clause_has_facts, verifier.is_claimed = false, true
 		value, is_right := evaluate_node(node, &scope)
 		if is_right && value.kind != .Bool do is_right = clause_error(node, "a lemma has to be a proposition")
 		if !is_right do return not_verified(line_of(theorem), "some of what it says is broken")
-		must_be_true(&state, value.ast, node.line, NOT_ALWAYS_TRUE, facts || verifier.clause_has_facts)
+		must_be_true(&state, value.ast, node.line, {kind = .Lemma}, facts || verifier.clause_has_facts)
 	}
 	finish_facts()
 	theorem.state = .Not_Proved
 	return true
+}
+
+// Does everything in it fit where a number of the code meets one without a limit? See defined.odin.
+note_lemma :: proc(says: ^Ast_Node, scope: Scope, state: State) {
+	scope := scope
+	scope.known = state.path
+	note_use(.Ensures, slice.clone([]Clause{{type = .Ensures, prop = says, text = text_of_node(says), line = says.line}}), scope, says.line)
 }
 
 execute_procedure :: proc() -> bool {
@@ -333,7 +356,7 @@ execute_procedure :: proc() -> bool {
 	verifier.type_names = theorem.type_names
 	start := State{path = true_formula}
 	for param, i in theorem.params {
-		append(&start.env, Binding{name = param.name, value = fresh_real(&start, param.name, param.type)})
+		append(&start.env, Binding{name = param.name, value = fresh_real(&start, param.name, param.type), is_of_caller = is_of_caller(theorem, i)})
 		for other in theorem.params[:i] {
 			if param.type.kind != .Slice || other.type.kind != .Slice do continue
 			if theorem.disjoint[{param.name, other.name}] || !needs_separation(theorem, param.name, other.name) do continue
@@ -349,7 +372,9 @@ execute_procedure :: proc() -> bool {
 	append_named_results(&start, theorem)
 	append(&start.env, ..ghosts)
 	nensures := 0
+	verifier.clause_uses = {}
 	scope := Scope{theorem = theorem, env = verifier.entry, old = verifier.entry}
+	of_types := start.path
 	for clause in theorem.spec.clauses do if !clause.is_off {
 		switch clause.type {
 		case .Trusted:
@@ -358,14 +383,23 @@ execute_procedure :: proc() -> bool {
 			verifier.measure = evaluate_measure(clause.prop, &scope) or_return
 		case .Requires:
 			if says_disjoint(clause) do continue
-			assume(&start, evaluate_clause(clause, &scope) or_return)
+			assume(&start, evaluate_clause(clause, &scope, is_claimed = true) or_return)
 			verifier.requires_facts ||= verifier.clause_has_facts
 		case .Ensures: nensures += 1
+		case .Modifies:
+			nensures += 1
+			if verifier.has_regions do continue
+			verifier.has_regions = true
+			verifier.regions = regions_of(theorem, &scope) or_return
 		case .Invariant: return not_verified(line_of(theorem), "an invariant belongs to a loop")
 		case .Where:
-		case .Assert, .Use, .Label, .Ghost: return not_verified(line_of(theorem), "assert, use, label and ghost belong into the procedure")
+		case .Assert, .Use, .Label, .Ghost, .Witness: return not_verified(line_of(theorem), "assert, use, label and ghost belong into the procedure")
 		}
 	}
+	begin_with_floats(verifier.entry, theorem.spec.clauses[:], &scope, line_of(theorem))
+	in_requires := scope
+	in_requires.known = of_types
+	note_use(.Requires, theorem.spec.clauses[:], in_requires, line_of(theorem))
 	if has_requires(theorem) do append(&verifier.checks, Check{path = start.path, condition = false_formula, line = theorem.lit.pos.line, is_about_requires = true, has_facts = verifier.requires_facts})
 	if verifier.measure == nil && theorem.runs[theorem] {
 		verifier.ending = ending_of_recursion(theorem)
@@ -387,7 +421,7 @@ execute_procedure :: proc() -> bool {
 }
 
 unsupported :: proc(pos: tokenizer.Pos, what: string, args: ..any) -> (ok: bool) {
-	return not_verified(pos.line, "%s isn't supported", fmt.tprintf(what, ..args) if len(args) > 0 else what)
+	return not_verified_as(.Unsupported, pos.line, "%s isn't supported", fmt.tprintf(what, ..args) if len(args) > 0 else what)
 }
 
 quoted :: proc(node: ^ast.Node) -> string {
@@ -687,10 +721,10 @@ read_signature :: proc(theorem: ^Theorem) -> (ok: bool) {
 	for field in type.results.list do count += max(len(field.names), 1)
 	if count > 1 do return read_results(theorem, type.results)
 	for field in type.results.list {
-		if field.default_value != nil do return unsupported(field.pos, "a default result")
 		theorem.has_result = true
-		theorem.result.type = read_type(field.type, field.pos) or_return
+		theorem.result.type = type_of_result(field) or_return
 		if theorem.result.type.kind == .Procedure do return unsupported(field.pos, "returning a procedure")
+		read_initial(theorem, field, theorem.result.type) or_return
 		if len(field.names) == 1 do theorem.result.name = name_of_identifier(field.names[0]) or_return
 		if theorem.result.name == "_" do theorem.result.name = ""
 		is_taken := theorem.result.name == ""
@@ -717,20 +751,21 @@ assume :: proc(state: ^State, fact: Term) { state.path = and(state.path, fact) }
 // The program stops if this is false, so the code after it can rely on it. For anything else that would be a mistake.
 has_to_hold :: proc(state: ^State, condition: Term, line: int, what: string, has_facts := false) {
 	if verifier.defining != nil || verifier.is_quiet do return
-	must_be_true(state, condition, line, what, has_facts)
+	must_be_true(state, condition, line, step(what), has_facts)
 	assume(state, condition)
 }
 
-must_be_true :: proc(state: ^State, condition: Term, line: int, what: string, has_facts := false) {
+must_be_true :: proc(state: ^State, condition: Term, line: int, goal: Goal, has_facts := false) {
 	if verifier.defining != nil || verifier.is_quiet do return
-	what := what if verifier.called_from == "" else fmt.tprintf("%s, called by %s", what, verifier.called_from)
-	add_checks(state, condition, line, what, slice.clone(state.env[:]), {}, has_facts)
+	goal := goal
+	goal.called_from = verifier.called_from
+	add_checks(state, condition, line, goal, slice.clone(state.env[:]), {}, has_facts)
 }
 
-add_checks :: proc(state: ^State, condition: Term, line: int, what: string, env: []Binding, result: Value = {}, has_facts := false) {
+add_checks :: proc(state: ^State, condition: Term, line: int, goal: Goal, env: []Binding, result: Value = {}, has_facts := false) {
 	locals := slice.clone(state.env[:])
 	for part in parts_of(condition) do append(&verifier.checks, Check{
-		path = with_witnesses(state.path, part, state.env[:]), condition = part, line = line, what = what, env = env, locals = locals, result = result, abstract = state.abstract, round = state.round, has_facts = has_facts,
+		path = with_witnesses(state.path, part, state.env[:]), condition = part, line = line, goal = goal, env = env, locals = locals, result = result, abstract = state.abstract, round = state.round, has_facts = has_facts,
 	})
 }
 

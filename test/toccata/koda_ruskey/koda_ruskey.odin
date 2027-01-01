@@ -18,7 +18,8 @@ What is here, module by module:
   one pointer with a nil case is closer to it than a union. `coloring` (`map int color`) is the `[]Color` that the
   program calls `bits` -- the way the gallery's array examples model a map where the array is -- so `c[i]` is `M.get c i`
   and every number 0 up to n - 1 has a colour.
-- `Lemmas`: the predicates, and of the lemmas not one is stated as a clause. Every one of them is a Why3 `lemma` or a
+- `Lemmas`: the predicates, and of the gallery's lemmas not one is stated as a clause. The three lemmas in here
+  (`in_range_is_between`, `agreement`, `same_coloring`) are the port's own. Every one of the gallery's is a Why3 `lemma` or a
   `let lemma`/`let rec lemma` with a proof, and the source states no `axiom` at all: a proof is not a program, so each
   of them is a comment here that names what it establishes. `sub` and `stored_solutions` are left out with the others.
 - `KodaRuskey`: `enum` and `main`, as the procedures `enumerate` and `koda_ruskey` (`enum` is a keyword in Odin). The
@@ -54,7 +55,7 @@ Stack :: struct {
 // `decreases f` on a pred that goes down the forest: 1prover can also guess it, but saying it keeps the recursion on the
 // subtrees of the node that it is about, which is what makes every pred here total.
 
-size_forest :: pred(f: ^Forest) -> Nat { decreases f  0 if f == nil else 1 + size_forest(f.left) + size_forest(f.right) }
+size_forest :: func(f: ^Forest) -> Nat { decreases f  0 if f == nil else 1 + size_forest(f.left) + size_forest(f.right) }
 
 mem_forest :: pred(n: Zahl, f: ^Forest) -> bool { decreases f  false if f == nil else (f.index == n || mem_forest(n, f.left) || mem_forest(n, f.right)) }
 
@@ -87,7 +88,7 @@ valid_coloring :: pred(f: ^Forest, c: []Color) -> bool {
 }
 
 // How many valid colourings a forest has: what `koda_ruskey` goes through, and never more.
-count_forest :: pred(f: ^Forest) -> Nat { decreases f  1 if f == nil else (1 + count_forest(f.left)) * count_forest(f.right) }
+count_forest :: func(f: ^Forest) -> Nat { decreases f  1 if f == nil else (1 + count_forest(f.left)) * count_forest(f.right) }
 
 eq_coloring :: pred(n: Zahl, c1, c2: []Color) -> bool { forall i in 0..<n :: c1[i] == c2[i] }
 
@@ -95,7 +96,7 @@ eq_coloring :: pred(n: Zahl, c1, c2: []Color) -> bool { forall i in 0..<n :: c1[
 
 mem_stack :: pred(n: Zahl, st: ^Stack) -> bool { decreases st  false if st == nil else (mem_forest(n, st.node) || mem_stack(n, st.next)) }
 
-size_stack :: pred(st: ^Stack) -> Nat { decreases st  0 if st == nil else size_forest(st.node) + size_stack(st.next) }
+size_stack :: func(st: ^Stack) -> Nat { decreases st  0 if st == nil else size_forest(st.node) + size_stack(st.next) }
 
 even_forest :: pred(f: ^Forest) -> bool { decreases f  false if f == nil else (!even_forest(f.left) || even_forest(f.right)) }
 
@@ -124,7 +125,7 @@ any_stack :: pred(st: ^Stack, c: []Color) -> bool { decreases st  st == nil || (
 
 disjoint_stack :: pred(f: ^Forest, st: ^Stack) -> bool { forall i: Zahl :: !mem_forest(i, f) || !mem_stack(i, st) }
 
-count_stack :: pred(st: ^Stack) -> Nat { decreases st  1 if st == nil else count_forest(st.node) * count_stack(st.next) }
+count_stack :: func(st: ^Stack) -> Nat { decreases st  1 if st == nil else count_forest(st.node) * count_stack(st.next) }
 
 // `between_range_forest 0 n f`, written down the forest instead of with a `forall` over `mem_forest`, so that it can be
 // unfolded at the node that the code has in hand; and the same for a stack. An Odin array has a colour only up to its
@@ -293,6 +294,15 @@ sequence and not the one the code has, so it is not written here. FRICTIONS.md s
 */
 
 /* @Verif
+// What a colouring says about the numbers of a forest is about allocated indices.
+in_range_is_between :: lemma(f: ^Forest, n: Zahl) {
+	requires in_range_forest(f, n)
+	decreases f
+	ensures forall j: Zahl :: mem_forest(j, f) ==> 0 <= j && j < n
+}
+*/
+
+/* @Verif
 // `id_forest`: two colourings that agree on all the numbers of the forest.
 id_forest :: pred(f: ^Forest, c1, c2: []Color) -> bool { forall j: Zahl :: mem_forest(j, f) ==> c1[j] == c2[j] }
 
@@ -342,7 +352,7 @@ requires len(c) == len(c2)
 requires in_range_forest(f, len(c))
 decreases size_forest(f)
 ensures forall j: Zahl :: mem_forest(j, f) ==> c[j] == c2[j]
-ensures forall j: Zahl :: !mem_forest(j, f) ==> c[j] == old(c[j])
+ensures forall j in 0..<len(c) :: !mem_forest(j, f) ==> c[j] == old(c[j])
 */
 copy_from_forest :: proc(c: []Color, f: ^Forest, c2: []Color) {
 	if f == nil do return

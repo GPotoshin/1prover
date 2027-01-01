@@ -1,4 +1,6 @@
 package datetime
 
-@(Verify=core:time/datetime/validation.odin:is_leap_year#cfbec6e60a922ec9)
-ensures leap == (year % 4 == 0 && (year % 100 != 0 || year % 400 == 0))
+@(verify = "core:time/datetime/validation.odin")
+is_leap_year :: contract {
+	ensures leap == (year % 4 == 0 && (year % 100 != 0 || year % 400 == 0))
+}

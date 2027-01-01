@@ -27,7 +27,7 @@ eq_board_extension :: lemma(b1, b2: []int, pos: Zahl) {
 	ensures eq_board(b1, b2, pos + 1)
 }
 
-fact :: pred(n: Zahl) -> Zahl {
+fact :: func(n: Zahl) -> Zahl {
 	decreases n
 	1 if n <= 0 else n * fact(n - 1)
 }
@@ -40,7 +40,7 @@ fits :: lemma(n: Zahl) {
 }
 
 // Count occupied columns strictly below limit in the fixed prefix.
-used :: pred(a: []int, pos, limit: Zahl) -> Zahl {
+used :: func(a: []int, pos, limit: Zahl) -> Zahl {
 	decreases pos
 	0 if pos <= 0 else used(a, pos-1, limit) + (1 if a[pos-1] < limit else 0)
 }

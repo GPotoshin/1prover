@@ -1,7 +1,9 @@
 package main
 
-@(Verify=../report.odin:note_time#b0f7cfea066a168d)
-requires slowest != nil
-ensures slowest.time == max(old(slowest.time), spot.time)
-ensures spot.time > old(slowest.time) ==> slowest.name == spot.name && slowest.place == spot.place && slowest.what == spot.what
-ensures spot.time <= old(slowest.time) ==> slowest.name == old(slowest.name) && slowest.place == old(slowest.place) && slowest.what == old(slowest.what)
+@(verify = "../report.odin")
+note_time :: contract {
+	requires slowest != nil
+	ensures slowest.time == max(old(slowest.time), spot.time)
+	ensures spot.time > old(slowest.time) ==> slowest.name == spot.name && slowest.place == spot.place && slowest.what == spot.what
+	ensures spot.time <= old(slowest.time) ==> slowest.name == old(slowest.name) && slowest.place == old(slowest.place) && slowest.what == old(slowest.what)
+}

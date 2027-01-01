@@ -44,10 +44,10 @@ is_expr :: pred(e: ^Expr) -> bool {
 
 // How many nodes an expression has, from the two equations of size_e. Why3's cont and expr are built by a type and are
 // therefore never nil; Odin's pointers can be, so nil has no node here and the sizes stay total.
-size_e :: pred(e: ^Expr) -> Nat { 0 if e == nil else 1 if e.kind == .Cte else 3 + size_e(e.e1) + size_e(e.e2) }
+size_e :: func(e: ^Expr) -> Nat { 0 if e == nil else 1 if e.kind == .Cte else 3 + size_e(e.e1) + size_e(e.e2) }
 
 // The direct semantics: a constant is its number, a difference is the difference of what the two parts give.
-eval_0 :: pred(e: ^Expr) -> Zahl { e.n if e.kind == .Cte else eval_0(e.e1) - eval_0(e.e2) }
+eval_0 :: func(e: ^Expr) -> Zahl { e.n if e.kind == .Cte else eval_0(e.e1) - eval_0(e.e2) }
 
 // Why3's int has no bounds and Odin's has, so every number of the expression, and every difference of two of them, has
 // to stay inside -limit..limit: twice that is still an int, so no subtraction overflows. Nothing of the original
@@ -93,7 +93,7 @@ a2 :: proc(v: int, k: ^Cont) -> ^Cont { return new_clone(Cont{kind = .A2, n = v,
 /* @Verif
 // How many nodes a continuation has, with size_e for the expression that it still has to evaluate: the variant that
 // says the two functions of the machine go down.
-size_c :: pred(c: ^Cont) -> Nat {
+size_c :: func(c: ^Cont) -> Nat {
 	0 if c == nil else 0 if c.kind == .I else 1 + size_c(c.k) if c.kind == .A2 else 2 + size_e(c.e2) + size_c(c.k)
 }
 
@@ -101,7 +101,7 @@ size_c :: pred(c: ^Cont) -> Nat {
 // and a2 of Why3 say that A1 evaluates its right part in an A2 that keeps the number that came in, and that an A2
 // subtracts what it kept; one level later that is the subtraction below, which is what makes this recursion one on a
 // field of the continuation.
-eval_cont :: pred(c: ^Cont, v: int) -> Zahl {
+eval_cont :: func(c: ^Cont, v: int) -> Zahl {
 	v if c.kind == .I else eval_cont(c.k, c.n - v) if c.kind == .A2 else eval_cont(c.k, v - eval_0(c.e2))
 }
 

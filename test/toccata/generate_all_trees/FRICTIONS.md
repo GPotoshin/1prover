@@ -1,6 +1,8 @@
-# What was in the way
+# generate_all_trees
 
-Notes from porting [generate_all_trees](https://toccata.gitlabpages.inria.fr/toccata/gallery/generate_all_trees.en.html): all binary trees with n nodes, each exactly once. @RESULT@
+[generate_all_trees](https://toccata.gitlabpages.inria.fr/toccata/gallery/generate_all_trees.en.html). All binary trees with n nodes, each exactly once.
+
+## What was in the way
 
 - **"None of the runs gets there" was wrong.** They got there, but a `forall t: ^Tree` is about more than what they can try. That is what it says now.
 - **A `forall` inside of another one.** `forall k in 0..<i :: has_all(all[k], k)` has a `forall t` inside. Z3 only looked inside for a `k` that it found elsewhere, so it needed an `assert` with it or gave up after 20 s. Now it is said for all `k` and `t` at once, and takes 0.2 s.

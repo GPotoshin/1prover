@@ -8,12 +8,13 @@ https://toccata.gitlabpages.inria.fr/toccata/gallery/f_puzzle.en.html
 package f_puzzle
 
 // It has no body, so all that is known about it is that the results are natural numbers.
-f :: pred(n: Nat) -> Nat
+@(abstract)
+f :: func(n: Nat) -> Nat
 
-f_grows :: axiom(n: Nat) { f(f(n)) < f(n + 1) }
+f_grows :: axiom(n: Nat) { ensures f(f(n)) < f(n + 1) }
 
 is_at_least :: lemma(k, n: Nat) { requires k <= n ensures k <= f(n) }
 
 is_monotonic :: lemma(n, m: Nat) { requires n <= m ensures f(n) <= f(m) }
 
-f_is_n :: lemma(n: Nat) { f(n) == n }
+f_is_n :: lemma(n: Nat) { ensures f(n) == n }

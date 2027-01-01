@@ -1,6 +1,8 @@
-# What was in the way
+# f_puzzle
 
-Notes from porting Dijkstra's puzzle. There is no code, only a [.1prover](f_puzzle.1prover) file.
+Dijkstra's puzzle. There is no code, only a [.1prover](f_puzzle.1prover) file.
+
+## What was in the way
 
 - **What is only supposed.** `f` is a `pred` without a body, and `axiom` says what is supposed about it. Both look like the rest. In the
   results the axiom is "supposed", and everything that relies on it is "proved with axioms", also when it comes from the cache.

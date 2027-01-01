@@ -102,22 +102,22 @@ find_procedures_in_clauses :: proc(others: []^Theorem) -> []^Theorem {
 			else if n.name == "ensure" do theorem.may_be_stopped = true
 		}
 	}
+	// Everything that can be reached. In a large package nearly all procedures reach each other, so this has a bit for every pair.
 	complete :: proc(all: []^Theorem, field: proc(theorem: ^Theorem) -> ^map[^Theorem]bool) {
-		// Visit each reachable procedure once per root. Accumulating all
-		// paths in a temporary list first is cubic on a recursive package.
-		work: [dynamic]^Theorem
-		for theorem in all {
-			clear(&work)
-			reached := field(theorem)
-			for used in reached do append(&work, used)
-			for i := 0; i < len(work); i += 1 {
-				if work[i] == theorem do continue
-				for further in field(work[i]) do if !reached[further] {
-					reached[further] = true
-					append(&work, further)
-				}
-			}
+		nodes, number := slice.to_dynamic(all), make(map[^Theorem]int)
+		for theorem, i in all do number[theorem] = i
+		for i := 0; i < len(nodes); i += 1 do for used in field(nodes[i]) do if used not_in number {
+			number[used] = len(nodes)
+			append(&nodes, used)
 		}
+		width := (len(nodes) + 63) / 64
+		bits := make([]u64, width * len(nodes))
+		for theorem, i in nodes do for used in field(theorem) do bits[i * width + number[used] / 64] |= 1 << uint(number[used] % 64)
+		for _, through in nodes do for _, from in nodes {
+			if bits[from * width + through / 64] >> uint(through % 64) & 1 == 0 do continue
+			for further, i in bits[through * width:][:width] do bits[from * width + i] |= further
+		}
+		for theorem, i in all do for used, j in nodes do if bits[i * width + j / 64] >> uint(j % 64) & 1 != 0 do field(theorem)[used] = true
 	}
 	with_clauses := verifier.procs
 	set_procedures(slice.concatenate([][]^Theorem{with_clauses, others}))
@@ -155,10 +155,12 @@ find_procedures_in_clauses :: proc(others: []^Theorem) -> []^Theorem {
 		for used in theorem.runs do theorem.needs[used] = true
 	}
 	reached := slice.to_dynamic(slice.concatenate([][]^Theorem{verifier.lemma_theorems, with_clauses}))
+	is_reached: map[^Theorem]bool
+	for theorem in reached do is_reached[theorem] = true
 	for i := 0; i < len(reached); i += 1 {
-		for used in reached[i].runs do add_once(&reached, used)
+		add_used(&reached, &is_reached, reached[i].runs)
+		add_used(&reached, &is_reached, reached[i].clauses_use)
 		for used in reached[i].clauses_use {
-			add_once(&reached, used)
 			used.in_clauses = true
 			for further in used.runs do further.in_clauses = true
 		}
@@ -300,7 +302,7 @@ define_procedure :: proc(theorem: ^Theorem) {
 		args[i] = variable_value(param.type, fresh_constant(param.name, sort_of(param.type)))
 		if param.type.kind == .Slice do args[i].len = fresh_length(param.name)
 		guard = and(guard, is_valid(param.type, args[i]))
-		append(&start.env, Binding{name = param.name, value = args[i]})
+		append(&start.env, Binding{name = param.name, value = args[i], is_of_caller = is_of_caller(theorem, i)})
 	}
 	verifier.entry = slice.clone(start.env[:])
 	append_named_results(&start, theorem)

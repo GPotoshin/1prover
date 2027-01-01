@@ -1,8 +1,0 @@
-playground/aoc_2025/day07/solution.odin    58.8 ms  2 proved
-  count_row_splits  proved          25.7 ms
-  sum_counts        proved          33.1 ms
-
-2 files (1 without clauses), 2 procedures and lemmas: 2 proved
-63.8 ms for 129 lines, 0.5 s per 1000, 58.8 ms of work on 1 processes at once
-slowest one:    33.1 ms  playground/aoc_2025/day07/solution.odin:45: sum_counts
-slowest check:   1.4 ms  playground/aoc_2025/day07/solution.odin:26: count_row_splits, never: an iteration makes nothing smaller

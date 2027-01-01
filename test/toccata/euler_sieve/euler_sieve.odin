@@ -15,7 +15,7 @@ is_list :: pred(a: []int) -> bool {
 is_crossed_out_below :: pred(a: []int, n: int) -> bool { forall i in 1..<len(a) :: (a[i] < 0) == is_multiple(i, n) }
 
 // Where the product of the numbers at h and j is
-product :: pred(h, j: int) -> Zahl { (2 * Zahl(h) + 1) * j + h }
+product :: func(h, j: int) -> Zahl { (2 * Zahl(h) + 1) * j + h }
 
 // The next one of what is left is left too, as far as anybody looks.
 goes_on :: pred(a: []int, h, i: int) -> bool { a[i] > 0 && product(h, a[i]) < len(a) ==> a[a[i]] > 0 }

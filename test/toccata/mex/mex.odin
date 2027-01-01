@@ -6,7 +6,7 @@ package mex
 mem :: pred(x: int, a: []int) -> bool { exists i in 0..<len(a) :: a[i] == x }
 
 // How many values are already at their own index.
-placed_count :: pred(a: []int, n: Zahl) -> Nat {
+placed_count :: func(a: []int, n: Zahl) -> Nat {
 	0 if n <= 0 else (1 if a[n - 1] == n - 1 else 0) + placed_count(a, n - 1)
 }
 

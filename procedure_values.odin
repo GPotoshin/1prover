@@ -35,7 +35,8 @@ read_procedure_type :: proc(type: ^ast.Proc_Type) -> ^Type {
 		made.length += 1
 	}
 	made.params = given[:made.length]
-	if type.results == nil || len(type.results.list) != 1 || len(type.results.list[0].names) > 1 do return nil
+	if type.results == nil do return unique_type(made)
+	if len(type.results.list) != 1 || len(type.results.list[0].names) > 1 do return nil
 	made.element = read_type(type.results.list[0].type, type.pos) or_else nil
 	if made.element == nil || made.element.kind == .Slice || made.element.kind == .Procedure do return nil
 	return unique_type(made)
@@ -57,7 +58,16 @@ unknown_procedure :: proc(name: string, type: ^Type) -> Value {
 		if param.kind == .Slice do append(&sorts, int_sort)
 	}
 	unique := z3.ast_to_string(z3_context, fresh_constant(name, bool_sort))
-	return {type = type, ast = true_formula, special = function(fmt.tprintf("%s!proc", unique), sorts[:], sort_of(type.element))}
+	return {type = type, ast = true_formula, special = function(fmt.tprintf("%s!proc", unique), sorts[:], sort_of(type.element) if type.element != nil else bool_sort)}
+}
+
+// Is it a procedure, and not nil? For a parameter nobody knows that.
+is_a_procedure :: proc(value: Value) -> Term {
+	#partial switch known in value.special {
+	case ^Theorem:      return true_formula
+	case ^z3.Func_Decl: return apply(function(fmt.tprintf("%v!there", known), {}, bool_sort))
+	}
+	return false_formula
 }
 
 is_same_procedure :: proc(a, b: Value) -> bool {
@@ -66,8 +76,10 @@ is_same_procedure :: proc(a, b: Value) -> bool {
 
 apply_value :: proc(value: Value, args: []Value, closed := false) -> Value {
 	if theorem, is_known := value.special.(^Theorem); is_known do return apply_procedure(theorem, args, closed, they_fit = true)
+	if value.type.element == nil do return {} // it can only change what isn't in this procedure
 	result := Value{type = value.type.element, ast = apply(value.special.(^z3.Func_Decl), ..procedure_arguments(args))}
 	append(&verifier.applied, result.ast)
+	verifier.comes_from_nowhere ||= has_floats(result.type)
 	return to_int(result) if result.kind == .Int else result
 }
 
@@ -107,6 +119,7 @@ instance_of :: proc(callee: ^Theorem, args: []Value) -> (instance: ^Theorem, ok:
 		if i < len(args) do match_type(field.type, args[i].type, &instance.type_names)
 		i += 1
 	}
+	for _, type in instance.type_names do known_for_numbers(type)
 	if !read_signature(instance) do return instance, false
 	// A Z3 declaration is monomorphic. A different instantiation can
 	// still use the verified contract, but cannot reuse this function.
@@ -206,36 +219,117 @@ text_of_clauses :: proc(theorem: ^Theorem) -> string {
 
 change_dynamic_array :: proc(call: ^ast.Call_Expr, state: ^State) -> (result: Value, ok: bool) {
 	operation := plain_name(call.expr)
-	name := name_behind(call.args[0])
+	place, is_variable := place_of(call.args[0], state)
+	array := value_of_target(state.env[place.variable].value, place.path) if is_variable else {}
 	address, is_address := strip_parens(call.args[0]).derived_expr.(^ast.Unary_Expr)
-	variable := lookup(state.env[:], name)
-	is_parameter := variable != nil && plain_name(call.args[0]) == name
-	if !is_parameter && (!is_address || address.op.kind != .And || plain_name(address.expr) == "") || variable == nil || !variable.value.is_dynamic do return {}, unsupported(call.pos, "'%s' of anything but a local dynamic array", operation)
+	is_parameter := is_variable && place.variable < len(verifier.theorem.params) && plain_name(call.args[0]) != ""
+	if operation == "clear" && is_variable && is_map(array) {
+		change_place(state, place, make_struct(array.type, {fresh(state, "nothing", array.record.fields[IS_THERE].type), get_field(array, BELONGS)}), call.pos.line)
+		assume(state, has_no_keys(value_of_target(state.env[place.variable].value, place.path))) // it isn't nil then
+		return {}, true
+	}
+	is_pointer := is_variable && lookup(state.env[:], plain_name(call.args[0])) != nil && plain_name(call.args[0]) != state.env[place.variable].name
+	if !is_parameter && !is_pointer && (!is_address || address.op.kind != .And) || !is_variable || array.type == nil || !array.is_dynamic do return {}, unsupported(call.pos, "'%s' of anything but a local dynamic array", operation)
+	name := state.env[place.variable].name
+	numbers: [dynamic]Term
+	if operation != "append" do for arg in call.args[1:] do if operation != "inject_at" && operation != "assign_at" || len(numbers) == 0 do append(&numbers, (evaluate_kind(arg, state, .Int) or_return).ast)
+	at := numbers[0] if len(numbers) > 0 else int_const(0)
+	wants :: proc(state: ^State, call: ^ast.Call_Expr, condition: Term, what: string) { has_to_hold(state, condition, call.pos.line, fmt.tprintf("%s: %s", quoted(call), what)) }
+	is_element := and(at_most(int_const(0), at), less(at, array.len))
+	one_less := length_if(less(int_const(0), array.len), sub(array.len, int_const(1)))
+	one_more :: proc(state: ^State, length: Term) -> Term {
+		longer := add(length, int_const(1))
+		if is_number(length) do longer = simplified(longer)
+		assume(state, is_length(longer))
+		return length_if(is_length(longer), longer)
+	}
 	switch operation {
-	case "clear": variable.value.len = int_const(0)
+	case "clear": array.len = int_const(0)
+	case "reserve", "shrink": // only the memory
 	case "pop":
-		has_to_hold(state, less(int_const(0), variable.value.len), call.pos.line, fmt.tprintf("'%s' is empty at this pop", name))
-		variable.value.len = length_if(less(int_const(0), variable.value.len), sub(variable.value.len, int_const(1)))
-		result = {type = variable.value.type.element, ast = element_at(variable.value.ast, variable.value.len)}
+		has_to_hold(state, less(int_const(0), array.len), call.pos.line, fmt.tprintf("'%s' is empty at this pop", name))
+		array.len = one_less
+		result = {type = array.type.element, ast = element_at(array.ast, array.len)}
+	case "pop_front":
+		has_to_hold(state, less(int_const(0), array.len), call.pos.line, fmt.tprintf("'%s' is empty at this pop_front", name))
+		result = {type = array.type.element, ast = element_at(array.ast, int_const(0))}
+		array.ast, array.len = elements_from(array.ast, int_const(1)), one_less
+	case "ordered_remove", "unordered_remove":
+		if len(numbers) != 1 do return {}, unsupported(call.pos, "%s", quoted(call))
+		wants(state, call, is_element, "the index is out of bounds")
+		if operation == "ordered_remove" do array.ast = with_a_gap(state, name, array, at, int_const(1))
+		else do array.ast = with_element(array.ast, at, element_at(array.ast, sub(array.len, int_const(1))))
+		array.len = one_less
+	case "remove_range":
+		if len(numbers) != 2 do return {}, unsupported(call.pos, "%s", quoted(call))
+		wants(state, call, and(at_most(int_const(0), at), and(at_most(at, numbers[1]), at_most(numbers[1], array.len))), "the range is out of bounds")
+		removed := sub(numbers[1], at)
+		array.ast = with_a_gap(state, name, array, at, removed)
+		array.len = length_if(is_between(removed, {0, 0}), array.len) if removed == int_const(0) else length_if(at_most(removed, array.len), simplified(sub(array.len, removed)))
+	case "inject_at", "assign_at":
+		if len(call.args) != 3 do return {}, unsupported(call.pos, "%s", quoted(call))
+		value := evaluate_as(call.args[2], state, array.type.element, false) or_return
+		wants(state, call, and(at_most(int_const(0), at), at_most(at, array.len)), "it is behind the end, and what would be in between isn't supported")
+		if operation == "inject_at" do array.ast, array.len = with_a_gap(state, name, array, at, int_const(-1)), one_more(state, array.len)
+		else do array.len = if_then_else(less(at, array.len), array.len, one_more(state, array.len))
+		array.ast = with_element(array.ast, at, value.ast)
+	case "resize":
+		if len(numbers) != 1 do return {}, unsupported(call.pos, "%s", quoted(call))
+		wants(state, call, and(at_most(int_const(0), at), is_length(at)), "the new length is negative")
+		array.ast, array.len = with_zeros(state, name, array, at), length_if(is_length(at), at)
 	case "append":
-		for arg in call.args[1:] {
-			if call.ellipsis.kind == .Ellipsis { // append(&a, ..more)
-				more := evaluate(arg, state) or_return
-				variable = lookup(state.env[:], name)
-				variable.value = joined_slices(state, name, variable.value, more) or_return
+		values := make([]Value, len(call.args) - 1)
+		is_rest := call.ellipsis.kind == .Ellipsis // append(&a, ..more)
+		for arg, i in call.args[1:] do values[i] = (evaluate(arg, state) or_return) if is_rest else evaluate_as(arg, state, array.type.element, false) or_return
+		for value in values {
+			if is_rest {
+				array = joined_slices(state, name, array, value) or_return
 				continue
 			}
-			value := evaluate_as(arg, state, variable.value.type.element, false) or_return
-			variable = lookup(state.env[:], name)
-			variable.value.ast = with_element(variable.value.ast, variable.value.len, value.ast)
-			is_known := is_number(variable.value.len)
-			longer := add(variable.value.len, int_const(1))
-			if is_known do longer = simplified(longer)
-			assume(state, is_length(longer))
-			variable.value.len = length_if(is_length(longer), longer)
+			array.ast = with_element(array.ast, array.len, value.ast)
+			array.len = one_more(state, array.len)
 		}
 	}
+	change_place(state, place, array, call.pos.line)
+	forget_places_in(state, place.variable)
 	return result, true
+}
+
+MOST_MOVED :: 16
+
+// The elements from 'at' on come from 'by' further behind, or from before that if it is less than zero.
+with_a_gap :: proc(state: ^State, name: string, array: Value, at, by: Term) -> Term {
+	first, first_known := known_number(simplified(at))
+	step, step_known := known_number(simplified(by))
+	length, length_known := known_number(array.len)
+	if first_known && step_known && length_known && length <= MOST_MOVED {
+		moved := array.ast
+		for i in first..<length + max(-step, 0) do if i + step >= first do moved = with_element(moved, int_const(i), element_at(array.ast, int_const(i + step)))
+		return moved
+	}
+	moved, k := fresh_constant(name, sort_in(array.ast)), fresh_constant("k", int_sort)
+	new, old := element_at(moved, k), element_at(array.ast, k)
+	assume(state, for_all({k}, {pattern(new)}, equal(new, if_then_else(less(k, at), old, element_at(array.ast, add(k, by))))))
+	// The same for who looks at one of the old elements. The ones in the gap are gone.
+	if allowed_in_pattern(old) do assume(state, for_all({k}, {pattern(old)}, and(implies(less(k, at), equal(new, old)), implies(at_most(at, sub(k, by)), equal(element_at(moved, sub(k, by)), old)))))
+	return moved
+}
+
+with_zeros :: proc(state: ^State, name: string, array: Value, length: Term) -> Term {
+	nothing := zero(array.type.element).ast
+	before, before_known := known_number(array.len)
+	after, after_known := known_number(simplified(length))
+	if before_known && after_known && after - before <= MOST_MOVED {
+		longer := array.ast
+		for i in before..<after do longer = with_element(longer, int_const(i), nothing)
+		return longer
+	}
+	longer, k := fresh_constant(name, sort_in(array.ast)), fresh_constant("k", int_sort)
+	new, old := element_at(longer, k), element_at(array.ast, k)
+	is_new := and(at_most(array.len, k), less(k, length))
+	assume(state, for_all({k}, {pattern(new)}, equal(new, if_then_else(is_new, nothing, old))))
+	if allowed_in_pattern(old) do assume(state, for_all({k}, {pattern(old)}, implies(not(is_new), equal(new, old))))
+	return longer
 }
 
 // What append(&a, ..more) makes of a

@@ -5,15 +5,28 @@ slice.sort_by is a hybrid of a dozen algorithms with 3000 lines, with SIMD and b
 it is trusted that it does what its documentation says.
 */
 
-@(Verify=core:slice/sort.odin:sort_by_runtime#811197302940b7b2)
-trusted
-requires is_strict_weak_order(less)
-ensures is_permutation(old(data), data)
-ensures is_sorted(data, less)
+@(verify = "core:slice/sort.odin", code = "811197302940b7b2")
+sort_by_runtime :: contract {
+	trusted
+	requires is_strict_weak_order(less)
+	ensures is_permutation(old(data), data)
+	ensures is_sorted(data, less)
+}
 
 // It is chosen for a 'less' that is known when it is compiled with -o:speed.
-@(Verify=core:slice/sort.odin:sort_by_constant#ba3d99e255c6fe99)
-trusted
-requires is_strict_weak_order(less)
-ensures is_permutation(old(data), data)
-ensures is_sorted(data, less)
+@(verify = "core:slice/sort.odin", code = "ba3d99e255c6fe99")
+sort_by_constant :: contract {
+	trusted
+	requires is_strict_weak_order(less)
+	ensures is_permutation(old(data), data)
+	ensures is_sorted(data, less)
+}
+
+// For everything that has an order of its own. NaN has none, and then nobody knows what comes out.
+@(verify = "core:slice/sort.odin", code = "8c0231694aaea691")
+sort :: contract {
+	trusted
+	requires forall i in 0..<len(data) :: data[i] == data[i]
+	ensures is_permutation(old(data), data)
+	ensures forall i in 0..<len(data), j in i..<len(data) :: data[i] <= data[j]
+}

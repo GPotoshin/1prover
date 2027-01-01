@@ -7,7 +7,7 @@ The same puzzle, but the solution can't look at the weights: it only says which 
 Balls :: distinct bit_set[0..<8; u8]
 
 /* @Verif
-sum :: pred(balls: []u32, set: Balls) -> Zahl {
+sum :: func(balls: []u32, set: Balls) -> Zahl {
 	(int(balls[0]) if 0 in set else 0) + (int(balls[1]) if 1 in set else 0) + (int(balls[2]) if 2 in set else 0) + (int(balls[3]) if 3 in set else 0) +
 	(int(balls[4]) if 4 in set else 0) + (int(balls[5]) if 5 in set else 0) + (int(balls[6]) if 6 in set else 0) + (int(balls[7]) if 7 in set else 0)
 }

@@ -6,7 +6,7 @@ Ring :: struct { first, count: int }
 
 /* @Verif
 is_valid :: pred(data: []$T, r: Ring) -> bool { 0 <= r.first && r.first < len(data) && 0 <= r.count && r.count <= len(data) }
-place :: pred(data: []$T, r: Ring, i: Zahl) -> Zahl { r.first + i if r.first + i < len(data) else r.first + i - len(data) }
+place :: func(data: []$T, r: Ring, i: Zahl) -> Zahl { r.first + i if r.first + i < len(data) else r.first + i - len(data) }
 */
 
 // @Verif requires is_valid(data, r^) && r.count < len(data)

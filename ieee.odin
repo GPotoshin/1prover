@@ -1,11 +1,12 @@
 package main
 
+import "core:math"
 import "core:odin/tokenizer"
 import "z3"
 
 // Only typed Odin floats use FP sorts. Real and untyped decimal literals
 // remain rationals. A conversion to a machine type rounds once at its width.
-ieee_float :: proc(type: ^Type) -> bool { return options.ieee && type != nil && is_float(type) }
+ieee_float :: proc(type: ^Type) -> bool { return verifier.is_ieee && type != nil && is_float(type) }
 
 ieee_rounding :: proc() -> Term { return z3.mk_fpa_round_nearest_ties_to_even(z3_context) }
 
@@ -87,12 +88,40 @@ ieee_binary :: proc(op: tokenizer.Token_Kind, x, y: Value) -> (value: Value, ok:
 	return value, true
 }
 
+// x <= 0.1 in a #Real: 0.1 is no float, so this is about the one below it. What is calculated there isn't a float at all.
+ieee_exactly :: proc(op: tokenizer.Token_Kind, left, right: Value) -> (value: Value, ok: bool) {
+	op, x, y := op, left, right
+	if op < .Cmp_Eq || op > .Gt_Eq do return
+	if !is_float_value(x) {
+		x, y = y, x
+		op = .Gt if op == .Lt else .Gt_Eq if op == .Lt_Eq else .Lt if op == .Gt else .Lt_Eq if op == .Gt_Eq else op
+	}
+	if is_float_value(y) {
+		if x.length < y.length do x = ieee_conversion(x, y.type) or_return
+		if y.length < x.length do y = ieee_conversion(y, x.type) or_return
+		return ieee_binary(op, x, y)
+	}
+	if y.type == nil || y.kind != .Real && y.kind != .Int || !is_number(y.ast) do return
+	exact := y.ast if y.kind == .Real else int_to_real(y.ast)
+	near := nearest_float(exact, x.length) or_return
+	if float_number(near) != exact {
+		if op == .Cmp_Eq || op == .Not_Eq do return bool_value(false_formula if op == .Cmp_Eq else true_formula), true
+		is_upper := op == .Lt || op == .Lt_Eq // then the largest float below it is the limit, and otherwise the smallest one above it
+		if is_true(real_less(exact, float_number(near))) == is_upper {
+			towards := min(f64) if is_upper else max(f64)
+			near = f64(math.nextafter(f32(near), f32(towards))) if x.length == 32 else math.nextafter(near, towards)
+		}
+		op = .Lt_Eq if is_upper else .Gt_Eq
+	}
+	return ieee_binary(op, x, ieee_constant(float_number(near), x.type))
+}
+
 ieee_predicate :: proc(name: string) -> bool {
 	return name == "fp_is_nan" || name == "fp_is_inf" || name == "fp_is_finite" || name == "fp_is_negative_zero"
 }
 
-ieee_test :: proc(name: string, a: Term) -> Value {
-	c := z3_context
+ieee_test :: proc(name: string, x: Value) -> Value {
+	c, a := z3_context, x.ast
 	switch name {
 	case "fp_is_nan": return bool_value(ieee_nan(a))
 	case "fp_is_inf": return bool_value(z3.mk_fpa_is_infinite(c, a))
@@ -113,4 +142,41 @@ print_ieee :: proc(a: Term, bits: int) {
 		if bits == 32 do log("%v", transmute(f32)u32(word))
 		else do log("%v", transmute(f64)word)
 	} else do log("%s", string(z3.ast_to_string(z3_context, a)))
+}
+
+/*
+Every proof is tried with numbers first, see reals.odin, because that is much faster. If it only holds without NaN and infinity, or doesn't work at
+all, then it is tried once more with the bits. Whatever that proves is true for every float, and if it doesn't work the first result stays.
+*/
+MILLISECONDS_WITH_BITS :: 10_000
+MILLISECONDS_WITHOUT_NOTE :: 2_000 // it is proved already, but only for numbers
+
+limit_try_with_bits :: proc(before: ^Theorem_Result) {
+	if before == nil do return
+	is_proved := before.state == .Proved
+	most: u32 = MILLISECONDS_WITHOUT_NOTE if is_proved else MILLISECONDS_WITH_BITS
+	options.budget = min(options.budget, most) if options.budget != 0 else most
+	if is_proved do without_examples = true // they are only there to say what is wrong
+}
+
+try_with_bits :: proc(job: ^Theorem_Job) -> (again: bool) {
+	theorem, result := job.theorem, &job.result
+	if !theorem.is_ieee {
+		is_worth_it := result.needs_ieee || result.has_floats && !result.is_wrong && (result.state == .Proved || (job.kind == .Whole || job.kind == .Second_Try) && result.state != .Proved)
+		if !is_worth_it do return false
+		if !result.needs_ieee do theorem.with_numbers = new_clone(result^)
+		theorem.is_ieee = true
+		return true
+	}
+	if theorem.with_numbers == nil do return false
+	before := theorem.with_numbers^
+	theorem.with_numbers = nil
+	before.time += result.time
+	if result.state == .Proved || result.state == .Not_Proved && result.is_wrong && before.state != .Proved {
+		result.time = before.time
+		return false
+	}
+	result^ = before
+	theorem.is_ieee, theorem.has_bits = false, false
+	return false
 }

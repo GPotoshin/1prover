@@ -1,7 +1,7 @@
 package fibonacci
 
 /* @Verif
-fib :: pred(n: Zahl) -> Nat { 0 if n <= 0 else 1 if n == 1 else fib(n - 1) + fib(n - 2) }
+fib :: func(n: Zahl) -> Nat { 0 if n <= 0 else 1 if n == 1 else fib(n - 1) + fib(n - 2) }
 grows :: lemma(k, n: Zahl) { requires k <= n ensures fib(k) <= fib(n) }
 */
 
@@ -37,9 +37,9 @@ List :: struct {
 }
 
 /* @Verif
-sum :: pred(l: ^List) -> Nat { 0 if l == nil else fib(l.n) + sum(l.next) }
-work :: pred(l: ^List) -> Nat { 0 if l == nil else power_of_3(l.n) + work(l.next) }
-power_of_3 :: pred(n: Zahl) -> Nat { 1 if n <= 0 else 3 * power_of_3(n - 1) }
+sum :: func(l: ^List) -> Nat { 0 if l == nil else fib(l.n) + sum(l.next) }
+work :: func(l: ^List) -> Nat { 0 if l == nil else power_of_3(l.n) + work(l.next) }
+power_of_3 :: func(n: Zahl) -> Nat { 1 if n <= 0 else 3 * power_of_3(n - 1) }
 */
 
 // @Verif requires acc >= 0 && acc + sum(l) <= max(int)

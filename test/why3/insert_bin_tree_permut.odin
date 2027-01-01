@@ -10,7 +10,7 @@ Tree :: struct {
 }
 
 /* @Verif
-num_occ :: pred(x: int, t: ^Tree) -> int {
+num_occ :: func(x: int, t: ^Tree) -> int {
 	0 if t == nil else (1 if x == t.v else 0) + num_occ(x, t.left) + num_occ(x, t.right)
 }
 */

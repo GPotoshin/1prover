@@ -1,6 +1,8 @@
-# What was in the way
+# avl
 
-Notes from porting the AVL trees of Why3: https://toccata.gitlabpages.inria.fr/toccata/gallery/avl.en.html
+The [AVL trees](https://toccata.gitlabpages.inria.fr/toccata/gallery/avl.en.html) of Why3.
+
+## What was in the way
 
 The code has no assert, no `use`, no `decreases` and no invariant. There are 4 lemmas without proofs. All 31 versions that were broken on
 purpose are refused.

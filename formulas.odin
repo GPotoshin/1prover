@@ -24,6 +24,12 @@ contains_binder: map[Term]bool
 
 start_z3 :: proc() {
 	contains_binder, has_cases = {}, {}
+	for &type in types_in_arena() {
+		type.sort, type.limited = nil, nil
+		if type.record != nil do type.record.sort, type.record.pointer_sort = nil, nil
+		if type.enumeration != nil do type.enumeration.sort = nil
+		if type.unknown != nil do type.unknown.sort = nil
+	}
 	if options.log_z3 do for name in ([]cstring{"pp.min_alias_size", "pp.max_depth"}) do z3.global_param_set(name, "1000000") // its abbreviations are a!1 and so on, like some of the names here
 	config := z3.mk_config()
 	defer z3.del_config(config)

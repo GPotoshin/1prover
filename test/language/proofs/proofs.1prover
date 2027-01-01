@@ -1,0 +1,39 @@
+package proofs
+
+// Steps for a reader and for the prover. Each one is checked, and what is known in an if stays in there.
+
+power :: func(x: Zahl, n: Nat) -> Zahl { 1 if n == 0 else x * power(x, n - 1) }
+fits_in :: pred(x: Zahl, n: Nat) { forall k in 0..=n :: power(x, k) <= max(int) }
+
+@(abstract)
+f :: func(n: Nat) -> Nat
+
+power_of_sum :: lemma(x: Zahl, n, m: Nat) {
+	decreases n
+	ensures power(x, n + m) == power(x, n) * power(x, m)
+	proof {
+		if n > 0 {
+			use power_of_sum(x, n - 1, m)
+			assert power(x, n + m) == x * power(x, n - 1 + m)
+		}
+	}
+}
+
+power_step :: lemma(x: Zahl, n: Nat) {
+	ensures power(x, 2 * n) == power(x, n) * power(x, n)
+	proof { use power_of_sum(x, n, n) }
+}
+
+bound :: lemma(x: Zahl, n: Nat) {
+	requires x >= 1
+	ensures power(x, n) >= 1
+	decreases n
+	proof {
+		if n > 0 {
+			use bound(x, n - 1)
+			assert power(x, n - 1) >= 1
+		} else {
+			assert n == 0
+		}
+	}
+}

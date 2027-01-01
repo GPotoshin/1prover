@@ -30,7 +30,7 @@ follow :: proc(lights: []bool, i: Instruction) {
 	}
 }
 
-// @Verif how_many :: pred(lights: []bool, n: int) -> int { 0 if n <= 0 else how_many(lights, n - 1) + (1 if lights[n - 1] else 0) }
+// @Verif how_many :: func(lights: []bool, n: int) -> int { 0 if n <= 0 else how_many(lights, n - 1) + (1 if lights[n - 1] else 0) }
 
 // @Verif ensures result == how_many(lights, len(lights))
 count_lights :: proc(lights: []bool) -> int {

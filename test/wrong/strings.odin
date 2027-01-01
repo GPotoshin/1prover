@@ -3,11 +3,11 @@
 package wrong
 
 /* @Verif
-steps :: pred(a: string) -> Nat { 0 if a == "" else 1 + steps(a[1:]) }
+steps :: func(a: string) -> Nat { 0 if a == "" else 1 + steps(a[1:]) }
 // Nothing smaller has a zero length, so with the claim for a[1:] of an empty string it would be proved.
 descent_wrong :: lemma(a: string) { ensures len(a) == 7 || steps(a) == 7 }
 descent2_wrong :: lemma(a, b: string) { ensures 1 == 2 assert steps(a[1:]) >= 0 assert steps(b[1:]) >= 0 }
-first :: pred(s: string) -> u8 { s[0] }
+first :: func(s: string) -> u8 { s[0] }
 first_is :: lemma(s: string) { ensures first(s) == s[0] }
 empty_wrong :: lemma(a: string) { requires len(a) > 3 ensures a[0] == a[1] use first_is(a[0:0]) use first_is(a[1:1]) }
 empty2_wrong :: lemma(a: string) { requires len(a) > 3 ensures a[0] == a[1] use first_is(a[2:0]) use first_is(a[3:1]) }
@@ -22,7 +22,7 @@ is_distance :: pred(a, b: string, n: Zahl) -> bool {
 	b != "" && is_distance(a, b[1:], n - 1) ||
 	a != "" && b != "" && a[0] == b[0] && is_distance(a[1:], b[1:], n)
 }
-least :: pred(a, b: string) -> Nat {
+least :: func(a, b: string) -> Nat {
 	len(b) if a == "" else len(a) if b == "" else
 	least(a[1:], b[1:]) if a[0] == b[0] else
 	min(least(a[1:], b), least(a, b[1:])) + 1

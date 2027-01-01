@@ -1,7 +1,8 @@
-# What was in the way
+# verifythis_2015_parallel_gcd
 
-Notes from porting [verifythis_2015_parallel_gcd](https://toccata.gitlabpages.inria.fr/toccata/gallery/verifythis_2015_parallel_gcd.en.html). 3 not proved, none wrong.
+[verifythis_2015_parallel_gcd](https://toccata.gitlabpages.inria.fr/toccata/gallery/verifythis_2015_parallel_gcd.en.html). Two threads that subtract from each other's number.
 
-- **Nothing here is concurrency**: the `Interleaving` module of the original models a thread with a program counter and a fair scheduler (`schedule`, `progress_thread`, `prog_index`), which 1prover has no vocabulary for. Only module `ParallelGCD` is ported, and the `if any bool` choice between the two threads becomes taking both steps in one round, which is a refinement of any interleaving.
-- **`gcd` is not in 1prover's vocabulary** and `test/toccata/gcd` states it differently (`is_gcd` with a Bezout witness). Here it is Euclid's recursion, and 1prover does not unfold it: ```NOT PROVED in gcd_sub: maybe what it says isn't always true / gcd_sub :: lemma(a, b: Nat) { requires a >= b ensures gcd(a, b) == gcd(a - b, b) } / 20000 runs of the code don't break it```, the same for `gcd_sym`, and ```parallel_gcd: maybe 'invariant gcd(a, b) == gcd(a0, b0)' isn't kept by an iteration```. A `gcd` that unfolds one step would settle all three.
-- A first `gcd_sub` over `Zahl` was caught wrong, correctly: ```WRONG in gcd_sub: what it says isn't always true / with a = -3, b = -6```. The original's `for all a b: int` is about positives only, and `Nat` says so.
+## What was in the way
+
+- Only the module with the algorithm is here. The one with the scheduler has program counters and fairness, and there are no words for that.
+- Both threads take their step in one round. That is one of the orders that the original allows.

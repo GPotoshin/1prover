@@ -18,18 +18,18 @@ Queue :: struct($T: typeid) {
 }
 
 /* @Verif
-length :: pred(l: ^List($T)) -> Nat { 0 if l == nil else 1 + length(l.rest) }
+length :: func(l: ^List($T)) -> Nat { 0 if l == nil else 1 + length(l.rest) }
 
-size :: pred(q: Queue($T)) -> Nat { length(q.front) + length(q.rear) }
-size :: pred(q: ^Queue($T)) -> Nat { length(q.front) + length(q.rear) }
+size :: func(q: Queue($T)) -> Nat { length(q.front) + length(q.rear) }
+size :: func(q: ^Queue($T)) -> Nat { length(q.front) + length(q.rear) }
 
-head :: pred(l: ^List($T), i: Zahl) -> T { l.first if l == nil || i <= 0 else head(l.rest, i - 1) }
+head :: func(l: ^List($T), i: Zahl) -> T { l.first if l == nil || i <= 0 else head(l.rest, i - 1) }
 
 // The element at a position of the sequence: the rear first, then the front backwards.
-item :: pred(q: ^Queue($T), i: Zahl) -> T {
+item :: func(q: ^Queue($T), i: Zahl) -> T {
 	(head(q.rear, i) if i < length(q.rear) else head(q.front, length(q.front) - 1 - (i - length(q.rear)))) if 0 <= i && i < size(q) else q.rear.first
 }
-item :: pred(q: Queue($T), i: Zahl) -> T {
+item :: func(q: Queue($T), i: Zahl) -> T {
 	(head(q.rear, i) if i < length(q.rear) else head(q.front, length(q.front) - 1 - (i - length(q.rear)))) if 0 <= i && i < size(q) else q.rear.first
 }
 
@@ -39,7 +39,7 @@ rev_prefix :: pred(l: ^List($T), k: Zahl, acc: ^List($T)) -> bool {
 }
 
 // a followed by b
-joined :: pred(a, b: ^List($T)) -> ^List($T) { b if a == nil else {a.first, ..joined(a.rest, b)} }
+joined :: func(a, b: ^List($T)) -> ^List($T) { b if a == nil else {a.first, ..joined(a.rest, b)} }
 
 joined_ok :: pred(a, b, r: ^List($T)) -> bool {
 	length(r) == length(a) + length(b) && forall i in 0..<length(r) :: head(r, i) == (head(a, i) if i < length(a) else head(b, i - length(a)))

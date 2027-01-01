@@ -1,17 +1,27 @@
 package bytes
 
-@(Verify=core:bytes/bytes.odin:equal#a7fcbca74f1891f3)
-ensures result == (len(a) == len(b) && forall k in 0..<len(a) :: a[k] == b[k])
+@(verify = "core:bytes/bytes.odin")
+equal :: contract {
+	ensures result == (len(a) == len(b) && forall k in 0..<len(a) :: a[k] == b[k])
+}
 
-@(Verify=core:bytes/bytes.odin:has_prefix#65372ae8cce1cb7a)
-ensures result == (len(s) >= len(prefix) && forall k in 0..<len(prefix) :: s[k] == prefix[k])
+@(verify = "core:bytes/bytes.odin")
+has_prefix :: contract {
+	ensures result == (len(s) >= len(prefix) && forall k in 0..<len(prefix) :: s[k] == prefix[k])
+}
 
-@(Verify=core:bytes/bytes.odin:has_suffix#f080b5aa5f7e8558)
-ensures result == (len(s) >= len(suffix) && forall k in 0..<len(suffix) :: s[len(s) - len(suffix) + k] == suffix[k])
+@(verify = "core:bytes/bytes.odin")
+has_suffix :: contract {
+	ensures result == (len(s) >= len(suffix) && forall k in 0..<len(suffix) :: s[len(s) - len(suffix) + k] == suffix[k])
+}
 
-@(Verify=core:bytes/bytes.odin:is_null#9d2bd4aaeb310970)
-ensures result == (r == 0)
+@(verify = "core:bytes/bytes.odin")
+is_null :: contract {
+	ensures result == (r == 0)
+}
 
-@(Verify=core:bytes/bytes.odin:is_space#9663bbee35b72d0b)
-ensures r == ' ' || r == '\t' || r == '\n' || r == '\r' ==> result
-ensures r == 'a' || r == '0' ==> !result
+@(verify = "core:bytes/bytes.odin")
+is_space :: contract {
+	ensures r == ' ' || r == '\t' || r == '\n' || r == '\r' ==> result
+	ensures r == 'a' || r == '0' ==> !result
+}

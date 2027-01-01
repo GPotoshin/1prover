@@ -6,8 +6,8 @@ List :: struct($T: typeid) {
 }
 
 /* @Verif
-size :: pred(l: ^List($T)) -> Nat { 0 if l == nil else 1 + size(l.next) }
-nth :: pred(l: ^List($T), i: Zahl) -> T { l.first if i <= 0 else nth(l.next, i - 1) }
+size :: func(l: ^List($T)) -> Nat { 0 if l == nil else 1 + size(l.next) }
+nth :: func(l: ^List($T), i: Zahl) -> T { l.first if i <= 0 else nth(l.next, i - 1) }
 */
 
 // @Verif ensures result == size(l)

@@ -17,28 +17,28 @@ List :: struct($T: typeid) {
 
 /* @Verif
 // The length of a ^List, which is length of the original. The built-in list_length is for slices.
-len_l :: pred(l: ^List(int)) -> int { decreases l   0 if l == nil else 1 + len_l(l.next) }
+len_l :: func(l: ^List(int)) -> int { decreases l   0 if l == nil else 1 + len_l(l.next) }
 
 // take: the first n elements of a list, which is `take` of the original.
-take_l :: pred(n: int, l: ^List(int)) -> ^List(int) { decreases n
+take_l :: func(n: int, l: ^List(int)) -> ^List(int) { decreases n
 	nil if n <= 0 || l == nil else &List(int){l.value, take_l(n - 1, l.next)}
 }
 
 // push: a new element in front, which is Cons.
-push_l :: pred(x: int, l: ^List(int)) -> ^List(int) { &List(int){x, l} }
+push_l :: func(x: int, l: ^List(int)) -> ^List(int) { &List(int){x, l} }
 
 // join: a ++ b.
-join_l :: pred(a, b: ^List(int)) -> ^List(int) { decreases a
+join_l :: func(a, b: ^List(int)) -> ^List(int) { decreases a
 	b if a == nil else &List(int){a.value, join_l(a.next, b)}
 }
 
 // The model of a buffer: history h and the list xs. get takes the first h.
-get_l :: pred(b: Buf) -> ^List(int) { take_l(b.h, b.xs) }
+get_l :: func(b: Buf) -> ^List(int) { take_l(b.h, b.xs) }
 
 // Position i of xs ++ ys, which is take (i+1) (xs ++ ys) minus the last one.
-nth_of :: pred(l: ^List(int), i: Zahl) -> int { decreases l   l.value if i <= 0 else nth_of(l.next, i - 1) }
+nth_of :: func(l: ^List(int), i: Zahl) -> int { decreases l   l.value if i <= 0 else nth_of(l.next, i - 1) }
 
-nth_l :: pred(xs, ys: ^List(int), i: Zahl) -> int {
+nth_l :: func(xs, ys: ^List(int), i: Zahl) -> int {
 	nth_of(xs, i) if i < len_l(xs) else nth_of(ys, i - len_l(xs))
 }
 

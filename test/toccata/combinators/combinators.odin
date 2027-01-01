@@ -26,7 +26,7 @@ is_value :: pred(t: ^Term) -> bool {
 	t != nil && (t.kind != .Apply || is_value(t.f) && is_value(t.x) && (t.f.kind != .Apply || t.f.f.kind == .S))
 }
 is_redex :: pred(t: ^Term) -> bool { t != nil && t.kind == .Apply && is_value(t.f) && is_value(t.x) && !is_value(t) }
-contracted :: pred(t: ^Term) -> ^Term {
+contracted :: func(t: ^Term) -> ^Term {
 	t.f.x if t.f.f.kind == .K else &Term{.Apply, &Term{.Apply, t.f.f.x, t.x}, &Term{.Apply, t.f.x, t.x}}
 }
 
@@ -94,7 +94,7 @@ value_of_Ks :: proc(t: ^Term) -> ^Term {
 
 /* @Verif
 // K, K K, K K K, ...
-row :: pred(n: Zahl) -> ^Term { &Term{.K, nil, nil} if n <= 0 else &Term{.Apply, row(n - 1), &Term{.K, nil, nil}} }
+row :: func(n: Zahl) -> ^Term { &Term{.K, nil, nil} if n <= 0 else &Term{.Apply, row(n - 1), &Term{.K, nil, nil}} }
 two_less :: lemma(n: Zahl) { requires n >= 2 ensures reaches(row(n), row(n - 2)) }
 rows_become_K_or_K_K :: lemma(n: Nat) { ensures reaches(row(2 * n), row(0)) && reaches(row(2 * n + 1), row(1)) }
 */

@@ -122,7 +122,7 @@ equal_by_requires :: proc(number: Term, state: ^State) -> []Term {
 	be_quiet()
 	found: [dynamic]Term
 	append(&found, number)
-	add_once(&found, calculated_length(number))
+	if length := calculated_length(number); length != number do for same in ([]Term{length, simplified(length)}) do add_once(&found, same)
 	scope := scope_of(state)
 	for clause in clauses_with(.Requires) do for node in conjuncts_of_node(clause.prop) do if node.id == .Eq {
 		left := evaluate_node(first(node), &scope) or_continue

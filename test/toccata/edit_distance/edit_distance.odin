@@ -9,7 +9,7 @@ is_distance :: pred(a, b: string, n: Zahl) -> bool {
 	a != "" && b != "" && a[0] == b[0] && is_distance(a[1:], b[1:], n)
 }
 
-least :: pred(a, b: string) -> Nat {
+least :: func(a, b: string) -> Nat {
 	len(b) if a == "" else len(a) if b == "" else
 	least(a[1:], b[1:]) if a[0] == b[0] else
 	min(least(a[1:], b), least(a, b[1:])) + 1

@@ -12,12 +12,12 @@ package verifythis_2018_le_rouge_et_le_noir_1
 /* @Verif
 // The number of colourings of length n, by the recurrence the original proves with its sets.
 // A red tile of length k leaves j = n - k - 1 places after the black separator.
-parts :: pred(j: Zahl) -> int {
+parts :: func(j: Zahl) -> int {
 	decreases 2 * j + 1
 	0 if j < 0 else parts(j - 1) + colorings(j)
 }
 
-colorings :: pred(n: Zahl) -> int {
+colorings :: func(n: Zahl) -> int {
 	decreases 2 * n
 	1 if n <= 2 else colorings(n - 1) + parts(n - 4) + 1
 }

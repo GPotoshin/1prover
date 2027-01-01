@@ -23,13 +23,13 @@ Pair :: struct {
 }
 
 /* @Verif
-length :: pred(l: ^List) -> Nat { 0 if l == nil else 1 + length(l.next) }
-last :: pred(l: ^List) -> int { decreases l  l.value if l.next == nil else last(l.next) }
-init :: pred(l: ^List) -> ^List { decreases l  nil if l == nil || l.next == nil else &List{l.value, init(l.next)} }
-take :: pred(l: ^List, k: Nat) -> ^List { decreases k  nil if k <= 0 || l == nil else &List{l.value, take(l.next, k - 1)} }
-drop :: pred(l: ^List, k: Nat) -> ^List { decreases k  l if k <= 0 else drop(l.next, k - 1) }
+length :: func(l: ^List) -> Nat { 0 if l == nil else 1 + length(l.next) }
+last :: func(l: ^List) -> int { decreases l  l.value if l.next == nil else last(l.next) }
+init :: func(l: ^List) -> ^List { decreases l  nil if l == nil || l.next == nil else &List{l.value, init(l.next)} }
+take :: func(l: ^List, k: Nat) -> ^List { decreases k  nil if k <= 0 || l == nil else &List{l.value, take(l.next, k - 1)} }
+drop :: func(l: ^List, k: Nat) -> ^List { decreases k  l if k <= 0 else drop(l.next, k - 1) }
 // `combine x (reverse z)`: the k-th pair is the k-th of x with the k-th from the end of z
-pairs :: pred(x, z: ^List) -> ^Pair { decreases x  nil if x == nil else &Pair{x.value, last(z), pairs(x.next, init(z))} }
+pairs :: func(x, z: ^List) -> ^Pair { decreases x  nil if x == nil else &Pair{x.value, last(z), pairs(x.next, init(z))} }
 
 take_all :: lemma(y: ^List) { ensures take(y, length(y)) == y decreases y }
 

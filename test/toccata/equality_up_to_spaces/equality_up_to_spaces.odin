@@ -1,7 +1,7 @@
 package equality_up_to_spaces
 
 /* @Verif
-without_spaces :: pred(s: string) -> string { "" if s == "" else without_spaces(s[1:]) if s[0] == ' ' else s[:1] + without_spaces(s[1:]) }
+without_spaces :: func(s: string) -> string { "" if s == "" else without_spaces(s[1:]) if s[0] == ' ' else s[:1] + without_spaces(s[1:]) }
 */
 
 // @Verif ensures result == (without_spaces(x) == without_spaces(y))

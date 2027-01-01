@@ -9,7 +9,7 @@ Password :: [8]int
 is_confusing :: proc(letter: int) -> bool { return letter == 'i' - 'a' || letter == 'l' - 'a' || letter == 'o' - 'a' }
 
 /* @Verif
-number :: pred(p: Password) -> Zahl { ((((((Zahl(p[0]) * 26 + p[1]) * 26 + p[2]) * 26 + p[3]) * 26 + p[4]) * 26 + p[5]) * 26 + p[6]) * 26 + p[7] }
+number :: func(p: Password) -> Zahl { ((((((Zahl(p[0]) * 26 + p[1]) * 26 + p[2]) * 26 + p[3]) * 26 + p[4]) * 26 + p[5]) * 26 + p[6]) * 26 + p[7] }
 has_letters :: pred(p: Password) { forall i in 0..<8 :: 0 <= p[i] && p[i] < 26 }
 is_good :: pred(p: Password) {
 	(forall i in 0..<8 :: !is_confusing(p[i])) &&

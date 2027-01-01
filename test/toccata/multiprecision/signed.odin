@@ -3,7 +3,7 @@ package multiprecision
 // Numbers with a sign, which is on its own here
 
 /* @Verif
-with_sign :: pred(x: Zahl, is_negative: bool) -> Zahl { -x if is_negative else x }
+with_sign :: func(x: Zahl, is_negative: bool) -> Zahl { -x if is_negative else x }
 */
 
 // result = a + b, and the carry has the same sign as the result

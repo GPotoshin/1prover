@@ -1,8 +1,10 @@
-# What was in the way
+# hoare
 
-Notes from porting Hoare's algorithms 63 (partition), 64 (quicksort) and 65 (find). In the end there are 10 clauses for all three, and no
+Hoare's algorithms 63 (partition), 64 (quicksort) and 65 (find). In the end there are 10 clauses for all three, and no
 invariant, assert or `decreases` at all. Why3 has 36 + 15 + 18 (`requires`, `ensures`, `invariant`, `variant`, `assert`, `writes`), because its
 `partition` also needs ghost results and the proofs of quicksort and find are helped with asserts about the permutation.
+
+## What was in the way
 
 `quicksort` and `find` were proved at the first try. All of the changes were for `partition`, or for things that aren't about proving.
 

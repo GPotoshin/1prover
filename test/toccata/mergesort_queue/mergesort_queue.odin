@@ -25,10 +25,10 @@ List :: struct {
 }
 
 /* @Verif
-length :: pred(q: ^List) -> Nat { 0 if q == nil else 1 + length(q.next) }
+length :: func(q: ^List) -> Nat { 0 if q == nil else 1 + length(q.next) }
 
 // the queue with `b` behind it
-joined :: pred(a, b: ^List) -> ^List { b if a == nil else &List{a.value, joined(a.next, b)} }
+joined :: func(a, b: ^List) -> ^List { b if a == nil else &List{a.value, joined(a.next, b)} }
 
 // no value of the queue is less than x
 is_below :: pred(x: Zahl, q: ^List) -> bool { q == nil || (x <= q.value && is_below(x, q.next)) }
@@ -36,20 +36,20 @@ is_below :: pred(x: Zahl, q: ^List) -> bool { q == nil || (x <= q.value && is_be
 // every value is no greater than the one after it, which is that the rest is below the first
 sorted_list :: pred(q: ^List) -> bool { q == nil || (is_below(q.value, q.next) && sorted_list(q.next)) }
 
-occ :: pred(x: Zahl, q: ^List) -> Nat {
+occ :: func(x: Zahl, q: ^List) -> Nat {
 	0 if q == nil else (1 if q.value == x else 0) + occ(x, q.next)
 }
 
 mem :: pred(x: Zahl, q: ^List) -> bool { 0 < occ(x, q) }
 
 // the queue keeps the names of the Why3 interface; it is its own list of elements
-qlen :: pred(q: ^List) -> Nat { length(q) }
+qlen :: func(q: ^List) -> Nat { length(q) }
 qsorted :: pred(q: ^List) -> bool { sorted_list(q) }
-qocc :: pred(x: Zahl, q: ^List) -> Nat { occ(x, q) }
+qocc :: func(x: Zahl, q: ^List) -> Nat { occ(x, q) }
 qmem :: pred(x: Zahl, q: ^List) -> bool { mem(x, q) }
 
-length_joined :: lemma(a, b: ^List) { length(joined(a, b)) == length(a) + length(b) }
-occ_joined :: lemma(x: Zahl, a, b: ^List) { occ(x, joined(a, b)) == occ(x, a) + occ(x, b) }
+length_joined :: lemma(a, b: ^List) { ensures length(joined(a, b)) == length(a) + length(b) }
+occ_joined :: lemma(x: Zahl, a, b: ^List) { ensures occ(x, joined(a, b)) == occ(x, a) + occ(x, b) }
 
 // a value no greater than one that everything of a queue is above is above them as well
 is_below_less :: lemma(q: ^List, x, y: Zahl) { requires is_below(x, q) && y <= x ensures is_below(y, q) }

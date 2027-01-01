@@ -8,7 +8,7 @@ Ingredient :: struct {
 
 /* @Verif
 @(opaque)
-score :: pred(all: [3]Ingredient, a, b, c: Zahl) -> Zahl {
+score :: func(all: [3]Ingredient, a, b, c: Zahl) -> Zahl {
 	max(0, a * all[0].taste + b * all[1].taste + c * all[2].taste) * max(0, a * all[0].texture + b * all[1].texture + c * all[2].texture)
 }
 

@@ -14,9 +14,9 @@ Tree :: struct($T: typeid) {
 }
 
 /* @Verif
-size :: pred(t: ^Tree($T)) -> Nat { 0 if t == nil else size(t.left) + 1 + size(t.right) }
-height :: pred(t: ^Tree($T)) -> Nat { 0 if t == nil else 1 + max(height(t.left), height(t.right)) }
-power :: pred(n: Zahl) -> Nat { 1 if n <= 0 else 2 * power(n - 1) }
+size :: func(t: ^Tree($T)) -> Nat { 0 if t == nil else size(t.left) + 1 + size(t.right) }
+height :: func(t: ^Tree($T)) -> Nat { 0 if t == nil else 1 + max(height(t.left), height(t.right)) }
+power :: func(n: Zahl) -> Nat { 1 if n <= 0 else 2 * power(n - 1) }
 
 // the inorder traversal of t is exactly a[lo .. lo + size(t)), the `to_list a lo hi` of the original
 inorder_is :: pred(t: ^Tree($T), a: []$T, lo: int) -> bool {

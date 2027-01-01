@@ -30,7 +30,7 @@ Chunks :: struct {
 // A cell is in its own chunk, and in no other one.
 /* @Verif
 @(opaque)
-cell :: pred(c: Chunks, i, o: int) -> int {
+cell :: func(c: Chunks, i, o: int) -> int {
 	c.start[i] + c.offsets[o]
 }
 
@@ -83,7 +83,7 @@ is_solution :: pred(s, h, g) {
 // The usual one with 9 squares.
 /* @Verif
 @(opaque)
-start_of_square :: pred(i: Zahl) -> int {
+start_of_square :: func(i: Zahl) -> int {
 	i / 27 * 27 + i % 9 / 3 * 3
 }
 

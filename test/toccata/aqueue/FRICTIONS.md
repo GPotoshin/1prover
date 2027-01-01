@@ -1,8 +1,10 @@
-# What was in the way
+# aqueue
 
-Notes from porting [the amortized queue](https://toccata.gitlabpages.inria.fr/toccata/gallery/vstte10_aqueue.en.html). It was a test: did the last changes make it easier to port the
+[the amortized queue](https://toccata.gitlabpages.inria.fr/toccata/gallery/vstte10_aqueue.en.html). It was a test: did the last changes make it easier to port the
 next program? **They didn't, at first: none of the 5 procedures was proved.** Now all are, with 4 `requires`, 5 `ensures` and 2 invariants of the type, and nothing that only helps
 the proof. Why3 has 3, 5 and 1.
+
+## What was in the way
 
 It takes 0.46 s, or 0.05 s once 1prover knows how. The old queue in `amortization` had needed four lemmas and a loop invariant by hand. Without them it's proved now as well.
 

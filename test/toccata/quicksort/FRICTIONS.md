@@ -1,6 +1,3 @@
-# Quicksort
+# quicksort
 
-The 5,000 ms search for `quick_rec3` left the return condition
-`is_sorted(a, l, r)` unresolved. This blocks the wrapper `quicksort3`.
-In the traditional variant, `quick_rec_traditional` still needed an
-index bound for `a`. Its caller `quicksort_traditional` depends on that proof.
+[quicksort](https://toccata.gitlabpages.inria.fr/toccata/gallery/quicksort.en.html). Quicksort with one pivot, with three parts, after a shuffle, and the traditional version. All of them sort, and the result is a permutation.

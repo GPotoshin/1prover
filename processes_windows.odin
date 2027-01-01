@@ -106,12 +106,12 @@ end_of :: proc(process: Process) -> End_Of_Process {
 // See processes_unix.odin. Here a reserved range has to be committed before it can be written, which is done in pieces as the
 // arena grows, so that not a gigabyte of it is committed at once.
 reserve_address_space :: proc(bytes: int) -> [^]byte {
-	address := windows.VirtualAlloc(nil, uintptr(bytes), windows.MEM_RESERVE, windows.PAGE_READWRITE)
+	address := windows.VirtualAlloc(nil, uint(bytes), windows.MEM_RESERVE, windows.PAGE_READWRITE)
 	return cast([^]byte)address
 }
 
 commit_address_space :: proc(data: [^]byte, bytes: int) -> bool {
-	return windows.VirtualAlloc(rawptr(data), uintptr(bytes), windows.MEM_COMMIT, windows.PAGE_READWRITE) != nil
+	return windows.VirtualAlloc(rawptr(data), uint(bytes), windows.MEM_COMMIT, windows.PAGE_READWRITE) != nil
 }
 
 release_address_space :: proc(data: [^]byte, bytes: int) { if data != nil do windows.VirtualFree(rawptr(data), 0, windows.MEM_RELEASE) }

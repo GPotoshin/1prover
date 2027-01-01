@@ -10,7 +10,7 @@ path :: pred(e: []Edge, a, b: int, w: Zahl) -> bool {
 	a == b && w == 0 || exists i in 0..<len(e) :: e[i].to == b && path(e, a, e[i].from, w - e[i].weight)
 }
 is_graph :: pred(e: []Edge, n: int) -> bool { forall x in e :: 0 <= x.from && x.from < n && 0 <= x.to && x.to < n && 0 <= x.weight && x.weight < MOST }
-left :: pred(done: []bool, n: int) -> Nat { 0 if n <= 0 else left(done, n - 1) + (0 if done[n - 1] else 1) }
+left :: func(done: []bool, n: int) -> Nat { 0 if n <= 0 else left(done, n - 1) + (0 if done[n - 1] else 1) }
 
 none_is_nearer :: pred(e: []Edge, s, v: int, m: Zahl) -> bool { forall w: Zahl :: path(e, s, v, w) ==> m <= w }
 is_relaxed :: pred(x: Edge, d: []int) -> bool { d[x.to] != FAR && d[x.to] <= d[x.from] + Zahl(x.weight) }

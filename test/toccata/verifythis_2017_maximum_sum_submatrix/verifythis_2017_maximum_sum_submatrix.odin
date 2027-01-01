@@ -9,17 +9,17 @@ package verifythis_2017_maximum_sum_submatrix
 
 /* @Verif
 // The sum of a[lo .. hi-1].
-array_sum :: pred(a: []int, lo: Zahl, hi: Zahl) -> int { decreases hi
+array_sum :: func(a: []int, lo: Zahl, hi: Zahl) -> int { decreases hi
 	0 if hi <= lo else array_sum(a, lo, hi - 1) + a[hi - 1]
 }
 
 // The sum of the column j of m between the rows lo and hi-1.
-sum_col :: pred(m: []int, cols: Zahl, j: Zahl, lo: Zahl, hi: Zahl) -> int { decreases hi
+sum_col :: func(m: []int, cols: Zahl, j: Zahl, lo: Zahl, hi: Zahl) -> int { decreases hi
 	0 if hi <= lo else sum_col(m, cols, j, lo, hi - 1) + m[(hi - 1) * cols + j]
 }
 
 // The sum of the submatrix m[rl..rh-1][cl..ch-1], which is matrix_sum in Why3.
-matrix_sum :: pred(m: []int, cols: Zahl, rl: Zahl, rh: Zahl, cl: Zahl, ch: Zahl) -> int { decreases ch
+matrix_sum :: func(m: []int, cols: Zahl, rl: Zahl, rh: Zahl, cl: Zahl, ch: Zahl) -> int { decreases ch
 	0 if ch <= cl else matrix_sum(m, cols, rl, rh, cl, ch - 1) + sum_col(m, cols, ch - 1, rl, rh)
 }
 */

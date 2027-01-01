@@ -4,15 +4,15 @@ package advent
 
 /* @Verif
 // one step back on the diagonal, or to the end of the one before
-place_of :: pred(row, column: int) -> int {
+place_of :: func(row, column: int) -> int {
 	decreases row + column, column
 	1 if row <= 1 && column <= 1 else place_of(row + 1, column - 1) + 1 if column > 1 else place_of(1, row - 1) + 1
 }
-code :: pred(n: int) -> int { 20151125 if n <= 1 else code(n - 1) * 252533 % 33554393 }
+code :: func(n: int) -> int { 20151125 if n <= 1 else code(n - 1) * 252533 % 33554393 }
 
 place_is :: lemma(row, column: int) {
 	decreases row + column, column
-	1 <= row && 1 <= column && row <= 2_000_000_000 && column <= 2_000_000_000 && row + column <= 2_000_000_000 ==> place_of(row, column) == (row + column - 2) * (row + column - 1) / 2 + column
+	ensures 1 <= row && 1 <= column && row <= 2_000_000_000 && column <= 2_000_000_000 && row + column <= 2_000_000_000 ==> place_of(row, column) == (row + column - 2) * (row + column - 1) / 2 + column
 }
 */
 

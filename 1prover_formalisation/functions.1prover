@@ -1,9 +1,13 @@
 package main
 
 // Only these five entries of the larger name table denote exact functions.
-@(Verify=../reals.odin:exact_function_named#7b8b02bb0a39ac62)
-ensures is_known == (name == "exp" || name == "ln" || name == "log2" || name == "sqrt" || name == "cos")
-ensures is_known ==> ((function == .Exp && name == "exp") || (function == .Ln && name == "ln") || (function == .Log2 && name == "log2") || (function == .Sqrt && name == "sqrt") || (function == .Cos && name == "cos"))
+@(verify = "../reals.odin")
+exact_function_named :: contract {
+	ensures is_known == (name == "exp" || name == "ln" || name == "log2" || name == "sqrt" || name == "cos")
+	ensures is_known ==> ((function == .Exp && name == "exp") || (function == .Ln && name == "ln") || (function == .Log2 && name == "log2") || (function == .Sqrt && name == "sqrt") || (function == .Cos && name == "cos"))
+}
 
-@(Verify=../reals.odin:is_exact_function#da19c51a925bd03b)
-ensures is_known == (name == "exp" || name == "ln" || name == "log2" || name == "sqrt" || name == "cos")
+@(verify = "../reals.odin")
+is_exact_function :: contract {
+	ensures is_known == (name == "exp" || name == "ln" || name == "log2" || name == "sqrt" || name == "cos")
+}

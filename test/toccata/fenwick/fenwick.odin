@@ -4,12 +4,12 @@ package fenwick
 // of its two children: tree[i] == tree[2 * i + 1] + tree[2 * i + 2].
 
 /* @Verif
-count :: pred(tree: []int) -> int { (len(tree) + 1) / 2 }
+count :: func(tree: []int) -> int { (len(tree) + 1) / 2 }
 is_tree :: pred(tree: []int) -> bool {
 	(len(tree) == 0 || len(tree) % 2 == 1) &&
 	forall i in 0..<count(tree) - 1 :: tree[i] == Zahl(tree[2 * i + 1]) + tree[2 * i + 2]
 }
-sum :: pred(a: []int, from, to: Zahl) -> Zahl { 0 if to <= from else sum(a, from, to - 1) + a[to - 1] }
+sum :: func(a: []int, from, to: Zahl) -> Zahl { 0 if to <= from else sum(a, from, to - 1) + a[to - 1] }
 
 // The children of from..<to are 2 * from + 1..<2 * to + 1.
 of_children :: lemma(tree: []int, from, to: Zahl) {

@@ -1,6 +1,8 @@
-# What was in the way
+# bit_fields
 
-Notes from porting [bit_fields](https://toccata.gitlabpages.inria.fr/toccata/gallery/bit_fields.en.html). 2 proved in 1.4 s, without a hint. 12 of 12 planted mistakes are noticed.
+[bit_fields](https://toccata.gitlabpages.inria.fr/toccata/gallery/bit_fields.en.html). Reading and writing some bits of a word. It needs no hint. 12 of 12 planted mistakes are noticed.
+
+## What was in the way
 
 - **A mistake that 1prover found in my clauses:** `low + size <= 64` is also true for `low = 5` and a `size` near 2^64, because `uint` wraps. The example showed that at once.
 - **`forall i in 0..<64 :: bit(x, i + int(low))`** never came to an end, because it changes from bits to an `int` and back 64 times. With `i: uint` it's a question about bits only.

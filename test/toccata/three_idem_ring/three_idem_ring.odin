@@ -9,7 +9,7 @@ package three_idem_ring
 
 /* @Verif
 // mul x n: multiplication of x by the integer n, as the ghost function of the Why3 file
-mul :: pred(x: Zahl, n: Zahl) -> Zahl { decreases n  0 if n <= 0 else x + mul(x, n - 1) }
+mul :: func(x: Zahl, n: Zahl) -> Zahl { decreases n  0 if n <= 0 else x + mul(x, n - 1) }
 
 // null x n: x added to itself n times is zero
 null :: pred(x: Zahl, n: Zahl) -> bool { mul(x, n) == 0 }

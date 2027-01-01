@@ -8,7 +8,7 @@ import "z3"
 
 /*
 What could be true in every round of a loop? Every schema in here looks for one kind of answer, and none of them has to be right: what isn't true is
-taken away again by a proof, see use_candidates(). What they mean is in schemas.odin, and 1prover -schemas says how useful they are.
+taken away again by a proof, see use_candidates(). What they mean is in schemas.odin, and 1prover -audit:strategies says how useful they are.
 
 To add one, give it a name and a meaning there, write a procedure that sets g.schema and calls guess(), and add it to GUESSES.
 */
@@ -48,7 +48,7 @@ Guesses :: struct {
 candidates_for :: proc(loop: Loop, changes: Changes, state: ^State, is_range: bool) -> []Loop_Candidate {
 	verifier.loops += 1
 	g := Guesses{state = state, line = loop.statement.pos.line, loop = loop, changes = changes, is_range = is_range, walks = walks_of(loop, changes, state, is_range), returned = returned_after(loop.statement)}
-	if !g.returned.is_known do #reverse for target in verifier.jump_targets do if target.is_loop && target.returned.is_known {
+	if !g.returned.is_known do #reverse for target in verifier.jump_targets do if target.kind == .Loop && target.returned.is_known {
 		g.returned = target.returned
 		break
 	}
@@ -272,9 +272,10 @@ for_what_is_done :: proc(node: ^Ast_Node, walk: Walk, state: ^State) -> ^Ast_Nod
 }
 
 steps_between :: proc(a, b: Term) -> (steps: i64, ok: bool) {
-	usual :: proc(a: Term) -> Term {
-		length := calculated_length(a)
-		return length if length != a else argument(a, 2) if is_operation(a, z3.OP_ITE) else a
+	usual :: proc(a: Term) -> Term { // if nothing overflows, and that is the last part of each 'if' in there
+		length, swaps := calculated_length(a), Swaps{}
+		for part in subterms(length) do if is_operation(part, z3.OP_ITE) do swap(&swaps, part, argument(part, 2))
+		return swapped(length, swaps) if len(swaps.from) > 0 else length
 	}
 	return known_number(simplified(sub(usual(a), usual(b))))
 }
@@ -308,7 +309,7 @@ without_names :: proc(node: ^Ast_Node, names: []string) -> ^Ast_Node {
 }
 
 outer_walk :: proc() -> ^Walk {
-	#reverse for target in verifier.jump_targets do if target.is_loop && len(target.walks) > 0 do return &target.walks[0]
+	#reverse for target in verifier.jump_targets do if target.kind == .Loop && len(target.walks) > 0 do return &target.walks[0]
 	return nil
 }
 
@@ -709,31 +710,46 @@ guess_calls :: proc(g: ^Guesses) {
 	}
 }
 
-// What a loop calculates is often what a recursive pred says about the part that is done: how_many(a, i) for a how_many(a, len(a)).
+// What a loop calculates is often what a recursive pred says about the part that is done: how_many(a, i) for a how_many(a, len(a)), and sum(a[:i]) for
+// a sum(a).
 calls_for_the_part_that_is_done :: proc(walk: Walk, state: ^State) -> []Partial_Call {
-	MOST_CALLS :: 8
+	add_call :: proc(found: ^[dynamic]Partial_Call, node: ^Ast_Node, clause: ^Clause, changed: int, argument: string, type: ^Type) {
+		MOST_CALLS :: 8
+		arguments := make([]string, len(node.children))
+		for &text, i in arguments do text = argument if i == changed else words_of_node(node.children[i], clause.source)
+		if slice.contains(arguments, "") do return
+		call := fmt.tprintf("%s(%s)", node.text, strings.join(arguments, ", "))
+		for other in found do if other.text == call do return
+		if len(found) < MOST_CALLS do append(found, Partial_Call{text = call, type = type})
+	}
 	be_quiet()
 	found: [dynamic]Partial_Call
-	for clause in clauses_of(verifier.theorem) do if clause.prop != nil && clause.type != .Decreases {
+	for clause in clauses_of(verifier.theorem) do if clause.prop != nil && clause.type != .Decreases && clause.type != .Modifies {
 		tree := with_bodies_of_preds(clause.prop)
 		scope := scope_of(state)
-		for node in nodes_in(tree) do if is_recursive_call(node) {
-			pred := node.meanings[0]
+		for node in nodes_in(tree) do if is_call(node) {
+			args := make([]Value, len(node.children))
+			if len(node.meanings) > 1 do for &arg, i in args do arg = evaluate_node(node.children[i], &scope) or_else {}
+			pred, _, _ := meaning_for(node, args)
+			if pred == nil || !pred.recursive || pred.is_opaque do continue
 			type, is_known := named_type(pred.place, pred.result)
+			if value, has_value := evaluate_node(node, &scope); !is_known && has_value do type, is_known = value.type, value.type != nil // its result is a T
 			if !is_known do continue
 			for part, i in node.children {
+				if value, has_value := evaluate_node(part, &scope); (pred.types[i].is_slice || pred.types[i].is_elements) && has_value && value.kind == .Slice && part.type != .Part {
+					steps := steps_from_end(length_of(value), walk, state) or_continue
+					for step in steps..=max(steps, 1) {
+						index := fmt.tprintf("%s + %d", walk.index, step) if step != 0 else walk.index
+						add_call(&found, node, clause, i, fmt.tprintf("%s[:%s]" if walk.goes_up else "%s[%s:]", words_of_node(part, clause.source), index), type)
+					}
+					continue
+				}
 				if pred.types[i].name != "int" && pred.types[i].name != "Nat" && pred.types[i].name != "Zahl" || !is_just_a_name(pred.types[i]) do continue
 				steps: i64
 				if value, is_outside := evaluate_node(part, &scope); is_outside do steps = steps_from_end(value.ast, walk, state) or_continue
 				for step in steps..=max(steps, 1) {
 					index := fmt.tprintf("%s + %d", walk.index, step) if step != 0 else walk.index
-					arguments := make([]string, len(node.children))
-					for &argument, j in arguments do argument = index if i == j else words_of_node(node.children[j], clause.source)
-					if slice.contains(arguments, "") do continue
-					call := fmt.tprintf("%s(%s)", node.text, strings.join(arguments, ", "))
-					is_there := false
-					for other in found do is_there ||= other.text == call
-					if !is_there && len(found) < MOST_CALLS do append(&found, Partial_Call{text = call, type = type})
+					add_call(&found, node, clause, i, index, type)
 				}
 			}
 		}

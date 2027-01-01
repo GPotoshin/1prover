@@ -1,50 +1,74 @@
 // Read-only type and proof metadata in the actual kernel.
 package main
 
-@(Verify=../definitions.odin:has_only_values#3e373936675a8fca)
-ensures result == (type == nil || type.kind == .Int || type.kind == .Sized || type.kind == .Real || type.kind == .Bool)
+@(verify = "../definitions.odin")
+has_only_values :: contract {
+	ensures result == (type == nil || type.kind == .Int || type.kind == .Sized || type.kind == .Real || type.kind == .Bool)
+}
 
-@(Verify=../unions.odin:is_union#53d3e2f6f0bfb4a9)
-ensures result == (type != nil && type.kind == .Union)
+@(verify = "../unions.odin")
+is_union :: contract {
+	ensures result == (type != nil && type.kind == .Union)
+}
 
-@(Verify=../reals.odin:is_float#26099125ae0b32b4)
-requires type != nil
-ensures result == (type.kind == .Real && type.length > 0)
+@(verify = "../reals.odin")
+is_float :: contract {
+	requires type != nil
+	ensures result == (type.kind == .Real && type.length > 0)
+}
 
-@(Verify=../syntax_tree.odin:is_just_a_name#418adc0e9db73922)
-ensures result == (!type.is_pointer && !type.is_slice && !type.is_map && !type.is_elements && !type.is_procedure && type.length == nil)
+@(verify = "../syntax_tree.odin")
+is_just_a_name :: contract {
+	ensures result == (!type.is_pointer && !type.is_slice && !type.is_map && !type.is_elements && !type.is_procedure && type.length == nil)
+}
 
-@(Verify=../theorems.odin:is_proved#e3a7f3a3875d466c)
-requires theorem != nil
-ensures result == (theorem.state == .Proved || theorem.state == .In_Cache)
+@(verify = "../theorems.odin")
+is_proved :: contract {
+	requires theorem != nil
+	ensures result == (theorem.state == .Proved || theorem.state == .In_Cache)
+}
 
-@(Verify=../clauses.odin:is_exact#08597a3c361480ff)
-requires value.type != nil
-ensures result == (value.type.kind == .Int && value.unbounded)
+@(verify = "../clauses.odin")
+is_exact :: contract {
+	requires value.type != nil
+	ensures result == (value.type.kind == .Int && value.unbounded)
+}
 
-@(Verify=../definitions.odin:gives_int#d4510437d47ec257)
-requires pred != nil && pred.result_type != nil
-ensures result == (pred.result_type.kind == .Int && pred.result_range == .Int)
+@(verify = "../definitions.odin")
+gives_int :: contract {
+	requires pred != nil && pred.result_type != nil
+	ensures result == (pred.result_type.kind == .Int && pred.result_range == .Int)
+}
 
-@(Verify=../definitions.odin:is_exact_type#7ddb841c7c8dd899)
-ensures result == ((name.name == "Zahl" || name.name == "Nat") && is_just_a_name(name))
+@(verify = "../definitions.odin")
+is_exact_type :: contract {
+	ensures result == ((name.name == "Zahl" || name.name == "Nat") && is_just_a_name(name))
+}
 
-@(Verify=../clauses.odin:name_of_result#27e47e72fb02e390)
-requires theorem != nil
-ensures result == (theorem.result.name if theorem.result.name != "" else "result")
-ensures result != ""
+@(verify = "../clauses.odin")
+name_of_result :: contract {
+	requires theorem != nil
+	ensures result == (theorem.result.name if theorem.result.name != "" else "result")
+	ensures result != ""
+}
 
-@(Verify=../jobs.odin:is_proved_as_before#c9e94b1b57c09497)
-requires job.theorem != nil
-ensures result == (job.result.state == .Proved && job.result.may_not_end == job.theorem.may_not_end)
+@(verify = "../jobs.odin")
+is_proved_as_before :: contract {
+	requires job.theorem != nil
+	ensures result == (job.result.state == .Proved && job.result.may_not_end == job.theorem.may_not_end)
+}
 
-@(Verify=../ghosts.odin:number_of_named_results#20390c3b17bc59a0)
-requires theorem != nil
-ensures result >= 0
-ensures theorem.has_names ==> result == len(theorem.results)
-ensures !theorem.has_names ==> result == (0 if theorem.result.name == "" else 1)
+@(verify = "../ghosts.odin")
+number_of_named_results :: contract {
+	requires theorem != nil
+	ensures result >= 0
+	ensures theorem.has_names ==> result == len(theorem.results)
+	ensures !theorem.has_names ==> result == (0 if theorem.result.name == "" else 1)
+}
 
-@(Verify=../ghosts.odin:has_named_results#66f6e5462c1e51b7)
-requires theorem != nil
-ensures result == (number_of_named_results(theorem) > 0)
-ensures result == (len(theorem.results) > 0 if theorem.has_names else theorem.result.name != "")
+@(verify = "../ghosts.odin")
+has_named_results :: contract {
+	requires theorem != nil
+	ensures result == (number_of_named_results(theorem) > 0)
+	ensures result == (len(theorem.results) > 0 if theorem.has_names else theorem.result.name != "")
+}

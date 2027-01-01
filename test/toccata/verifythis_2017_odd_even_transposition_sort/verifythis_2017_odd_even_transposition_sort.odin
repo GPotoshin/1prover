@@ -20,8 +20,8 @@ odd_even_sorted :: lemma(a: []int, n: int) {
 }
 
 // An adjacent inversion swap decreases this unbounded weighted sum.
-gap :: pred(x: Zahl) -> Zahl { max(int) - x }
-weight :: pred(a: []int, n: Zahl) -> Nat {
+gap :: func(x: Zahl) -> Zahl { max(int) - x }
+weight :: func(a: []int, n: Zahl) -> Nat {
 	0 if n <= 0 else weight(a, n - 1) + (n - 1) * gap(a[n - 1])
 }
 difference :: lemma(a, b: []int, n, i: Zahl) {

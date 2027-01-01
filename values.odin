@@ -4,6 +4,7 @@ import "base:intrinsics"
 import "core:fmt"
 import "core:odin/ast"
 import "core:odin/tokenizer"
+import "core:reflect"
 import "core:slice"
 import "core:strconv"
 import "z3"
@@ -16,6 +17,7 @@ Special :: union {
 	[]Value,
 	^Theorem,
 	^z3.Func_Decl,
+	^Place, // of a variable, where the name for this stands for a part of another one, see places.odin
 }
 
 Value :: struct {
@@ -38,6 +40,8 @@ Binding :: struct {
 	name: string,
 	value: Value,
 	ghost_type: ^Type,
+	later: ^ast.Stmt, // of a defer, see leave_scope()
+	is_of_caller: bool, // it is a pointer to a variable of the caller, and the value is what that has
 }
 
 coerce :: proc(value: Value, type: ^Type) -> (result: Value, ok: bool) {
@@ -53,11 +57,11 @@ fitting :: proc(value: Value, type: ^Type) -> (result: Value, ok: bool) {
 		return same, true
 	}
 	type := type_int if type.kind == .Int else type
-	if (value.kind == .Nil && (type.kind == .Pointer || type.kind == .Slice || type.kind == .Map)) || value.kind == .Literal && type.kind == .Slice && len(value.special.([]Value)) == 0 do return zero(type), true
+	if (value.kind == .Nil && (type.kind == .Pointer || type.kind == .Slice || type.kind == .Map || type.kind == .Procedure)) || value.kind == .Literal && type.kind == .Slice && len(value.special.([]Value)) == 0 do return zero(type), true
 	if value.kind == .Literal && is_list(type) do return list_of_values(type, value.special.([]Value))
 	if type.kind == .Union && value.type != type do return to_union(value, type)
 	has_same_elements := value.kind == .Slice || value.kind == .Array
-	if has_same_elements && type.kind == .Map do has_same_elements = value.type.element == type.element || !options.ieee && is_float(value.type.element) && type.element == type_real
+	if has_same_elements && type.kind == .Map do has_same_elements = value.type.element == type.element || !verifier.is_ieee && is_float(value.type.element) && type.element == type_real
 	if type.kind == .Real do return to_real(value, type)
 	if type.kind == .Map && has_same_elements do return {type = type, ast = value.ast}, true
 	if value.kind == .Member && type.kind == .Enum {
@@ -159,6 +163,9 @@ constant :: proc(expression: ^ast.Expr, depth := 0) -> (value: Value) {
 		declaration, at := declaration_of(e.name)
 		if declaration == nil {
 			value, ok = name_value(nil, e.name)
+			if !ok do value, ok = constant_of_build(e.name)
+			if !ok do if table := read_only_value(e.name); table != nil do value = constant(table, depth + 1)
+			ok ||= value.type != nil
 			break
 		}
 		value = constant(declaration.values[at], depth + 1)
@@ -166,24 +173,27 @@ constant :: proc(expression: ^ast.Expr, depth := 0) -> (value: Value) {
 		type := read_type(declaration.type, declaration.pos) or_else nil
 		if type != nil do value, ok = with_type(value, type)
 	case ^ast.Comp_Lit:
-		// File-scope immutable records such as Interval{min(i128), max(i128)}.
-		// Keep mutable globals and partial or named initializers out of this path.
-		if depth == 0 || e.type == nil || e.tag != nil do return
-		record := read_record(plain_name(e.type))
-		if record == nil || !record.complete || record.is_union || len(e.elems) != len(record.fields) do return
-		fields := make([]Value, len(e.elems))
-		for element, i in e.elems {
-			item := constant(element, depth + 1)
-			if item.type == nil do return
-			fields[i], ok = coerce(item, record.fields[i].type)
-			if !ok do return {}
-		}
-		return make_struct(type_of_record(record), fields)
+		// Without any variables only a constant can be in there. A table that is read in a loop is only made once.
+		if depth == 0 || e.type == nil do return
+		if known, is_known := verifier.literals[e]; is_known do return known
+		be_quiet()
+		nowhere := State{path = true_formula}
+		value, ok = evaluate(e, &nowhere)
+		if ok do verifier.literals[e] = value
 	case ^ast.Unary_Expr:
+		if e.expr == nil do return // [?]int
 		value = constant(e.expr, depth + 1)
 		if value.type != nil do value, ok = unary(e.op.kind, value)
+	case ^ast.Implicit_Selector_Expr: value, ok = {type = type_member, special = e.field.name}, true
+	case ^ast.Selector_Expr:
+		if enumeration, member := enum_default(e); enumeration != nil do value, ok = enum_value(enumeration, member)
 	case ^ast.Call_Expr:
+		if directive, is_directive := e.expr.derived_expr.(^ast.Basic_Directive); is_directive && directive.name == "config" && len(e.args) == 2 do return constant(e.args[1], depth + 1) // as in a build without -define
 		if len(e.args) != 1 do return
+		if built_in_called(e) == "len" do if table := find_declaration(plain_name(e.args[0])); table != nil {
+			if whole := constant(e.args[0]); whole.type != nil do if length := length_of(whole); length != nil && is_number(length) do return untyped(length)
+			return
+		}
 		name := plain_name(e.expr)
 		if value, ok = limit_of_type(name, plain_name(e.args[0])); ok do break
 		// Local constants can be moved to file scope before verification.
@@ -198,7 +208,7 @@ constant :: proc(expression: ^ast.Expr, depth := 0) -> (value: Value) {
 		if value.type != nil do ok = true
 		else do value, ok = binary(e.op.kind, left, right)
 	}
-	return value if ok && value.ast != nil else {}
+	return value if ok && (value.ast != nil || value.type == type_member) else {}
 }
 
 with_type :: proc(value: Value, type: ^Type) -> (result: Value, ok: bool) {
@@ -271,14 +281,47 @@ view_length :: proc(base: Value, field: string, state: ^State = nil, line := 0) 
 	return length_value(length_if(is_length(n), n)), true
 }
 
-// Single-component selectors read the same slot as a constant index.
+// a.x and a.r are a[0], and a.zyx is another array.
 array_component :: proc(array: Value, field: string) -> (element: Value, ok: bool) {
-	if array.kind != .Array || array.length > 4 || len(field) != 1 do return
-	xyzw, rgba := "xyzw", "rgba"
-	for i in 0..<array.length do if field[0] == xyzw[i] || field[0] == rgba[i] {
-		return {type = array.type.element, ast = element_at(array.ast, int_const(i64(i)))}, true
-	}
+	if array.type == nil || len(field) > 4 do return
+	places := make([]Term, len(field))
+	for &place, i in places do place = int_const(i64(component_named(array.type, field[i:][:1]) or_return))
+	return chosen_elements(array, places), len(field) > 0
+}
+
+component_named :: proc(type: ^Type, name: string) -> (position: int, ok: bool) {
+	if type.kind != .Array || type.length > 4 || type.enumeration != nil || len(name) != 1 do return
+	for names in ([2]string{"xyzw", "rgba"}) do for i in 0..<type.length do if names[i] == name[0] do return i, true
 	return
+}
+
+// One of them is that element, and several are an array.
+chosen_elements :: proc(array: Value, places: []Term) -> Value {
+	at :: proc(array: Value, place: Term) -> Value { return {type = array.type.element, ast = element_at(array.ast, place)} }
+	if len(places) == 1 do return at(array, places[0])
+	chosen := zero(unique_type({kind = .Array, element = array.type.element, length = len(places)}))
+	for place, i in places do chosen.ast = with_element(chosen.ast, int_const(i64(i)), as_int(at(array, place)).ast)
+	return chosen
+}
+
+same_everywhere :: proc(type: ^Type, element: Value) -> Value { return {type = type, ast = z3.mk_const_array(z3_context, sort_of(key_of(type)), stored(type.element, element))} }
+
+key_of :: proc(type: ^Type) -> ^Type { return type.key if type.key != nil else type_int }
+
+MOST_IN_VECTOR :: 32
+
+element_or_all :: proc(value: Value, i: int) -> Value { return as_int({type = value.type.element, ast = element_at(value.ast, int_const(i64(i)))}) if value.kind == .Array else value }
+
+// a + b, a * 2 and -a are for each element
+for_each_element :: proc(op: tokenizer.Token_Kind, left, right: Value) -> (value: Value, ok: bool) {
+	type := left.type if left.kind == .Array else right.type
+	if type.length > MOST_IN_VECTOR || left.kind == .Array && right.kind == .Array && left.type != right.type do return
+	value = zero(type)
+	for i in 0..<type.length {
+		one := coerce(binary(op, element_or_all(left, i), element_or_all(right, i)) or_return, type.element) or_return
+		value.ast = with_element(value.ast, int_const(i64(i)), one.ast)
+	}
+	return value, true
 }
 
 // of a struct or a pointer to one, where it can be anything if the pointer is nil
@@ -427,6 +470,38 @@ fields_of :: proc(value: Value) -> []Value {
 	return fields
 }
 
+// What the compiler says about the target is what it said about this 1prover. The rest is another one in each build, and so nobody knows it.
+constant_of_build :: proc(name: string) -> (value: Value, ok: bool) {
+	member_of :: proc(name: string, x: $E) -> (Value, bool) {
+		if name not_in verifier.enumerations {
+			names, numbers := reflect.enum_field_names(E), make([]i64, len(reflect.enum_field_names(E)))
+			for number, i in reflect.enum_field_values(E) do numbers[i] = i64(number)
+			verifier.enumerations[name] = new_clone(Enumeration{name = name, members = names, numbers = numbers})
+		}
+		return enum_value(verifier.enumerations[name], fmt.tprint(x))
+	}
+	switch name {
+	case "ODIN_OS":     return member_of("Odin_OS_Type", ODIN_OS)
+	case "ODIN_ARCH":   return member_of("Odin_Arch_Type", ODIN_ARCH)
+	case "ODIN_ENDIAN": return member_of("Odin_Endian_Type", ODIN_ENDIAN)
+	case "ODIN_OS_STRING":   return string_literal(fmt.tprintf("%q", ODIN_OS_STRING))
+	case "ODIN_ARCH_STRING": return string_literal(fmt.tprintf("%q", ODIN_ARCH_STRING))
+	case "ODIN_DEBUG", "ODIN_TEST", "ODIN_DISABLE_ASSERT", "ODIN_NO_BOUNDS_CHECK", "ODIN_NO_TYPE_ASSERT", "ODIN_NO_RTTI", "ODIN_NO_CRT", "ODIN_NO_ENTRY_POINT", "ODIN_DEFAULT_TO_NIL_ALLOCATOR", "ODIN_DEFAULT_TO_PANIC_ALLOCATOR", "ODIN_VALGRIND_SUPPORT":
+		return bool_value(apply(function(fmt.tprintf("%s!", name), {}, bool_sort))), true
+	}
+	return
+}
+
+// name := T{...} at the top of a file can change, unless it is marked with @(rodata).
+read_only_value :: proc(name: string) -> ^ast.Expr {
+	for statement in verifier.file.decls {
+		d := statement.derived_stmt.(^ast.Value_Decl) or_continue
+		if !d.is_mutable || d.type != nil || len(d.names) != 1 || len(d.values) != 1 || plain_name(d.names[0]) != name do continue
+		for attribute in d.attributes do for entry in attribute.elems do if plain_name(entry) == "rodata" do return d.values[0]
+	}
+	return nil
+}
+
 limit_of_type :: proc(name, type_name: string) -> (value: Value, ok: bool) {
 	type := basic_type(type_name) if name == "min" || name == "max" else nil
 	if type != nil && is_float(type) {
@@ -453,7 +528,7 @@ zero :: proc(type: ^Type) -> (value: Value) {
 	case .Real: value.ast = ieee_constant(real_zero(), type).ast if ieee_float(type) else real_zero()
 	case .Bool: value.ast = false_formula
 	case .String: value, _ = string_literal(`""`)
-	case .Array, .Map: value.ast = z3.mk_const_array(z3_context, int_sort, zero(type.element).ast)
+	case .Array, .Map: value.ast = z3.mk_const_array(z3_context, sort_of(key_of(type)), zero(type.element).ast)
 	case .Pointer, .Union:
 		sort_of(type)
 		if type.kind == .Union && type.record.has_no_nil do return to_union(zero(type.record.fields[0].type), type) or_else {}
@@ -473,7 +548,8 @@ zero :: proc(type: ^Type) -> (value: Value) {
 	case .Slice:
 		value.len = int_const(0)
 		value.ast = z3.mk_const_array(z3_context, int_sort, zero(type.element).ast)
-	case .Procedure, .Nil, .Member, .Literal: panic("there is no zero value of this type")
+	case .Procedure: value.ast = false_formula // see is_a_procedure()
+	case .Nil, .Member, .Literal: panic("there is no zero value of this type")
 	}
 	return
 }
@@ -615,12 +691,22 @@ with_same_type :: proc(left, right: Value) -> (Value, Value) {
 binary_with_types :: proc(op: tokenizer.Token_Kind, left, right: Value) -> (value: Value, ok: bool) {
 	left, right := left, right
 	if is_map(right) && right.kind == .Record && (op == .In || op == .Not_In) {
-		if left.kind != .Int do return
-		return bool_value(is_key(right, left.ast) if op == .In else not(is_key(right, left.ast))), true
+		key := as_key(left, right.type) or_return
+		return bool_value(is_key(right, key) if op == .In else not(is_key(right, key))), true
 	}
 	if left.kind == .Nil && (right.kind == .Pointer || right.kind == .Union) do left, right = right, left
 	if (left.kind == .Pointer || left.kind == .Union) && right.kind == .Nil do if value, ok = same_or_not(op, is_nil(left)); ok do return
+	if left.kind == .Nil && right.kind == .Procedure do left, right = right, left
+	if left.kind == .Procedure && right.kind == .Nil do return same_or_not(op, not(is_a_procedure(left)))
+	if is_map(left) && right.kind == .Nil && left.kind == .Record || is_map(right) && left.kind == .Nil {
+		whole := left if is_map(left) else right
+		if whole.ast == zero(whole.type).ast do return same_or_not(op, true_formula)
+		is_nil := fresh_constant("nil", bool_sort) // after a delete_key the memory is still there
+		return same_or_not(op, and(is_nil, has_no_keys(whole)))
+	}
 	if is_map(left) || is_map(right) do return
+	if left.kind == .Nil && right.kind == .Enum do left, right = right, left
+	if left.kind == .Enum && right.kind == .Nil && slice.contains(left.enumeration.numbers, 0) do return same_or_not(op, equal(left.ast, zero(left.type).ast))
 	if left.kind == .Union && right.kind != .Nil do right, _ = coerce(right, left.type)
 	if right.kind == .Union && left.kind != .Nil do left, _ = coerce(left, right.type)
 	if left.kind == .Member do left, _ = coerce(left, right.type)
@@ -662,6 +748,9 @@ binary_with_types :: proc(op: tokenizer.Token_Kind, left, right: Value) -> (valu
 		if left.kind == .Sized && right.kind == .Int && right.is_untyped && right.unbounded do right = known_number_as(right, left.type) or_return
 		if right.kind == .Sized && left.kind == .Int && left.is_untyped && left.unbounded do left = known_number_as(left, right.type) or_return
 	}
+	if left.kind == .Array && right.kind == .Literal do right = coerce(right, left.type) or_return
+	if right.kind == .Array && left.kind == .Literal do left = coerce(left, right.type) or_return
+	if (left.kind == .Array || right.kind == .Array) && (op == .Add || op == .Sub || op == .Mul || op == .Quo && is_float(left.type.element if left.kind == .Array else right.type.element)) do return for_each_element(op, left, right)
 	left, right = with_same_type(left, right)
 	if left.kind == .Real || right.kind == .Real do return calculate_reals(op, left, right)
 	if left.kind != right.kind do return
@@ -703,7 +792,7 @@ binary_with_types :: proc(op: tokenizer.Token_Kind, left, right: Value) -> (valu
 			// A Z3 array is total, including indices outside the Odin
 			// array. Compare each field using its own equality instead.
 			if left.kind != .Record || left.record.borrows_slices || len(left.record.heap_fields) > 0 || has_inside(left.type, {.Pointer, .Slice, .Map, .Union, .Unknown}) do return
-			if op != .Cmp_Eq && op != .Not_Eq || options.ieee && has_inside(left.type, {.Real}) do return
+			if op != .Cmp_Eq && op != .Not_Eq || verifier.is_ieee && has_inside(left.type, {.Real}) do return
 			same := true_formula
 			for _, i in left.record.fields {
 				both := binary(.Cmp_Eq, get_field(left, i), get_field(right, i)) or_return
@@ -712,7 +801,7 @@ binary_with_types :: proc(op: tokenizer.Token_Kind, left, right: Value) -> (valu
 			return same_or_not(op, same)
 		}
 		if has_inside(left.type, {.Real}) {
-			if options.ieee do return // structural equality is not FP equality
+			if verifier.is_ieee do return // structural equality is not FP equality
 			note_floats()
 		}
 		return same_or_not(op, equal(l, r))

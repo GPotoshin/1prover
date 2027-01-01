@@ -10,9 +10,9 @@ import "core:time"
 /*
 What was found out about some code is worth more than one run, and more than one computer.
 
-	1prover -keep src              writes src/1prover.cbor: for every theorem the strategies, seeds and invariants that prove it, and what
+	1prover -save-knowledge src    writes src/1prover.cbor: for every theorem the strategies, seeds and invariants that prove it, and what
 	                              else is always true in its loops. Whoever verifies the code later begins with that, also after changes
-	1prover -annotate:copy src     writes a copy of the code into another directory, with everything in it that was found. The invariants that
+	1prover -annotate:copy src    writes a copy of the code into another directory, with everything in it that was found. The invariants that
 	                              a proof needs are clauses there, so the copy is proved without a guess, and the rest are comments
 
 The file can only make a proof faster. Every check is still proved again, so it doesn't matter who has written it, or if it is outdated.
@@ -62,7 +62,7 @@ facts_of :: proc(theorem: ^Theorem, work: ^time.Duration) -> []Fact {
 			text := text_to_copy(candidate)
 			is_there := false
 			for fact in facts do is_there ||= fact.text == text && fact.line == candidate.line
-			if !is_there do append(facts, Fact{candidate.line, strings.clone(text), !strings.contains(text, "#") && candidate.returns == "" && (text != readable(candidate.text) || text == text_of_new_node(candidate.clause)), is_needed[i]})
+			if !is_there do append(facts, Fact{candidate.line, strings.clone(text), strings.count(text, "#") == strings.count(text, REAL_MARK) && candidate.returns == "" && (text != readable(candidate.text) || text == text_of_new_node(candidate.clause)), is_needed[i]})
 		}
 	}
 	add(&facts, is_needed)

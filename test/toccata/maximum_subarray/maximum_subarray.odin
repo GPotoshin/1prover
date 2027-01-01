@@ -17,7 +17,7 @@ of the procedure, which is also what makes the postcondition readable.
 */
 
 /* @Verif
-sum_of :: pred(a: []int, lo, hi: Zahl) -> Zahl {
+sum_of :: func(a: []int, lo, hi: Zahl) -> Zahl {
 	decreases hi - lo
 	0 if hi <= lo else sum_of(a, lo, hi - 1) + a[hi - 1]
 }
@@ -39,12 +39,12 @@ advance :: lemma(a: []int, start, stop, i, best, next, record, after: Zahl) {
 }
 
 // The best suffix ending at i may be empty.
-ending :: pred(a: []int, i: Zahl) -> Zahl {
+ending :: func(a: []int, i: Zahl) -> Zahl {
 	decreases i
 	0 if i <= 0 else max(0, ending(a, i - 1) + a[i - 1])
 }
 
-record :: pred(a: []int, i: Zahl) -> Zahl {
+record :: func(a: []int, i: Zahl) -> Zahl {
 	decreases i
 	0 if i <= 0 else max(record(a, i - 1), ending(a, i))
 }
@@ -86,7 +86,7 @@ maxsub :: pred(a: []int, s: Zahl) -> bool {
 	forall l in 0..=len(a), h in l..=len(a) :: sum_of(a, l, h) <= s
 }
 
-prod :: pred(a: []int, lo, hi: Zahl) -> Zahl {
+prod :: func(a: []int, lo, hi: Zahl) -> Zahl {
 	decreases hi - lo
 	1 if hi <= lo else prod(a, lo, hi - 1) * a[hi - 1]
 }

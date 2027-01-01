@@ -45,15 +45,15 @@ Node :: struct($T: typeid) {
 
 /* @Verif
 // The leaves of one block, from left to right, and then the rest: Why3's `flatten` for one pair, all the way down.
-flattened :: pred(b: ^Block($T), rest: ^List_Of(T)) -> ^List_Of(T) {
+flattened :: func(b: ^Block($T), rest: ^List_Of(T)) -> ^List_Of(T) {
 	rest if b == nil else (flattened(b.left, flattened(b.right, rest)) if b.left != nil else {b.value, ..rest})
 }
 
 // How many leaves a block has, and how many pairs are stacked in it (a leaf is a level-0 block).
-block_length :: pred(b: ^Block($T)) -> Nat {
+block_length :: func(b: ^Block($T)) -> Nat {
 	0 if b == nil else (1 if b.left == nil && b.right == nil else block_length(b.left) + block_length(b.right))
 }
-block_depth :: pred(b: ^Block($T)) -> Nat { 0 if b == nil else (1 + block_depth(b.left) if b.left != nil else 0) }
+block_depth :: func(b: ^Block($T)) -> Nat { 0 if b == nil else (1 + block_depth(b.left) if b.left != nil else 0) }
 
 // A pair joins blocks at the same level. Counting leaves alone would admit skew trees.
 complete :: pred(b: ^Block($T)) -> bool {
@@ -69,23 +69,23 @@ flattened_length :: lemma(b: ^Block($T), rest: ^List_Of(T)) {
 }
 
 // 2 to the power of a level: how many values a block at that level holds.
-two :: pred(level: Zahl) -> Nat { 1 if level <= 0 else 2 * two(level - 1) }
+two :: func(level: Zahl) -> Nat { 1 if level <= 0 else 2 * two(level - 1) }
 
 // The level of a node, and 0 for the empty list.
-lev :: pred(t: ^Node($T)) -> Zahl { 0 if t == nil else t.level }
+lev :: func(t: ^Node($T)) -> Zahl { 0 if t == nil else t.level }
 
 // Why3's `elements`: what the list holds, from the left, all the way down to the leaves. At level 0, where every value
 // is one leaf, these are the values themselves; one level down they are pairs of them, so every value here is 2^level
 // of them one after the other.
-content :: pred(t: ^Node($T)) -> ^List_Of(T) {
+content :: func(t: ^Node($T)) -> ^List_Of(T) {
 	nil if t == nil else (content(t.rest) if t.kind == .Zero else flattened(t.block, content(t.rest)))
 }
 
 // What `size` computes, as an exact number: a Zero doubles what is under it, a One puts one value in front.
-sized :: pred(t: ^Node($T)) -> Nat { 0 if t == nil else (2 * sized(t.rest) if t.kind == .Zero else 1 + 2 * sized(t.rest)) }
+sized :: func(t: ^Node($T)) -> Nat { 0 if t == nil else (2 * sized(t.rest) if t.kind == .Zero else 1 + 2 * sized(t.rest)) }
 
 // How many levels there are under this node, for the variants of the recursions.
-depth :: pred(t: ^Node($T)) -> Nat { 0 if t == nil else 1 + depth(t.rest) }
+depth :: func(t: ^Node($T)) -> Nat { 0 if t == nil else 1 + depth(t.rest) }
 
 // The shape that Why3's three cases have by their type: a One has a complete block of exactly 2^level values, a Zero
 // holds nothing of its own, and the rest is the same one level deeper.
@@ -96,10 +96,10 @@ shaped :: pred(t: ^Node($T)) -> bool {
 
 // The values with the one at `i` replaced, and the same for a run of `values` put in the place of what starts at `at`.
 // `replaced_values` is `set (elements l) i v` for the list at level 0.
-replaced_values :: pred(s: ^List_Of(T), i: Zahl, value: T) -> ^List_Of(T) {
+replaced_values :: func(s: ^List_Of(T), i: Zahl, value: T) -> ^List_Of(T) {
 	nil if s == nil else ({value, ..s.rest} if i <= 0 else {s.first, ..replaced_values(s.rest, i - 1, value)})
 }
-put_all :: pred(s: ^List_Of(T), at: Zahl, values: ^List_Of(T)) -> ^List_Of(T) {
+put_all :: func(s: ^List_Of(T), at: Zahl, values: ^List_Of(T)) -> ^List_Of(T) {
 	nil if s == nil else (list_joined(values, list_rest(s, len(values))) if at <= 0 else {s.first, ..put_all(s.rest, at - 1, values)})
 }
 */

@@ -21,7 +21,7 @@ count_32 :: proc(n: u32) -> u32 {
 hamming_distance :: proc(a, b: u32) -> u32 { return count_32(a ~ b) }
 
 /* @Verif
-distance :: pred(a, b: u32) -> u32 { intrinsics.count_ones(a ~ b) }
+distance :: func(a, b: u32) -> u32 { intrinsics.count_ones(a ~ b) }
 is_symmetric :: lemma(a, b: u32) { ensures distance(a, b) == distance(b, a) }
 is_separate :: lemma(a, b: u32) { ensures (distance(a, b) == 0) == (a == b) }
 is_triangle :: lemma(a, b, c: u32) { ensures distance(a, c) <= distance(a, b) + distance(b, c) }

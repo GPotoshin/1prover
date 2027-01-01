@@ -25,6 +25,7 @@ every library is in running/support.odin.
 Piece :: struct {
 	line: int,
 	what: string,
+	goal: Goal, // of a Clause
 	kind: enum {Clause, Code, Test, Overflow, Pred, Idea, Body},
 	last_line: int, // of a Body
 	idea: int,
@@ -42,7 +43,7 @@ Edit :: struct {
 
 Code_Name :: struct {
 	name, code: string,
-	is_exact, is_element: bool,
+	is_exact, is_real, is_element: bool,
 }
 
 Generator :: struct {
@@ -116,8 +117,8 @@ write_preds :: proc(g: ^Generator) {
 		for name, i in pred.params[:count] {
 			type := pred.types[i]
 			// A recursive pred gets a map if it doesn't need the length, see definitions.odin.
-			append(&params, fmt.aprintf("ff_p_%s: %s", name, fmt.tprintf("$ff_T%d", i) if type.name == "" && !type.is_procedure || type.is_map || type.is_elements else code_of_type_name(type, &poly)))
-			append(&g.env, Code_Name{name = name, code = fmt.aprintf("ff_p_%s", name), is_exact = is_exact_type(type)})
+			append(&params, fmt.aprintf("ff_p_%s: %s", name, fmt.tprintf("$ff_T%d", i) if type.name == "" && !type.is_procedure || type.is_map || type.is_elements && !gives_element(pred, i) else code_of_type_name(type, &poly)))
+			append(&g.env, Code_Name{name = name, code = fmt.aprintf("ff_p_%s", name), is_exact = is_exact_type(type), is_real = is_real_type(type)})
 		}
 		name, _ := name_of_pred(g, pred)
 		result := result_of(pred)
@@ -133,14 +134,24 @@ write_preds :: proc(g: ^Generator) {
 	}
 }
 
+// first :: func(x: []$T) -> T: then the T has to be known.
+gives_element :: proc(pred: ^Pred, param: int) -> bool {
+	type := pred.types[param]
+	inside := type.inside^ if type.inside != nil else type
+	return type.is_elements && inside.is_polymorphic && inside.name == pred.result.name
+}
+
 // EVEN :: is_even_program(3) has the type that the pred on the right returns.
 result_of :: proc(pred: ^Pred) -> Type_Name {
 	if pred.result.name != "" || !pred.is_constant || pred.body.type != .Func && pred.body.type != .Ident || len(pred.body.meanings) == 0 do return pred.result
 	return result_of(pred.body.meanings[0])
 }
 
+TO_REAL :: "ff_real("
+
 // With '-> u8' it is one, whatever the body calculates with. The same as as_result() for the proofs.
 cast_to_result :: proc(name: Type_Name) -> string {
+	if is_real_type(name) do return TO_REAL
 	if !is_just_a_name(name) || is_exact_type(name) do return ""
 	type := type_named(name.name)
 	return fmt.aprintf("%s(", name.name) if type != nil && (type.kind == .Int || type.kind == .Sized) else ""
@@ -159,8 +170,8 @@ switch_off :: proc(g: ^Generator, piece: int, why: string) {
 // The code ---------------------------------------------------------------------------------------------------------------------
 
 // The code that looks at a clause, or nothing if that isn't possible. 'form' has the condition in it, and maybe the number of the piece.
-code_of_check :: proc(g: ^Generator, clause: ^Ast_Node, line: int, what: string, round := "", by_caller := false) -> string {
-	piece := add_piece(g, {kind = .Clause, line = line, what = what, theorem = g.theorem})
+code_of_check :: proc(g: ^Generator, clause: ^Ast_Node, line: int, goal: Goal, round := "", by_caller := false) -> string {
+	piece := add_piece(g, {kind = .Clause, line = line, what = failure_of(goal), goal = goal, theorem = g.theorem})
 	if g.pieces[piece].is_off do return ""
 	b: strings.Builder
 	outer := g.b
@@ -240,7 +251,7 @@ write_loop :: proc(g: ^Generator, statement: ^ast.Stmt) {
 	round := fmt.aprintf("ff_round_%d", line)
 	checks: strings.Builder
 	whole := add_piece(g, {kind = .Code, line = line, what = "a loop"})
-	for clause in spec.clauses do if clause.type == .Invariant && !clause.is_off do strings.write_string(&checks, code_of_check(g, clause.prop, line, fmt.aprintf("'%s'", clause.text), round))
+	for clause in spec.clauses do if clause.type == .Invariant && !clause.is_off do strings.write_string(&checks, code_of_check(g, clause.prop, line, {kind = .Before_Loop, clause = clause.text}, round))
 	has_ideas := false
 	for idea, i in verifier.collected.ideas do if idea.loop == statement.pos.offset && real(g.theorem) == real(verifier.theorem) {
 		strings.write_string(&checks, code_of_idea(g, idea, i))
@@ -478,20 +489,26 @@ write_lines :: proc(g: ^Generator, body: ^ast.Stmt, piece: int) {
 	}
 }
 
+// What a clause wants to know with at(x, label)
+write_snapshot :: proc(g: ^Generator, label: string, line, offset: int) {
+	seen: [dynamic]string
+	for other in clauses_of(g.theorem) do if other.prop != nil do for node in nodes_in(other.prop) do if node.type == .Func && node.text == "at" && last(node).text == label {
+		for part in nodes_in(first(node)) do if part.type == .Ident && part.id == .None do add_once(&seen, part.text)
+	}
+	for name in seen {
+		piece := add_piece(g, {kind = .Code, line = line, what = "a label"})
+		known := find_code_name(g, name)
+		add_edit(g, offset, fmt.aprintf("\nff_at_%s_%s := ff_clone(%s)\n", label, name, known.code if known != nil else name), piece)
+	}
+}
+
 write_ghosts :: proc(g: ^Generator) {
 	theorem := g.theorem
+	if theorem.lit != nil do for label in labels_in(theorem.lit.body) do write_snapshot(g, label.name, label.pos.line, label.pos.offset)
 	for ghost in theorem.ghosts do for clause in ghost.clauses do if !clause.is_off {
 		#partial switch clause.type {
 		case .Label:
-			seen: [dynamic]string
-			for other in clauses_of(theorem) do if other.prop != nil do for node in nodes_in(other.prop) do if node.type == .Func && node.text == "at" && last(node).text == clause.target {
-				for part in nodes_in(first(node)) do if part.type == .Ident && part.id == .None do add_once(&seen, part.text)
-			}
-			for name in seen {
-				piece := add_piece(g, {kind = .Code, line = clause.line, what = "a label"})
-				known := find_code_name(g, name)
-				add_edit(g, ghost.offset, fmt.aprintf("\nff_at_%s_%s := ff_clone(%s)\n", clause.target, name, known.code if known != nil else name), piece)
-			}
+			write_snapshot(g, clause.target, clause.line, ghost.offset)
 		case .Ghost:
 			piece := add_piece(g, {kind = .Code, line = clause.line, what = "a ghost"})
 			if g.pieces[piece].is_off do continue
@@ -509,7 +526,7 @@ write_ghosts :: proc(g: ^Generator) {
 			if clause.is_new do append(&g.env, Code_Name{name = clause.target, code = clause.target, is_exact = !is_truth(g, clause.prop)})
 		case .Assert:
 			piece := len(g.pieces)
-			text := code_of_check(g, clause.prop, clause.prop.line, fmt.aprintf("the '%s' fails", clause.text))
+			text := code_of_check(g, clause.prop, clause.prop.line, {kind = .Assert, clause = clause.text})
 			if text != "" do add_edit(g, ghost.offset, fmt.aprintf("\n%s", text), piece)
 		}
 	}
@@ -588,10 +605,15 @@ write_procedure :: proc(g: ^Generator, theorem: ^Theorem, lit: ^ast.Proc_Lit, va
 	before, after: strings.Builder
 	spec := &theorem.spec
 	g.is_at_entry = true
-	for clause in spec.clauses do if clause.type == .Requires && !clause.is_off && !says_disjoint(clause) do strings.write_string(&before, code_of_check(g, clause.prop, line_of(theorem), fmt.aprintf("the call of %s breaks its '%s'", name_in_file(theorem.name), clause.text), by_caller = true))
+	// Which witness fits a call, a run doesn't know. It only has the one for the procedure that it tries.
+	for clause in spec.clauses do if clause.type == .Requires && !clause.is_off && !says_disjoint(clause) && !is_about_witness(clause) do strings.write_string(&before, code_of_check(g, clause.prop, line_of(theorem), {kind = .Call, whose = name_in_file(theorem.name), clause = clause.text}, by_caller = true))
 	g.is_at_entry = false
 	g.in_ensures = true
-	for clause in spec.clauses do if clause.type == .Ensures && !clause.is_off do strings.write_string(&after, code_of_check(g, clause.prop, line_of(theorem), fmt.aprintf("the return breaks '%s'", clause.text)))
+	for clause in spec.clauses do if clause.type == .Ensures && !clause.is_off {
+		text := code_of_check(g, clause.prop, line_of(theorem), {kind = .Return, clause = clause.text})
+		strings.write_string(&after, fmt.tprintf("if ff_owner == 0 {{\n%s}}\n", text) if text != "" && is_about_witness(clause, .Ensures) else text)
+	}
+	for rest in clauses_about_the_rest(theorem) do strings.write_string(&after, code_of_check(g, rest, line_of(theorem), {kind = .Write, clause = all_that_it_writes(theorem)}))
 	for result in theorem.results do write_invariant_checks(g, &after, result.type, result.name if result.name != "" else name_of_result(theorem), "")
 	for param in theorem.params do if theorem.changed[param.name] do write_invariant_checks(g, &after, param.type, param.name, fmt.tprintf(" for '%s'", param.name))
 	g.in_ensures = false
@@ -630,7 +652,7 @@ write_invariant_checks :: proc(g: ^Generator, b: ^strings.Builder, type: ^Type, 
 	append(&g.env, Code_Name{name = "it", code = code})
 	for field in type.record.fields do append(&g.env, Code_Name{name = field.name, code = fmt.aprintf("%s.%s", code, field.name)})
 	for invariant in verifier.type_invariants do if invariant.name == type.record.declared_name do for clause in invariant.clauses {
-		strings.write_string(b, code_of_check(g, clause.prop, line_of(g.theorem), fmt.aprintf("the return breaks the '%s' of %s%s", clause.text, invariant.name, about)))
+		strings.write_string(b, code_of_check(g, clause.prop, line_of(g.theorem), {kind = .Return, clause = clause.text, whose = fmt.aprintf("%s%s", invariant.name, about)}))
 	}
 }
 
@@ -712,7 +734,7 @@ write_test :: proc(g: ^Generator, theorem: ^Theorem, written: ^ast.Proc_Lit, val
 				ok &&= make_param(g, name, text, false, 0)
 				if is_about_naturals(type) do say(g, "ff_make_natural(&%s)", name)
 			}
-			append(&g.env, Code_Name{name = name, code = name, is_exact = is_exact_type(type)})
+			append(&g.env, Code_Name{name = name, code = name, is_exact = is_exact_type(type), is_real = is_real_type(type)})
 			append(&names, name)
 			append(&quoted_names, fmt.aprintf("%q", name))
 		}
@@ -794,6 +816,7 @@ write_fits :: proc(g: ^Generator, theorem: ^Theorem, names: []string) {
 			text, ok := code_of_node(g, value)
 			g.why = ""
 			if !ok do continue
+			if value.id == .None && value.type == .Float do text = fmt.aprintf("f64(%s)", text) // 1e20 could be an integer too
 			known := find_code_name(g, place.text)
 			say(g, "ff_fit(&%s, %s)", known.code if known != nil else place.text, text)
 			break
@@ -820,7 +843,7 @@ code_of_lemma :: proc(g: ^Generator, theorem: ^Theorem) -> string {
 		say(g, "if !(%s) || ff.is_lost do return false\nff.quiet = 0", condition)
 		says = last(says)
 	}
-	for node in conjuncts_of_node(says) do strings.write_string(&b, code_of_check(g, node, node.line, NOT_ALWAYS_TRUE))
+	for node in conjuncts_of_node(says) do strings.write_string(&b, code_of_check(g, node, node.line, {kind = .Lemma}))
 	return strings.to_string(b)
 }
 

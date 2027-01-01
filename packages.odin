@@ -60,6 +60,7 @@ Odin_File :: struct {
 	path: string,
 	tree: ^ast.File,
 	why_not: string,
+	errors: [dynamic]Syntax_Error, // of Odin
 	imports: [dynamic]Import,
 	has_clauses: bool,
 }
@@ -128,11 +129,11 @@ read_directory :: proc(path: string) -> ^Directory {
 	slice.sort_by(infos, proc(a, b: os.File_Info) -> bool { return a.name < b.name })
 	for info in infos {
 		if strings.has_prefix(info.name, ".") || info.type == .Directory do continue
-		name := info.name if path == "." else fmt.aprintf("%s/%s", strings.trim_right(path, "/"), info.name)
+		name := path_in(path, info.name)
 		if strings.has_suffix(info.name, ".1prover") do if proofs := read_proof_file(name); proofs != nil do append(&directory.proof_files, proofs)
 		if !strings.has_suffix(info.name, ".odin") do continue
 		file := read_odin_file(name)
-		if file.tree != nil && !is_for_this_system(file.tree, info.name) && !asked_files[absolute_path(name)] do continue
+		if file.tree != nil && !is_for_this_system(file.tree, info.name) && !named_files[absolute_path(name)] do continue
 		append(&directory.odin_files, file)
 	}
 	return directory
@@ -142,12 +143,13 @@ read_odin_file :: proc(path: string) -> ^Odin_File {
 	file := new_clone(Odin_File{path = path})
 	content, error := os.read_entire_file(path, context.allocator)
 	if error != nil {
-		file.why_not = fmt.aprintf("%s: %v", paint("FAILED READING", .Red), error)
+		file.why_not = fmt.aprintf("it can't be read: %v", error)
 		return file
 	}
-	tree := parse_odin(path, string(content))
+	tree, errors := parse_odin(path, string(content))
+	file.errors = errors
 	if tree == nil {
-		file.why_not = strings.clone(paint("FAILED PARSING", .Red))
+		file.why_not = strings.clone("Odin can't parse it")
 		return file
 	}
 	file.tree = tree
@@ -158,7 +160,7 @@ read_odin_file :: proc(path: string) -> ^Odin_File {
 		case ^ast.Expr_Stmt: // the parser of Odin leaves that to the compiler
 			call, is_call := d.expr.derived_expr.(^ast.Call_Expr)
 			if is_call do if _, is_directive := call.expr.derived_expr.(^ast.Basic_Directive); is_directive do continue
-			file.tree, file.why_not = nil, fmt.aprintf("%s: line %d is neither a declaration nor in a procedure", paint("FAILED PARSING", .Red), d.pos.line)
+			file.tree, file.why_not = nil, fmt.aprintf("line %d is neither a declaration nor in a procedure", d.pos.line)
 			return file
 		}
 	}
@@ -170,14 +172,23 @@ read_odin_file :: proc(path: string) -> ^Odin_File {
 	return file
 }
 
-parse_odin :: proc(path, content: string) -> ^ast.File {
+Syntax_Error :: struct {
+	line, column: int,
+	text: string,
+}
+
+syntax_errors: [dynamic]Syntax_Error
+
+parse_odin :: proc(path, content: string) -> (file: ^ast.File, errors: [dynamic]Syntax_Error) {
 	NO_POSITION :: tokenizer.Pos{}
 	tree := ast.new(ast.File, NO_POSITION, NO_POSITION)
 	tree.src = content
 	tree.fullpath = path
 	odin_parser := parser.default_parser()
-	if !parser.parse_file(&odin_parser, tree) || tree.syntax_error_count > 0 do return nil
-	return tree
+	syntax_errors = {}
+	odin_parser.err = proc(pos: tokenizer.Pos, format: string, arguments: ..any) { append(&syntax_errors, Syntax_Error{pos.line, pos.column, fmt.aprintf(format, ..arguments)}) }
+	is_parsed := parser.parse_file(&odin_parser, tree) && tree.syntax_error_count == 0
+	return tree if is_parsed else nil, syntax_errors
 }
 
 name_of_import :: proc(path: string) -> string { return path[strings.last_index_any(path, "/:")+1:] }
@@ -230,6 +241,9 @@ usual_package :: proc(directory: ^Directory) -> (name: string) {
 	defer delete(files)
 	for file in directory.odin_files do if file.tree != nil do files[file.tree.pkg_name] += 1
 	for file in directory.odin_files do if file.tree != nil && files[file.tree.pkg_name] > files[name] do name = file.tree.pkg_name
+	if len(directory.odin_files) > 0 do return
+	for proofs in directory.proof_files do if proofs.package_name != "" do files[proofs.package_name] += 1
+	for proofs in directory.proof_files do if files[proofs.package_name] > files[name] do name = proofs.package_name
 	return
 }
 
@@ -270,7 +284,7 @@ load_package :: proc(directory: ^Directory, is_imported := false, name := "") ->
 		if !is_there do append(&pkg.odin_files, read_odin_file(block.file_name))
 	}
 	for proofs in proof_files {
-		is_member := belongs_here(proofs, directory) && (name == usual || proofs.package_name == name) || pkg.is_collection && slice.contains(directory.proof_files[:], proofs)
+		is_member := belongs_here(proofs, directory) && (proofs.package_name == name || proofs.package_name == "" && name == usual) || pkg.is_collection && slice.contains(directory.proof_files[:], proofs)
 		for &block in proofs.blocks do for file in pkg.odin_files {
 			if block.file_name == "" || absolute_path(block.file_name) != absolute_path(file.path) do continue
 			append(&pkg.blocks, &block)
@@ -300,7 +314,12 @@ load_package :: proc(directory: ^Directory, is_imported := false, name := "") ->
 	begin_entry()
 	#reverse for file, i in pkg.odin_files do if file.tree == nil {
 		statistics.unreadable += 1
-		log_line("%s: %s", file.path, file.why_not)
+		if len(file.errors) == 0 do tell_at(.Unreadable, file.path, 0, "", "%s", file.why_not)
+		else {
+			first := file.errors[0]
+			tell_at(.Unreadable, file.path, first.line, "", "column %d: %s", first.column, first.text)
+			for other in file.errors[1:min(len(file.errors), MOST_ERRORS)] do detail("line %d, column %d: %s", other.line, other.column, other.text)
+		}
 		ordered_remove(&pkg.odin_files, i)
 	}
 	// without clauses it is only read if there were some before, because then save_cache() has to delete what is left of them
@@ -419,7 +438,7 @@ join_sources :: proc(pkg: ^Package, own: []Source_File) -> []Source_File {
 			blank(text.buf[start:][from:len(tree.src)])
 		}
 	}
-	verifier.file = parse_odin(pkg.path, strings.to_string(text))
+	verifier.file, _ = parse_odin(pkg.path, strings.to_string(text))
 	if verifier.file == nil do fmt.panicf("the files of %s can't be parsed together", pkg.path)
 	return sources[:]
 }
@@ -507,23 +526,40 @@ add_entries :: proc(pkg: ^Package) {
 
 // WHAT HAS TO BE PROVED: everything in the files that were asked for, and what that relies on.
 
+// With '1prover a.1prover' it's only about the contracts in there, and not about all others for the same code.
+is_asked_for :: proc(theorem: ^Theorem) -> bool {
+	if !is_chosen(theorem.name) do return false
+	source := source_of(line_of(theorem)) // if nobody asked for it, then it's here because something relies on it
+	return theorem.written_in == nil || !source.is_asked || given_files[absolute_path(theorem.written_in.path)] || given_files[absolute_path(source.path)]
+}
+
 need_asked_ones :: proc(jobs: ^[dynamic]Theorem_Job) {
 	for pkg in packages do for theorem in pkg.verifier.all {
 		verifier = &pkg.verifier
-		if !theorem.is_discovered && source_of(line_of(theorem)).is_asked && is_chosen(theorem.name) do need(jobs, theorem)
+		if !theorem.is_discovered && source_of(line_of(theorem)).is_asked && is_asked_for(theorem) do need(jobs, theorem)
 	}
 	finish_packages(jobs)
+	report_missing_names()
+}
+
+// A name that isn't there is a failure of the run, not a note: otherwise a typo looks like success.
+report_missing_names :: proc() {
 	if options.only == "" do return
-	names: [dynamic]string
+	names, others: [dynamic]string
 	for pkg in packages do for theorem in pkg.verifier.all do if source_of_theorem(pkg, theorem).is_asked do append(&names, theorem.name)
+	for path in asked_files do for _, directory in known_directories do for file in directory.odin_files do if file.tree != nil && absolute_path(file.path) == path {
+		for declaration in file.tree.decls do if value, is_value := declaration.derived_stmt.(^ast.Value_Decl); is_value do for name in value.names do append(&others, plain_name(name))
+	}
+	missing: [dynamic]string
 	chosen := options.only
+	begin_entry()
 	for part in strings.split_iterator(&chosen, ",") do if name := strings.trim_space(part); !slice.contains(names[:], name) {
-		message := fmt.aprintf("-only: there is no procedure or lemma '%s'%s", name, did_you_mean(name, names[:]))
-		fmt.eprintln(message)
-		if options.json do append(&report.messages, Message{file = options.file_name, kind = "NOT VERIFIED", theorem = name, text = message})
-		// A name that isn't there is a failure of the run, not a note: otherwise a typo looks like success.
+		if slice.contains(others[:], name) do tell_at(.Not_Verified, options.file_name, 0, name, "-only: '%s' is there, but it has no clauses", name)
+		else do tell_at(.Not_Verified, options.file_name, 0, name, "-only: there is no procedure or lemma '%s'%s", name, did_you_mean(name, names[:]))
+		append(&missing, name)
 		statistics.broken += 1
 	}
+	report.missing = missing[:]
 }
 
 source_of_theorem :: proc(pkg: ^Package, theorem: ^Theorem) -> ^Source_File {
@@ -544,7 +580,7 @@ need :: proc(jobs: ^[dynamic]Theorem_Job, theorem: ^Theorem) {
 
 	if !may_use_procedures(theorem) do return
 	theorem.calls_at_start = slice.clone(theorem.calls[:])
-	if find_in_cache(theorem) {
+	if !options.try && find_in_cache(theorem) { // a run is no proof, and a proof is no run
 		if is_proved(theorem) do need_calls(jobs, theorem)
 	} else {
 		is_easy := theorem.lemma != nil && !theorem.is_about_axioms && len(hints_of(theorem)) == 0 && (theorem.is_discovered || verifier.lemma_theorems[len(verifier.lemma_theorems)-1] != theorem)
@@ -624,13 +660,14 @@ try_again :: proc(jobs: ^[dynamic]Theorem_Job, pkg: ^Package) -> bool {
 }
 
 forget_proof :: proc(theorem: ^Theorem) {
-	strings.builder_reset(&theorem.entry.text)
+	forget_messages(theorem.entry)
 	forget_what_it_used(theorem)
 }
 
 forget_what_it_used :: proc(theorem: ^Theorem) {
 	theorem.together, theorem.way = nil, nil
 	clear(&theorem.found)
+	clear(&theorem.for_all)
 	clear(&theorem.found_axioms)
 	clear(&theorem.relies_on)
 	clear(&theorem.calls)
@@ -761,7 +798,7 @@ find_lemmas_from_below :: proc(jobs: ^[dynamic]Theorem_Job, pkg: ^Package) {
 	}
 	if pkg.unfinished == 0 do for lemma in verifier.lemma_theorems do if lemma.state == .Postponed {
 		lemma.state, lemma.is_second_try = .Not_Proved, true
-		strings.builder_reset(&lemma.entry.text) // what was said about the one with others
+		forget_messages(lemma.entry) // what was said about the one with others
 		add_job(jobs, lemma, {})
 	}
 }

@@ -1,0 +1,120 @@
+"""Check that the CLI, JSON report and suite audit agree on proof outcomes."""
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import os
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "test"))
+import verdicts
+
+
+def main(binary):
+    def check(code, *args):
+        p = subprocess.run([binary, *args, "-json", "-cache:refresh", "-jobs:2"], cwd=ROOT, timeout=35,
+                           capture_output=True, text=True, env=env)
+        report = json.loads(p.stdout)
+        if p.returncode != code or report["exit_code"] != code or report["interrupted"] != (code == 124):
+            sys.exit(f"Exit status mismatch for {args}\n{p.stderr}")
+        if code and report["proved"]:
+            sys.exit(f"Unexpected success for {args}")
+        return report
+
+    with tempfile.TemporaryDirectory() as work:
+        env = dict(os.environ, HOME=work)
+        assert check(0, "test/max.odin")["proved"]
+        assert check(1, "test/max.odin", "-budget")["error"]
+        assert check(1, "test/max.odin", "-only:missing")["messages"]
+        assert check(1, work + "/missing.odin")["error"]
+        assert check(0, "test/test.odin")["proved"]
+        # Keep the original false maximum claim as a negative reporting fixture.
+        wrong = Path(work) / "max_wrong.odin"
+        correct = (ROOT / "test/test.odin").read_text()
+        contract = "ensures result >= a && result >= b\nensures result == a || result == b"
+        assert correct.count(contract) == 1
+        wrong.write_text(correct.replace(contract, "ensures max(a, b) == a"))
+        assert check(1, wrong)["theorems"][0]["result"] == "wrong"
+        # Explaining the three conjuncts must preserve the single original check.
+        parts = Path(work) / "parts.odin"
+        parts.write_text("""package parts
+Node :: struct { left, right: ^Node, value: int }
+/* @Verif
+positive :: pred(t: ^Node) -> bool {
+    t == nil || (t.value > 0 && positive(t.left) && positive(t.right))
+}
+unjustified :: lemma(t: ^Node) { ensures positive(t) }
+*/
+""")
+        report = check(1, parts, "-disable:examples")
+        assert report["theorems"][0]["result"] == "not proved"
+        assert "t.value > 0" in json.dumps(report["messages"])
+        cases = Path(work) / "cases.odin"
+        cases.write_text("""package cases
+
+// @Verif requires p && q
+// @Verif ensures result
+both :: proc(p, q: bool) -> bool { return p }
+
+// @Verif requires p || q
+// @Verif ensures result
+either :: proc(p, q: bool) -> bool { return p }
+
+// @Verif requires 0 < x && x < 0
+// @Verif ensures result > 0
+empty :: proc(x: int) -> int { return x }
+""")
+        report = check(1, cases)
+        assert {t["name"]: t["result"] for t in report["theorems"]} == {
+            "both": "proved", "either": "wrong", "empty": "not verified"}
+        # Array equality is bounded by the Odin length, including inside
+        # records. Every scalar field must agree as well.
+        arrays = Path(work) / "array_cases.odin"
+        arrays.write_text("""package array_cases
+
+Pair :: struct { coords: [2]u8, z: u8 }
+
+// @Verif ensures result == p.coords.x && result == p.coords.r
+first :: proc(p: Pair) -> u8 { return p.coords[0] }
+
+// @Verif ensures result == p
+duplicate :: proc(p: Pair) -> Pair { return Pair{{p.coords.r, p.coords.y}, p.z} }
+
+// @Verif ensures result == p
+swapped :: proc(p: Pair) -> Pair { return Pair{{p.coords.y, p.coords.x}, p.z} }
+
+// @Verif ensures result == p
+changed :: proc(p: Pair) -> Pair { return Pair{p.coords, p.z + 1} }
+
+// @Verif ensures result == a.z
+outside :: proc(a: [2]u8) -> u8 { return a.x }
+
+// @Verif ensures result == a.x
+too_long :: proc(a: [5]u8) -> u8 { return a[0] }
+""")
+        report = check(1, arrays)
+        assert {t["name"]: t["result"] for t in report["theorems"]} == {
+            "first": "proved", "duplicate": "proved", "swapped": "wrong", "changed": "wrong",
+            "outside": "not verified", "too_long": "not verified"}
+        # The nonempty branch repeats len(a) > 0 after checking pop.
+        # The empty branch must retain its counterexample even when batched.
+        for mode in [(), ("-show:checks",)]:
+            row = check(1, "test/wrong", "-only:pop_wrong", *mode)["theorems"][0]
+            assert row["result"] == "wrong" and "result >= 0" in row["reason"]
+        row = check(1, "test/wrong", "-only:own_delete_wrong")["theorems"][0]
+        assert "delete" in row["reason"] and "loop" in row["reason"]
+        report = check(2, "test/prover", "-only:resolve")
+        assert any("if it terminates" in r["notes"] for r in report["theorems"])
+        report = check(124, "test/advent", "-timeout:1")
+        assert len(report["theorems"]) >= 54 and any("-timeout" in r.get("reason", "") for r in report["theorems"])
+        assert list(verdicts.audit(verdicts.parse("test/advent", 1, 124, json.dumps(report), "")))
+        assert list(verdicts.audit(verdicts.parse("test/advent", 1, 1, "", "")))
+        assert list(verdicts.audit(dict(unit="test/wrong", rows=[], error="")))
+        rows = [dict(file="test/" + f, name="max", result="proved", notes=[]) for f in ("max.odin", "test.odin")]
+        assert len(verdicts.parse("test", 0, 0, json.dumps(dict(theorems=rows)), "")["rows"]) == 2
+    print("Reporting checks passed")
+
+
+if __name__ == "__main__":
+    main(Path(sys.argv[1] if len(sys.argv) > 1 else "./1prover").resolve())

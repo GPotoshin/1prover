@@ -2,47 +2,58 @@
 package main
 
 // Extracts four 16-bit atoms from a u64 monomial.
-@(Verify=../witnesses.odin:atoms_in#8c8f9066a4752945)
-ensures atoms[0] == monomial & 0xffff
-ensures atoms[1] == (monomial >> 16) & 0xffff
-ensures atoms[2] == (monomial >> 32) & 0xffff
-ensures atoms[3] == (monomial >> 48) & 0xffff
+@(verify = "../witnesses.odin")
+atoms_in :: contract {
+	ensures atoms[0] == monomial & 0xffff
+	ensures atoms[1] == (monomial >> 16) & 0xffff
+	ensures atoms[2] == (monomial >> 32) & 0xffff
+	ensures atoms[3] == (monomial >> 48) & 0xffff
+}
 
-@(Verify=../witnesses.odin:is_atom_in#8d7bef9c5ca9736a)
-ensures result == (atom == monomial & 0xffff || atom == (monomial >> 16) & 0xffff || atom == (monomial >> 32) & 0xffff || atom == (monomial >> 48) & 0xffff)
+@(verify = "../witnesses.odin")
+is_atom_in :: contract {
+	ensures result == (atom == monomial & 0xffff || atom == (monomial >> 16) & 0xffff || atom == (monomial >> 32) & 0xffff || atom == (monomial >> 48) & 0xffff)
+}
 
 // Remove exactly the first matching chunk, packing the higher chunks down.
-@(Verify=../witnesses.odin:without_atom#84596ca1466495f7)
-ensures atom != 0 && is_atom_in(monomial, atom) ==> rest < monomial
-ensures atom == monomial & 0xffff ==> rest == monomial >> 16
-ensures atom != monomial & 0xffff && atom == (monomial >> 16) & 0xffff ==> rest == (monomial & 0xffff) | ((monomial >> 32) << 16)
-ensures atom != monomial & 0xffff && atom != (monomial >> 16) & 0xffff && atom == (monomial >> 32) & 0xffff ==> rest == (monomial & 0xffffffff) | ((monomial >> 48) << 32)
-ensures atom != monomial & 0xffff && atom != (monomial >> 16) & 0xffff && atom != (monomial >> 32) & 0xffff ==> rest == (monomial & 0xffffffffffff if atom == (monomial >> 48) & 0xffff else monomial)
+@(verify = "../witnesses.odin")
+without_atom :: contract {
+	ensures atom != 0 && is_atom_in(monomial, atom) ==> rest < monomial
+	ensures atom == monomial & 0xffff ==> rest == monomial >> 16
+	ensures atom != monomial & 0xffff && atom == (monomial >> 16) & 0xffff ==> rest == (monomial & 0xffff) | ((monomial >> 32) << 16)
+	ensures atom != monomial & 0xffff && atom != (monomial >> 16) & 0xffff && atom == (monomial >> 32) & 0xffff ==> rest == (monomial & 0xffffffff) | ((monomial >> 48) << 32)
+	ensures atom != monomial & 0xffff && atom != (monomial >> 16) & 0xffff && atom != (monomial >> 32) & 0xffff ==> rest == (monomial & 0xffffffffffff if atom == (monomial >> 48) & 0xffff else monomial)
+}
 
 // Euclidean recursion on non-negative inputs: the second argument shrinks at every call.
-@(Verify=../witnesses.odin:gcd#e62da3f4a698b2af)
-euclid_nonnegative :: pred(x, y: Zahl) -> Zahl { x if y <= 0 else euclid_nonnegative(y, x % y) }
-requires 0 <= a && 0 <= b
-ensures result == euclid_nonnegative(Zahl(a), Zahl(b))
-ensures (result == 0) == (a == 0 && b == 0)
-ensures b == 0 ==> result == a
-ensures 0 <= result
-decreases b
+@(verify = "../witnesses.odin")
+gcd :: contract {
+	euclid_nonnegative :: func(x, y: Zahl) -> Zahl { x if y <= 0 else euclid_nonnegative(y, x % y) }
+	requires 0 <= a && 0 <= b
+	ensures result == euclid_nonnegative(Zahl(a), Zahl(b))
+	ensures (result == 0) == (a == 0 && b == 0)
+	ensures b == 0 ==> result == a
+	ensures 0 <= result
+	decreases b
+}
 
 // Removes each nonzero atom of b from a; ok is set only at the return after the loop.
 // Every without_atom step packs a nonzero chunk out, which strictly lowers the value.
 // If no decrease has occurred, every chunk already visited must be zero.
-@(Verify=../witnesses.odin:quotient_of#a4fc7fdb5fcccbdd)
-ensures ok ==> b != 0 || a == 0
-ensures rest <= a
-ensures ok && b != 0 ==> rest < a
-ensures b == 0 ==> rest == a
-ensures b == 0 && a == 0 ==> ok
-ensures b == 0 && a != 0 ==> !ok
+@(verify = "../witnesses.odin")
+quotient_of :: contract {
+	ensures ok ==> b != 0 || a == 0
+	ensures rest <= a
+	ensures ok && b != 0 ==> rest < a
+	ensures b == 0 ==> rest == a
+	ensures b == 0 && a == 0 ==> ok
+	ensures b == 0 && a != 0 ==> !ok
 
-@(Verify=../witnesses.odin:quotient_of:3#3ed40e5c8de25a00)
-invariant rest <= a
-invariant rest == a && i >= 1 ==> (b >> 0) & 0xffff == 0
-invariant rest == a && i >= 2 ==> (b >> 16) & 0xffff == 0
-invariant rest == a && i >= 3 ==> (b >> 32) & 0xffff == 0
-invariant rest == a && i >= 4 ==> (b >> 48) & 0xffff == 0
+	loop 1 {
+		invariant rest <= a
+		invariant rest == a && i >= 1 ==> (b >> 0) & 0xffff == 0
+		invariant rest == a && i >= 2 ==> (b >> 16) & 0xffff == 0
+		invariant rest == a && i >= 3 ==> (b >> 32) & 0xffff == 0
+		invariant rest == a && i >= 4 ==> (b >> 48) & 0xffff == 0
+	}
+}

@@ -121,12 +121,12 @@ is_member :: proc(links: ^Link, d: int, name: string) -> bool {
 
 // It ends because there are fewer and fewer links that it isn't following yet.
 /* @Verif
-free_in :: pred(entries: ^Entry, d: Zahl, active: ^Link) -> Nat {
+free_in :: func(entries: ^Entry, d: Zahl, active: ^Link) -> Nat {
 	0 if entries == nil else
 	free_in(entries.next, d, active) + (0 if entries.kind == .Directory || member(active, d, entries.name) else 1)
 }
 
-free :: pred(ds: Directories, count: Zahl, active: ^Link) -> Nat {
+free :: func(ds: Directories, count: Zahl, active: ^Link) -> Nat {
 	decreases count
 	0 if count <= 0 else free_in(ds[count - 1].entries, count - 1, active) + free(ds, count - 1, active)
 }
@@ -236,7 +236,7 @@ resolve :: proc(ds: []Directory, d: int, path: ^Component) -> int {
 // POSIX says it in another way: a link is replaced by its path in front of the rest of the path, and that
 // is followed then. This leads to the same directories.
 /* @Verif
-append :: pred(path, rest: ^Component) -> ^Component {
+append :: func(path, rest: ^Component) -> ^Component {
 	rest if path == nil else &Component{path.kind, path.name, append(path.next, rest)}
 }
 

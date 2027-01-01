@@ -37,7 +37,7 @@ is_elt :: pred(a: Sparse_Array, i: Zahl) -> bool {
 }
 
 // What a cell says: its value, or the default.
-value :: pred(a: Sparse_Array, i: Zahl) -> Zahl { a.values[i] if is_elt(a, i) else a.def }
+value :: func(a: Sparse_Array, i: Zahl) -> Zahl { a.values[i] if is_elt(a, i) else a.def }
 
 // The invariant Why3 puts on the type.
 is_dense :: pred(a: Sparse_Array) -> bool {

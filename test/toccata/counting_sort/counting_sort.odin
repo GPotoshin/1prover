@@ -17,7 +17,7 @@ k_values :: pred(a: []int, k: int) -> bool { forall i in 0..<len(a) :: 0 <= a[i]
 
 // How many of the first n elements of a are less than v. Used only inside emit_counts' invariants
 // to track the write position j; the helper interfaces use built-in count_equal only.
-count_below :: pred(a: []int, v: int, n: Zahl) -> Nat { 0 if n <= 0 else count_below(a, v, n - 1) + (1 if a[n - 1] < v else 0) }
+count_below :: func(a: []int, v: int, n: Zahl) -> Nat { 0 if n <= 0 else count_below(a, v, n - 1) + (1 if a[n - 1] < v else 0) }
 
 // count_below never exceeds the number of elements it looks at.
 count_below_le :: lemma(a: []int, v: int, n: int) {

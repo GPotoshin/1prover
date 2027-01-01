@@ -103,6 +103,7 @@ foreign z3 {
 	mk_fpa_is_nan :: proc(ctx: ^Context, a: ^Ast) -> ^Ast ---
 	mk_fpa_is_infinite :: proc(ctx: ^Context, a: ^Ast) -> ^Ast ---
 	mk_fpa_to_ieee_bv :: proc(ctx: ^Context, a: ^Ast) -> ^Ast ---
+	mk_fpa_to_fp_bv :: proc(ctx: ^Context, bits: ^Ast, sort: ^Sort) -> ^Ast ---
 	mk_fpa_to_real :: proc(ctx: ^Context, a: ^Ast) -> ^Ast ---
 	mk_fpa_eq :: proc(ctx: ^Context, a, b: ^Ast) -> ^Ast ---
 	mk_fpa_lt :: proc(ctx: ^Context, a, b: ^Ast) -> ^Ast ---

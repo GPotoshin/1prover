@@ -1,35 +1,25 @@
-# The gallery of Sylvie Boldo, ported
+# The gallery of Sylvie Boldo in Odin
 
-Eleven programs from <https://pages.saclay.inria.fr/sylvie.boldo/research.html> (the "Gallery of proved programs": C with
-ACSL contracts, originally proved with Frama-C/WP and Why3). Each folder has the Odin translation, the clauses that 1prover
-can state, and an `examples.odin` that runs the ported code in real Odin.
+Eleven C programs with floats from her [gallery of proved programs](https://pages.saclay.inria.fr/sylvie.boldo/research.html). Each folder has the port with its clauses, and an `examples.odin` that runs it.
 
 ```sh
-./1prover test/boldo -all -no-cache
-odin run test/boldo/eps_line1   # and any other folder
+./1prover test/boldo -all
+odin run test/boldo/eps_line1 -out:/tmp/eps_line1
 ```
 
-On 2026-12-27: **22 files, 13 procedures: 11 proved, 2 not proved, 0 wrong** in 3.4 s.
-All eleven examples run in Odin; `FRICTIONS.md` says what each contract had to become and why.
+Since 31 December 2026 a clause can be about the exact numbers, with `#Real` or `@Verif @Real`. `\exact(x)` is `x` in there, `\round_double(e)` is `f64(e)`, and the code goes on rounding. So the ports state the theorems now, and not only the shape of the code.
 
-| folder | what it is | clauses | state |
+| example | ACSL contract | what is in the port | result |
 |---|---|---|---|
-| `sterbenz` | the exact subtraction, when the inputs are near | `requires y/2 <= x && x <= 2*y; ensures result == x - y` | proved |
-| `malcolm` | the radix, found by `while (A != A+1) A *= 2` | `ensures result == 2` | **not proved** (and unprovable here: 2^53+1 == 2^53 is invisible in a model where a float is a real) |
-| `dekker` | the exact error of a multiplication | `requires xy == x*y; ensures x*y == xy + result` | **not proved** (an identity about split factors; 5 s, 20000 runs don't break it) |
-| `average_c` | the correctly rounded average | branch structure of the two returns, `absolute` is `\abs` | proved (2) |
-| `average_s` | the average with 3/2 ulp accuracy | branch structure of the four returns | proved (2) |
-| `discri` | Kahan's accurate discriminant | `fabs_only: result >= 0` (the 2-ulp bound needs `ulp`) | proved |
-| `triangle` | Kahan's area of a needle-like triangle | none: the clause needs the exact `sqrt` | code ported, no clause |
-| `rec_lin2` | a linear recurrence of order 2 | `requires u0 == u1; ensures result == u0` (the exact-arithmetic case) | proved |
-| `dirichlet` | the 1-D acoustic wave scheme | none: the original is `double **` and a page of axiomatics | code ported (1-D), no clause |
-| `eps_line1` | KB3D's sign decision, tolerance 2^-45 | the full ACSL contract, in 1prover's terms | proved (2) |
-| `eps_line2` | the same, tolerance 0x1.90641p-45 | the same | proved (2) |
+| `sterbenz` | `requires y/2. <= x <= 2.*y; ensures \result == x-y` | the same | proved |
+| `malcolm` | `ensures \result == 2.` | the same | not proved |
+| `dekker` | `requires xy == \round_double(\NearestEven,x*y) && ...; ensures ... x*y == xy+\result` | the same, for `1e-140 <= abs(x), abs(y) <= 1e140` | not proved |
+| `average_c` | `ensures \result == \round_double(\NearestEven, (x+y)/2)` | the error of one rounding, and no overflow for any two floats | proved |
+| `average_s` | `ensures \result == l_average(x,y)`, then five more about `ulp_d` | the error of two roundings, and no overflow | proved |
+| `discri` | `ensures \result==0. \|\| \abs(\result-(b*b-a*c)) <= 2.*ulp(\result)` | `fabs` only, the rest needs Dekker | 1 proved |
+| `triangle` | `ensures 0x1p-513 < \result ==> \abs(\result-S(a,b,c)) <= (4.75*0x1p-53 + 33*0x1p-106)*S(a,b,c)` | that `a - b` is exact, the relative error of the four factors, `result >= 0` | proved (2) |
+| `rec_lin2` | `ensures \exact(\result)==u0+N*(u1-u0) && \round_error(\result) <= N*(N+1.)/2.*\pow(2,-53)` | the case `u0 == u1`, without any error | proved |
+| `dirichlet` | a page of axiomatics about `psol`, Taylor remainders and `\valid_range(\result,...)` | none | code only |
+| `eps_line1`, `eps_line2` | `ensures (\result != 0 ==> \result == l_sign(\exact(x))) && \abs(\result) <= 1` | the same, with the exact products and the tolerance of the original | proved (2 + 2) |
 
-## Why so few clauses
-
-The gallery is about *rounding*: `\round_double`, `\exact`, `\round_error`, `ulp`. 1prover models a float as a real number
-and only adds "if no float is NaN or infinite", so a rounding statement cannot even be written, let alone proved. What is
-left is the part of each program that is true of the reals and of the machine at the same time: the branch structure, the
-decision logic, and the cases where exactness is genuine (`u0 == u1`). See `FRICTIONS.md` for the exact wording that
-failed and the two bugs found on the way.
+[FRICTIONS.md](FRICTIONS.md) says what the two open ones need, and what was in the way.

@@ -13,9 +13,9 @@ List_Cursor :: struct($T: typeid) {
 }
 
 /* @Verif
-rest :: pred(l: ^List($T), n: Zahl) -> ^List(T) { l if n <= 0 || l == nil else rest(l.next, n - 1) }
-sum_of_list :: pred(l: ^List(int)) -> Zahl { 0 if l == nil else l.value + sum_of_list(l.next) }
-length :: pred(l: ^List($T)) -> Nat { 0 if l == nil else 1 + length(l.next) }
+rest :: func(l: ^List($T), n: Zahl) -> ^List(T) { l if n <= 0 || l == nil else rest(l.next, n - 1) }
+sum_of_list :: func(l: ^List(int)) -> Zahl { 0 if l == nil else l.value + sum_of_list(l.next) }
+length :: func(l: ^List($T)) -> Nat { 0 if l == nil else 1 + length(l.next) }
 is_valid :: pred(c: List_Cursor($T)) -> bool { 0 <= c.visited && c.visited + length(c.to_visit) == length(c.collection) && c.to_visit == rest(c.collection, c.visited) }
 
 one_further :: lemma(l: ^List($T), n: Nat) { requires rest(l, n) != nil ensures rest(l, n + 1) == rest(l, n).next }

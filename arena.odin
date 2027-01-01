@@ -2,10 +2,11 @@ package main
 
 import "base:runtime"
 import "core:fmt"
-import "core:mem"
 import "core:mem/virtual"
 import "core:os"
+import "core:reflect"
 import "core:slice"
+import "core:strings"
 // gp: ok, reviewed
 /*
 Memory is never freed piece by piece, it goes away with its arena:
@@ -47,6 +48,50 @@ destroy_arenas :: proc() {
 @(deferred_out = end_scratch)
 begin_scratch :: proc() -> runtime.Arena_Temp { return runtime.default_temp_allocator_temp_begin() }
 end_scratch :: proc(scratch: runtime.Arena_Temp) { runtime.default_temp_allocator_temp_end(scratch) }
+
+// Whatever may be taken back works on slots and elements of its own, so the copy that was made before stays as it was. A map is only a
+// pointer to its slots and a count, so without this what was added would still be in there, but not counted. And an array that is cut and
+// filled again would have the new elements in the old one.
+own_storage :: proc(place: rawptr, type: typeid) {
+	#partial switch info in reflect.type_info_base(type_info_of(type)).variant {
+	case ^runtime.Type_Info_Struct:
+		for i in 0..<info.field_count do own_storage(rawptr(uintptr(place) + info.offsets[i]), info.types[i].id)
+	case ^runtime.Type_Info_Map:
+		slots := (^runtime.Raw_Map)(place)
+		if slots.data == 0 do return
+		own, error := runtime.map_alloc_dynamic(info.map_info, runtime.map_log2_cap(slots^), context.allocator)
+		if error != nil do panic("out of memory")
+		runtime.map_rehash_dynamic(slots^, &own, info.map_info)
+		own.len = slots.len
+		slots^ = own
+	case runtime.Type_Info_Dynamic_Array:
+		elements := (^runtime.Raw_Dynamic_Array)(place)
+		if elements.len == 0 do return
+		own, error := runtime.mem_alloc_bytes(elements.len * info.elem_size, info.elem.align, context.allocator)
+		if error != nil do panic("out of memory")
+		runtime.mem_copy(raw_data(own), elements.data, len(own))
+		elements^ = {raw_data(own), elements.len, elements.len, context.allocator}
+	}
+}
+
+// The same for strings and slices, so that a report can outlive what it is about.
+own_strings :: proc(place: rawptr, type: typeid, allocator: runtime.Allocator) {
+	#partial switch info in reflect.type_info_base(type_info_of(type)).variant {
+	case runtime.Type_Info_String:
+		text := (^string)(place)
+		text^ = strings.clone(text^, allocator)
+	case runtime.Type_Info_Struct:
+		for i in 0..<info.field_count do own_strings(rawptr(uintptr(place) + info.offsets[i]), info.types[i].id, allocator)
+	case runtime.Type_Info_Slice:
+		all := (^runtime.Raw_Slice)(place)
+		if all.len == 0 do return
+		own, error := runtime.mem_alloc_bytes(all.len * info.elem_size, info.elem.align, allocator)
+		if error != nil do panic("out of memory")
+		runtime.mem_copy(raw_data(own), all.data, len(own))
+		all.data = raw_data(own)
+		for i in 0..<all.len do own_strings(rawptr(uintptr(all.data) + uintptr(i * info.elem_size)), info.elem.id, allocator)
+	}
+}
 
 TYPE_ARENA_BYTES :: 1 << 30 // 1 GB of address space, and that is the limit: what doesn't fit doesn't exist
 TYPE_ARENA_COMMIT :: 1 << 20 // how much of it a write commits before it needs more

@@ -7,8 +7,8 @@ Fighter :: struct {
 }
 
 /* @Verif
-hurts :: pred(a, b: Fighter) -> int { max(1, a.damage - b.armor) }
-rounds_to_win :: pred(a, b: Fighter) -> int { (b.points + hurts(a, b) - 1) / hurts(a, b) }
+hurts :: func(a, b: Fighter) -> int { max(1, a.damage - b.armor) }
+rounds_to_win :: func(a, b: Fighter) -> int { (b.points + hurts(a, b) - 1) / hurts(a, b) }
 is_fighter :: pred(f: Fighter) { 0 < f.points && f.points <= 1_000_000_000 && 0 <= f.damage && f.damage <= 1_000_000_000 && 0 <= f.armor && f.armor <= 1_000_000_000 }
 */
 

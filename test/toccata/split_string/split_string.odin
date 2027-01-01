@@ -15,7 +15,7 @@ notin :: pred(s: string, sep: byte) -> bool { forall i in 0..<len(s) :: s[i] != 
 
 // How long the pieces are together, with one separator between them: what 'concat ss sep == s' says is len(s).
 // (The clause that uses it - 'joined_length(result, sep, len(result)) == len(s)' - is not kept by 1prover, see FRICTIONS.md.)
-joined_length :: pred(ss: []string, sep: byte, n: Zahl) -> Zahl {
+joined_length :: func(ss: []string, sep: byte, n: Zahl) -> Zahl {
 	decreases n
 	0 if n <= 0 else len(ss[0]) if n == 1 else joined_length(ss, sep, n - 1) + 1 + len(ss[n - 1])
 }

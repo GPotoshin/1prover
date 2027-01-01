@@ -1,0 +1,22 @@
+package contracts
+
+// No clause is in here. They are all in contracts.1prover, for code that nobody can or wants to change.
+
+sort :: proc(a: []int) {
+	outer: for i in 1..<len(a) {
+		for j := i; j > 0 && a[j] < a[j-1]; j -= 1 {
+			a[j], a[j-1] = a[j-1], a[j]
+		}
+	}
+}
+
+sum_up_to :: proc(n: int) -> int {
+	text := "} for { before"
+	sum := 0
+	for i in 1..=n do sum += i
+	return sum + len(text) - len(text)
+}
+
+twice :: proc(n: int) -> int { return n + n }
+
+four_times :: proc(n: int) -> int { return twice(twice(n)) }

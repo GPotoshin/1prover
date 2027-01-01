@@ -1,6 +1,6 @@
 /*
 What 1prover knows about the slices of clauses without being told, see add_laws_of_lists() in lists.odin. Here it has to prove it from what x[i:], x[:i],
-{..x, ..y} and len(x) mean, so run this with -without:lemmas.
+{..x, ..y} and len(x) mean, so run this with -disable:lemmas.
 */
 package lists
 

@@ -14,7 +14,7 @@ in_range :: pred(a: []int, n: Zahl) -> bool { forall i in 0..<n :: 0 <= a[i] && 
 
 // Count the entries strictly below k. Each step in k adds at most one
 // because a is injective. Equality at n therefore forces every step.
-below :: pred(a: []int, k, i: Zahl) -> Nat {
+below :: func(a: []int, k, i: Zahl) -> Nat {
 	0 if i <= 0 else below(a, k, i - 1) + (1 if a[i - 1] < k else 0)
 }
 step :: lemma(a: []int, k, i: Zahl) {

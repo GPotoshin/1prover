@@ -1,0 +1,24 @@
+package proofs
+
+// Nothing leaves its case, and an assert is checked
+escape_wrong :: lemma(n: Zahl) {
+	ensures n > 0
+	proof { if n > 0 { assert n > 0 } }
+}
+false_wrong :: lemma(n: Zahl) {
+	ensures n == n + 1
+	proof { if n > 0 { assert n < 0 } }
+}
+circle_wrong :: lemma(n: Zahl) {
+	ensures n < 5
+	proof { use circle_wrong(n) }
+}
+other_case_wrong :: lemma(n: Zahl) {
+	ensures n < 5
+	proof { if n < 5 { assert n < 5 } else { assert n < 5 } }
+}
+let_wrong :: lemma(n: Zahl) {
+	ensures n == 3
+	proof { y := 3
+		if n == y { assert n == 3 } }
+}

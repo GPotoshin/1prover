@@ -6,7 +6,7 @@ GUESTS :: 6
 Guests :: bit_set[0..<GUESTS]
 
 /* @Verif
-pair :: pred(happiness: []int, a, b: int) -> Zahl { Zahl(happiness[a * GUESTS + b]) + happiness[b * GUESTS + a] }
+pair :: func(happiness: []int, a, b: int) -> Zahl { Zahl(happiness[a * GUESTS + b]) + happiness[b * GUESTS + a] }
 
 // Everyone in left sits down one after the other, next to the last one, and then the circle is closed.
 is_seating :: pred(happiness: []int, first, previous: int, left: Guests, total: Zahl) -> bool {

@@ -12,7 +12,7 @@ List :: struct {
 sorted :: pred(l: ^List) {
 	l == nil || l.next == nil || (l.v <= l.next.v && sorted(l.next))
 }
-occ :: pred(x: int, l: ^List) -> int {
+occ :: func(x: int, l: ^List) -> int {
 	0 if l == nil else occ(x, l.next) + (1 if l.v == x else 0)
 }
 */

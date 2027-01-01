@@ -30,22 +30,22 @@ gates :: pred(t: Tree) -> bool {
 		(conjunction(output(t.left), output(t.right), t.bit) if t.is_and else disjunction(output(t.left), output(t.right), t.bit))
 	}
 }
-as_tree :: pred(t: Tree) -> Tree { t }
-label :: pred(t: Tree) -> Tree {
+as_tree :: func(t: Tree) -> Tree { t }
+label :: func(t: Tree) -> Tree {
 	switch t in t {
 	case Leaf: as_tree(Leaf{t.bit})
 	case Invert: as_tree(Invert{label(t.arg), !evaluate(t.arg)})
 	case Binary: as_tree(Binary{label(t.left), label(t.right), t.is_and, evaluate(t)})
 	}
 }
-nodes :: pred(t: Tree) -> Nat {
+nodes :: func(t: Tree) -> Nat {
 	switch t in t {
 	case Leaf: 0
 	case Invert: 1 + nodes(t.arg)
 	case Binary: 1 + nodes(t.left) + nodes(t.right)
 	}
 }
-gate_count :: pred(t: Tree) -> Nat {
+gate_count :: func(t: Tree) -> Nat {
 	switch t in t {
 	case Leaf: 0
 	case Invert: 2 + gate_count(t.arg)
@@ -59,7 +59,7 @@ satisfies :: lemma(t: Tree) { decreases t ensures (gates(label(t)) && output(lab
 linear :: lemma(t: Tree) { decreases t ensures gate_count(t) + 1 <= 3 * nodes(t) + 1 }
 
 // Remove all auxiliary assignments, retaining only the connective tree and inputs.
-erase :: pred(t: Tree) -> Tree {
+erase :: func(t: Tree) -> Tree {
 	decreases t
 	switch t in t {
 	case Leaf: as_tree(Leaf{t.bit})

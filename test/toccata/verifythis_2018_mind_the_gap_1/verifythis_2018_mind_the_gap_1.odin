@@ -11,10 +11,10 @@ package verifythis_2018_mind_the_gap_1
 gap_ok :: pred(data: []u8, g: Gap) -> bool { 0 <= g.l && g.l <= g.r && g.r <= len(data) }
 
 // How many characters the buffer holds.
-len_contents :: pred(data: []u8, g: Gap) -> int { len(data) - g.r + g.l }
+len_contents :: func(data: []u8, g: Gap) -> int { len(data) - g.r + g.l }
 
 // Character i of the content: in front of the hole, or behind it.
-contents_at :: pred(data: []u8, g: Gap, i: Zahl) -> u8 { data[i] if i < g.l else data[i + g.r - g.l] }
+contents_at :: func(data: []u8, g: Gap, i: Zahl) -> u8 { data[i] if i < g.l else data[i + g.r - g.l] }
 
 // Throwing away a hole of another size: the characters do not change.
 same_contents :: pred(after: []u8, b: Gap, before: []u8, a: Gap) -> bool {

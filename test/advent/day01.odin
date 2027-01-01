@@ -3,7 +3,7 @@ package advent
 // Brackets are an elevator: '(' goes one floor up and ')' one down.
 
 /* @Verif
-floor :: pred(moves: string, n: int) -> int { 0 if n <= 0 else floor(moves, n - 1) + (1 if moves[n - 1] == '(' else -1) }
+floor :: func(moves: string, n: int) -> int { 0 if n <= 0 else floor(moves, n - 1) + (1 if moves[n - 1] == '(' else -1) }
 */
 
 // @Verif ensures result == floor(moves, len(moves))

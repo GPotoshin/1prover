@@ -17,7 +17,7 @@ as `val sort`.
 */
 
 /* @Verif
-square :: pred(n: Zahl) -> Zahl { n * n }
+square :: func(n: Zahl) -> Zahl { n * n }
 cell :: lemma(n, i, j: Zahl) {
 	requires 0 <= i && i < n && 0 <= j && j < n
 	ensures 0 <= i * n + j && i * n + j < square(n)

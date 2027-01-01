@@ -2,7 +2,7 @@ package binomial
 
 /* @Verif
 // How many ways are there to choose k things out of n?
-comb :: pred(n, k: int) -> Zahl {
+comb :: func(n, k: int) -> Zahl {
 	0 if k < 0 || k > n else 1 if k == 0 || k == n else comb(n - 1, k - 1) + comb(n - 1, k)
 }
 comb_grows :: lemma(n, k: int) { requires 0 <= k && k <= n ensures comb(n, k) >= 1 }

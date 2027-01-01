@@ -15,7 +15,7 @@ SIZE :: 32
 bit :: pred(x: u32, i: Zahl) -> bool { x >> i & 1 == 1 }
 
 // how many of the first n bits are set
-popcount :: pred(x: u32, n: Zahl) -> Zahl { decreases n  0 if n <= 0 else popcount(x, n - 1) + (1 if bit(x, n - 1) else 0) }
+popcount :: func(x: u32, n: Zahl) -> Zahl { decreases n  0 if n <= 0 else popcount(x, n - 1) + (1 if bit(x, n - 1) else 0) }
 
 // The columns of the first k rows are different, and no two queens of them attack each other
 partial_solution :: pred(at: []int, k: Zahl) -> bool {

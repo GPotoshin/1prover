@@ -158,7 +158,7 @@ unary :: proc(op: tokenizer.Token_Kind, value: Value) -> (result: Value, ok: boo
 	case .Xor:
 		if value.kind == .Sized && with_bits_only() do return bits_value(value.type, z3.mk_bvnot(z3_context, value.ast)), true
 		// '~x' is -x-1 in two's complement, for every x a machine word holds, so it needs no operator of its own and
-		// it is exact wherever x is. A pred or a clause could not use '~' at all before this (GALLERY_PORT.md §3.2).
+		// it is exact wherever x is.
 		if value.kind == .Int || value.kind == .Sized {
 			minus_one := Value{type = value.type, ast = int_const(-1), is_untyped = value.is_untyped}
 			return binary(.Sub, minus_one, value)
@@ -166,7 +166,7 @@ unary :: proc(op: tokenizer.Token_Kind, value: Value) -> (result: Value, ok: boo
 	case .Sub: if ieee_float(value.type) do return {type = value.type, ast = z3.mk_fpa_neg(z3_context, value.ast)}, true
 	else if value.kind == .Real {
 		result = {type = value.type, ast = negated(value.ast)}
-		if options.ieee && value.type == type_written && value.ast == real_zero() do result.negative_zero = !value.negative_zero
+		if verifier.is_ieee && value.type == type_written && value.ast == real_zero() do result.negative_zero = !value.negative_zero
 		return result, true
 	}
 	else if value.kind == .Int || value.kind == .Sized {

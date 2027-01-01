@@ -2,7 +2,6 @@ package main
 
 import "core:fmt"
 import "core:slice"
-import "core:strings"
 import "core:time"
 
 /*
@@ -50,6 +49,7 @@ search_proofs :: proc(effort: Effort, work: ^time.Duration) -> []Check_State {
 	begin_with_what_is_known(&q)
 	add_first(&q, needed[:])
 	run(&q)
+	if verifier.is_proved_with_ideas do return states // by a rival, see run(), and then the checks are the ones of its proof
 	end_with_what_is_known(&q)
 	return only_with(states, count, q.way)
 }
@@ -168,7 +168,6 @@ begin_to_assume :: proc(q: ^Queue) -> (is_new: bool) {
 	return
 }
 
-NOT_TRUE_BEFORE :: "isn't true before the loop"
 
 // When everything that was asked about the candidates has an answer: without a lost one others can be wrong too, so these are asked again.
 settle_candidates :: proc(q: ^Queue) {
@@ -189,7 +188,7 @@ settle_candidates :: proc(q: ^Queue) {
 	clear(&q.asked)
 	for check, i in checks do if check.candidate > 0 && verifier.candidates[check.candidate].is_used && !(.Proved in q.states[i].flags && is_still_assumed(q.guards[i], q.states[i].world)) do append(&q.asked, i)
 	// What isn't true before the loop doesn't have to be tried in the loop.
-	starts := slice.filter(q.asked[:], proc(position: int) -> bool { return verifier.checks[position].what == NOT_TRUE_BEFORE })
+	starts := slice.filter(q.asked[:], proc(position: int) -> bool { return verifier.checks[position].goal.kind == .Before_Loop })
 	if len(starts) > 0 do q.asked = slice.clone_to_dynamic(starts)
 	q.assumed = note_world()
 	for i in q.asked do q.states[i] = {}
@@ -250,7 +249,7 @@ prove_checks :: proc(is_quick: bool, work: ^time.Duration) -> (proved: bool) {
 	defer stop_rival()
 	states := search_proofs(.Quick if is_quick else .Full, work)
 	if verifier.theorem.budget_hit {
-		log_line("%s: STOPPED in %s: proof search reached the %d ms work budget", place(line_of(verifier.theorem)), verifier.theorem.name, options.budget)
+		tell(.Stopped, line_of(verifier.theorem), verifier.theorem.name, "proof search reached the %d ms work budget", options.budget)
 		log_open_checks(states)
 		return false
 	}
@@ -273,23 +272,24 @@ prove_checks :: proc(is_quick: bool, work: ^time.Duration) -> (proved: bool) {
 			continue
 		}
 		proved &&= .Proved in state.flags
+		verifier.is_blocked ||= .Proved not_in state.flags && checks[i].goal.kind != .Question
 		if is_quick && state.example != "" do verifier.theorem.is_wrong = !has_unused_axioms()
 		if .Proved in state.flags || is_quick || is_reported_already(states, i) do continue
 		if .Gives_Up in state.flags && state.example == "" {
 			if given_up == 0 do first_given_up = i
 			given_up += 1
-			if first_invariant < 0 && strings.has_prefix(checks[i].what, "'invariant ") do first_invariant = i
+			if first_invariant < 0 && (checks[i].goal.kind == .Before_Loop || checks[i].goal.kind == .After_Round) do first_invariant = i
 			continue
 		}
 		append(&reported, i)
 	}
 	if proved do ensure_that_nothing_is_open(states)
 	if proved && is_disproved_by(verifier.runs) {
-		log_line("%s: %s in %s: there is a proof, but a run of the code breaks it. That is a mistake in 1prover, please report it", place(line_of(verifier.theorem)), paint("NOT PROVED", .Red), verifier.theorem.name)
+		tell(.Not_Proved, line_of(verifier.theorem), verifier.theorem.name, "there is a proof, but a run of the code breaks it. That is a mistake in 1prover, please report it")
 		for one in verifier.runs.broken do report_run(one)
 		return false
 	}
-	is_invariant :: proc(position: int) -> bool { return strings.has_prefix(verifier.checks[position].what, "'invariant ") }
+	is_invariant :: proc(position: int) -> bool { kind := verifier.checks[position].goal.kind; return kind == .Before_Loop || kind == .After_Round }
 	if first_invariant >= 0 && !slice.any_of_proc(reported[:], is_invariant) {
 		#reverse for position, i in reported do if states[position].example == "" {
 			ordered_remove(&reported, i)
@@ -313,11 +313,20 @@ prove_checks :: proc(is_quick: bool, work: ^time.Duration) -> (proved: bool) {
 	resize(&verifier.theorem.calls, calls)
 	verifier.checks, verifier.candidates = slice.clone_to_dynamic(checks), candidates
 	if options.checks do log_checks(states)
-	for state, i in states do if .Proved in state.flags && checks[i].candidate == 0 do use_automatic_lemmas(states[i].lemmas)
 	if proved do find_endings(states, work)
+	for state, i in states do if is_needed := checks[i].candidate == 0 || verifier.candidates[checks[i].candidate].is_used || verifier.candidates[checks[i].candidate].is_measure; is_needed do use_lemmas_of(state)
+	if proved do prove_finite(work)
+	if proved && !clauses_are_defined(states, work) do return false
+	if proved && verifier.asks_about_nan && verifier.theorem.has_floats {
+		tell(.Not_Proved, line_of(verifier.theorem), verifier.theorem.name, "it asks about NaN or infinity. With numbers that isn't known, and with the bits it isn't proved")
+		return false
+	}
 	if proved || verifier.theorem.is_about_axioms do verifier.theorem.how = how_it_was_proved(states)
-	if options.inferred && proved do for i in needed_to_read(states, work) {
-		log_line("%s: found for %s: invariant %s", place(verifier.candidates[i].line), verifier.theorem.name, text_to_copy(verifier.candidates[i]))
+	if options.invariants && !options.fewer_invariants && proved do for candidate, i in verifier.candidates do if i > 0 && candidate.is_used && !candidate.is_measure {
+		tell(.Found, candidate.line, verifier.theorem.name, "invariant %s", text_to_copy(candidate))
+	}
+	if options.fewer_invariants && proved do for i in needed_to_read(states, work) {
+		tell(.Found, verifier.candidates[i].line, verifier.theorem.name, "invariant %s", text_to_copy(verifier.candidates[i]))
 	}
 	return
 }
@@ -354,33 +363,43 @@ is_proved_without_others :: proc(kept: []int, work: ^time.Duration) -> bool {
 }
 
 log_open_checks :: proc(states: []Check_State) {
-	open := 0
+	told: [dynamic]Check
+	more := 0
 	for check, i in verifier.checks do if check.candidate == 0 && !check.is_about_requires && .Proved not_in states[i].flags && !is_reported_already(states, i) {
-		if open += 1; open <= 3 do log_line("%s: %s in %s: unresolved check — %s", place(check.line), paint("STOPPED", .Yellow), verifier.theorem.name, check.what)
+		is_told := len(told) == 3
+		for other in told do is_told ||= other.line == check.line && is_same_goal(other.goal, check.goal)
+		if is_told {
+			more += 1
+			continue
+		}
+		append(&told, check)
+		tell(.Stopped, check.line, verifier.theorem.name, "this is still open: maybe %s", failure_of(check.goal)).goal = check.goal
 	}
-	if open > 3 do log_line("%s: and %d more like that in %s", place(line_of(verifier.theorem)), open - 3, verifier.theorem.name)
+	if more > 0 do detail("and %d more like that", more)
 }
 
 log_checks :: proc(states: []Check_State) {
 	for check, i in verifier.checks do if .Proved in states[i].flags && !check.is_about_requires {
 		if check.candidate > 0 && !verifier.candidates[check.candidate].is_used do continue
-		how := fmt.tprintf("%v", states[i].strategy) if states[i].time > 0 else "without Z3"
-		log_line("  %8s  %s  %s, it had to show: %s", show_time(states[i].time), place(check.line), how, what_of(check))
+		how := "without Z3" if states[i].time == 0 else fmt.tprintf("%v%s", states[i].strategy, fmt.tprintf(" with %d others", states[i].asked_with) if states[i].asked_with > 0 else "")
+		log_line("  %8s  %s  %s: %s", show_time(states[i].time), place(check.line), how, success_of(goal_of(check)))
 	}
 }
 
-what_of :: proc(check: Check) -> string {
-	if check.candidate == 0 do return check.what
-	// 'isn't true before the loop' is about the guessed invariant itself, so it can't be the end of a sentence that begins
-	// with it: that said 'the invariant that root isn't less than before the loop isn't true before the loop'.
-	if check.what == NOT_TRUE_BEFORE do return fmt.tprintf("the guessed invariant '%s' is false at the start of the loop", verifier.candidates[check.candidate].text)
-	return fmt.tprintf("the invariant that %s %s", verifier.candidates[check.candidate].text, check.what)
+// With the words of a guess that a person can read
+goal_of :: proc(check: Check) -> (goal: Goal) {
+	goal = check.goal
+	if check.candidate > 0 {
+		goal.clause = fmt.tprintf("invariant %s", readable(verifier.candidates[check.candidate].text))
+		if goal.kind == .Smaller || goal.kind == .No_Larger do goal.whose = "a call or an iteration"
+	}
+	return
 }
 
 is_reported_already :: proc(states: []Check_State, position: int) -> bool {
 	check := verifier.checks[position]
 	if check.candidate == 0 do for other, i in verifier.checks[:position] {
-		if .Decided in states[i].flags && .Proved not_in states[i].flags && !other.is_about_requires && other.candidate == 0 && other.way == check.way && other.line == check.line && other.what == check.what do return true
+		if .Decided in states[i].flags && .Proved not_in states[i].flags && !other.is_about_requires && other.candidate == 0 && other.way == check.way && other.line == check.line && is_same_goal(other.goal, check.goal) do return true
 	}
 	return false
 }

@@ -1,35 +1,51 @@
 package slice
 
-@(Verify=core:slice/slice.odin:is_empty#ce943e1a7a623025)
-ensures result == (len(a) == 0)
+@(verify = "core:slice/slice.odin")
+is_empty :: contract {
+	ensures result == (len(a) == 0)
+}
 
-@(Verify=core:slice/slice.odin:linear_search#82067ae03e819e4a)
-ensures found ==> 0 <= index && index < len(array) && array[index] == key
-ensures found ==> forall k in 0..<index :: array[k] != key
-ensures !found ==> index == -1 && forall k in 0..<len(array) :: array[k] != key
+@(verify = "core:slice/slice.odin")
+linear_search :: contract {
+	ensures found ==> 0 <= index && index < len(array) && array[index] == key
+	ensures found ==> forall k in 0..<index :: array[k] != key
+	ensures !found ==> index == -1 && forall k in 0..<len(array) :: array[k] != key
+}
 
-@(Verify=core:slice/slice.odin:contains#d886187867ac591a)
-ensures result == exists k in 0..<len(array) :: array[k] == value
+@(verify = "core:slice/slice.odin")
+contains :: contract {
+	ensures result == exists k in 0..<len(array) :: array[k] == value
+}
 
-@(Verify=core:slice/slice.odin:prefix_length#4bd4652a4529b986)
-ensures 0 <= n && n <= len(a) && n <= len(b)
-ensures forall k in 0..<n :: a[k] == b[k]
-ensures n < len(a) && n < len(b) ==> a[n] != b[n]
+@(verify = "core:slice/slice.odin")
+prefix_length :: contract {
+	ensures 0 <= n && n <= len(a) && n <= len(b)
+	ensures forall k in 0..<n :: a[k] == b[k]
+	ensures n < len(a) && n < len(b) ==> a[n] != b[n]
+}
 
-@(Verify=core:slice/slice.odin:fill#308f2aa3d1528a11)
-ensures forall k in 0..<len(array) :: array[k] == value
+@(verify = "core:slice/slice.odin")
+fill :: contract {
+	ensures forall k in 0..<len(array) :: array[k] == value
+}
 
-@(Verify=core:slice/slice.odin:reverse#5228f131ebff8c22)
-ensures forall k in 0..<len(array) :: array[k] == old(array[len(array) - 1 - k])
+@(verify = "core:slice/slice.odin")
+reverse :: contract {
+	ensures forall k in 0..<len(array) :: array[k] == old(array[len(array) - 1 - k])
 
-@(Verify=core:slice/slice.odin:reverse:3#b20a11297df3cf72)
-invariant forall k in 0..<len(array) :: array[k] == old(array[len(array) - 1 - k] if k < i || k >= len(array) - i else array[k])
+	loop 1 { invariant forall k in 0..<len(array) :: array[k] == (old(array)[len(array) - 1 - k] if k < i || k >= len(array) - i else old(array)[k]) }
+}
 
-@(Verify=core:slice/slice.odin:swap#076748d4ee0c106e)
-trusted
-requires 0 <= a && a < len(array) && 0 <= b && b < len(array)
-ensures is_swapped(array, old(array), a, b)
+@(verify = "core:slice/slice.odin", code = "076748d4ee0c106e")
+swap :: contract {
+	trusted
+	requires 0 <= a && a < len(array) && 0 <= b && b < len(array)
+	modifies array[a], array[b]
+	ensures is_swapped(array, old(array), a, b)
+}
 
-@(Verify=core:slice/slice.odin:get#ea4924f21daf0433)
-ensures ok ==> 0 <= index && index < len(array) && value == array[index]
-ensures !ok ==> index < 0 || len(array) <= index
+@(verify = "core:slice/slice.odin")
+get :: contract {
+	ensures ok ==> 0 <= index && index < len(array) && value == array[index]
+	ensures !ok ==> index < 0 || len(array) <= index
+}

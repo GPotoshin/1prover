@@ -4,12 +4,12 @@ package resolution
 overlap :: pred(xs, ys: []Nat) -> bool {
 	len(xs) > 0 && (member(ys, xs[0]) || overlap(xs[1:], ys))
 }
-units :: pred(xs: []Nat, positive: bool, f: []Conflict) -> []Conflict {
+units :: func(xs: []Nat, positive: bool, f: []Conflict) -> []Conflict {
 	decreases len(xs)
 	f if len(xs) == 0 else
 	{(Conflict{{xs[0]}, {}} if positive else Conflict{{}, {xs[0]}}), ..units(xs[1:], positive, f)}
 }
-add_denial :: pred(f: []Conflict, c: Conflict) -> []Conflict {
+add_denial :: func(f: []Conflict, c: Conflict) -> []Conflict {
 	units(c.positive, false, units(c.negative, true, f))
 }
 unit_effect :: lemma(xs: []Nat, positive: bool, f: []Conflict, p, q: []Nat) {

@@ -294,7 +294,7 @@ check_endings :: proc(state: ^State, ending: ^Ending, env: []Binding, callee: ^T
 		is_known := len(now) > 0 && len(measure.before) > 0
 		smaller := is_smaller(now, measure.before) if is_known else false_formula
 		if callee == nil || callee == verifier.theorem {
-			add_candidate_check(state, measure.candidate, smaller, "gets smaller")
+			add_candidate_check(state, measure.candidate, smaller, .Smaller)
 			continue
 		}
 		call: ^Call_Of_Other
@@ -306,8 +306,8 @@ check_endings :: proc(state: ^State, ending: ^Ending, env: []Binding, callee: ^T
 		}
 		is_same := true_formula if is_known else false_formula
 		if is_known do for _, i in now do is_same = and(is_same, equal(now[i], measure.before[i]))
-		add_candidate_check(state, call.smaller, smaller, "gets smaller")
-		add_candidate_check(state, call.no_larger, or(smaller, is_same), "doesn't get larger")
+		add_candidate_check(state, call.smaller, smaller, .Smaller)
+		add_candidate_check(state, call.no_larger, or(smaller, is_same), .No_Larger)
 	}
 }
 

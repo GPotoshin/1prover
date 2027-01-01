@@ -2,7 +2,6 @@ package main
 
 import "core:fmt"
 import "core:slice"
-import "core:strings"
 import "core:sync"
 import "core:time"
 import "z3"
@@ -110,7 +109,7 @@ make_attempt :: proc(attempt: Attempt) {
 	}
 	if options.log_z3 {
 		check := verifier.checks[attempt.checks[0]]
-		question = fmt.aprintf(", %s, %s, %s", verifier.theorem.name, place(check.line), what_of(check)) if len(attempt.checks) == 1 else fmt.aprintf(", %s, %d checks at once", verifier.theorem.name, len(attempt.checks))
+		question = fmt.aprintf(", %s, %s, %s", verifier.theorem.name, place(check.line), success_of(goal_of(check))) if len(attempt.checks) == 1 else fmt.aprintf(", %s, %d checks at once", verifier.theorem.name, len(attempt.checks))
 	}
 	answers := make([]byte, len(formulas))
 	verifier.is_lean = false
@@ -161,14 +160,14 @@ make_attempt :: proc(attempt: Attempt) {
 		else if result == .L_TRUE && attempt.strategy not_in UNFOLDS do answer = HAS_EXAMPLE if is_example(solver, verifier.checks[attempt.checks[i]]) else GAVE_UP
 		else if !is_stopped do answer = GAVE_UP
 		if answer == HAS_EXAMPLE && len(formulas) == 1 {
-			strings.builder_reset(&log_entry.text)
+			forget_messages(log_entry)
 			log_example(solver, verifier.checks[attempt.checks[0]])
 			if has_unknown_number do answer = GAVE_UP
 		}
 		write_answer(attempt, answer)
 		if answer >= PROVED && attempt.strategy == .Unfold_With_Lemmas do write_all(attempt.pipe, transmute([]byte)(names_of_lemmas(automatic_lemmas[:]) if was_known else needed_lemmas(solver)))
 		if answer >= PROVED && attempt.strategy == .Products do write_all(attempt.pipe, transmute([]byte)names_of_lemmas(automatic_lemmas[:]))
-		if answer == HAS_EXAMPLE && len(formulas) == 1 do write_all(attempt.pipe, log_entry.text.buf[:])
+		if answer == HAS_EXAMPLE && len(formulas) == 1 do write_all(attempt.pipe, transmute([]byte)text_of_messages(all_messages()))
 	}
 }
 
@@ -310,6 +309,7 @@ solve :: proc(formula: Term, strategy: Strategy, milliseconds: u32, seed: u32 = 
 		return solve_with_shapes(formula, milliseconds, settings)
 	}
 	for fact in facts_about_parts() do add_to_question(&asked, fact)
+	for fact in verifier.facts_about_keys do add_to_question(&asked, fact)
 	is_without_limits := strategy == .Everything && !contains_quantifier(formula)
 	if is_without_limits do formula = with_limits(formula, true)
 	for limited in verifier.limited_types do if !is_without_limits || limited.type == type_stored_nat do add_to_question(&asked, limited.fact)
@@ -354,7 +354,7 @@ solve :: proc(formula: Term, strategy: Strategy, milliseconds: u32, seed: u32 = 
 	return solver, .L_UNDEF if is_weaker && result == .L_TRUE else result
 }
 
-time_of_question: time.Duration // when the first one of an attempt begins, for -record
+time_of_question: time.Duration // when the first one of an attempt begins, for -record-training
 
 check_in_time :: proc(solver: ^z3.Solver, milliseconds: u32, is_strict := false, patience: u32 = 0) -> z3.LBool {
 	if time_of_question == 0 && options.record != "" do time_of_question = time_of_processor()

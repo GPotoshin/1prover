@@ -1,8 +1,10 @@
 package strconv
 
 // The panic branch is unreachable when bit_size is one of the four known sizes.
-@(Verify=core:strconv/integers.odin:is_integer_negative#0c05b32cd45db3ec)
-requires !is_signed || bit_size == 8 || bit_size == 16 || bit_size == 32 || bit_size == 64
-ensures !is_signed ==> u == x && !neg
-ensures is_signed && bit_size == 64 ==> neg == (x > uint(max(i64)))
-ensures is_signed && bit_size == 64 && !neg ==> u == x
+@(verify = "core:strconv/integers.odin")
+is_integer_negative :: contract {
+	requires !is_signed || bit_size == 8 || bit_size == 16 || bit_size == 32 || bit_size == 64
+	ensures !is_signed ==> u == x && !neg
+	ensures is_signed && bit_size == 64 ==> neg == (x > uint(max(i64)))
+	ensures is_signed && bit_size == 64 && !neg ==> u == x
+}

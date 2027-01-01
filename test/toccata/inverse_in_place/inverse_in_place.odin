@@ -16,7 +16,7 @@ is_perm_itself :: pred(a: []int) -> bool {
 }
 
 // Why3: numof (fun n -> m n >= 0) l r, how many of a[l ..< r] are not negative.
-numof :: pred(a: []int, lo, hi: Zahl) -> Zahl { 0 if hi <= lo else (1 if a[hi - 1] >= 0 else 0) + numof(a, lo, hi - 1) }
+numof :: func(a: []int, lo, hi: Zahl) -> Zahl { 0 if hi <= lo else (1 if a[hi - 1] >= 0 else 0) + numof(a, lo, hi - 1) }
 
 loopinvariant :: pred(olda, a: []int, m, m2, n: Zahl) -> bool {
 	forall e in 0..<n :: -n <= a[e] && a[e] < n

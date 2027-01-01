@@ -24,7 +24,7 @@ List :: struct {
 
 /* @Verif
 // What one element adds to the integer sum.
-int_of :: pred(v: Or_Integer_Float) -> int {
+int_of :: func(v: Or_Integer_Float) -> int {
 	switch part in v {
 	case Integer:  part.value
 	case Floating: 0
@@ -32,7 +32,7 @@ int_of :: pred(v: Or_Integer_Float) -> int {
 	}
 }
 // The integer sum over the whole list. It calculates with int and so overflows exactly when the code does.
-add_int :: pred(l: ^List) -> int { 0 if l == nil else int_of(l.value) + add_int(l.next) }
+add_int :: func(l: ^List) -> int { 0 if l == nil else int_of(l.value) + add_int(l.next) }
 */
 
 // The recursive sum, as in the Why3 module AddListRec. Only the integer sum is claimed; the float sum is not.

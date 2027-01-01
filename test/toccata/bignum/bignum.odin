@@ -14,7 +14,7 @@ Digits :: struct {
 }
 
 /* @Verif
-value :: pred(n: ^Digits, base: int) -> Zahl { 0 if n == nil else n.first + base * value(n.next, base) }
+value :: func(n: ^Digits, base: int) -> Zahl { 0 if n == nil else n.first + base * value(n.next, base) }
 
 is_valid :: pred(n: ^Digits, base: int) {
 	n == nil || 0 <= n.first && n.first < base && (n.next == nil ==> n.first > 0) && is_valid(n.next, base)

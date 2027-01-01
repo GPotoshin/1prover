@@ -17,7 +17,7 @@ shift with its inverse, which is a permutation and is what the contract asks for
 */
 
 /* @Verif
-product :: pred(x, y: Zahl) -> Zahl { x * y }
+product :: func(x, y: Zahl) -> Zahl { x * y }
 
 // p is a permutation of 0, ..., l - 1, read in its first l places.
 permutation :: pred(l: Zahl, p: []int) -> bool {

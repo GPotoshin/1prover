@@ -1,6 +1,0 @@
-package bad_resolution
-
-same_sign_wrong :: lemma(a, p, q: bool) { ensures ((a || p) && (a || q)) ==> (p || q) }
-dropped_wrong :: lemma(a, p, q: bool) { ensures ((a || p) && (!a || q)) ==> p }
-same_sign_witness :: lemma() { ensures !(((true || false) && (true || false)) ==> (false || false)) }
-dropped_witness :: lemma() { ensures !(((true || false) && (!true || true)) ==> false) }

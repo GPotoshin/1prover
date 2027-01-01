@@ -17,7 +17,7 @@ MOST_SMALL_INSTANCES :: 20_000
 
 Asked_Check :: struct {
 	line: int,
-	what: string,
+	goal: Goal,
 }
 
 Small_World :: struct {
@@ -108,8 +108,8 @@ ask_helper :: proc(states: []Check_State, positions: []int, is_end: bool) {
 		if .Proved in state.flags || state.example != "" || .Was_Asked in state.flags || check.is_about_requires || check.candidate > 0 do continue
 		if (.Gives_Up in state.flags) if is_end else (state.work < MILLISECONDS_BEFORE_EXAMPLES * time.Millisecond) do continue
 		state.flags += {.Was_Asked}
-		for other in questions do if other.line == check.line && other.what == check.what do continue search
-		append(&questions, Asked_Check{check.line, check.what})
+		for other in questions do if other.line == check.line && is_same_goal(other.goal, check.goal) do continue search
+		append(&questions, Asked_Check{check.line, check.goal})
 		append(&asked, position)
 	}
 	if len(asked) == 0 do return
@@ -144,7 +144,7 @@ find_small_examples :: proc(world: Small_World, answer: ^Small_Answer) {
 	}
 	for question, i in world.questions do if answer.examples[i] == "" {
 		positions: [dynamic]int
-		for check, j in verifier.checks do if check.line == question.line && check.what == question.what && check.candidate == 0 do append(&positions, j)
+		for check, j in verifier.checks do if check.line == question.line && is_same_goal(check.goal, question.goal) && check.candidate == 0 do append(&positions, j)
 		if len(positions) == 0 do continue
 		// Small numbers are easier to read, so they come first. The large ones are for what can overflow.
 		usual, tried := verifier.checks, [dynamic]Check{}

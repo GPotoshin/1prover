@@ -106,7 +106,7 @@ aux :: proc(m: ^Marking) {
 	invariant !m.stop && node.black
 	invariant i < s ==> m.p == node && node.pos == i
 	invariant i == s ==> m.t == node
-	invariant heap_false_count(node.black) < old(heap_false_count(node.black))
+	invariant heap_false_count(node.black) < old(heap_false_count(m.t.black))
 	invariant forall v: ^Node :: v != nil && old(v.black) ==> v.black && v.pos == old(v.pos)
 	*/
 	for i in 0..<s {

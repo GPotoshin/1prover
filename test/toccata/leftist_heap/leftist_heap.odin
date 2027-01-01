@@ -20,9 +20,9 @@ Tree :: struct {
 }
 
 /* @Verif
-size :: pred(t: ^Tree) -> Nat { 0 if t == nil else 1 + size(t.left) + size(t.right) }
+size :: func(t: ^Tree) -> Nat { 0 if t == nil else 1 + size(t.left) + size(t.right) }
 
-occ :: pred(x: Zahl, t: ^Tree) -> Nat {
+occ :: func(x: Zahl, t: ^Tree) -> Nat {
 	0 if t == nil else (1 if x == t.value else 0) + occ(x, t.left) + occ(x, t.right)
 }
 
@@ -39,7 +39,7 @@ is_heap :: pred(t: ^Tree) -> bool {
 is_minimum :: pred(x: Zahl, t: ^Tree) -> bool { mem(x, t) && forall e: Zahl :: mem(e, t) ==> x <= e }
 
 // the rank stored in each node, recomputed from the shape
-rank_of :: pred(t: ^Tree) -> Nat { 0 if t == nil else 1 + min(rank_of(t.left), rank_of(t.right)) }
+rank_of :: func(t: ^Tree) -> Nat { 0 if t == nil else 1 + min(rank_of(t.left), rank_of(t.right)) }
 
 leftist :: pred(t: ^Tree) -> bool {
 	t == nil

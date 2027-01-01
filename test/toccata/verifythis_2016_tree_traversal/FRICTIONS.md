@@ -1,6 +1,13 @@
-# What was in the way
+# verifythis_2016_tree_traversal
 
-Notes from porting [tree_traversal](https://toccata.gitlabpages.inria.fr/toccata/gallery/verifythis_2016_tree_traversal.en.html): the walk that marks a tree by rotating its nodes, and the in-order walk of the same tree with an explicit stack. 3 proved in 0.1 s -- `bloc`, the step of the walk, and the two lemmas the stack needs -- and the two walks are not.
+[verifythis_2016_tree_traversal](https://toccata.gitlabpages.inria.fr/toccata/gallery/verifythis_2016_tree_traversal.en.html). The walk that marks a tree by rotating its nodes, and the walk in order with a stack.
 
-- **The proof of `markTree` is about two states of the memory at once.** `rotated`, `bloc_rel` and `rec_rel` compare the pointers with the ones a frame of the recursion was opened on (`memo0` .. `memo4`), and `is_stack` is about the frame stack itself. A slice has only its `old` self, which is enough to *say* what the original says with `unchanged` and `was_marked`, but not to prove it: "NOT PROVED in mark_tree: maybe the return breaks 'ensures forall i in 0..<len(left) :: left[i] == old(left)[i] && right[i] == old(right)[i] && parent[i] == old(parent)[i]'" and "2 more checks of mark_tree aren't proved" (`is_tree` and `all_marked`). The reason the rotations come back is the recursion the original writes out as a ghost stack of frames, `opening`/`closing`/`continuing`; nothing in Odin keeps those snapshots, so the walk would need a way to name a state of the memory and compare two of them.
-- **`in_order` stops one step short.** "NOT PROVED in in_order: maybe 'invariant forall i in 0..<remaining(x, stack) :: nth_remaining(value, x, stack, i) == nth_in_order(value, s, n + i)' isn't kept by an iteration". `down_the_left` and `one_frame_on` are proved and say what one step does to that sequence; what is missing is using one of them at the index the invariant asks about, which is opening `nth_remaining` once more than Z3 did on its own.
+## Still open
+
+- `mark_tree` is not proved: maybe the return breaks 'ensures forall i in 0..<len(left) :: old(mark)[i] ==> mark[i]'
+- `in_order` is not proved: maybe 'invariant forall i in 0..<n :: out[i] == nth_in_order(value, s, i)' isn't kept by an iteration
+
+## What was in the way
+
+- **`mark_tree` is about two states of the memory at once.** The original compares the pointers with the ones at the time when a frame of the recursion was opened, and keeps these frames in a ghost stack. `old` only knows the beginning of the procedure. So the contract says what it should, and why the rotations come back can't be said.
+- **`in_order` is one step short.** `down_the_left` and `one_frame_on` say what one step does to the sequence that is left. Using one of them at the index of the invariant isn't found.

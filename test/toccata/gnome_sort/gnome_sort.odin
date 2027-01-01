@@ -1,8 +1,8 @@
 package gnome_sort
 
 /* @Verif
-greater :: pred(a: []int, x: int, n: Zahl) -> Nat { 0 if n <= 0 else greater(a, x, n - 1) + (1 if a[n - 1] > x else 0) }
-inversions :: pred(a: []int, n: Zahl) -> Nat { 0 if n <= 0 else inversions(a, n - 1) + greater(a, a[n - 1], n - 1) }
+greater :: func(a: []int, x: int, n: Zahl) -> Nat { 0 if n <= 0 else greater(a, x, n - 1) + (1 if a[n - 1] > x else 0) }
+inversions :: func(a: []int, n: Zahl) -> Nat { 0 if n <= 0 else inversions(a, n - 1) + greater(a, a[n - 1], n - 1) }
 
 // In front of p there is something else after a swap, everywhere else nothing changes.
 greater_after_swap :: lemma(a, b: []int, p: Zahl, x: int, n: Zahl) {

@@ -1,11 +1,15 @@
 package odin_tokenizer
 
-@(Verify=core:odin/tokenizer/tokenizer.odin:digit_val#34f4d8b34a1d55ab)
-ensures 0 <= result && result <= 16
-ensures ('0' <= r && r <= '9') ==> result == int(r - '0')
-ensures ('A' <= r && r <= 'F') ==> result == int(r - 'A') + 10
-ensures ('a' <= r && r <= 'f') ==> result == int(r - 'a') + 10
-ensures !('0' <= r && r <= '9') && !('A' <= r && r <= 'F') && !('a' <= r && r <= 'f') ==> result == 16
+@(verify = "core:odin/tokenizer/tokenizer.odin")
+digit_val :: contract {
+	ensures 0 <= result && result <= 16
+	ensures ('0' <= r && r <= '9') ==> result == int(r - '0')
+	ensures ('A' <= r && r <= 'F') ==> result == int(r - 'A') + 10
+	ensures ('a' <= r && r <= 'f') ==> result == int(r - 'a') + 10
+	ensures !('0' <= r && r <= '9') && !('A' <= r && r <= 'F') && !('a' <= r && r <= 'f') ==> result == 16
+}
 
-@(Verify=core:odin/tokenizer/tokenizer.odin:keyword_hash#d5b47a720c46fcf6)
-ensures len(text) == 0 ==> result == 0x811c9dc5
+@(verify = "core:odin/tokenizer/tokenizer.odin")
+keyword_hash :: contract {
+	ensures len(text) == 0 ==> result == 0x811c9dc5
+}

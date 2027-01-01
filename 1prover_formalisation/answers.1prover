@@ -1,6 +1,8 @@
 package main
 
 // Each packed answer occupies 18 bytes. An incomplete reply has no payload.
-@(Verify=../attempts.odin:after_answers#29bcd34f75c480a9)
-ensures len(result) == max(0, Zahl(len(attempt.received)) - 18 * Zahl(len(attempt.checks)))
-ensures len(attempt.checks) <= len(attempt.received) / 18 ==> result == attempt.received[len(attempt.checks) * 18:]
+@(verify = "../attempts.odin")
+after_answers :: contract {
+	ensures len(result) == max(0, Zahl(len(attempt.received)) - 18 * Zahl(len(attempt.checks)))
+	ensures len(attempt.checks) <= len(attempt.received) / 18 ==> result == attempt.received[len(attempt.checks) * 18:]
+}

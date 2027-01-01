@@ -1,5 +1,9 @@
-# What was in the way
+# vacid_0_build_maze
 
-Notes from porting [vacid_0_build_maze](https://toccata.gitlabpages.inria.fr/toccata/gallery/vacid_0_build_maze.en.html). 5 of the 6 procedures are proved, one of them **only if it terminates**, and `int_range` from `core:math/rand` is **trusted**: `int_range  trusted  without a proof`. Why3 marks `build_maze` as `diverges` and has a `val rand` with the same contract, so the trusted clause is the imported generator and not a claim of the port.
-- The `UnionFind` struct could not hold `parent: []int`: *"'UnionFind', because it has the field 'parent' of a type that can't be in a struct (like a slice), isn't supported"*, so `parent` and the class `count` travel as parameters and `union_classes` returns the new count. That is also why the class count is a loop invariant and not a postcondition of a procedure.
-- The ghost `graph`/`num_edges` of `Graph_sig` have no counterpart; the loop invariant `same u x y <-> path g x y` makes them the union-find itself, which is what the port states.
+[vacid_0_build_maze](https://toccata.gitlabpages.inria.fr/toccata/gallery/vacid_0_build_maze.en.html). A maze from a union-find.
+
+## What was in the way
+
+- `parent` can't be a field of a struct as long as the struct is changed, so it travels as a parameter, and `union_classes` returns the new number of classes.
+- The original has a ghost graph. Here the invariant about the paths is about the union-find itself.
+- Like the original the loop may never end, so the result says "if it terminates".

@@ -5,7 +5,6 @@ import "core:mem"
 import "core:slice"
 import "core:strings"
 import "core:time"
-import "z3"
 
 /*
 Most of the time goes into attempts that fail. So for every theorem the cache also has what worked: the invariants, and the strategy
@@ -47,7 +46,12 @@ Found_Proof :: struct {
 	question: Fingerprint,
 }
 
-hash_of_check :: proc(check: Check) -> u64 { return hash.fnv64a(transmute([]byte)what_of(check)) }
+// What it is about, and not how a message says that
+hash_of_check :: proc(check: Check) -> u64 {
+	seed := hash.fnv64a({u8(check.goal.kind), u8(min(check.candidate, 1))})
+	for text in ([?]string{check.goal.clause, check.goal.whose, check.goal.called_from}) do seed = hash.fnv64a(transmute([]byte)text, seed ~ u64(len(text)))
+	return seed
+}
 
 how_it_was_proved :: proc(states: []Check_State) -> (how: How) {
 	if len(verifier.checks) > 0 do how.induction = verifier.checks[0].way
@@ -125,7 +129,7 @@ attempts_as_before :: proc(states: []Check_State, positions: []int) -> (attempts
 		}
 		attempt := Attempt{strategy = step.strategy, milliseconds = u32(step.milliseconds), seed = u32(step.seed), variant = int(step.variant), is_strict = step.is_strict, lemmas = lemmas, is_known = true, fixed = AT_ONCE}
 		attempt.without = step.without
-		is_alone := step.lemmas > 0 || step.strategy == .Unfold_With_Lemmas || step.strategy == .Products || step.milliseconds > FIRST_MILLISECONDS || options.checks
+		is_alone := step.lemmas > 0 || step.strategy == .Unfold_With_Lemmas || step.strategy == .Products || step.milliseconds > FIRST_MILLISECONDS
 		step.what = 0
 		if .Together in step.without || verifier.wants_cores do step.question = {} // the others were one question together
 		if at, is_known := groups[step]; is_known && !is_alone && len(queue[at].checks) < CHECKS_AT_ONCE {

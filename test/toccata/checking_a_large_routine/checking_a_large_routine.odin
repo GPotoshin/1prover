@@ -9,7 +9,7 @@ Gallery: https://toccata.gitlabpages.inria.fr/toccata/gallery/checking_a_large_r
 
 /* @Verif
 // n! as an exact number, so that nothing in the clauses overflows
-fact :: pred(n: Zahl) -> Nat { 1 if n <= 0 else n * fact(n - 1) }
+fact :: func(n: Zahl) -> Nat { 1 if n <= 0 else n * fact(n - 1) }
 */
 
 // Turing's routine with while loops, as in his flowchart. The inner loop multiplies u by r + 1

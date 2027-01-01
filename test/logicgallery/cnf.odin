@@ -120,26 +120,26 @@ eval_formula_cnf :: pred(phi: ^Formula_CNF, values: []bool) -> bool {
 		phi.kind == .And && eval_formula_cnf(phi.left, values) && eval_formula_cnf(phi.right, values))
 }
 
-size_formula_with_implication :: pred(phi: ^Formula_With_Implication) -> Nat {
+size_formula_with_implication :: func(phi: ^Formula_With_Implication) -> Nat {
 	0 if phi == nil else
 	1 if phi.kind == .Literal else
 	1 + size_formula_with_implication(phi.left) + size_formula_with_implication(phi.right)
 }
 
-size_formula_nnf :: pred(phi: ^Formula_NNF) -> Nat {
+size_formula_nnf :: func(phi: ^Formula_NNF) -> Nat {
 	0 if phi == nil else
 	1 if phi.kind == .Literal || phi.kind == .Negated_Literal else
 	1 + size_formula_nnf(phi.left) + size_formula_nnf(phi.right)
 }
 
-size_clause_cnf :: pred(phi: ^Clause_CNF) -> Nat {
+size_clause_cnf :: func(phi: ^Clause_CNF) -> Nat {
 	0 if phi == nil else
 	1 if phi.kind == .Literal else
 	2 if phi.kind == .Negated_Literal else
 	1 + size_clause_cnf(phi.left) + size_clause_cnf(phi.right)
 }
 
-size_formula_cnf :: pred(phi: ^Formula_CNF) -> Nat {
+size_formula_cnf :: func(phi: ^Formula_CNF) -> Nat {
 	0 if phi == nil else
 	size_clause_cnf(phi.clause) if phi.kind == .Clause else
 	1 + size_formula_cnf(phi.left) + size_formula_cnf(phi.right)

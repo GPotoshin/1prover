@@ -58,18 +58,18 @@ Formulas :: struct {
 Value :: type
 Env :: map[int]Value
 
-fun :: pred(name: int, body: ^Formula, args: Env) -> Value
-rel :: pred(name: int, args: Env)
-start :: pred() -> Env
+@(abstract) fun :: func(name: int, body: ^Formula, args: Env) -> Value
+@(abstract) rel :: pred(name: int, args: Env)
+@(abstract) start :: func() -> Env
 
-values :: pred(ts: ^Term, e: Env) -> Env {
+values :: func(ts: ^Term, e: Env) -> Env {
 	start() if ts == nil else values(ts.next, e)[ts.place :=
 		e[ts.name] if ts.kind == .Variable else
 		start()[ts.name] if ts.kind == .Constant else
 		fun(ts.name, ts.body, values(ts.args, e))]
 }
 
-value :: pred(t: ^Term, e: Env) -> Value {
+value :: func(t: ^Term, e: Env) -> Value {
 	values(t, e)[t.place]
 }
 
@@ -378,7 +378,7 @@ complete :: pred(bs: ^Binding) {
 
 // Changes the values of the variables so that they satisfy the bindings, if these are usable.
 /* @Verif
-solve :: pred(bs: ^Binding, r: Env) -> Env {
+solve :: func(bs: ^Binding, r: Env) -> Env {
 	r if bs == nil else solve(bs.next, r[bs.name := value(bs.term, r)])
 }
 

@@ -11,7 +11,7 @@ LEMMAS THAT NOBODY HAS WRITTEN
 
 An induction often needs a lemma that is more general than what is to be proved, like for a list that is reversed twice:
 
-	twice :: lemma(a: ^List) { reverse_onto(reverse_onto(a, nil), nil) == a }
+	twice :: lemma(a: ^List) { ensures reverse_onto(reverse_onto(a, nil), nil) == a }
 
 So this makes all small terms out of variables and the preds in there, and calculates them for some values, as QuickSpec, HipSpec and
 TheSy do. If two of them always are the same then that is a guess, and here this one is among them:
@@ -283,8 +283,8 @@ text_of_guess :: proc(guess: Guess) -> string {
 		}
 		fmt.sbprintf(&builder, ": %s", type)
 	}
-	if guess.right.text == "true" do fmt.sbprintf(&builder, ") {{ %s }}", guess.left.text)
-	else do fmt.sbprintf(&builder, ") {{ %s == %s }}", guess.left.text, guess.right.text)
+	if guess.right.text == "true" do fmt.sbprintf(&builder, ") {{ ensures %s }}", guess.left.text)
+	else do fmt.sbprintf(&builder, ") {{ ensures %s == %s }}", guess.left.text, guess.right.text)
 	return strings.to_string(builder)
 }
 
@@ -294,7 +294,10 @@ add_found_lemma :: proc(pkg: ^Package, text: string, line: int) -> ^Theorem {
 	be_quiet()
 	spec: Spec
 	parse_clauses(&spec, fmt.aprintf("found :: lemma%s", text), line)
-	if spec.broken || len(spec.lemmas) != 1 do return nil
+	if spec.broken || len(spec.lemmas) != 1 {
+		if options.attempts do log_line("  this guess for a lemma can't be read: %s", text)
+		return nil
+	}
 	lemma := spec.lemmas[0]
 	lemma.name, lemma.place.text, lemma.text = key, text, text
 	for &type in lemma.types do rename_type(&type, source_of(line))
@@ -302,8 +305,7 @@ add_found_lemma :: proc(pkg: ^Package, text: string, line: int) -> ^Theorem {
 	narrow_meanings(lemma)
 	theorem := new(Theorem)
 	theorem.key, theorem.name, theorem.lemma, theorem.owner, theorem.is_discovered = key, text, lemma, pkg, true
-	theorem.entry = new(Log_Entry)
-	theorem.entry.text = strings.builder_make()
+	theorem.entry = new_log_entry()
 	for list in ([]^[]^Theorem{&verifier.lemma_theorems, &verifier.all}) do list^ = slice.concatenate([][]^Theorem{list^, {theorem}})
 	append(&verifier.lemmas, lemma)
 	add_source(&verifier.cache, key, text, line)

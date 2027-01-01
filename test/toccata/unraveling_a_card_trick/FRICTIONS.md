@@ -1,17 +1,9 @@
-# What was in the way
+# unraveling_a_card_trick
 
-Notes from porting [unraveling_a_card_trick](https://toccata.gitlabpages.inria.fr/toccata/gallery/unraveling_a_card_trick.en.html). 2 proved (`reverse`, `deck_of`), 2 not proved.
+[unraveling_a_card_trick](https://toccata.gitlabpages.inria.fr/toccata/gallery/unraveling_a_card_trick.en.html). Gilbreath's card trick.
 
-- **The theorem of the paper is an axiom in the original itself.** `GilbreathCardTrickPure` ends with `axiom gilbreath_card_trick` under a comment `(* TODO: prove it! *)`, so it is not a lemma here — `suit_ordered` and `suit_sorted` are stated, and `FRICTIONS.md` says so rather than dressing an unproven axiom as a goal.
-- **An inductive relation has no direct form.** `inductive shuffle (a b c: list 'a)` with its four constructors became one pred that recurses on `c`, the merged deck, and takes the next card from `a` or from `b`. That is the same relation for the reachable cases.
-- **`if any bool` is the scheduler's choice**, so the port takes from `a` whenever `a` still has a card: one legal interleaving of the original's nondeterminism.
-- **Parameters can't be assigned**: ```NOT VERIFIED in shuffle_stacks: assigning to a parameter isn't supported```, so the two halves are walked through locals `pa`/`pb`. `shuffle_stacks  not proved` — ```maybe the return breaks 'ensures shuffle(rev(a, nil), rev(b, nil), result)' / there is a loop on line 60, and without an invariant the proof knows nothing about what it does```.
+## What was in the way
 
-<!-- what the prover says about the propositions of this folder -->
-
-## Earlier sweep on 28 December 2026
-
-Run with `./1prover test/toccata/unraveling_a_card_trick -all -no-cache -jobs:1 -budget:20000`
-
-- `card_trick` — **not proved** — maybe the return breaks 'ensures length(result) == n * m'
-- `shuffle_stacks` — **not proved** — maybe the return breaks 'ensures shuffle(rev(a, nil), rev(b, nil), result)'
+- **The theorem itself is an axiom in the original** (`TODO: prove it!`), so it isn't a claim here. What is proved is that the result is a shuffle of the two piles, and its length.
+- `shuffle` has four rules in Why3. Here it is a pred that takes the next card from one of the two piles.
+- Which pile the next card comes from is open in the original. The port takes one legal order.

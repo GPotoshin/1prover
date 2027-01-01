@@ -15,7 +15,7 @@ loses :: pred(f: []Conflict, p, q: []Nat) -> bool {
 input :: pred(f: []Conflict, c: Conflict) -> bool {
 	len(f) > 0 && (f[0] == c || input(f[1:], c))
 }
-pick :: pred(f: []Conflict, p, q: []Nat) -> Conflict {
+pick :: func(f: []Conflict, p, q: []Nat) -> Conflict {
 	Conflict{{}, {}} if len(f) == 0 else f[0] if falsified(f[0], p, q) else pick(f[1:], p, q)
 }
 found :: lemma(f: []Conflict, p, q: []Nat) {
@@ -35,8 +35,8 @@ unsat :: pred(f: []Conflict, n: Nat, p, q: []Nat) -> bool {
 	loses(f, p, q) if n == 0 else
 	unsat(f, n - 1, {n - 1, ..p}, q) && unsat(f, n - 1, p, {n - 1, ..q})
 }
-as_search :: pred(t: Search) -> Search { t }
-build :: pred(f: []Conflict, n: Nat, p, q: []Nat) -> Search {
+as_search :: func(t: Search) -> Search { t }
+build :: func(f: []Conflict, n: Nat, p, q: []Nat) -> Search {
 	decreases n
 	as_search(pick(f, p, q)) if n == 0 else
 	as_search(Split{n - 1, build(f, n - 1, {n - 1, ..p}, q), build(f, n - 1, p, {n - 1, ..q})})

@@ -19,10 +19,10 @@ Tower :: struct {
 }
 
 /* @Verif
-cons :: pred(x: int, s: ^Disk) -> ^Disk { &Disk{x, s} }
-length :: pred(l: ^Disk) -> Nat { 0 if l == nil else 1 + length(l.next) }
-prepend :: pred(n: int, s: ^Disk) -> ^Disk { decreases n  s if n <= 0 else prepend(n - 1, cons(n, s)) }
-rev_append :: pred(l, s: ^Disk) -> ^Disk { decreases l  s if l == nil else rev_append(l.next, cons(l.value, s)) }
+cons :: func(x: int, s: ^Disk) -> ^Disk { &Disk{x, s} }
+length :: func(l: ^Disk) -> Nat { 0 if l == nil else 1 + length(l.next) }
+prepend :: func(n: int, s: ^Disk) -> ^Disk { decreases n  s if n <= 0 else prepend(n - 1, cons(n, s)) }
+rev_append :: func(l, s: ^Disk) -> ^Disk { decreases l  s if l == nil else rev_append(l.next, cons(l.value, s)) }
 // the original's type invariant `sorted rod` / `Incr.sorted rod`: the head is the smallest disk of the rod
 sorted_rod :: pred(r: ^Disk) -> bool { r == nil || r.next == nil || (r.value < r.next.value && sorted_rod(r.next)) }
 // compat p r: every disk of p is smaller than every disk of r -- `match r with Nil -> true | Cons y _ -> all p < y`

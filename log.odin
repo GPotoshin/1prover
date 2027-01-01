@@ -13,7 +13,8 @@ sends its log along with the results.
 */
 
 Log_Entry :: struct {
-	text: strings.Builder,
+	messages: [dynamic]Message, // see messages.odin
+	open: strings.Builder, // the text after the last one
 	is_finished, is_list: bool,
 	result_index: int, // one-based JSON row owning the diagnostics in this entry
 }
@@ -32,9 +33,14 @@ human_out: ^os.File
 say_human :: proc(format: string, arguments: ..any) { fmt.fprintf(human_out, format, ..arguments) }
 say_human_line :: proc(format: string, arguments: ..any) { say_human(format, ..arguments); os.write_string(human_out, "\n") }
 
-add_log_entry :: proc() -> ^Log_Entry {
+new_log_entry :: proc() -> ^Log_Entry {
 	entry := new(Log_Entry, permanent_allocator)
-	entry.text = strings.builder_make(permanent_allocator)
+	entry.open, entry.messages = strings.builder_make(permanent_allocator), make([dynamic]Message, permanent_allocator)
+	return entry
+}
+
+add_log_entry :: proc() -> ^Log_Entry {
+	entry := new_log_entry()
 	if log_entries.allocator.procedure == nil do log_entries = make([dynamic]^Log_Entry, permanent_allocator)
 	append(&log_entries, entry)
 	return entry
@@ -54,25 +60,17 @@ write_log :: proc() {
 	os.flush(human_out)
 }
 
-// Whatever is wrong gets a paragraph of its own: the line with its place, and all below it that is about the same.
+// Every message gets a paragraph of its own.
 write_in_paragraphs :: proc(entry: ^Log_Entry) {
 	@(static) in_message: bool
 	@(static) was_blank := true
-	begins_message :: proc(line: string) -> bool {
-		if len(line) == 0 || line[0] == ' ' do return false
-		for word in ([?]string{"WRONG", "NOT PROVED", "NOT VERIFIED", "STOPPED", "FOUND"}) do if strings.contains(line, word) do return true
-		return false
-	}
-	text := strings.to_string(entry.text)
-	is_new := true
-	for line in strings.split_lines_iterator(&text) {
-		begins := begins_message(line)
-		ends := in_message && (is_new && entry.is_list || len(line) > 0 && line[0] != ' ')
-		if (begins || ends) && !was_blank do os.write_string(human_out, "\n")
-		if begins || ends do in_message = begins
-		is_new, was_blank = false, line == ""
-		os.write_string(human_out, line)
-		os.write_string(human_out, "\n")
+	finish_text(entry)
+	for message, i in entry.messages {
+		is_message := message.kind != .Text
+		if (is_message || in_message) && !was_blank && (i > 0 || entry.is_list || is_message || !strings.has_prefix(message.text, " ")) do os.write_string(human_out, "\n")
+		text := text_of_messages({message})
+		in_message, was_blank = is_message, strings.has_suffix(text, "\n\n") || text == "\n"
+		os.write_string(human_out, text)
 	}
 }
 
@@ -99,12 +97,12 @@ end_entry :: proc(before: ^Log_Entry) {
 
 log :: proc(format: string, arguments: ..any) {
 	runtime.DEFAULT_TEMP_ALLOCATOR_TEMP_GUARD()
-	fmt.sbprintf(&log_entry.text, format, ..arguments)
+	fmt.sbprintf(&log_entry.open, format, ..arguments)
 }
 
 log_line :: proc(format: string, arguments: ..any) {
 	log(format, ..arguments)
-	strings.write_byte(&log_entry.text, '\n')
+	strings.write_byte(&log_entry.open, '\n')
 }
 
 // 'result' as a name, not as the first four letters of 'result_2' or of a longer word.
@@ -136,7 +134,11 @@ text_to_copy :: proc(candidate: Candidate) -> string {
 	text := text_of_new_node(candidate.clause)
 	for name in ([]string{"#cut", "#same", "#element"}) do text = strings.replace_all(text, name, "k") or_else text
 	if strings.contains(text, "#loop") || strings.contains(text, "#index") do return readable(candidate.text)
-	for i := strings.index_byte(text, '#'); i >= 0; i = strings.index_byte(text, '#') { // 'x in a' makes an index #x
+	hidden_name :: proc(text: string) -> int {
+		for c, i in text do if c == '#' && !strings.has_prefix(text[i:], REAL_MARK) do return i
+		return -1
+	}
+	for i := hidden_name(text); i >= 0; i = hidden_name(text) { // 'x in a' makes an index #x
 		end := i + 1
 		for end < len(text) && (text[end] == '_' || text[end] >= '0' && text[end] <= '9' || text[end] | 32 >= 'a' && text[end] | 32 <= 'z') do end += 1
 		index, name := text[i:end], text[i+1:end]
@@ -160,12 +162,6 @@ text_to_copy :: proc(candidate: Candidate) -> string {
 	if result_name != "" && replace_whole_name(text, result_name, "") != text {
 		text = fmt.tprintf("%s (with '%s' being what the procedure returns at the end)", text, result_name)
 	}
-	return text
-}
-
-take_log :: proc(start: int) -> string {
-	text := strings.clone(string(log_entry.text.buf[start:]))
-	resize(&log_entry.text.buf, start)
 	return text
 }
 
@@ -222,24 +218,13 @@ Failure :: struct {
 }
 
 // It returns false, so that it can be the end: return {}, not_verified(...)
-not_verified :: proc(line: int, format: string, arguments: ..any) -> (ok: bool) {
+not_verified :: proc(line: int, format: string, arguments: ..any) -> (ok: bool) { return not_verified_as(.Not_Verified, line, format, ..arguments) }
+
+not_verified_as :: proc(kind: Message_Kind, line: int, format: string, arguments: ..any) -> (ok: bool) {
 	verifier.last_failure = {line, fmt.aprintf(format, ..arguments)}
 	if verifier.defining != nil || verifier.is_quiet do return false
-	log("%s: %s in %s: ", place(line), paint("NOT VERIFIED", .Red), verifier.theorem.name)
-	log_line(format, ..arguments)
+	tell(kind, line, verifier.theorem.name, format, ..arguments)
 	return false
-}
-
-log_source_line :: proc(line: int) {
-	if line >= OUTSIDE || verifier.file == nil do return
-	source := verifier.file.src
-	for _ in 1..<line {
-		end := strings.index_byte(source, '\n')
-		if end < 0 do return
-		source = source[end+1:]
-	}
-	if end := strings.index_byte(source, '\n'); end >= 0 do source = source[:end]
-	log_line("%s", paint(fmt.tprintf("  %5d | %s", line_in_file(line), strings.trim_space(source)), .Dim))
 }
 
 // ", did you mean 'x'?" if only a letter or two are wrong

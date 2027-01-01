@@ -40,28 +40,28 @@ get :: proc(m_elts: []int, rows, columns: int, i: int, j: int) -> int {
 left_diag_ok :: pred(m_elts: []int, rows: Zahl, columns: Zahl, i: Zahl, j: Zahl) -> bool {
 	i < rows && j >= 0 && i >= 3 && j < columns - 3
 }
-left_diag_v :: pred(m_elts: []int, rows: Zahl, columns: Zahl, i: Zahl, j: Zahl) -> Zahl {
+left_diag_v :: func(m_elts: []int, rows: Zahl, columns: Zahl, i: Zahl, j: Zahl) -> Zahl {
 	m_elts[i * columns + j] * m_elts[(i - 1) * columns + (j + 1)]
 	* m_elts[(i - 2) * columns + (j + 2)] * m_elts[(i - 3) * columns + (j + 3)]
 }
 right_diag_ok :: pred(m_elts: []int, rows: Zahl, columns: Zahl, i: Zahl, j: Zahl) -> bool {
 	i < rows - 3 && i >= 0 && j < columns - 3 && j >= 0
 }
-right_diag_v :: pred(m_elts: []int, rows: Zahl, columns: Zahl, i: Zahl, j: Zahl) -> Zahl {
+right_diag_v :: func(m_elts: []int, rows: Zahl, columns: Zahl, i: Zahl, j: Zahl) -> Zahl {
 	m_elts[i * columns + j] * m_elts[(i + 1) * columns + (j + 1)]
 	* m_elts[(i + 2) * columns + (j + 2)] * m_elts[(i + 3) * columns + (j + 3)]
 }
 line_ok :: pred(m_elts: []int, rows: Zahl, columns: Zahl, i: Zahl, j: Zahl) -> bool {
 	0 <= j && j < columns && i >= 0 && i < rows - 3
 }
-line_v :: pred(m_elts: []int, rows: Zahl, columns: Zahl, i: Zahl, j: Zahl) -> Zahl {
+line_v :: func(m_elts: []int, rows: Zahl, columns: Zahl, i: Zahl, j: Zahl) -> Zahl {
 	m_elts[i * columns + j] * m_elts[(i + 1) * columns + j]
 	* m_elts[(i + 2) * columns + j] * m_elts[(i + 3) * columns + j]
 }
 column_ok :: pred(m_elts: []int, rows: Zahl, columns: Zahl, i: Zahl, j: Zahl) -> bool {
 	0 <= i && i < rows && j >= 0 && j < columns - 3
 }
-column_v :: pred(m_elts: []int, rows: Zahl, columns: Zahl, i: Zahl, j: Zahl) -> Zahl {
+column_v :: func(m_elts: []int, rows: Zahl, columns: Zahl, i: Zahl, j: Zahl) -> Zahl {
 	m_elts[i * columns + j] * m_elts[i * columns + (j + 1)]
 	* m_elts[i * columns + (j + 2)] * m_elts[i * columns + (j + 3)]
 }

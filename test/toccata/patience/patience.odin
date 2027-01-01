@@ -37,14 +37,14 @@ Stacks :: struct {
 wf_stacks :: pred(stacks: ^Stacks) -> bool { stacks == nil || (stacks.cards != nil && wf_stacks(stacks.rest)) }
 
 // Why3's list.RevAppend.rev_append: the piles of a, backwards, in front of b.
-rev_append_stacks :: pred(a, b: ^Stacks) -> ^Stacks {
+rev_append_stacks :: func(a, b: ^Stacks) -> ^Stacks {
 	b if a == nil else rev_append_stacks(a.rest, &Stacks{cards = a.cards, rest = b})
 }
 
 // How many cards a pile has, and how many a whole row has. Why3 counts them with list.Length.
-pile_length :: pred(cards: ^Cards) -> Nat { 0 if cards == nil else 1 + pile_length(cards.under) }
-count_cards :: pred(stacks: ^Stacks) -> Nat { 0 if stacks == nil else pile_length(stacks.cards) + count_cards(stacks.rest) }
-count_piles :: pred(stacks: ^Stacks) -> Nat { 0 if stacks == nil else 1 + count_piles(stacks.rest) }
+pile_length :: func(cards: ^Cards) -> Nat { 0 if cards == nil else 1 + pile_length(cards.under) }
+count_cards :: func(stacks: ^Stacks) -> Nat { 0 if stacks == nil else pile_length(stacks.cards) + count_cards(stacks.rest) }
+count_piles :: func(stacks: ^Stacks) -> Nat { 0 if stacks == nil else 1 + count_piles(stacks.rest) }
 
 // A list whose cards only go up: the cards of a pile read from the top down.
 increasing :: pred(cards: ^Cards) -> bool {

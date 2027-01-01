@@ -11,11 +11,11 @@ A number is a slice of limbs, the smallest one first.
 
 /* @Verif
 // 2^64 to the power of n
-power :: pred(n: Nat) -> Nat {
+power :: func(n: Nat) -> Nat {
 	1 if n == 0 else (1 << 64) * power(n - 1)
 }
 // the number that the first n limbs are
-value :: pred(a: []u64, n: Nat) -> Nat {
+value :: func(a: []u64, n: Nat) -> Nat {
 	0 if n == 0 else value(a, n - 1) + a[n-1] * power(n - 1)
 }
 */

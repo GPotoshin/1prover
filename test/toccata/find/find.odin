@@ -49,8 +49,10 @@ find :: proc(a: []int, f: int) {
 		decreases n_max + 2 + j - i
 		*/
 		for i <= j {
+			// @Verif label round
+
 			/* @Verif
-			invariant i_invariant(m, n, i, q, r, a) && old(i) <= i && i <= n
+			invariant i_invariant(m, n, i, q, r, a) && at(i, round) <= i && i <= n
 			invariant termination(i, j, m, n, r, f, a)
 			decreases n_max + 1 - i
 			*/
@@ -58,7 +60,7 @@ find :: proc(a: []int, f: int) {
 				i += 1
 			}
 			/* @Verif
-			invariant j_invariant(m, n, j, p, r, a) && j <= old(j) && m <= j
+			invariant j_invariant(m, n, j, p, r, a) && j <= at(j, round) && m <= j
 			invariant termination(i, j, m, n, r, f, a)
 			decreases j
 			*/

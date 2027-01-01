@@ -7,7 +7,7 @@ package isqrt
 // The Why3 ints are unbounded, so the lemmas about sqr are stated over Zahl, which is an exact integer.
 
 /* @Verif
-sqr :: pred(x: Zahl) -> Zahl { x * x }
+sqr :: func(x: Zahl) -> Zahl { x * x }
 
 isqrt_spec :: pred(x, res: Zahl) -> bool { res >= 0 && sqr(res) <= x && x < sqr(res + 1) }
 

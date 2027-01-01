@@ -11,11 +11,11 @@ List :: struct {
 }
 
 /* @Verif
-length :: pred(l: ^List) -> Nat { 0 if l == nil else 1 + length(l.next) }
+length :: func(l: ^List) -> Nat { 0 if l == nil else 1 + length(l.next) }
 has_zero :: pred(l: ^List) -> bool { l != nil && (l.value == 0 || has_zero(l.next)) }
 no_zero :: pred(l: ^List) -> bool { l == nil || (l.value != 0 && no_zero(l.next)) }
-first_zero :: pred(l: ^List) -> Zahl { 0 if l == nil || l.value == 0 else 1 + first_zero(l.next) }
-nth :: pred(l: ^List, i: int) -> Zahl { 0 if l == nil else (l.value if i <= 0 else nth(l.next, i - 1)) }
+first_zero :: func(l: ^List) -> Zahl { 0 if l == nil || l.value == 0 else 1 + first_zero(l.next) }
+nth :: func(l: ^List, i: int) -> Zahl { 0 if l == nil else (l.value if i <= 0 else nth(l.next, i - 1)) }
 */
 
 /* @Verif

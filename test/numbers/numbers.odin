@@ -5,8 +5,8 @@ So the code is compared with an int, and a theorem about numbers is better off w
 package numbers
 
 /* @Verif
-sum :: pred(a: []int, n: int) -> int { 0 if n <= 0 else sum(a, n - 1) + a[n - 1] }
-total :: pred(a: []int, n: int) -> Zahl { 0 if n <= 0 else total(a, n - 1) + a[n - 1] }
+sum :: func(a: []int, n: int) -> int { 0 if n <= 0 else sum(a, n - 1) + a[n - 1] }
+total :: func(a: []int, n: int) -> Zahl { 0 if n <= 0 else total(a, n - 1) + a[n - 1] }
 */
 
 // Both of them overflow, and in the same way.
@@ -30,18 +30,18 @@ total_of :: proc(a: []int) -> int {
 /* @Verif
 total_of_naturals :: lemma(a: []int, n: int) { requires forall i in 0..<n :: a[i] >= 0 ensures total(a, n) >= 0 }
 
-next :: pred(x: int) -> int { x + 1 }
+next :: func(x: int) -> int { x + 1 }
 next_wraps :: lemma() { ensures next(9223372036854775807) == -9223372036854775808 }
-after :: pred(x: Zahl) -> Zahl { x + 1 }
+after :: func(x: Zahl) -> Zahl { x + 1 }
 after_is_larger :: lemma(x: int) { ensures after(x) > x }
 
 // A result has the type that is written there, whatever is calculated with inside.
-last_byte :: pred(x: int) -> u8 { x }
+last_byte :: func(x: int) -> u8 { x }
 last_byte_of_300 :: lemma() { ensures last_byte(300) == 44 }
-digit :: pred(c: u8) -> Zahl { c - '0' if c <= '9' else c - 'A' + 10 }
+digit :: func(c: u8) -> Zahl { c - '0' if c <= '9' else c - 'A' + 10 }
 hex_is_exact :: lemma(a, b, c: u8) { requires a == 'F' && b == 'F' && c == 'F' ensures digit(a) * 256 + digit(b) * 16 + digit(c) == 4095 }
 
-count :: pred(a: []int, x, n: int) -> Nat { 0 if n <= 0 else count(a, x, n - 1) + (1 if a[n - 1] == x else 0) }
+count :: func(a: []int, x, n: int) -> Nat { 0 if n <= 0 else count(a, x, n - 1) + (1 if a[n - 1] == x else 0) }
 count_is_small :: lemma(a: []int, x: int, n: Nat) { requires n <= len(a) ensures count(a, x, n) <= n }
 */
 

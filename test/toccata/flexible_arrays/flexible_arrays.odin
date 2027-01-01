@@ -9,7 +9,7 @@ Tree :: struct($T: typeid) {
 }
 
 /* @Verif
-size :: pred(t: ^Tree($T)) -> Nat { 0 if t == nil else size(t.left) + 1 + size(t.right) }
+size :: func(t: ^Tree($T)) -> Nat { 0 if t == nil else size(t.left) + 1 + size(t.right) }
 is_braun :: pred(t: ^Tree($T)) -> bool { t == nil || (size(t.left) == size(t.right) || size(t.left) == size(t.right) + 1) && is_braun(t.left) && is_braun(t.right) }
 // Two trees can share a part, so there could be more elements than an int can count.
 is_array :: pred(t: ^Tree($T)) -> bool { is_braun(t) && size(t) <= max(int) }
