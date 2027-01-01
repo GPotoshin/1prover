@@ -31,7 +31,16 @@ only_prints :: proc(call: ^ast.Call_Expr, state: ^State) -> bool {
 // delete(a) and free(p), after which there is nothing left that could be used.
 give_back :: proc(call: ^ast.Call_Expr, state: ^State) -> (ok: bool) {
 	place, is_variable := place_of(call.args[0], state)
-	if !is_variable || len(place.path) > 0 || place.low != nil || place.variable < max(len(verifier.theorem.params), verifier.block_depth) do return unsupported(call.pos, "%s of something that isn't declared in this block", quoted(call))
+	if is_variable && is_shared_slice(state, place) && place.low == nil && built_in_called(call) == "delete" {
+		elements_change(state, state.env[place.variable].value, place, call.pos, is_all = true, is_given_back = true) or_return
+		gone := fresh(state, "deleted", value_of_target(state.env[place.variable].value, place.path).type)
+		gone.memory = int_const(GIVEN_BACK)
+		change_place(state, place, gone, call.pos.line)
+		forget_places_in(state, place.variable, place.path)
+		return true
+	}
+	if !is_variable || len(place.path) > 0 || place.low != nil || place.variable < len(verifier.theorem.params) do return unsupported(call.pos, "%s of something that isn't a local variable with memory of its own", quoted(call))
+	elements_change(state, state.env[place.variable].value, place, call.pos, is_all = true, is_given_back = true) or_return
 	variable := &state.env[place.variable]
 	is_owner := built_in_called(call) == "delete" && (variable.value.kind == .Slice || is_map(variable.value)) || built_in_called(call) == "free" && variable.name == NEW
 	if !is_owner do return unsupported(call.pos, "%s, because something else could still point there,", quoted(call))
@@ -56,17 +65,28 @@ is_marked_builtin :: proc(declaration: ^ast.Value_Decl) -> bool {
 	return false
 }
 
+// What matters is only that nothing goes wrong in there.
+evaluate_only :: proc(args: []^ast.Expr, state: ^State, may_write: bool) -> (ok: bool) {
+	for arg in args do if _, is_pointer := pointed_at(arg, state); !is_pointer do _ = evaluate_outer(arg.derived_expr.(^ast.Field_Value).value if is_named(arg) else arg, state, may_write) or_return
+	return true
+}
+
 // Only the clauses of the called procedure are used, never its body.
-execute_call :: proc(call: ^ast.Call_Expr, state: ^State, may_write: bool) -> (result: Value, ok: bool) {
+execute_call :: proc(call: ^ast.Call_Expr, state: ^State, may_write: bool, known: ^Theorem = nil) -> (result: Value, ok: bool) {
 	if is_too_late() do return
 	if only_prints(call, state) {
-		for arg in call.args do if _, is_pointer := pointed_at(arg, state); !is_pointer do _ = evaluate_outer(arg.derived_expr.(^ast.Field_Value).value if is_named(arg) else arg, state, false) or_return
-		return {}, true
+		return {}, evaluate_only(call.args, state, false)
 	}
 	if selector, is_selector := strip_parens(call.expr).derived_expr.(^ast.Selector_Expr); is_selector && plain_name(selector.expr) != "" && lookup(state.env[:], plain_name(selector.expr)) == nil {
 		return {}, unsupported(call.pos, "calling '%s.%s', which has no clauses in collections/ or in its package,", plain_name(selector.expr), selector.field.name)
 	}
-	name := name_of_identifier(call.expr) or_return
+	variable: ^Binding
+	name := plain_name(call.expr)
+	if name == "" { // o.less(x, y)
+		called := evaluate(call.expr, state) or_return
+		if called.kind != .Procedure do return {}, unsupported(call.pos, "calling %s", quoted(call.expr))
+		name, variable = code_of(call.expr), new_clone(Binding{value = called})
+	}
 	// It stops the program, so after it the condition is true. This is written here as well as in the switch below, because the name can
 	// be bound in the environment, and then the switch is not reached at all ('base:runtime' declares both of them itself).
 	if name == "assert" || name == "ensure" do if built_in_called(call) == name && len(call.args) > 0 {
@@ -77,7 +97,22 @@ execute_call :: proc(call: ^ast.Call_Expr, state: ^State, may_write: bool) -> (r
 		if name == "ensure" || verifier.defining == nil do assume(state, condition.ast)
 		return {}, true
 	}
-	variable := lookup(state.env[:], name)
+	if variable == nil do variable = lookup(state.env[:], name)
+	call := call
+	if variable != nil && variable.value.kind == .Procedure {
+		has_to_hold(state, is_a_procedure(variable.value), call.pos.line, fmt.tprintf("'%s' is nil when it is called", name))
+		call = with_self(call, variable.value, state)
+		if variable.value.type.never_returns {
+			evaluate_only(call.args, state, true) or_return
+			assume(state, false_formula)
+			return {}, true
+		}
+		if !is_about_values(variable.value) {
+			known := known if known != nil else known_procedure(variable.value)
+			if known == nil do return execute_one_of_them(call, variable.value, state, may_write)
+			name, variable = known.key, nil
+		}
+	}
 	original := find_procedure(name) if variable == nil && built_in_called(call) == "" else nil
 	// A builtin is never executed, and it doesn't need to be allowed to write: 'assert' only stops the program.
 	if original == nil && variable == nil && len(call.args) > 0 do switch built_in_called(call) {
@@ -95,22 +130,18 @@ execute_call :: proc(call: ^ast.Call_Expr, state: ^State, may_write: bool) -> (r
 	}
 	if original == nil && variable == nil && built_in_called(call) == "new" && len(call.args) == 1 {
 		type := read_type(call.args[0], call.pos) or_return
-		if type.kind != .Record do return {}, unsupported(call.pos, "new() of anything but a struct")
-		return make_struct(type_of_pointer(type.record), fields_of(zero(type))), true
+		return or_unsupported(pointer_to(zero(type)), call.pos, "new() of this")
 	}
 	values := make([]Value, len(call.args))
 	places := make([]Maybe(Place), len(call.args)) // of the variables that they point to
-	has_array_view := false
 	for arg, i in call.args {
-		if original != nil && !(i < len(original.params) && original.changed[original.params[i].name]) {
-			if view, found := temporary_array_view(arg, state) or_return; found {
-				values[i], has_array_view = view, true
-				continue
-			}
+		if type := type_given(arg, state); type != nil {
+			values[i] = {type = type_typeid, ast = true_formula, special = type}
+			continue
 		}
 		if lit, literal := strip_parens(arg).derived_expr.(^ast.Comp_Lit); literal && lit.type == nil && variable == nil {
 			callee := original if original != nil else find_helper(name)
-			if callee != nil && callee.supported && i < len(callee.params) && callee.params[i].type.kind == .Record {
+			if callee != nil && callee.supported && i < len(callee.params) && has_fields(callee.params[i].type) {
 				values[i] = evaluate_as(arg, state, callee.params[i].type, false) or_return
 				continue
 			}
@@ -121,6 +152,7 @@ execute_call :: proc(call: ^ast.Call_Expr, state: ^State, may_write: bool) -> (r
 			if is_address do _ = evaluate(address.expr, state) or_return // the indices in there
 			if first := state.env[place.variable]; is_address && place.variable < len(verifier.theorem.params) && first.value.kind != .Slice && !verifier.theorem.changed[first.name] do return {}, unsupported(arg.pos, "the address of a parameter")
 		} else do values[i] = evaluate_outer(arg, state, false) or_return
+		must_be_there(state, values[i], call.pos.line, quoted(arg))
 	}
 	if original == nil && variable == nil {
 		original = find_in_group(name, values)
@@ -129,48 +161,38 @@ execute_call :: proc(call: ^ast.Call_Expr, state: ^State, may_write: bool) -> (r
 		if helper != nil do return execute_helper(helper, call, values, places, state, may_write)
 	}
 	if variable != nil && variable.value.kind == .Procedure {
-		if variable.value.special == nil {
-			must_be_true(state, false_formula, call.pos.line, step(fmt.tprintf("'%s' is nil when it is called", name)))
-			state.path = false_formula
-			return zero(variable.value.element) if variable.value.element != nil else {}, true
+		for &value, i in values {
+			matches := i < variable.value.length
+			if matches do value, matches = coerce(value, variable.value.params[i])
+			if !matches do return {}, unsupported(call.pos, "calling '%s' with these arguments", name)
 		}
-		original = variable.value.special.(^Theorem) or_else nil
-		if original == nil {
-			for &value, i in values {
-				matches := i < variable.value.length
-				if matches do value, matches = coerce(value, variable.value.params[i])
-				if !matches do return {}, unsupported(call.pos, "calling '%s' with these arguments", name)
-			}
-			return apply_value(variable.value, values), len(values) == variable.value.length
-		}
+		if len(values) != variable.value.length do return
+		if result := variable.value.type.element; result != nil && has_map(result) do return {}, unsupported(call.pos, "calling '%s', which could return a map that somebody else has too,", name)
+		return call_value(state, variable.value, values, name, call.pos.line)
 	}
 	if original == nil do return {}, unsupported(call.pos, "calling '%s', which isn't a procedure with clauses,", name_in_file(name))
 	callee, is_supported := instance_of(original, values)
 	if !is_supported || !callee.supported do return {}, unsupported(call.pos, "calling '%s'", name)
+	// Where it was proved, T was a type that has no map.
+	if callee != original && (callee.has_result || len(callee.changed) > 0) do for type_name, type in callee.type_names do if original.type_names[type_name] != type && type != nil && has_map(type) {
+		return {}, unsupported(call.pos, "calling '%s' with a %s that has a map in it", name, type_name)
+	}
 	if len(call.args) != len(callee.params) || call.ellipsis.kind == .Ellipsis do return {}, unsupported(call.pos, "a call with a different number of arguments")
-	if callee.has_result && callee.result.type.kind == .Slice do for param in callee.params {
-		if param.type.record != nil && param.type.record.borrows_slices do return {}, unsupported(call.pos, "using a slice borrowed from '%s' as an owned result", param.name)
-	}
-	if has_array_view {
-		escapes := len(callee.changed) > 0
-		if callee.has_result do escapes ||= has_inside(callee.result.type, {.Slice, .Pointer, .Union})
-		if escapes do return {}, unsupported(call.pos, "a call that can change or retain an array slice")
-	}
+	if returns_a_part(callee) do return {}, unsupported(call.pos, "calling '%s', which returns a part of what it gets,", name)
 	if (len(callee.changed) > 0 || len(callee.changed_ghosts) > 0 && len(verifier.heap_columns) > 0) && !may_write do return {}, needs_a_name(call)
 	check_heap_call(callee, find_procedure(name), call) or_return
 	pass_variables(callee, call, values, places, state) or_return
 	args := make([]Binding, len(call.args))
 	for arg, i in call.args {
 		args[i].name, args[i].is_of_caller = callee.params[i].name, is_of_caller(callee, i)
-		fits: bool
-		args[i].value, fits = coerce(values[i], callee.params[i].type)
-		if !fits do return {}, unsupported(arg.pos, "a value of another type")
+		args[i].value = as_type(values[i], callee.params[i].type, arg) or_return
+		if never, _ := is_never_nil(callee, callee.params[i]); never do has_to_hold(state, is_a_procedure(args[i].value), call.pos.line, fmt.tprintf("'%s' is nil, and '%s' may call it", callee.params[i].name, callee.name))
 		if known := known_constant(callee, callee.params[i]); known != nil && simplified(equal(known, args[i].value.ast)) != true_formula do return {}, unsupported(arg.pos, "a call that isn't what the 'where' says")
 		if args[i].value.kind != .Slice do continue
 		for other, j in args[:i] {
 			needed := callee.disjoint[{other.name, args[i].name}] || needs_separation(callee, other.name, args[i].name)
 			if other.value.kind != .Slice || !needed do continue
-			if !known_disjoint(state, call.args[j], arg) do return {}, unsupported(call.pos, "calling '%s' with slices that may overlap", name)
+			if !known_disjoint(state, call.args[j], arg, values[j], values[i], call.pos.line) do return {}, unsupported(call.pos, "calling '%s' with slices that may overlap", name)
 		}
 	}
 	if verifier.defining != nil {
@@ -185,10 +207,12 @@ execute_call :: proc(call: ^ast.Call_Expr, state: ^State, may_write: bool) -> (r
 	args = with_ghosts(args, ghosts_in(state.env[:]))
 	before := Scope{theorem = callee, env = args, old = args, known = state.path}
 	for clause in callee.spec.clauses {
-		if clause.type != .Requires || says_disjoint(clause) || is_about_witness(clause) do continue
+		if clause.type != .Requires || says_disjoint(clause) && is_about_owners(callee, clause) || is_about_witness(clause) do continue
 		condition := evaluate_clause(clause, &before, is_claimed = true) or_return
 		must_be_true(state, condition, call.pos.line, {kind = .Call, whose = name, clause = clause.text}, verifier.clause_has_facts)
 	}
+	for function in functions_in_clauses(&before, is_after = false, is_relied_on = false) do must_be_pure(state, function, call.pos.line, fmt.tprintf("the clauses of '%s' need a procedure that changes nothing", name))
+	for arg, i in args do note_unknown_given(state, callee, arg.name, arg.value, strings.trim_prefix(code_of(call.args[i]), "&") if i < len(call.args) else arg.name, call.pos.line) // there are ghosts and what has a default, too
 	choose_witnesses(state, callee, &before, call.pos.line) or_return
 	args = before.env
 	if may_come_back(original) {
@@ -203,6 +227,9 @@ execute_call :: proc(call: ^ast.Call_Expr, state: ^State, may_write: bool) -> (r
 		}
 	}
 	env := slice.clone(args)
+	memory := state.memory
+	call_changes(state, call, env, places, callee) or_return
+	are_counted := others_make_memory(state)
 	regions := regions_of(callee, &before) or_return
 	says_where := says_what_it_writes(callee)
 	for &arg, i in env do if callee.changed[arg.name] {
@@ -215,18 +242,21 @@ execute_call :: proc(call: ^ast.Call_Expr, state: ^State, may_write: bool) -> (r
 		if !says_where do append(&written, all_of_argument(place, arg.value, callee.resized[arg.name]))
 		if len(written) == 0 do continue
 		if arg.value.kind != .Slice {
+			before := arg.value // a field that the callee doesn't write can have the same memory as one that it does, see call_changes()
 			arg.value = after_writes(state, arg.value, {variable = i}, regions, variable) if says_where else fresh_real(state, variable, arg.value.type)
+			if its := writes_only_fields(callee, i); its != nil && !says_where do arg.value = with_old_fields(state, arg.value, before, its^, arg.name, memory, callee.only_elements[arg.name])
+			if are_counted do assume_memory_of_call(state, arg.value, args, memory)
 			change_place(state, place, arg.value, call.pos.line, ..written[:])
 			continue
 		}
 		before, is_resized := values[i], callee.resized[arg.name]
 		if says_where && !is_resized do arg.value = after_writes(state, arg.value, {variable = i}, regions, variable)
-		else do arg.value = fresh(state, variable, arg.value.type, nil if is_resized else arg.value.len)
+		else if callee.changes == nil || !only_deep(callee.changes^, arg.name, arg.value) do arg.value = fresh(state, variable, arg.value.type, nil if is_resized else arg.value.len)
 		whole := as_slice(value_of_target(state.env[place.variable].value, place.path))
 		change_part(state, &whole, before, arg.value)
-		if is_resized do whole.len = arg.value.len
+		if is_resized do whole.len, whole.memory = arg.value.len, new_memory(state)
 		change_place(state, place, whole, call.pos.line, ..written[:])
-		if is_resized do forget_places_in(state, place.variable)
+		if is_resized do forget_places_in(state, place.variable, place.path)
 	}
 	if callee.has_result && callee.declaration != nil && may_rely_on(original) {
 		values := make([]Value, len(callee.params))
@@ -234,7 +264,10 @@ execute_call :: proc(call: ^ast.Call_Expr, state: ^State, may_write: bool) -> (r
 		result = apply_procedure(original, values, false)
 		assume(state, fits_type(result.type, result.ast))
 	} else if callee.has_result do result = fresh_real(state, name, callee.result.type)
+	if callee.has_result && result.kind == .Slice do result.memory = new_memory(state)
+	if callee.has_result && are_counted && (result.kind != .Slice || has_inner_slices(result.type)) do assume_memory_of_call(state, result, args, memory)
 	assume(state, type_invariant(result))
+	if callee.lit.type.diverging do assume(state, false_formula)
 	change_ghosts(state, callee, env, regions, says_where, call.pos.line)
 	state.abstract = true
 	after := Scope{theorem = callee, env = env, old = args, result = new_clone(result), known = state.path}
@@ -244,6 +277,7 @@ execute_call :: proc(call: ^ast.Call_Expr, state: ^State, may_write: bool) -> (r
 		assume(state, evaluate_clause(clause, &after) or_return)
 		if clause.prop.type == .Forall && callee.has_result && !verifier.is_small do assume_for_results(state, clause.prop, &after, result)
 	}
+	assume_pure(functions_in_clauses(&after, is_after = true, is_relied_on = true))
 	assume_for_witnesses(state, callee, &after, call.pos.line) or_return
 	if verifier.defining == nil && original.trusted { // what the others give is finite if they are proved, or the result says 'if' because of them
 		new: [dynamic]Value
@@ -266,14 +300,14 @@ is_variable_of_caller :: proc(name: string, state: ^State) -> bool {
 	return known != nil && known.is_of_caller
 }
 
-is_of_caller :: proc(theorem: ^Theorem, param: int) -> bool { return theorem.changed[theorem.params[param].name] && theorem.params[param].type.kind != .Slice }
+is_of_caller :: proc(theorem: ^Theorem, param: int) -> bool { return theorem.changed[theorem.params[param].name] && theorem.params[param].type.kind != .Slice && !theorem.only_elements[theorem.params[param].name] }
 
 // Two parameters are never the same variable if one of them is changed, and nobody keeps a pointer to one. So a call only changes the
 // variables that it gets.
 pass_variables :: proc(callee: ^Theorem, call: ^ast.Call_Expr, values: []Value, places: []Maybe(Place), state: ^State) -> (ok: bool) {
 	for param, i in callee.params {
 		place, is_place := places[i].?
-		if callee.changed[param.name] {
+		if callee.changed[param.name] && !callee.only_elements[param.name] {
 			if param.type.kind != .Slice && !is_place do return unsupported(call.args[i].pos, "calling '%s', which changes its '%s', with anything but a pointer to a local variable,", callee.name, param.name)
 			if !is_place do place = place_of(call.args[i], state) or_continue
 			for arg, j in call.args do if j != i {
@@ -309,7 +343,7 @@ assume_for_results :: proc(state: ^State, clause: ^Ast_Node, scope: ^Scope, resu
 	if len(clause.children) != 2 || variable.type_name.name == IN_RANGE do return
 	be_quiet()
 	keep_type_names()
-	verifier.type_names = borrowed_type_names(scope.theorem.type_names)
+	verifier.type_names = copy_of(scope.theorem.type_names)
 	if type, ok := named_type(variable, variable.type_name); ok do try(state, clause, scope, result, type, true_formula)
 }
 
@@ -342,15 +376,26 @@ may_overlap :: proc(a, b: ^Type) -> bool {
 	return a == b || a.kind == .Unknown || b.kind == .Unknown || has_array_of(a, b) || has_array_of(b, a)
 }
 
-known_disjoint :: proc(state: ^State, x, y: ^ast.Expr) -> bool {
+known_disjoint :: proc(state: ^State, x, y: ^ast.Expr, a, b: Value, line: int) -> bool {
 	first, first_ok := place_of(x, state)
 	second, second_ok := place_of(y, state)
-	if !first_ok || !second_ok do return is_new_slice(x) || is_new_slice(y)
+	is_shared := first_ok && is_shared_slice(state, first) || second_ok && is_shared_slice(state, second)
+	if is_shared || !first_ok && !is_new_slice(x) || !second_ok && !is_new_slice(y) {
+		has_to_hold(state, is_apart_from(state.path, a, b), line, fmt.tprintf("%s and %s are the same memory", quoted(x), quoted(y)))
+		return true
+	}
+	if !first_ok || !second_ok do return true
 	if first.variable == second.variable do return false
 	if max(first.variable, second.variable) >= len(verifier.theorem.params) do return true
 	a, b := state.env[first.variable], state.env[second.variable]
 	if a.value.kind == .Slice && b.value.kind == .Slice && !may_overlap(a.value.type.element, b.value.type.element) do return true
 	return verifier.theorem.disjoint[{a.name, b.name}]
+}
+
+// The one that a variable has is its own. The one in a struct can be in another struct too.
+is_shared_slice :: proc(state: ^State, place: Place) -> bool {
+	_, at := slice_with(state.env[place.variable].value, place.path)
+	return at > 0 || len(place.path) > 0 && value_of_target(state.env[place.variable].value, place.path).kind == .Slice || state.env[place.variable].name == SHARED
 }
 
 // f({1, 2, 3}) or f(g(x)), where nobody else has it
@@ -362,7 +407,53 @@ is_new_slice :: proc(expression: ^ast.Expr) -> bool {
 	return false
 }
 
+// It is known what x->f(y) does if it can only be one of the procedures that are used as such a value in here.
+execute_one_of_them :: proc(call: ^ast.Call_Expr, procedure: Value, state: ^State, may_write: bool) -> (result: Value, ok: bool) {
+	known: [dynamic]^Theorem
+	names: [dynamic]string
+	all, same := false_formula, make([dynamic]Term)
+	for one, i in verifier.values do if one.type == procedure.type {
+		append(&known, one.theorem)
+		append(&names, fmt.tprintf("'%s'", name_in_file(one.theorem.name)))
+		append(&same, equal(procedure.ast, int_const(i64(i + 1))))
+		all = or(all, same[len(same)-1])
+	}
+	if len(known) == 0 do return {}, unsupported(call.pos, "calling '%s', which gets a pointer and could be any procedure,", code_of(call.expr))
+	has_to_hold(state, all, call.pos.line, fmt.tprintf("'%s' isn't %s, and no other procedure is known here", code_of(call.expr), strings.join(names[:], " or ")))
+	before: [dynamic]State
+	results: [dynamic]Value
+	for one, i in known[:len(known)-1] {
+		others := fork(state, not(same[i]))
+		assume(state, same[i])
+		append(&results, execute_call(call, state, may_write, one) or_return)
+		append(&before, state^)
+		state^ = others
+	}
+	assume(state, same[len(same)-1])
+	result = execute_call(call, state, may_write, known[len(known)-1]) or_return
+	#reverse for &one, i in before {
+		joined := join_states(&one, state^, same[i])
+		if joined && result.ast != nil do result, joined = choose(bool_value(same[i]), results[i], result)
+		if !joined do return {}, unsupported(call.pos, "calling '%s', which can be several procedures,", code_of(call.expr))
+		one.path = either(one.path, state.path)
+		state^ = one
+	}
+	return result, true
+}
+
+// c.count += 1 in the callee and nothing else about c: then all other fields of it are as they were.
+writes_only_fields :: proc(callee: ^Theorem, param: int) -> ^Changes {
+	if param >= len(callee.params) || callee.changes == nil do return nil
+	name := callee.params[param].name
+	return callee.changes if callee.params[param].type.kind == .Record && callee.changed[name] && !callee.changes.is_whole[name] && !callee.changes.by_another_name[name] && !callee.changes.through[name] else nil
+}
+
 find_helper :: proc(name: string) -> ^Theorem { return verifier.helpers_named[name] }
+
+find_any_procedure :: proc(name: string) -> ^Theorem {
+	theorem := find_procedure(name)
+	return theorem if theorem != nil else find_helper(name)
+}
 
 // It has nothing that says what it does, so it is executed right here. All that it needs has to be true at this call.
 execute_helper :: proc(original: ^Theorem, call: ^ast.Call_Expr, values: []Value, places: []Maybe(Place), state: ^State, may_write: bool) -> (result: Value, ok: bool) {
@@ -378,13 +469,12 @@ execute_helper :: proc(original: ^Theorem, call: ^ast.Call_Expr, values: []Value
 	if reason != "" do return {}, unsupported(call.pos, "calling '%s', %s", helper.name, reason)
 	check_heap_call(helper, find_helper(plain_name(call.expr)), call) or_return
 	pass_variables(helper, call, values, places, state) or_return
-	inside := State{path = state.path, abstract = state.abstract}
+	inside := State{path = state.path, abstract = state.abstract, memory = state.memory}
 	for argument, i in call.args {
-		value, matches := coerce(values[i], helper.params[i].type)
-		if !matches do return {}, unsupported(argument.pos, "a value of another type")
+		value := as_type(values[i], helper.params[i].type, argument) or_return
 		if value.kind == .Slice do for other, j in call.args[:i] {
 			if inside.env[j].value.kind != .Slice || !needs_separation(helper, helper.params[j].name, helper.params[i].name) do continue
-			if !known_disjoint(state, other, argument) do return {}, unsupported(call.pos, "calling '%s' with slices that may overlap", helper.name)
+			if !known_disjoint(state, other, argument, values[j], values[i], call.pos.line) do return {}, unsupported(call.pos, "calling '%s' with slices that may overlap", helper.name)
 		}
 		append(&inside.env, Binding{name = helper.params[i].name, value = value, is_of_caller = is_of_caller(helper, i)})
 	}
@@ -419,7 +509,9 @@ execute_helper :: proc(original: ^Theorem, call: ^ast.Call_Expr, values: []Value
 		if helper.has_result {
 			length := result.len
 			if !is_last && way.value.len != nil do length = if_then_else(way.path, way.value.len, length)
-			result = way.value if is_last else Value{type = result.type, ast = if_then_else(way.path, way.value.ast, result.ast), len = length}
+			memory := way.value.memory
+			if !is_last && memory != result.memory do memory = if_then_else(way.path, memory, result.memory) if memory != nil && result.memory != nil else nil
+			result = way.value if is_last else Value{type = result.type, ast = if_then_else(way.path, way.value.ast, result.ast), len = length, memory = memory}
 		}
 		for parameter, j in helper.params do if helper.changed[parameter.name] {
 			place, is_variable := places[j].?
@@ -430,9 +522,9 @@ execute_helper :: proc(original: ^Theorem, call: ^ast.Call_Expr, values: []Value
 			if parameter.type.kind != .Slice do changed = way.env[j].value
 			else do change_part(state, &changed, values[j], way.env[j].value)
 			now.ast = changed.ast if is_last else if_then_else(way.path, changed.ast, now.ast)
-			if helper.resized[parameter.name] do now.len = way.env[j].value.len if is_last else if_then_else(way.path, way.env[j].value.len, now.len)
+			if helper.resized[parameter.name] do now.len, now.memory = way.env[j].value.len if is_last else if_then_else(way.path, way.env[j].value.len, now.len), new_memory(state)
 			change_place(state, place, now, call.pos.line, all_of_argument(place, values[j], helper.resized[parameter.name]))
-			if helper.resized[parameter.name] do forget_places_in(state, place.variable)
+			if helper.resized[parameter.name] do forget_places_in(state, place.variable, place.path)
 		}
 		for ghost in ghosts_in(way.env) do if helper.changed_ghosts[ghost.name] {
 			outer := &find_ghost(state.env[:], ghost.name).value
@@ -440,5 +532,9 @@ execute_helper :: proc(original: ^Theorem, call: ^ast.Call_Expr, values: []Value
 			outer.ast = ghost.value.ast if is_last else if_then_else(way.path, ghost.value.ast, outer.ast)
 		}
 	}
+	now := make([]Binding, len(helper.params))
+	for &binding, i in now do binding = {name = helper.params[i].name, value = coerce(values[i], helper.params[i].type) or_return}
+	call_changes(state, call, now, places, helper) or_return
+	for way in returned do if a, b := state.memory, way.memory; a != b do state.memory = simplified(if_then_else(less(a, b), b, a)) if a != nil && b != nil else nil
 	return result, true
 }

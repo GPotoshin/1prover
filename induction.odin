@@ -99,7 +99,7 @@ depth_of :: proc(value: Value) -> Term {
 		add_fact(x_ast, depth, at_most(int_const(0), depth))
 		add_fields :: proc(whole: Value, depth: Term, part: Value, is_not_there: Term) {
 			for field, i in part.record.fields {
-				if field.type.record == nil do continue
+				if field.type.record == nil || field.type.kind == .Row do continue
 				inner := get_field(part, i)
 				is_not_there := or(is_not_there, not(has_variant(part, i))) if part.kind == .Union else is_not_there
 				if inner.kind == .Record do add_fields(whole, depth, inner, is_not_there)
@@ -124,20 +124,20 @@ steps_of_preds :: proc(node: ^Ast_Node) -> []i64 {
 	return steps[:]
 }
 
-// What the lemma says about everything smaller. In a folded one nothing makes new terms, which is enough most of the time.
-// The hypothesis for other values of some parameters. What it requires of the others is known, because they are the same.
+// What the lemma says for other values of these parameters. What it requires of the others is known, because they are the same.
+lemma_for :: proc(lemma: ^Pred, names: []string) -> ^Ast_Node {
+	if lemma.body.id != .Implies do return lemma.body
+	needed: ^Ast_Node
+	for part in conjuncts_of_node(lemma.body.children[0]) do for name in names do if mentions(part, name) {
+		needed = join_nodes(.And, needed, part) if needed != nil else part
+		break
+	}
+	return join_nodes(.Implies, needed, last(lemma.body)) if needed != nil else last(lemma.body)
+}
+
 hypothesis_about :: proc(lemma: ^Pred, smaller: Smaller, scope: ^Scope, names: []string) -> (says: Term, ok: bool) {
 	smaller := smaller
-	body := lemma.body
-	if body.id == .Implies {
-		needed: ^Ast_Node
-		for part in conjuncts_of_node(body.children[0]) do for name in names do if mentions(part, name) {
-			needed = join_nodes(.And, needed, part) if needed != nil else part
-			break
-		}
-		body = join_nodes(.Implies, needed, last(body)) if needed != nil else last(body)
-	}
-	some := for_all_parameters(lemma, body, names)
+	some := for_all_parameters(lemma, lemma_for(lemma, names), names)
 	return (evaluate_quantifier(some, last(some), scope, &smaller) or_return).ast, true
 }
 
@@ -175,14 +175,16 @@ checks_with :: proc(way: int) -> []int {
 	return found[:]
 }
 
+// What the lemma says about everything smaller. In a folded one nothing makes new terms, which is enough most of the time.
 hypothesis_of :: proc(way: ^Ast_Node, scope: ^Scope, closed: bool) -> (says, one_less: Term, ok: bool) {
 	lemma := verifier.theorem.lemma
 	was_closed := scope.closed
 	scope.closed = closed
 	defer scope.closed = was_closed
 	smaller := Smaller{way, evaluate_measure(way, scope) or_return}
-	all := for_all_parameters(lemma, lemma.body)
-	says = (evaluate_quantifier(all, last(all), scope, &smaller) or_return).ast
+	all: [dynamic]string
+	for name, i in lemma.params do if !is_given(lemma.types[i]) do append(&all, name)
+	says = hypothesis_about(lemma, smaller, scope, all[:]) or_return
 	if names := arguments_that_change(first(way)); len(way.children) == 1 && is_call(first(way)) && len(names) < len(lemma.params) {
 		says = and(says, hypothesis_about(lemma, smaller, scope, names) or_return)
 	}
@@ -201,7 +203,7 @@ hypothesis_of :: proc(way: ^Ast_Node, scope: ^Scope, closed: bool) -> (says, one
 			defer pop(&scope.bound)
 			gets_smaller := is_smaller(evaluate_measure(way, scope) or_return, smaller.than)
 			if !is_only_name && simplified(gets_smaller) == false_formula do continue
-			one := implies(and(fits_type(type, less.value.ast), gets_smaller), (evaluate_node(lemma.body, scope) or_return).ast)
+			one := implies(and(fits_type(type, less.value.ast), gets_smaller), (evaluate_node(lemma_for(lemma, {name}), scope) or_return).ast)
 			one_less = and(one_less, one) if one_less != nil else one
 		}
 	}
@@ -218,8 +220,7 @@ hypothesis_of :: proc(way: ^Ast_Node, scope: ^Scope, closed: bool) -> (says, one
 	}
 	if len(names) > 0 {
 		for name, i in lemma.params do if !is_given(lemma.types[i]) do append(&names, name)
-		others := for_all_parameters(lemma, lemma.body, names[:])
-		says = and(says, (evaluate_quantifier(others, last(others), scope, &smaller) or_return).ast)
+		says = and(says, hypothesis_about(lemma, smaller, scope, names[:]) or_return)
 	}
 	return says, one_less, true
 }
@@ -269,7 +270,7 @@ smaller_values :: proc(check: Check, goes_up: bool) -> []Smaller_Value {
 	add_parts :: proc(found: ^[dynamic]Smaller_Value, whole, part: Value, is_there: Term, depth: int) {
 		if depth > 3 do return
 		is_there := and(is_there, not(is_nil(part))) if part.kind == .Pointer else is_there
-		for field, i in part.record.fields do if field.type.record != nil {
+		for field, i in part.record.fields do if field.type.record != nil && field.type.kind != .Row {
 			inner := get_field(part, i)
 			is_there := and(is_there, has_variant(part, i)) if part.kind == .Union else is_there
 			if inner.type == whole.type do append(found, Smaller_Value{whole.type, whole.ast, inner.ast, is_there})

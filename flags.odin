@@ -57,7 +57,7 @@ FLAGS := [?]Flag{
 	{name = "test", kind = .Switch, place = &options.try, help = "Run the code with generated inputs and prove nothing. Exit 0 only says that no run has broken anything."},
 	{name = "watch", kind = .Switch, place = &options.watch, help = "Again whenever a file changes."},
 	{name = "json", kind = .Switch, place = &options.json, help = "Write a report to stdout, and what a person reads to stderr."},
-	{name = "strict", kind = .Switch, place = &options.strict, help = "Exit 1 if a proof has a condition: termination, floats without NaN, an axiom, or something trusted."},
+	{name = "strict", kind = .Switch, place = &options.strict, help = "Exit 1 if a proof has a condition: termination, floats without NaN, a procedure that it gets, an axiom, or something trusted."},
 	{name = "show", value = "<list>", kind = .List, help = "More of what was found out:", places = {
 		{"results", "each procedure and lemma, and not only what isn't proved", &options.all},
 		{"checks", "everything that was shown", &options.checks},

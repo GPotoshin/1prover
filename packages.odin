@@ -51,7 +51,7 @@ Source_File :: struct {
 	proofs: ^Proof_File,
 	imports: []Import,
 	names: map[string]string,
-	literal_aliases: map[string]string,
+	library: string, // like core:unicode/utf8, if it isn't in the text and only some of its names are
 	is_asked: bool,
 	title, results: ^Log_Entry,
 }
@@ -59,7 +59,7 @@ Source_File :: struct {
 Odin_File :: struct {
 	path: string,
 	tree: ^ast.File,
-	why_not: string,
+	content, why_not: string,
 	errors: [dynamic]Syntax_Error, // of Odin
 	imports: [dynamic]Import,
 	has_clauses: bool,
@@ -147,7 +147,7 @@ read_odin_file :: proc(path: string) -> ^Odin_File {
 		return file
 	}
 	tree, errors := parse_odin(path, string(content))
-	file.errors = errors
+	file.errors, file.content = errors, string(content)
 	if tree == nil {
 		file.why_not = strings.clone("Odin can't parse it")
 		return file
@@ -188,6 +188,7 @@ parse_odin :: proc(path, content: string) -> (file: ^ast.File, errors: [dynamic]
 	syntax_errors = {}
 	odin_parser.err = proc(pos: tokenizer.Pos, format: string, arguments: ..any) { append(&syntax_errors, Syntax_Error{pos.line, pos.column, fmt.aprintf(format, ..arguments)}) }
 	is_parsed := parser.parse_file(&odin_parser, tree) && tree.syntax_error_count == 0
+	if is_parsed do write_short_forms(tree)
 	return tree if is_parsed else nil, syntax_errors
 }
 
@@ -319,6 +320,10 @@ load_package :: proc(directory: ^Directory, is_imported := false, name := "") ->
 			first := file.errors[0]
 			tell_at(.Unreadable, file.path, first.line, "", "column %d: %s", first.column, first.text)
 			for other in file.errors[1:min(len(file.errors), MOST_ERRORS)] do detail("line %d, column %d: %s", other.line, other.column, other.text)
+			lines := strings.split_lines(file.content)
+			if 0 < first.line && first.line <= len(lines) do for word in ([]string{"pred", "func", "lemma", "axiom"}) do if strings.contains(lines[first.line-1], fmt.tprintf(":: %s", word)) {
+				detail("for Odin a %s has to be in a comment: /* @Verif ... */. Or it goes into a .1prover file", word)
+			}
 		}
 		ordered_remove(&pkg.odin_files, i)
 	}
@@ -529,8 +534,9 @@ add_entries :: proc(pkg: ^Package) {
 // With '1prover a.1prover' it's only about the contracts in there, and not about all others for the same code.
 is_asked_for :: proc(theorem: ^Theorem) -> bool {
 	if !is_chosen(theorem.name) do return false
-	source := source_of(line_of(theorem)) // if nobody asked for it, then it's here because something relies on it
-	return theorem.written_in == nil || !source.is_asked || given_files[absolute_path(theorem.written_in.path)] || given_files[absolute_path(source.path)]
+	source := source_of(line_of(theorem))
+	if !source.is_asked || given_files[absolute_path(source.path)] do return true // the first is here because something relies on it
+	return theorem.written_in != nil && given_files[absolute_path(theorem.written_in.path)]
 }
 
 need_asked_ones :: proc(jobs: ^[dynamic]Theorem_Job) {
@@ -583,7 +589,7 @@ need :: proc(jobs: ^[dynamic]Theorem_Job, theorem: ^Theorem) {
 	if !options.try && find_in_cache(theorem) { // a run is no proof, and a proof is no run
 		if is_proved(theorem) do need_calls(jobs, theorem)
 	} else {
-		is_easy := theorem.lemma != nil && !theorem.is_about_axioms && len(hints_of(theorem)) == 0 && (theorem.is_discovered || verifier.lemma_theorems[len(verifier.lemma_theorems)-1] != theorem)
+		is_easy := theorem.lemma != nil && !theorem.is_about_axioms && !theorem.is_about_definitions && len(hints_of(theorem)) == 0 && (theorem.is_discovered || verifier.lemma_theorems[len(verifier.lemma_theorems)-1] != theorem)
 		is_easy ||= theorem.has_partner
 		if needs_others(theorem) do theorem.state = .Postponed
 		else do add_job(jobs, theorem, {kind = .First_Try if is_easy else .Whole})

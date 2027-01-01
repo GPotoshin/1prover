@@ -4,7 +4,7 @@ package main
 // https://pauillac.inria.fr/~levy/why3/sorting/msort-permut.html
 
 /* @Verif
-same_sub :: pred(a, b, l, u) { forall i in l..<u :: a[i] == b[i] }
+same_sub :: pred(a, b: []int, l, u: int) { forall i in l..<u :: a[i] == b[i] }
 */
 
 /* @Verif

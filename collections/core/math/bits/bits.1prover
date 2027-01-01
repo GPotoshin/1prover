@@ -279,3 +279,22 @@ bitfield_insert_i64 :: contract {
 	// numbers.odin/solver.odin): div_u32 6.0 s, extract_i8 47 ms, insert_int 12.8 s —
 	// all still not proved.
 }
+
+// The 128-bit pair and the signed insert are the same code as the ones above with a wider type.
+@(verify = "core:math/bits/bits.odin")
+bitfield_extract_u128 :: contract {
+	requires offset + bits <= 128
+	ensures result == (value & ((1 << bits - 1) << offset)) >> offset
+}
+
+@(verify = "core:math/bits/bits.odin")
+bitfield_insert_u128 :: contract {
+	requires bits < 128 && offset + bits <= 128
+	ensures result == (base &~ ((1 << bits - 1) << offset)) | ((insert & (1 << bits - 1)) << offset)
+}
+
+@(verify = "core:math/bits/bits.odin")
+bitfield_insert_i128 :: contract {
+	requires bits < 128 && offset + bits <= 128
+	ensures result == (base &~ ((1 << bits - 1) << offset)) | ((insert & (1 << bits - 1)) << offset)
+}

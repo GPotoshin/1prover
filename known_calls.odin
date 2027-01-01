@@ -177,7 +177,7 @@ values_that_fit :: proc(s: ^Known_Calls, rule: Known_Result, call: Term) -> []Te
 		switch {
 		case is_unknown && search.values[at] == nil: search.values[at] = term
 		case is_app_of(pattern, verifier.code_of_nat):
-			return fits(search, argument(pattern, 0), argument(term, 0) if is_app_of(term, verifier.code_of_nat) else apply(type_stored_nat.limited, term))
+			return fits(search, argument(pattern, 0), argument(term, 0) if is_app_of(term, verifier.code_of_nat) else apply(encodings.limits[type_stored_nat], term))
 		case is_written_out(pattern):
 			if !is_application(term) || function_of(term) != function_of(pattern) do return false
 			for part, i in arguments(pattern) do if !fits(search, part, argument(term, i)) do return false
@@ -286,13 +286,13 @@ calculated :: proc(s: ^Known_Calls, a: Term, by: ^Pred, whole: Term, seen: ^map[
 		if by == nil || !slice.contains(by.group[:], pred) || about != whole && whole != nil && contains(whole, about) do return calculate_call(s, pred, arguments(result))
 	}
 	if known := by_known_numbers(s, result); known != nil do return calculated(s, known, by, whole, seen)
-	if is_app_of(result, type_stored_nat.limited) && is_app_of(argument(result, 0), verifier.code_of_nat) && is_natural(s, argument(argument(result, 0), 0)) do return argument(argument(result, 0), 0)
+	if is_app_of(result, encodings.limits[type_stored_nat]) && is_app_of(argument(result, 0), verifier.code_of_nat) && is_natural(s, argument(argument(result, 0), 0)) do return argument(argument(result, 0), 0)
 	return
 }
 
 is_natural :: proc(s: ^Known_Calls, a: Term) -> bool {
 	if n, is_known := known_number(a); is_known do return n >= 0
-	if is_app_of(a, type_stored_nat.limited) do return true
+	if is_app_of(a, encodings.limits[type_stored_nat]) do return true
 	if always, is_known := verifier.intervals[a]; is_known && always.low >= 0 do return true
 	if !is_application(a) do return false
 	if pred := s.preds[function_of(a)]; pred != nil do return pred.is_natural && !pred.only_natural

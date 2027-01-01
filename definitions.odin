@@ -3,6 +3,7 @@ package main
 import "core:fmt"
 import "core:slice"
 import "core:strconv"
+import "core:strings"
 import "z3"
 
 narrow_meanings :: proc(pred: ^Pred) {
@@ -15,7 +16,7 @@ narrow_meanings :: proc(pred: ^Pred) {
 		case .Ident: #reverse for variable in variables do if variable.name == node.text do return variable.type
 		case .Field:
 			type := type_of_node(first(node), variables)
-			if type == nil || type.kind != .Pointer && type.kind != .Record do return nil
+			if type == nil || type.kind != .Pointer && !has_fields(type) do return nil
 			if position := find_field(type.record, node.text); position >= 0 do return type.record.fields[position].type
 		case .Index: if type := type_of_node(first(node), variables); type != nil && (type.kind == .Slice || type.kind == .Array) do return type.element
 		case .Part:  return type_of_node(first(node), variables)
@@ -88,7 +89,7 @@ find_groups :: proc(preds: []^Pred) {
 		pred.is_set = true
 		for member in pred.group {
 			pred.is_set &&= member.decreases == nil && member.body != nil && member.result.name == "bool"
-			for _, i in member.params do pred.is_set &&= !shrinks(member.body, member, i)
+			for _, i in member.params do pred.is_set &&= !shrinks(member.body, member, i) || is_into_heap(member, i)
 		}
 	}
 	for pred in preds {
@@ -112,6 +113,41 @@ find_groups :: proc(preds: []^Pred) {
 			append(&pred.lengths, i)
 		}
 	}
+	for pred in preds do if pred.recursive do find_columns(pred, all_used(pred))
+}
+
+is_into_heap :: proc(pred: ^Pred, i: int) -> bool {
+	if !pred.types[i].is_pointer do return false
+	be_quiet()
+	type, ok := named_type(pred.place, pred.types[i], allow_slice = true)
+	return ok && heap_pointer(type)
+}
+
+/*
+is_tree :: pred(x: ^Node) { x == nil || is_tree(x.left) && is_tree(x.right) }, where left and right have the tag for the heap
+
+It depends on the whole heap, but only on these two columns, so they are parameters too. A write to another field changes nothing about it then. The
+heap can have a circle, so nothing gets smaller, and without a 'decreases' it is the least set that fits, see declare_set().
+*/
+find_columns :: proc(pred: ^Pred, used: []^Pred) {
+	is_about_heap := false
+	for _, i in pred.types do is_about_heap ||= is_into_heap(pred, i)
+	for other in used do for _, i in other.types do is_about_heap ||= is_into_heap(other, i)
+	if !is_about_heap do return
+	for column in verifier.heap_columns {
+		is_read := column.field == "#cells"
+		for other in used do for node in nodes_in(other.body) do if node.type == .Field do is_read ||= column.field == node.text || strings.contains(column.name, fmt.tprintf(".%s", node.text))
+		if is_read && !strings.has_suffix(column.name, "#false") do append(&pred.columns, column.name)
+	}
+	for name in pred.columns {
+		append(&pred.params, name)
+		append(&pred.types, Type_Name{})
+	}
+}
+
+type_of_column :: proc(name: string) -> ^Type {
+	for column in verifier.heap_columns do if column.name == name do return column.type
+	return nil
 }
 
 // Also if it's another pred that does it, like is_in(x, a)
@@ -150,12 +186,7 @@ restore_type_names :: proc(names: map[string]^Type) { verifier.type_names = name
 // assigned shares its buckets with the one it came from, and Odin frees the old buckets when either side grows
 // (base/runtime/dynamic_map_internal.odin, map_rehash_dynamic then map_free_dynamic). Two headers over one map is then
 // a use-after-free, and its symptom is the 'unable to insert into a map' panic, or entries that vanish silently.
-borrowed_type_names :: proc(names: map[string]^Type) -> (copy: map[string]^Type) {
-	if len(names) == 0 do return nil
-	copy = make(map[string]^Type, len(names))
-	for name, type in names do copy[name] = type
-	return
-}
+copy_of :: proc(from: map[$K]$V) -> (to: map[K]V) { for key, value in from do to[key] = value; return }
 
 // In the definition of a pred a slice is a map and another parameter with its length.
 with_its_length :: proc(value: Value, node: ^Ast_Node, scope: ^Scope) -> Value {
@@ -172,14 +203,16 @@ meaning_for :: proc(node: ^Ast_Node, args: []Value) -> (best: ^Pred, others: int
 		keep_type_names()
 		if pred.is_polymorphic {
 			verifier.type_names = match_types(pred, args)
-			if !are_known(pred) do continue
+			if !are_known(pred) || !(holds_where(pred) or_else true) do continue
 			points = -1
 		}
 		for arg, i in args do if name := pred.types[i]; arg.type == nil do continue // nobody knows, so it says nothing
-		else if name.is_procedure do points = points + 1 if arg.kind == .Procedure else min(int)
 		else if name.name != "" {
-			type := named_type(pred.place, name, allow_slice = !pred.recursive) or_return
-			if _, fits := coerce_argument(arg, type); !fits do points = min(int)
+			type := named_type(pred.place, name, allow_slice = name.is_procedure || !pred.recursive) or_return
+			if _, fits := coerce_argument(arg, type); !fits {
+				points = min(int)
+				break
+			}
 			points += 1
 		}
 		if points > best_points do best, best_points, others = pred, points, 0
@@ -200,6 +233,10 @@ evaluate_overloaded :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, ok
 }
 
 coerce_argument :: proc(value: Value, type: ^Type) -> (result: Value, ok: bool) {
+	if type.kind == .Procedure do return value, value.type == type
+	// Only a contextual integer can take a narrower parameter type.
+	// A known value such as int(1) retains its declared type.
+	if type.kind == .Sized && value.kind == .Int && fixed_number_type(value) != nil do return {}, false
 	if type.kind == .Slice && value.kind == .Map && value.element == type.element do return value, true
 	return coerce(value, type)
 }
@@ -221,15 +258,33 @@ match_types :: proc(pred: ^Pred, args: []Value) -> (names: map[string]^Type) {
 	match :: proc(wanted: Type_Name, type: ^Type, names: ^map[string]^Type, is_argument := false) {
 		type := type
 		if type == nil do return
-		if wanted.is_slice || wanted.is_map || wanted.is_elements || wanted.length != nil do type = type.element
+		if wanted.specialization != nil do match(wanted.specialization^, type, names, is_argument)
+		if wanted.counted_by != "" && type.kind == .Array && wanted.counted_by not_in names do names[wanted.counted_by] = type_of_number(type.length)
+		if wanted.is_map && is_map_type(type) {
+			type = type.record.fields[BELONGS].type
+			if wanted.key != nil do match(wanted.key^, key_of(type), names, true)
+		}
+		if wanted.is_slice || wanted.is_map || wanted.is_elements || wanted.length != nil || wanted.counted_by != "" do type = type.element
 		if wanted.is_pointer && type != nil do type = type_behind(type) if type.kind == .Pointer else nil
 		if wanted.inside != nil && type != nil {
 			match(wanted.inside^, type, names)
 			return
 		}
 		if type == nil || type.kind == .Nil || type.kind == .Member || type.kind == .Literal do return
+		// In proc(a, b: $T) -> bool the callback can be the only source of T.
+		// The parser keeps the result after the parameter types.
+		if wanted.is_procedure {
+			if type.kind != .Procedure || type.element == nil || len(wanted.arguments) != len(type.params)+1 do return
+			for param, i in type.params do match(wanted.arguments[i], param, names, true)
+			match(wanted.arguments[len(type.params)], type.element, names, true)
+			return
+		}
 		if wanted.is_polymorphic && wanted.name not_in names do names[wanted.name] = type if type.kind != .Int || is_argument else type_int
 		if type.record != nil && type.kind != .Pointer && len(type.record.arguments) == len(wanted.arguments) do for argument, i in wanted.arguments do match(argument, type.record.arguments[i], names, true)
+	}
+	for arg, i in args do if pred.types[i].is_constant {
+		if type, is_type := arg.special.(^Type); is_type do names[pred.params[i]] = type
+		else if number, is_number := known_number(arg.ast); is_number do names[pred.params[i]] = type_of_number(int(number))
 	}
 	for is_number in ([2]bool{false, true}) do for arg, i in args do if (arg.type != nil && arg.type.kind == .Int) == is_number do match(pred.types[i], arg.type, &names)
 	for name, type in verifier.type_names do if name not_in names do names[name] = type
@@ -238,23 +293,35 @@ match_types :: proc(pred: ^Pred, args: []Value) -> (names: map[string]^Type) {
 
 names_in :: proc(pred: ^Pred) -> []string {
 	add :: proc(names: ^[dynamic]string, type: Type_Name) {
-		if type.is_polymorphic && !slice.contains(names[:], type.name) do append(names, type.name)
+		if type.is_polymorphic do add_once(names, type.name)
+		if type.counted_by != "" do add_once(names, type.counted_by)
 		for argument in type.arguments do add(names, argument)
-		if type.inside != nil do add(names, type.inside^)
+		for other in ([3]^Type_Name{type.inside, type.key, type.specialization}) do if other != nil do add(names, other^)
 	}
 	names: [dynamic]string
-	for type in pred.types do add(&names, type)
+	for type, i in pred.types {
+		if type.is_constant do append(&names, pred.params[i])
+		add(&names, type)
+	}
 	return names[:]
 }
 
 are_known :: proc(pred: ^Pred) -> bool { for name in names_in(pred) do if name not_in verifier.type_names do return false; return true }
+
+// A recursive pred about a parameter or a procedure with a name is a pred of its own. Any other one, like o.less, goes through as an argument.
+fixed_procedure :: proc(value: Value) -> Value {
+	for param in verifier.entry do if param.value.ast == value.ast do return value
+	return value if known_procedure(value) != nil else {type = value.type}
+}
+
+is_fixed_procedure :: proc(pred: ^Pred, i: int) -> bool { return pred.param_types[i].kind == .Procedure && pred.procedures[i].ast != nil }
 
 // A pred with a $T is a different one for every T, as in Odin, and a recursive one for every procedure that it gets.
 instance_of_pred :: proc(pred: ^Pred, names: map[string]^Type, args: []Value) -> ^Pred {
 	mine := names_in(pred)
 	search: for instance in pred.instances {
 		for name in mine do if instance.type_names[name] != names[name] do continue search
-		for known, i in instance.procedures do if known.type != nil && !is_same_procedure(known, args[i]) do continue search
+		for known, i in instance.procedures do if known.type != nil && (known.type != args[i].type || known.ast != fixed_procedure(args[i]).ast) do continue search
 		return instance
 	}
 	group := pred.group[:] if pred.recursive else {pred}
@@ -264,7 +331,7 @@ instance_of_pred :: proc(pred: ^Pred, names: map[string]^Type, args: []Value) ->
 		instance.original, instance.is_polymorphic, instance.instances = member, false, nil
 		instance.type_names, instance.group = nil, nil
 		instance.procedures = make([]Value, len(member.params))
-		for type, i in member.types do if type.is_procedure do for arg, j in args do if arg.kind == .Procedure && pred.params[j] == member.params[i] do instance.procedures[i] = arg
+		for type, i in member.types do if type.is_procedure do for arg, j in args do if arg.kind == .Procedure && pred.params[j] == member.params[i] do instance.procedures[i] = fixed_procedure(arg)
 		for name, type in names do instance.type_names[name] = type
 		append(&member.instances, instance)
 		append(&verifier.preds, instance)
@@ -314,16 +381,25 @@ is_lower :: proc(node: ^Ast_Node, pred, user: ^Pred) -> bool {
 evaluate_pred :: proc(node: ^Ast_Node, pred: ^Pred, args: []Value, scope: ^Scope) -> (value: Value, ok: bool) {
 	pred, args := pred, args
 	keep_type_names()
-	if len(args) + len(pred.lengths) == len(pred.params) do for i in pred.lengths {
+	if len(args) + len(pred.lengths) + len(pred.columns) == len(pred.params) do for i in pred.lengths {
 		length := length_of(args[i], learned_from(scope.known))
 		if known := lookup(scope.env, length_name(node.children[i].text)); length == nil && known != nil do length = known.value.ast
 		if length == nil do return {}, clause_error(node, "'%s' needs the length of '%s', and that isn't known here", pred.name, node.children[i].text)
 		args = slice.concatenate([][]Value{args, {int_value(length)}})
 	}
+	for name in pred.columns {
+		column := find_ghost(scope.env, name)
+		if column == nil do return {}, clause_error(node, "'%s' is about the heap, and here is none", pred.name)
+		args = slice.concatenate([][]Value{args, {column.value}})
+	}
 	if pred.is_polymorphic {
 		names := match_types(pred, args)
 		verifier.type_names = names
+		for type, i in pred.types do if type.is_constant && pred.params[i] not_in names do return {}, clause_error(node, "'%s' of '%s' has to be %s", pred.params[i], pred.name, "a type" if type.name == "typeid" else "a constant")
 		if !are_known(pred) do return {}, clause_error(node, "it isn't known what the types of '%s' are here", pred.name)
+		holds, is_understood := holds_where(pred)
+		if !is_understood do return {}, clause_error(pred.place, "the 'where' of '%s' isn't understood", pred.name)
+		if !holds do return {}, clause_error(node, "'%s' isn't for these types: %s", pred.name, pred.where_text)
 		pred = instance_of_pred(pred, names, args)
 	}
 	if pred.declaration == nil && pred.body == nil do declare_unknown(pred) or_return
@@ -336,11 +412,13 @@ evaluate_pred :: proc(node: ^Ast_Node, pred: ^Pred, args: []Value, scope: ^Scope
 	for arg, i in args {
 		arg := with_its_length(arg, node.children[i], scope) if i < len(node.children) && !pred.recursive else arg
 		param := arg
-		if name := pred.types[i]; name.is_procedure {
-			if arg.kind != .Procedure do return {}, clause_error(node, "parameter %d of '%s' has to be a procedure", i + 1, pred.name)
-		} else if name.name != "" {
+		if name := pred.types[i]; name.name != "" {
+			wanted := named_type(pred.place, name, allow_slice = name.is_procedure || !pred.recursive) or_return
 			matches: bool
-			param, matches = coerce_argument(arg, named_type(pred.place, name, allow_slice = !pred.recursive) or_return)
+			param, matches = coerce_argument(arg, wanted)
+			if !matches && name.is_procedure {
+				return {}, clause_error(node, "parameter %d of '%s' needs %s, got %s", i + 1, pred.name, text_of_type(wanted), kind_of(arg))
+			}
 			if !matches do return {}, wrong_type(node, i, pred, arg)
 			if is_exact_type(name) do param = as_exact(param)
 		}
@@ -375,7 +453,8 @@ evaluate_pred :: proc(node: ^Ast_Node, pred: ^Pred, args: []Value, scope: ^Scope
 		}
 		return value, true
 	}
-	if value, ok = hidden_pred(pred, params[:], scope); ok do return as_result(value, pred, node)
+	value = hidden_pred(pred, params[:], scope) or_return
+	if value.type != nil do return as_result(value, pred, node)
 	type := named_type(pred.place, pred.result, allow_slice = true) or_return if pred.result.name != "" else nil
 	if len(verifier.heap_columns) > 0 do for c in verifier.heap_columns {
 		if column := find_ghost(scope.env, c.name); column != nil do append(&params, column^)
@@ -575,7 +654,8 @@ read_pred_types :: proc(pred: ^Pred) -> (sorts: []^z3.Sort, ok: bool) {
 		if name.is_procedure {
 			if len(pred.procedures) == 0 || pred.procedures[i].type == nil do return {}, clause_error(pred.place, "it isn't known which procedure '%s' is", pred.params[i])
 			pred.param_types[i] = pred.procedures[i].type
-		} else do pred.param_types[i] = named_type(pred.place, name) or_return
+		} else if type := type_of_column(pred.params[i]); type != nil do pred.param_types[i] = type
+		else do pred.param_types[i] = named_type(pred.place, name) or_return
 		sorts[i] = sort_of(pred.param_types[i])
 	}
 	pred.result_type = named_type(pred.place, pred.result) or_return
@@ -620,7 +700,7 @@ declare_recursive :: proc(node: ^Ast_Node, pred: ^Pred) -> (ok: bool) {
 		member.shrinking = 0 if member.is_set else -1
 		if member.decreases != nil {
 			env := make([]Binding, len(member.params))
-			for name, i in member.params do if member.param_types[i].kind != .Procedure do env[i] = {name = name, value = variable_value(member.param_types[i], fresh_constant(name, sort_of(member.param_types[i])))}
+			for name, i in member.params do if member.param_types[i].kind != .Procedure do env[i] = {name = name, value = variable_value(member.param_types[i], fresh_constant(name, sort_of(member.param_types[i]))), ghost_type = type_of_column(name)}
 			scope := Scope{theorem = new(Theorem), env = env}
 			for part in member.decreases.children {
 				value := evaluate_node(part, &scope) or_return
@@ -657,7 +737,7 @@ declare_recursive :: proc(node: ^Ast_Node, pred: ^Pred) -> (ok: bool) {
 		args := make([]Term, len(member.params))
 		for name, i in member.params {
 			args[i] = fresh_constant(name, sort_of(member.param_types[i]))
-			env[i] = {name = name, value = variable_value(member.param_types[i], args[i]) if member.param_types[i].kind != .Procedure else member.procedures[i]}
+			env[i] = {name = name, value = variable_value(member.param_types[i], args[i]) if !is_fixed_procedure(member, i) else member.procedures[i], ghost_type = type_of_column(name)}
 		}
 		scope := Scope{theorem = new(Theorem), env = env, pred = member}
 		if !has_only_values(member.result_type) do scope.body, scope.body_type = member.body, member.result_type
@@ -686,7 +766,7 @@ declare_recursive :: proc(node: ^Ast_Node, pred: ^Pred) -> (ok: bool) {
 		for member in pred.group do if member.is_natural && member.result.name != "Nat" do member.is_natural, only_hoped = false, true
 		if !only_hoped || !prove_natural(pred.group[:], bodies[:], all_args[:], false) do prove_natural(pred.group[:], bodies[:], all_args[:], true)
 	}
-	if len(pred.group) == 1 && pred.group[0].recursive && pred.group[0].result_type.kind == .Int do find_what_a_change_does(pred.group[0], all_args[0], bodies[0])
+	if len(pred.group) == 1 && pred.group[0].recursive && pred.group[0].result_type.kind == .Int && len(pred.columns) == 0 do find_what_a_change_does(pred.group[0], all_args[0], bodies[0])
 	for member, i in pred.group do if member.result_type.kind == .Real && !ieee_float(member.result_type) || member.recursive && member.is_natural {
 		member.parameters, member.formula = all_args[i], bodies[i]
 		compare_with_others(member)

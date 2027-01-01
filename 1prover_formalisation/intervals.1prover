@@ -2,7 +2,8 @@ package main
 
 @(verify = "../numbers.odin")
 limits_of :: contract {
-	requires type != nil
+	requires type != nil && verifier != nil
+	ensures type.kind == .Int && type.range == .Length ==> result.low == 0 && result.high == (SMALL_LENGTH if verifier.is_small else MOST_ELEMENTS)
 	ensures type.kind == .Bool ==> result.low == 0 && result.high == 1
 	ensures type.kind == .Int && type.range == .Int ==> result.low == i128(min(i64)) && result.high == i128(max(i64))
 	ensures type.kind == .Int && (type.range == .Nat || type.range == .Stored_Nat) ==> result.low == 0 && result.high == max(i128)

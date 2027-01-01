@@ -149,7 +149,9 @@ split_blocks :: proc(proofs: ^Proof_File) -> (blocks: []Block, ok: bool) {
 	is_space :: proc(c: byte) -> bool { return c == ' ' || c == '\t' || c == '\n' || c == '\r' }
 	ok = true
 	complained := false
-	header_at := 0
+	header_at, free_from := 0, -1 // from there on nothing belongs to a block
+	outside := make([]byte, len(src)) // all definitions and lemmas, where they are in the file
+	for &c, i in outside do c = '\n' if src[i] == '\n' else ' '
 	for i := 0; i < len(src); {
 		rest := src[i:]
 		switch {
@@ -164,7 +166,7 @@ split_blocks :: proc(proofs: ^Proof_File) -> (blocks: []Block, ok: bool) {
 			for i < len(src) && src[i] != '"' && src[i] != '\n' do i += 2 if src[i] == '\\' else 1
 			i += 1
 		case src[i] == '@' && starts_block(rest, "verify"):
-			if len(found) == 0 && proofs.header != "" do proofs.header = proofs.header[:i - header_at]
+			if free_from >= 0 do copy(outside[free_from:], src[free_from:i])
 			if len(found) > 0 && !found[len(found)-1].in_contract do found[len(found)-1].body = src[found[len(found)-1].place_to + 1:i]
 			end, expected := split_contract(proofs, i, first_line, &found)
 			if expected != "" {
@@ -173,7 +175,10 @@ split_blocks :: proc(proofs: ^Proof_File) -> (blocks: []Block, ok: bool) {
 				complained = true
 			}
 			i = end + 1
+			free_from = i if expected == "" else -1
 		case src[i] == '@' && starts_block(rest, "Verify"):
+			if free_from >= 0 do copy(outside[free_from:], src[free_from:i])
+			free_from = -1 // what comes next are its clauses
 			line := line_at(src, first_line, i)
 			start := i + strings.index_byte(rest, '=') + 1
 			length := strings.index_any(src[start:], ")\n")
@@ -185,7 +190,6 @@ split_blocks :: proc(proofs: ^Proof_File) -> (blocks: []Block, ok: bool) {
 				continue
 			}
 			end := start + length
-			if len(found) == 0 && proofs.header != "" do proofs.header = proofs.header[:i - header_at]
 			if len(found) > 0 && !found[len(found)-1].in_contract do found[len(found)-1].body = src[found[len(found)-1].place_to + 1:i]
 			block := Block{proofs = proofs, line = line, place_to = end, body = src[end + 1:], body_line = line}
 			text := strings.trim_space(src[start:end])
@@ -216,8 +220,7 @@ split_blocks :: proc(proofs: ^Proof_File) -> (blocks: []Block, ok: bool) {
 			name_at := i
 			for i < len(src) && !is_space(src[i]) && src[i] != ';' do i += 1
 			proofs.package_name = src[name_at:i]
-			header_at = i
-			proofs.header, proofs.header_line = src[i:], line_at(src, first_line, i)
+			header_at, free_from = i, i
 		case:
 			if len(found) == 0 && !is_space(src[i]) && !complained && proofs.package_name == "" {
 				tell(.Not_Verified, line_at(src, first_line, i), "", "expected 'package name' or @(verify = \"file.odin\") here")
@@ -227,6 +230,9 @@ split_blocks :: proc(proofs: ^Proof_File) -> (blocks: []Block, ok: bool) {
 			i += 1
 		}
 	}
+	if free_from >= 0 && free_from < len(src) do copy(outside[free_from:], src[free_from:])
+	proofs.header, proofs.header_line = string(outside[header_at:]), line_at(src, first_line, header_at)
+	if strings.trim_space(proofs.header) == "" do proofs.header = ""
 	return found[:], ok
 }
 
@@ -304,7 +310,13 @@ split_contract :: proc(proofs: ^Proof_File, at, first_line: int, blocks: ^[dynam
 	whole.place_to = r.at
 	if !take(&r, ")") do return r.at, "')'"
 	if whole.target = word(&r); whole.target == "" do return r.at, "the name of the procedure"
-	if !take(&r, "::") || word(&r) != "contract" || !take(&r, "{") do return r.at, fmt.tprintf("'%s :: contract {'", whole.target)
+	for r.at < len(r.src) && r.src[r.at] == '.' { // outer.inner is inner@outer, see move_out_declarations()
+		r.at += 1
+		inner := word(&r)
+		if inner == "" do return r.at, fmt.tprintf("the name of a procedure in '%s'", whole.target)
+		whole.target = fmt.aprintf("%s@%s", inner, whole.target)
+	}
+	if !take(&r, "::") || word(&r) != "contract" || !take(&r, "{") do return r.at, fmt.tprintf("'%s :: contract {{'", whole.target)
 	block, from := whole, r.at
 	depth, is_inside := 1, false
 	add :: proc(blocks: ^[dynamic]Block, block: Block, src: string, from, to, first_line: int, is_first: bool) {
@@ -422,6 +434,13 @@ find_statement :: proc(theorem: ^Theorem, tokens: []Code_Token, code: string, nu
 	return
 }
 
+// outer.inner for inner@outer
+name_with_outer :: proc(name: string) -> string {
+	parts := strings.split(name, "@")
+	slice.reverse(parts)
+	return strings.join(parts, ".")
+}
+
 find_loop :: proc(theorem: ^Theorem, name: string) -> ^ast.Stmt {
 	loops := find_loops(theorem.lit.body)
 	if number, is_number := strconv.parse_int(name, 10); is_number do return loops[number-1] if number > 0 && number <= len(loops) else nil
@@ -462,6 +481,11 @@ attach_block :: proc(block: ^Block, tokens: []Code_Token, procs: []^Theorem, def
 	source: ^Source_File
 	target := absolute_path(block.file_name)
 	for &other in verifier.sources do if other.file != nil && absolute_path(other.path) == target do source = &other
+	if source == nil {
+		tell(.Not_Verified, block.line, "", "%s can't be read, so nothing is known about '%s'", block.file_name, name_with_outer(block.target))
+		statistics.not_verified += 1
+		return
+	}
 	tokens, procs := tokens, slice.clone(procs)
 	for len(tokens) > 0 && tokens[0].line < source.first_line do tokens = tokens[1:]
 	for len(tokens) > 0 && tokens[len(tokens)-1].line > source.last_line do tokens = tokens[:len(tokens)-1]
@@ -489,7 +513,9 @@ attach_block :: proc(block: ^Block, tokens: []Code_Token, procs: []^Theorem, def
 	is_right := block.hash == "" || block.hash == about.hash || is_part
 	if about.hash == "" || is_line && !is_right {
 		switch {
-		case about.theorem == nil && block.target != "": tell(.Not_Verified, block.line, "", "there is no procedure '%s' in %s", block.target, block.file_name)
+		case about.theorem == nil && block.target != "":
+			tell(.Not_Verified, block.line, "", "there is no procedure '%s' in %s", name_with_outer(block.target), block.file_name)
+			for theorem in procs do if block.target == without_file(theorem.name) do detail("but there is one in another procedure: %s :: contract", name_with_outer(theorem.name))
 		case block.hash != "": tell(.Not_Verified, block.line, block.target, "the code that this is about has moved or changed. A contract finds it by its loops and statements: 'loop 1 {{ ... }}' and 'before \"code\" {{ ... }}'. Or say which line it is now, without a hash")
 		case: tell(.Not_Verified, block.line, "", "there is no code on line %d of %s", block.number, block.target if block.target != "" else block.file_name)
 		}

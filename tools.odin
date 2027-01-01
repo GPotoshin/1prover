@@ -171,7 +171,7 @@ text_of_assumption :: proc(theorem: ^Theorem, part: ^Ast_Node) -> string {
 
 is_worth_a_try :: proc(theorem: ^Theorem) -> bool {
 	verifier = &theorem.owner.verifier
-	return is_proved(theorem) && !theorem.trusted && !theorem.is_discovered && !theorem.is_about_axioms && is_chosen(theorem.name) && source_of(line_of(theorem)).is_asked
+	return is_proved(theorem) && !theorem.trusted && !theorem.is_discovered && !theorem.is_about_axioms && !theorem.is_about_definitions && is_chosen(theorem.name) && source_of(line_of(theorem)).is_asked
 }
 
 Times :: struct {

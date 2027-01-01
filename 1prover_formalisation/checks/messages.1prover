@@ -1,0 +1,8 @@
+// What a run says about a check, and which kinds of it count as a failure.
+package main
+
+@(verify = "../../messages.odin")
+is_failure :: contract {
+	ensures result == (kind >= .Wrong && kind <= .Unreadable)
+	ensures result == false || KIND_NAMES[kind] == "WRONG" || KIND_NAMES[kind] == "NOT PROVED" || KIND_NAMES[kind] == "BLOCKED" || KIND_NAMES[kind] == "STOPPED" || KIND_NAMES[kind] == "NOT VERIFIED" || KIND_NAMES[kind] == "DOESN'T COMPILE" || KIND_NAMES[kind] == "FAILED PARSING"
+}

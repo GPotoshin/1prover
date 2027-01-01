@@ -1,4 +1,7 @@
-"""Odin runs 222 small programs and says what each one returns. 1prover has to prove that, and it must never prove anything else.
+"""Compare proofs with native Odin results for the programs in programs.txt.
+
+Every unmarked program must prove its observed result. No program may prove
+either of the two false alternatives, including programs marked with '?'.
 
     python3 checks/check_programs.py [path-to-1prover] [names]
 """

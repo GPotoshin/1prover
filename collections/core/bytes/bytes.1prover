@@ -25,3 +25,55 @@ is_space :: contract {
 	ensures r == ' ' || r == '\t' || r == '\n' || r == '\r' ==> result
 	ensures r == 'a' || r == '0' ==> !result
 }
+
+/*
+bytes.Buffer: b.buf[b.off:] is what was written and nobody has read yet.
+*/
+
+@(verify = "core:bytes/buffer.odin")
+buffer_length :: contract {
+	requires b != nil && 0 <= b.off && b.off <= len(b.buf)
+	ensures result == len(b.buf) - b.off
+}
+
+@(verify = "core:bytes/buffer.odin")
+buffer_is_empty :: contract {
+	requires b != nil
+	ensures result == (len(b.buf) <= b.off)
+}
+
+@(verify = "core:bytes/buffer.odin")
+buffer_reset :: contract {
+	requires b != nil
+	modifies b
+	ensures len(b.buf) == 0 && b.off == 0
+}
+
+@(verify = "core:bytes/buffer.odin")
+buffer_write :: contract {
+	requires b != nil && 0 <= b.off && b.off <= len(b.buf)
+	modifies b
+	ensures n == len(p) && err == .None
+	ensures 0 <= b.off && b.off <= len(b.buf)
+	ensures len(b.buf) - b.off == old(len(b.buf)) - old(b.off) + len(p)
+}
+
+@(verify = "core:bytes/buffer.odin")
+buffer_write_string :: contract {
+	requires b != nil && 0 <= b.off && b.off <= len(b.buf)
+	modifies b
+	ensures n == len(s) && err == .None
+	ensures 0 <= b.off && b.off <= len(b.buf)
+	ensures len(b.buf) - b.off == old(len(b.buf)) - old(b.off) + len(s)
+	ensures forall k in 0..<len(s) :: b.buf[len(b.buf) - len(s) + k] == s[k]
+}
+
+@(verify = "core:bytes/buffer.odin")
+buffer_write_byte :: contract {
+	requires b != nil && 0 <= b.off && b.off <= len(b.buf)
+	modifies b
+	ensures result == .None
+	ensures 0 <= b.off && b.off <= len(b.buf)
+	ensures len(b.buf) - b.off == old(len(b.buf)) - old(b.off) + 1
+	ensures b.buf[len(b.buf) - 1] == c
+}

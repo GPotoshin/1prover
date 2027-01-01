@@ -44,6 +44,7 @@ Edit :: struct {
 Code_Name :: struct {
 	name, code: string,
 	is_exact, is_real, is_element: bool,
+	type: string, // as the clauses write it, or nothing
 }
 
 Generator :: struct {
@@ -118,7 +119,7 @@ write_preds :: proc(g: ^Generator) {
 			type := pred.types[i]
 			// A recursive pred gets a map if it doesn't need the length, see definitions.odin.
 			append(&params, fmt.aprintf("ff_p_%s: %s", name, fmt.tprintf("$ff_T%d", i) if type.name == "" && !type.is_procedure || type.is_map || type.is_elements && !gives_element(pred, i) else code_of_type_name(type, &poly)))
-			append(&g.env, Code_Name{name = name, code = fmt.aprintf("ff_p_%s", name), is_exact = is_exact_type(type), is_real = is_real_type(type)})
+			append(&g.env, Code_Name{name = name, code = fmt.aprintf("ff_p_%s", name), is_exact = is_exact_type(type), is_real = is_real_type(type), type = type.name if is_just_a_name(type) else ""})
 		}
 		name, _ := name_of_pred(g, pred)
 		result := result_of(pred)
@@ -147,11 +148,11 @@ result_of :: proc(pred: ^Pred) -> Type_Name {
 	return result_of(pred.body.meanings[0])
 }
 
-TO_REAL :: "ff_real("
+TO_REAL, TO_COMPLEX :: "ff_real(", "ff_complex("
 
 // With '-> u8' it is one, whatever the body calculates with. The same as as_result() for the proofs.
 cast_to_result :: proc(name: Type_Name) -> string {
-	if is_real_type(name) do return TO_REAL
+	if is_real_type(name) do return TO_COMPLEX if name.name == EXACT_COMPLEX else TO_REAL
 	if !is_just_a_name(name) || is_exact_type(name) do return ""
 	type := type_named(name.name)
 	return fmt.aprintf("%s(", name.name) if type != nil && (type.kind == .Int || type.kind == .Sized) else ""
@@ -194,7 +195,7 @@ code_of_check :: proc(g: ^Generator, clause: ^Ast_Node, line: int, goal: Goal, r
 		else if is_name_of_type(node.text) do for child in node.children do types[child] = true
 	}
 	if !by_caller do for node in nodes_in(clause) do if node.type == .Ident && node.id == .None && !types[node] {
-		if is_name_of_type(node.text) || node.text == "Zahl" || node.text == "Nat" || node.text == "nil" || node.text == "true" || node.text == "false" || find_code_name(g, node.text) != nil || find_declaration(node.text) != nil || is_bound_in(clause, node.text) do continue
+		if is_name_of_type(node.text) || node.text in g.theorem.type_names || node.text == "Zahl" || node.text == "Nat" || node.text == "nil" || node.text == "true" || node.text == "false" || find_code_name(g, node.text) != nil || find_declaration(node.text) != nil || is_bound_in(clause, node.text) do continue
 		is_param := false
 		for param in g.theorem.params do is_param ||= param.name == node.text
 		if is_param && !g.theorem.changed[node.text] do continue
@@ -251,6 +252,11 @@ write_loop :: proc(g: ^Generator, statement: ^ast.Stmt) {
 	round := fmt.aprintf("ff_round_%d", line)
 	checks: strings.Builder
 	whole := add_piece(g, {kind = .Code, line = line, what = "a loop"})
+	depth := len(g.env)
+	defer resize(&g.env, depth)
+	if over, is_over := statement.derived_stmt.(^ast.Range_Stmt); is_over && over.expr != nil && name_of_map(over.expr) != "" {
+		append(&g.env, Code_Name{name = fmt.aprintf("%s%s", SEEN, name_of_map(over.expr)), code = fmt.aprintf("ff_seen(ff_whole_%d, ff_index_%d)", line, line)})
+	}
 	for clause in spec.clauses do if clause.type == .Invariant && !clause.is_off do strings.write_string(&checks, code_of_check(g, clause.prop, line, {kind = .Before_Loop, clause = clause.text}, round))
 	has_ideas := false
 	for idea, i in verifier.collected.ideas do if idea.loop == statement.pos.offset && real(g.theorem) == real(verifier.theorem) {
@@ -295,8 +301,8 @@ write_loop :: proc(g: ^Generator, statement: ^ast.Stmt) {
 		}
 		names := [2]string{plain_name(s.vals[0]), "_"}
 		if len(s.vals) == 2 do names[1] = plain_name(s.vals[1])
-		index := names[0] if is_range else names[1]
-		if index == "_" do index = fmt.aprintf("ff_index_%d", line)
+		index := names[0] if is_range && names[0] != "_" else fmt.aprintf("ff_index_%d", line)
+		begin := begin
 		from, to := s.vals[0].pos.offset, s.expr.end.offset
 		head, before, inside: string
 		if is_range {
@@ -308,7 +314,8 @@ write_loop :: proc(g: ^Generator, statement: ^ast.Stmt) {
 		} else {
 			before = fmt.aprintf("ff_whole_%d := ff_elements(%s)\n", line, rendered(g, s.expr.pos.offset, s.expr.end.offset))
 			head = fmt.aprintf("%s := 0; ; %s = ff_advance(ff_whole_%d, %s)", index, index, line, index)
-			inside = fmt.aprintf("if %s >= len(ff_whole_%d) {{ break }}\n", index, line)
+			if names[1] != "_" do begin = fmt.aprintf("%s := ff_second(ff_whole_%d, %s)\n%s", names[1], line, index, begin) // or what belongs to the key
+			inside = fmt.aprintf("if %s >= ff_how_many(ff_whole_%d) {{ break }}\n", index, line)
 			if names[0] != "_" do inside = fmt.aprintf("%s%s := ff_current(ff_whole_%d, %s)\n", inside, names[0], line, index)
 		}
 		remove_edits(g, from, to)
@@ -576,7 +583,7 @@ write_procedure :: proc(g: ^Generator, theorem: ^Theorem, lit: ^ast.Proc_Lit, va
 		b: strings.Builder
 		for name in g.olds {
 			known := find_code_name(g, name)
-			fmt.sbprintf(&b, "ff_old_%s := ff_clone(%s)\n", name, known.code if known != nil else name)
+			fmt.sbprintf(&b, "%s := ff_clone(%s)\n", name_of_old(name), known.code if known != nil else odin_name(name))
 		}
 		return strings.to_string(b)
 	}
@@ -656,6 +663,16 @@ write_invariant_checks :: proc(g: ^Generator, b: ^strings.Builder, type: ^Type, 
 	}
 }
 
+// The T that can be any integer, if nothing else is said about it
+integers_in :: proc(theorem: ^Theorem) -> []string {
+	names: [dynamic]string
+	if theorem.lit != nil do for condition in where_of(theorem.lit) {
+		if name_of_integer(condition) == "" do return nil
+		if type := theorem.type_names[name_of_integer(condition)]; type != nil && is_unknown_number(type) do add_once(&names, name_of_integer(condition))
+	}
+	return names[:]
+}
+
 // One run of a theorem: it makes an input, looks if that is allowed, and calls the procedure.
 write_test :: proc(g: ^Generator, theorem: ^Theorem, written: ^ast.Proc_Lit, value_decl: ^ast.Value_Decl) {
 	piece := g.tests[theorem]
@@ -664,7 +681,19 @@ write_test :: proc(g: ^Generator, theorem: ^Theorem, written: ^ast.Proc_Lit, val
 	if g.pieces[piece].is_off do return
 	b: strings.Builder
 	g.b = &b
-	say(g, "\nff_test_%d :: proc() -> bool {{\nff.is_in_input = true", piece)
+	integers := integers_in(theorem)
+	if len(integers) == 0 do say(g, "\nff_test_%d :: proc() -> bool {{\nff.is_in_input = true", piece)
+	else {
+		// What is only wrong without a sign, or if there are few bits, is found as well then.
+		say(g, "\nff_test_%d :: proc() -> bool {{\nswitch ff_choose(3) {{", piece)
+		widths := [3]string{"int", "u8", "i8"}
+		for i in 0..<len(widths) {
+			say(g, "case %d: return ff_test_%d_with(", i, piece)
+			for _, j in integers do say(g, "%s,", widths[(i + j) % len(widths)])
+			say(g, ")")
+		}
+		say(g, "}}\nreturn false\n}}\nff_test_%d_with :: proc($%s: typeid) -> bool {{\nff.is_in_input = true", piece, strings.join(integers, ", $"))
+	}
 	names, quoted_names: [dynamic]string
 	make_param :: proc(g: ^Generator, name, type: string, is_procedure: bool, params: int) -> bool {
 		if is_procedure {
@@ -676,16 +705,20 @@ write_test :: proc(g: ^Generator, theorem: ^Theorem, written: ^ast.Proc_Lit, val
 		say(g, "ff_make%s(&%s)", "_map" if strings.has_prefix(type, "map[") else "", name)
 		return true
 	}
+	say(g, "ff.only_pure = %v", needs_pure_ones(theorem))
 	ok := true
 	call: string
 	if written != nil {
 		generic: [dynamic]string
 		if written.type.params != nil do for field in written.type.params.list do for poly in find_all(field.type, ^ast.Poly_Type) {
-			if name := poly.type.name; !slice.contains(generic[:], name) {
+			if name := poly.type.name; !slice.contains(generic[:], name) && !slice.contains(integers, name) {
 				append(&generic, name)
 				if poly.specialization == nil do say(g, "%s :: int", name)
 				else do say(g, "%s :: %s", name, without_dollars(text_of_code(poly.specialization)))
 			}
+		}
+		if written.type.params != nil do for field in written.type.params.list do if id := type_of_types(field); id != nil && !slice.contains(integers, plain_name(field.names[0])) {
+			say(g, "%s :: %s", plain_name(field.names[0]), without_dollars(text_of_code(id.specialization)) if id.specialization != nil else "int")
 		}
 		if written.type.params != nil do for field in written.type.params.list do for param in field.names {
 			name := plain_name(param)
@@ -698,6 +731,11 @@ write_test :: proc(g: ^Generator, theorem: ^Theorem, written: ^ast.Proc_Lit, val
 					continue
 				}
 			}
+			if type_of_types(field) != nil {
+				append(&names, name)
+				append(&quoted_names, "") // nobody has to be told which type it is
+				continue
+			}
 			if _, is_poly := param.derived_expr.(^ast.Poly_Type); is_poly || name == "" || field.type == nil {
 				ok = cant_run(g, "a polymorphic parameter")
 				continue
@@ -708,10 +746,8 @@ write_test :: proc(g: ^Generator, theorem: ^Theorem, written: ^ast.Proc_Lit, val
 			if poly, is_poly := type.derived_expr.(^ast.Poly_Type); is_poly do text = poly.type.name
 			if is_unsupported do ok = cant_run(g, "a variadic parameter")
 			procedure, is_procedure := type.derived_expr.(^ast.Proc_Type)
-			count := 0
-			if is_procedure && procedure.params != nil do for one in procedure.params.list do count += max(len(one.names), 1)
 			if constant, is_known := theorem.constants[name]; is_known do say(g, "%s: %s = %s", name, text, text_of_code(constant))
-			else if is_procedure do ok &&= count == 2 ? add_order(g, name, text, procedure) : cant_run(g, "a parameter that is a procedure")
+			else if is_procedure do make_procedure(g, theorem, name, text, procedure)
 			else do ok &&= make_param(g, name, text, false, 0)
 			append(&names, name)
 			append(&quoted_names, fmt.aprintf("%q", name))
@@ -734,12 +770,23 @@ write_test :: proc(g: ^Generator, theorem: ^Theorem, written: ^ast.Proc_Lit, val
 				ok &&= make_param(g, name, text, false, 0)
 				if is_about_naturals(type) do say(g, "ff_make_natural(&%s)", name)
 			}
-			append(&g.env, Code_Name{name = name, code = name, is_exact = is_exact_type(type), is_real = is_real_type(type)})
+			append(&g.env, Code_Name{name = name, code = name, is_exact = is_exact_type(type), is_real = is_real_type(type), type = type.name if is_just_a_name(type) else ""})
 			append(&names, name)
 			append(&quoted_names, fmt.aprintf("%q", name))
 		}
 	}
 	arguments := strings.join(names[:], ", ")
+	if written != nil do for variable in theorem.variables {
+		name := without_marks(odin_name(variable))
+		if slice.contains(names[:], name) do ok = cant_run(g, fmt.aprintf("the package variable '%s', which has another name here", name))
+		say(g, "%s = {{}}\nff_make%s(&%s)", name, "_map" if is_map_type(type_of_variable(verifier.variables[variable])) else "", name)
+		append(&names, name)
+		append(&quoted_names, fmt.aprintf("%q", without_marks(variable)))
+	}
+	#reverse for name, i in quoted_names do if name == "" {
+		ordered_remove(&names, i)
+		ordered_remove(&quoted_names, i)
+	}
 	for ghost in verifier.ghosts {
 		is_used := false
 		for clause in clauses_of(theorem) do is_used ||= clause.prop != nil && mentions(clause.prop, ghost.name)
@@ -776,6 +823,10 @@ write_test :: proc(g: ^Generator, theorem: ^Theorem, written: ^ast.Proc_Lit, val
 		return
 	}
 	say(g, "ff.quiet, ff.is_in_input = 0, false")
+	for name in integers {
+		append(&names, fmt.aprintf("typeid_of(%s)", name))
+		append(&quoted_names, fmt.aprintf("%q", name))
+	}
 	say(g, "ff_told_input({{%s}}%s%s)", strings.join(quoted_names[:], ", "), ", " if len(names) > 0 else "", strings.join(names[:], ", "))
 	if written != nil {
 		call = text_of_code(value_decl.names[0])
@@ -824,10 +875,17 @@ write_fits :: proc(g: ^Generator, theorem: ^Theorem, names: []string) {
 	}
 }
 
-add_order :: proc(g: ^Generator, name, text: string, type: ^ast.Proc_Type) -> bool {
-	element := type.params.list[0].type
-	say(g, "%s: %s = proc(a, b: %s) -> bool {{ return a < b }}", name, text, without_dollars(text_of_code(element)))
-	return true
+// One of the package or nil, or a < b
+make_procedure :: proc(g: ^Generator, theorem: ^Theorem, name, text: string, type: ^ast.Proc_Type) {
+	say(g, "%s: %s", name, text)
+	compared: [dynamic]string
+	if type.params != nil do for field in type.params.list do for _ in 0..<max(len(field.names), 1) do append(&compared, without_dollars(text_of_code(field.type)))
+	can_compare := len(compared) == 2 && compared[0] == compared[1] && type.results != nil && len(type.results.list) == 1 && plain_name(type.results.list[0].type) == "bool"
+	has_to_compare := false // nothing looks if 'is_strict_weak_order' is true, see code_of_call()
+	for clause in clauses_of(theorem) do for node in nodes_in(clause.prop) do has_to_compare ||= is_call(node) && node.text == "is_strict_weak_order"
+	if !can_compare || !has_to_compare do say(g, "ff_make(&%s)", name)
+	if can_compare do say(g, "%s%s = proc(a, b: %s) -> bool {{ return a < b }}", "" if has_to_compare else "if ff_choose(2) == 0 do ", name, compared[0])
+	for param in theorem.params do if param.name == name do if never, _ := is_never_nil(theorem, param); never do say(g, "if %s == nil do return false", name)
 }
 
 code_of_lemma :: proc(g: ^Generator, theorem: ^Theorem) -> string {
@@ -929,7 +987,11 @@ is_box_somewhere :: proc(name: string) -> bool {
 	return false
 }
 
-without_exact_types :: proc(text: string) -> string { return with_word(with_word(text, "Nat", "i128"), "Zahl", "i128") }
+without_exact_types :: proc(text: string) -> string {
+	text := with_word(with_word(text, "Nat", "i128"), "Zahl", "i128")
+	for name in ([]string{"Real", EXACT_COMPLEX}) do if is_exact_name(name) do text = with_word(text, name, fmt.tprintf("FF_%s", name))
+	return text
+}
 
 has_word :: proc(text, word: string) -> bool { return with_word(text, word, "") != text }
 

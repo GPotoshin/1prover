@@ -1,0 +1,46 @@
+// What a check is about. Two goals are the same when their kind and their sentence match, except
+// that "before the loop" and "after a round" are the same invariant seen at its two ends.
+//
+// A lemma has to come before the contracts: written after one, it is dropped without a word.
+package main
+
+// A check is always the same as itself, and being the same check is symmetric.
+itself :: lemma(a: Goal) {
+	ensures is_same_clause(a, a)
+}
+
+swapped :: lemma(a, b: Goal) {
+	ensures is_same_clause(a, b) == is_same_clause(b, a)
+}
+
+// Being the same check is transitive too: an invariant seen before the loop, in a round and
+// before the loop again is the same one, and a step is only ever the same as a step.
+passed_on :: lemma(a, b, c: Goal) {
+	ensures is_same_clause(a, b) && is_same_clause(b, c) ==> is_same_clause(a, c)
+}
+
+// And the same for a whole goal, which adds the kind, so it follows from the one above.
+goal_swapped :: lemma(a, b: Goal) {
+	ensures is_same_goal(a, b) == is_same_goal(b, a)
+}
+
+// The whole goal is an equivalence as well, because it adds the kind to the one above.
+whole_passed_on :: lemma(a, b, c: Goal) {
+	ensures is_same_goal(a, b) && is_same_goal(b, c) ==> is_same_goal(a, c)
+}
+
+@(verify = "../../goals.odin")
+is_same_clause :: contract {
+	ensures result == ((a.kind == b.kind || ((a.kind == .Before_Loop || a.kind == .After_Round) && (b.kind == .Before_Loop || b.kind == .After_Round))) && a.clause == b.clause && a.whose == b.whose)
+}
+
+@(verify = "../../goals.odin")
+is_same_goal :: contract {
+	ensures result == (a.kind == b.kind && is_same_clause(a, b))
+	ensures result ==> is_same_clause(a, b)
+}
+
+@(verify = "../../goals.odin")
+step :: contract {
+	ensures result.kind == .Step && result.clause == what && result.whose == "" && result.called_from == ""
+}

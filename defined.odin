@@ -188,8 +188,8 @@ find_needs :: proc(search: ^Search_For_Needs, node: ^Ast_Node, scope: ^Scope) {
 	need_to_fit :: proc(search: ^Search_For_Needs, node: ^Ast_Node, scope: ^Scope) {
 		if !can_overflow(node) do return
 		as_in_odin, is_there := evaluate_node(node, scope)
-		if !is_there || as_in_odin.type == nil || is_exact(as_in_odin) || as_in_odin.kind != .Int && as_in_odin.kind != .Sized do return
-		if exact, ok := evaluate_exactly(node, scope); ok && exact.type != nil do need(search, is_between(exact.ast, limits_of(as_in_odin.type)), node, text_of_type(as_in_odin.type), is_number = true)
+		if !is_there || as_in_odin.type == nil || is_exact(as_in_odin) || !is_integer_type(as_in_odin.type) do return
+		if exact, ok := evaluate_exactly(node, scope); ok && exact.type != nil do need(search, fits_type(as_in_odin.type, exact.ast), node, text_of_type(as_in_odin.type), is_number = true)
 	}
 	truth_of :: proc(node: ^Ast_Node, scope: ^Scope) -> Term {
 		value, ok := evaluate_node(node, scope)

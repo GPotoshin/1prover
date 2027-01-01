@@ -40,6 +40,9 @@ ensures result >= 0
 size_of_a_number :: proc(x: f64) -> f64 { return size_of(x) }
 
 /* @Verif
+Point :: struct { x, y: Real }
+same_point :: lemma(p: Point, x: Real) { requires p.x == x ensures Point{x, p.y} == p }
+half_of_it :: lemma(x: Real) { ensures x * (1.0/2) == x / 2 }
 between :: lemma(x, y: Real) {
 	requires x < y
 	ensures exists z: Real :: x < z && z < y

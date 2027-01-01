@@ -349,9 +349,9 @@ with_elements_that_fit :: proc(formula: Term) -> Term {
 	for term in subterms(formula) do if is_application(term) && !is_open(term) {
 		if is_operation(term, z3.OP_SELECT) && argument_count(term) == 2 {
 			if type := types[argument(term, 0)]; type != nil do all = and(all, fits_type(type, term))
-		} else if argument_count(term) == 1 do for limited in verifier.limited_types do if function_of(term) == limited.type.limited {
+		} else if argument_count(term) == 1 do for limited in verifier.limited_types do if function_of(term) == encodings.limits[limited.type] {
 			element := argument(term, 0)
-			if is_operation(element, z3.OP_SELECT) && types[argument(element, 0)] == limited.type || is_app_of(element, limited.type.limited) do swap(&swaps, term, element)
+			if is_operation(element, z3.OP_SELECT) && types[argument(element, 0)] == limited.type || is_app_of(element, encodings.limits[limited.type]) do swap(&swaps, term, element)
 			else do all = and(all, fits_type(limited.type, term))
 		}
 	}

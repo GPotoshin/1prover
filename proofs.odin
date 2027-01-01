@@ -374,6 +374,7 @@ log_open_checks :: proc(states: []Check_State) {
 		}
 		append(&told, check)
 		tell(.Stopped, check.line, verifier.theorem.name, "this is still open: maybe %s", failure_of(check.goal)).goal = check.goal
+		log_what_is_shared(check)
 	}
 	if more > 0 do detail("and %d more like that", more)
 }

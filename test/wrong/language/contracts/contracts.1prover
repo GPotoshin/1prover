@@ -30,3 +30,9 @@ false_wrong :: contract { ensures result > x }
 @(verify = "code.odin")
 in_a_comment_wrong :: contract { ensures result == x
 	before "y = 2" { assert x == x } }
+
+@(verify = "code.odin")
+inside_wrong.same_wrong :: contract { ensures result > y }
+
+@(verify = "code.odin")
+inside_wrong :: contract { ensures result > x }

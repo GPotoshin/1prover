@@ -7,7 +7,7 @@ to write anything.
 ./1prover collections -all
 ```
 
-**178 procedures: 164 are proved, 14 are trusted.** The trusted ones, and what isn't possible yet, are in [FRICTIONS.md](FRICTIONS.md).
+**183 procedures: 169 are proved, 14 are trusted.** The trusted ones, and what isn't possible yet, are in [FRICTIONS.md](FRICTIONS.md).
 
 ```
 @(verify = "core:math/bits/bits.odin")
@@ -36,11 +36,11 @@ Another one is a few lines: find the file with the same path in here or make it,
 | `core:crypto/x509` | `name_constraints.odin` | 1 | 0 | `_ascii_lower` |
 | `core:diff` | `compact.odin` | 1 | 0 | `line_indent` |
 | `core:diff` | `diff.odin` | 1 | 0 | `changes_size` |
-| `core:diff` | `myers.odin` | 1 | 0 | `box_size` |
+| `core:diff` | `myers.odin` | 2 | 0 | `box_size`, `rough_sqrt` |
 | `core:encoding/hex` | `hex.odin` | 1 | 0 | `hex_digit` |
 | `core:encoding/asn1` | `asn1.odin` | 2 | 0 | `universal`, `context_specific` |
 | `core:hash` | `hash.odin` | 6 | 0 | `djb2`, `sdbm`, `fnv32_no_a`, `fnv32a`, `fnv64_no_a`, `fnv64a` |
-| `core:math/bits` | `bits.odin` | 40 | 2 | `add`/`sub`/`mul`/`div` (u32/u64/uint), `rotate_left*`, `is_power_of_two*`, `bitfield_*` incl. signed inserts; `mul_u64`, `div_u64` (trusted) |
+| `core:math/bits` | `bits.odin` | 43 | 2 | `add`/`sub`/`mul`/`div` (u32/u64/uint), `rotate_left*`, `is_power_of_two*`, `bitfield_*` incl. signed inserts; `mul_u64`, `div_u64` (trusted) |
 | `core:math` | `math.odin` | 5 | 1 | `is_power_of_two`, `sign_bit_i16/i32/i64/int` (proved), `log2_f64` (trusted) |
 | `core:math` | `math_basic.odin` | 0 | 3 | `exp_f64`, `ln_f64`, `sqrt_f64` (all trusted) |
 | `core:math/rand` | `rand.odin` | 0 | 2 | `int_max`, `int_range` (trusted) |
@@ -50,7 +50,7 @@ Another one is a few lines: find the file with the same path in here or make it,
 | `core:slice` | `slice.odin` | 11 | 1 | `is_empty`, `linear_search`, `contains`, `prefix_length`, `fill`, `reverse`, `length`, `first`, `last`, `suffix_length`, `get`; `swap` (trusted) |
 | `core:slice` | `hodgepodge_sort.odin` | 1 | 0 | `hodgepodge_insertion_sort` |
 | `core:slice` | `sort.odin` | 0 | 3 | `sort`, `sort_by_runtime`, `sort_by_constant` (trusted) |
-| `core:strconv/decimal` | `decimal.odin` | 3 | 0 | `trim`, `assign`, `set` |
+| `core:strconv/decimal` | `decimal.odin` | 4 | 0 | `trim`, `assign`, `set`, `rounded_integer` |
 | `core:strconv` | `integers.odin` | 1 | 0 | `is_integer_negative` |
 | `core:strconv` | `strconv.odin` | 1 | 0 | `_digit_value` |
 | `core:time` | `time.odin` | 13 | 0 | Five floating-point duration conversions from microseconds to hours, `diff`, `duration_nanoseconds`, `duration_truncate`, `clock_from_seconds`, `clock_from_duration`, `clock_from_time`, `precise_clock_from_time`, `precise_clock_from_duration` |

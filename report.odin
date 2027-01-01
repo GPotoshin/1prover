@@ -45,7 +45,7 @@ counts_since :: proc(before: Statistics) -> string {
 	}
 	add_count(&parts, now.proved - before.proved, "proved", .Green)
 	details: [dynamic]string
-	for text, condition in ([Condition]string{.Ends = "if it terminates", .Finite = "if no float is NaN or infinite", .Axioms = "with axioms", .Trusted = "trusting others", .Not_Stopped = "if no ensure stops it"}) {
+	for text, condition in ([Condition]string{.Ends = "if it terminates", .Finite = "if no float is NaN or infinite", .Axioms = "with axioms", .Trusted = "trusting others", .Not_Stopped = "if no ensure stops it", .Procedures = "if a procedure that it gets is there and changes nothing", .Variables = "if nobody changes a variable of a package"}) {
 		if count := now.with_conditions[condition] - before.with_conditions[condition]; count > 0 do append(&details, fmt.aprintf("%d %s", count, text))
 	}
 	if len(details) > 0 && len(parts) > 0 do parts[0] = fmt.aprintf("%s (%s)", parts[0], strings.join(details[:], ", "))

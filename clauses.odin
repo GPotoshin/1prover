@@ -37,7 +37,10 @@ be_quiet :: proc() -> (was_quiet: bool) {
 }
 
 end_quiet :: proc(was_quiet: bool) { verifier.is_quiet = was_quiet }
-clause_error :: proc(node: ^Ast_Node, format: string, args: ..any) -> (ok: bool) { return not_verified(node.line, format, ..args) }
+clause_error :: proc(node: ^Ast_Node, format: string, args: ..any) -> (ok: bool) {
+	if verifier.said_why != nil && verifier.said_why.line == node.line do return false // what comes after the reason is only noise
+	return not_verified(node.line, format, ..args)
+}
 
 names_bound :: proc(env: []Binding) -> []string {
 	names := make([]string, len(env))
@@ -65,16 +68,17 @@ or_error :: proc(value: Value, ok: bool, node: ^Ast_Node, format: string, args: 
 }
 
 evaluate_clause :: proc(clause: Clause, scope: ^Scope, is_claimed := false) -> (condition: Term, ok: bool) {
-	verifier.clause_has_facts = false
+	verifier.clause_has_facts, verifier.said_why = false, nil
 	around := verifier.in_clause // the invariant of a type is another clause inside of this one
 	defer verifier.in_clause = around
 	verifier.in_clause = {claims = true_formula, claims_here = true_formula, is_claimed = is_claimed, is_required = clause.type == .Requires}
+	if clause.type == .Use && len(verifier.groups) > 0 do choose_lemma(clause, scope)
 	if clause.type == .Use && !use_axiom(clause) {
 		if verifier.defining == nil && !verifier.is_quiet do detail("in '%s'", clause.text)
 		return
 	}
 	keep_type_names()
-	verifier.type_names = borrowed_type_names(scope.theorem.type_names)
+	verifier.type_names = copy_of(scope.theorem.type_names)
 	value: Value
 	scope.may_use = clause.type == .Use
 	scope.closed = clause.type == .Use && clause.prop.type == .Forall
@@ -132,6 +136,7 @@ evaluate_exactly :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, ok: b
 		left := evaluate_exactly(first(node), scope) or_return
 		right := evaluate_exactly(node.children[1], scope) or_return
 		left, right = operands_of(node, left, right) or_return
+		if is_mixed(left, right) do return evaluate_node(node, scope)
 		value, ok = binary(operators[node.id].token, left, right)
 		if !ok do return evaluate_node(node, scope)
 	}
@@ -140,10 +145,18 @@ evaluate_exactly :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, ok: b
 
 // What is given for 'n: Zahl' is calculated exactly too: fits(x, 2 * n)
 evaluate_argument :: proc(arg: ^Ast_Node, i: int, users: []^Pred, scope: ^Scope) -> (value: Value, ok: bool) {
+	wants_type := true
+	for user in users do wants_type &&= user.types[i].is_constant && user.types[i].name == "typeid"
+	if wants_type {
+		if arg.type != .Ident && arg.type != .Field do return {}, clause_error(arg, "'%s' isn't the name of a type", text_of_node(arg))
+		return {type = type_typeid, ast = true_formula, special = named_type(arg, {name = text_of_node(arg)}) or_return}, true
+	}
 	wants_exact := can_overflow(arg)
 	for user in users do wants_exact &&= is_exact_type(user.types[i])
 	if wants_exact do return evaluate_exactly(arg, scope)
 	value = evaluate_node(arg, scope) or_return
+	// p in a procedure that changes what is behind it is that variable here. As an argument it has the type that the code says: ^T, and p^ is the T.
+	if arg.type == .Ident && has_fields(value.type) && lookup(scope.bound[:], arg.text) == nil do if _, is_one := variable_of_caller(scope, arg.text); is_one && !is_package_variable(arg.text) do value = pointer_to(value) or_return
 	if verifier.is_guarded && .Real in arg.traversal_flags && !is_float_value(value) do claim_finite(arg, value, scope) or_return
 	return value, true
 }
@@ -166,23 +179,20 @@ evaluate_part :: proc(part, whole: ^Ast_Node, scope: ^Scope) -> (value: Value, o
 
 also_known :: proc(scope: ^Scope, condition: Term) -> Term { return and(scope.known, condition) if scope.known != nil else condition }
 
-clause_view_length :: proc(field: ^Ast_Node, scope: ^Scope) -> (length: Value, known: bool) {
-	if field.type != .Field || first(field).type != .Ident || lookup(scope.bound[:], first(field).text) != nil do return
-	if base := lookup(scope.env, first(field).text); base != nil do return view_length(base.value, field.text)
-	return
-}
-
 is_float_value :: proc(value: Value) -> bool { return value.type != nil && is_float(value.type) }
+is_rounded :: proc(value: Value) -> bool { return value.type != nil && is_float(part_of_complex(value.type)) }
+is_exact_real :: proc(value: Value) -> bool { return value.type != nil && part_of_complex(value.type) == type_real }
 
 exactly :: proc(node: ^Ast_Node, value: Value) -> (exact: Value, ok: bool) {
-	if !is_float_value(value) do return value, true
+	if !is_rounded(value) do return value, true
+	if is_complex(value.type) do return or_error(to_complex(value, complex_type(EXACT_COMPLEX)), node, ABOUT_REALS)
 	return or_error(to_real(value, type_real), node, ABOUT_REALS)
 }
 
 // In a #Real nothing is rounded. Without it there is no answer to whether x + y is, if one of them is a float and the other one a Real.
 operands_of :: proc(node: ^Ast_Node, left, right: Value) -> (x, y: Value, ok: bool) {
 	if .Real in node.traversal_flags do return exactly(node, left) or_return, exactly(node, right) or_return, true
-	if !(is_float_value(left) && right.type == type_real || is_float_value(right) && left.type == type_real) do return left, right, true
+	if !(is_rounded(left) && is_exact_real(right) || is_rounded(right) && is_exact_real(left)) do return left, right, true
 	return left, right, clause_error(node, "'%s' is %s and '%s' is %s. In '%s(%s)' both are exact", text_of_node(first(node)), kind_of(left), text_of_node(last(node)), kind_of(right), REAL_MARK, text_of_node(node))
 }
 
@@ -195,8 +205,23 @@ evaluate_node :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, ok: bool
 	return value, true
 }
 
+// 1/2 is 0 in Odin. If a real number is needed later then somebody meant a half, see to_real().
+note_lost_rest :: proc(node: ^Ast_Node, left, right: Value, value: ^Value) {
+	if value.kind != .Int || !value.is_untyped do return
+	for side in ([2]Value{left, right}) do if quotient, is_one := side.special.(^Ast_Node); is_one do value.special = quotient
+	if node.id != .Divide do return
+	up, up_known := known_integer(left.ast)
+	down, down_known := known_integer(right.ast)
+	if up_known && down_known && down != 0 && up %% down != 0 do value.special = node
+}
+
 evaluate_as_written :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, ok: bool) {
-	if precedence(node.id) == SINGLE do return or_error(unary(operators[node.id].token, evaluate_node(first(node), scope) or_return), node, "'%s' doesn't work on this type", node.text)
+	if precedence(node.id) == SINGLE {
+		operand := evaluate_node(first(node), scope) or_return
+		value = or_error(unary(operators[node.id].token, operand), node, "'%s' doesn't work on this type", node.text) or_return
+		note_lost_rest(node, operand, operand, &value)
+		return value, true
+	}
 	if node.id == .And && verifier.expanding > 0 {
 		first, second := first(node), last(node)
 		if has_bits(first) && !has_bits(second) do first, second = second, first
@@ -227,16 +252,17 @@ evaluate_as_written :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, ok
 		}
 		if node.id == .Implies && left.kind == .Bool do left.ast = not(left.ast)
 		if len(scope.bound) == 0 && scope.pred == nil do verifier.calculating = {clause = node, line = node.line}
-		is_number :: proc(value: Value) -> bool { return value.kind == .Int || value.kind == .Sized }
+		is_number :: proc(value: Value) -> bool { return value.type != nil && is_integer_type(value.type) }
 		left, right = with_its_length(left, first(node), scope), with_its_length(right, last(node), scope)
-		if verifier.is_ieee && .Real in node.traversal_flags && (is_float_value(left) || is_float_value(right)) {
+		if verifier.is_ieee && .Real in node.traversal_flags && (is_rounded(left) || is_rounded(right)) {
+			if is_complex(left.type) || is_complex(right.type) do return {}, clause_error(node, ABOUT_REALS)
 			return or_error(ieee_exactly(operators[node.id].token, left, right), node, ABOUT_REALS)
 		}
 		left, right = operands_of(node, left, right) or_return
-		if value, ok = binary(operators[node.id].token, left, right); !ok && is_number(left) && is_number(right) { // a u8 and an int
-			is_shift := node.id == .Shift_Left || node.id == .Shift_Right // the result of 'x << n' has the type of x
-			value, ok = binary(operators[node.id].token, left if is_shift else to_zahl(left), to_zahl(right))
-		}
+		is_shift := node.id == .Shift_Left || node.id == .Shift_Right // the result of 'x << n' has the type of x
+		if .Real not_in node.traversal_flags && (is_no_integer(left, right) || is_no_integer(right, left)) do return {}, clause_error(node, "'%s' is %s and '%s' is %s, and Odin doesn't make an integer of a fraction", text_of_node(first(node)), kind_of(left), text_of_node(last(node)), kind_of(right))
+		if !is_shift && is_mixed(left, right) do return {}, mixed_error(node, first(node), last(node), left, right)
+		if value, ok = binary(operators[node.id].token, left, right); !ok && is_number(left) && is_number(right) do value, ok = binary(operators[node.id].token, left if is_shift else to_zahl(left), to_zahl(right))
 		for sides, i in ([2][2]Value{{left, right}, {right, left}}) do if !ok && sides[1].kind == .Nil && (node.id == .Eq || node.id == .Neq) {
 			side := text_of_node(first(node) if i == 0 else last(node))
 			if sides[0].kind == .Slice do return {}, clause_error(node, "a clause can't ask if a slice is nil, but 'len(%s) == 0' works", side)
@@ -244,6 +270,7 @@ evaluate_as_written :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, ok
 			if _, is_one := variable_of_caller(scope, side); is_one do return bool_value(true_formula if node.id == .Neq else false_formula), true
 		}
 		if !ok do return {}, clause_error(node, "'%s' doesn't work here, '%s' is %s and '%s' is %s", node.text, text_of_node(first(node)), kind_of(left), text_of_node(last(node)), kind_of(right))
+		note_lost_rest(node, left, right, &value)
 		return value, true
 	}
 	switch node.type {
@@ -258,6 +285,11 @@ evaluate_as_written :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, ok
 		value = evaluate_node(first(node), scope) or_return
 		index := evaluate_node(node.children[1], scope) or_return
 		elem := evaluate_node(last(node), scope) or_return
+		if is_map(value) && value.kind == .Record {
+			key, is_key := as_key(index, value.type)
+			belongs, fits := coerce(elem, value.record.fields[BELONGS].type.element)
+			return with_key(value, key, belongs), is_key && fits || clause_error(node, "'%s' has no such keys or values", text_of_node(first(node)))
+		}
 		matches := (value.kind == .Map || value.kind == .Array || value.kind == .Slice) && index.kind == .Int
 		if matches do elem, matches = coerce(elem, value.type.element)
 		if !matches do return {}, clause_error(node, "[... := ...] doesn't work on these types")
@@ -265,7 +297,9 @@ evaluate_as_written :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, ok
 		return value, true
 	case .None, .Rel, .Var, .Set, .List, .Case: return {}, clause_error(node, "'%s' isn't supported in a proof yet", node.text)
 	case .Int:    return or_error(int_literal(node.text), node, "'%s' doesn't fit in an int", node.text)
-	case .Float:  return or_error(float_literal(node.text), node, "'%s' isn't a number that can be used here", node.text)
+	case .Float:
+		if strings.has_suffix(node.text, "i") do return or_error(complex_literal(node.text), node, "'%s' isn't a number that can be used here", node.text)
+		return or_error(float_literal(node.text), node, "'%s' isn't a number that can be used here", node.text)
 	case .Rune:   return or_error(rune_literal(node.text), node, "%s isn't a character", node.text)
 	case .String: return or_error(string_literal(node.text), node, "%s isn't a string", node.text)
 	case .Struct: return evaluate_struct(node, scope)
@@ -308,6 +342,7 @@ evaluate_as_written :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, ok
 			return byte, true
 		}
 		if (slice.kind != .Slice && slice.kind != .Map && slice.kind != .Array) || index.kind != .Int do return {}, clause_error(node, "the index doesn't work on these types")
+		if slice.type.element.kind == .Slice do return element_of(slice, index.ast), true
 		value = {type = slice.type.element, ast = element_at(slice.ast, index.ast)}
 		if slice.kind == .Map || slice.kind == .Array || slice.is_loose {
 			append(&verifier.applied, value.ast)
@@ -340,7 +375,8 @@ evaluate_as_written :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, ok
 			return as_int(part), true
 		}
 		position := -1
-		if value.kind == .Record || value.kind == .Pointer {
+		if value.kind == .Pointer && is_holder(value.record) && has_fields(value.record.fields[0].type) do value = behind(value)
+		if value.kind == .Record || value.kind == .Pointer || value.kind == .Row {
 			if owner := promoted_by(value.record, node.text); owner >= 0 do value = get_field(value, owner)
 			position = find_field(value.record, node.text)
 		}
@@ -372,17 +408,23 @@ evaluate_as_written :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, ok
 		is_result ||= scope.theorem.result.name != "" && node.text == scope.theorem.result.name
 		if is_result && scope.result != nil do return scope.result^, true
 		value, ok = name_value(scope.env, node.text)
-		if _, is_one := variable_of_caller(scope, node.text); is_one && value.kind != .Record && value.kind != .Array do return {}, clause_error(node, "'%s' is a pointer here, and what is behind it is '%s^'", node.text, node.text)
+		if _, is_one := variable_of_caller(scope, node.text); is_one && !has_fields(value.type) && value.kind != .Array && !is_package_variable(node.text) do return {}, clause_error(node, "'%s' is a pointer here, and what is behind it is '%s^'", node.text, node.text)
 		if ok do return
+		if n, is_number := number_of_type(verifier.type_names[node.text]); is_number do return untyped(int_const(i64(n))), true // $N
 		if value = constant(identifier_expression(node.text)); value.ast != nil do return value, true
-		if theorem := find_procedure(node.text); theorem != nil do if value, ok = procedure_value(theorem); ok do return
+		if theorem := find_any_procedure(node.text); theorem != nil {
+			why: string
+			if value, why, ok = procedure_value(theorem); ok do return
+			return {}, clause_error(node, "'%s' can't be a value, because %s", name_in_file(node.text), why if why != "" else "of its parameters")
+		}
 		if lookup(scope.later, node.text) != nil do clause_error(node, "'%s' didn't exist yet at that point. If it is only an index, it belongs outside: 'old(a)[%s]'", node.text, node.text)
 		else if is_result do clause_error(node, "the result can't be used")
 		else if scope.result != nil && len(scope.theorem.results) > 0 {
 			names := make([]string, len(scope.theorem.results))
 			for result, i in scope.theorem.results do names[i] = result.name
 			clause_error(node, "'%s' isn't known here. The results are %s", node.text, strings.join(names, ", "))
-		} else do clause_error(node, "'%s' isn't known here%s", node.text, did_you_mean(node.text, names_bound(scope.bound[:]), names_bound(scope.env), {result_name}))
+		} else if node.text in verifier.variables && scope.pred != nil do clause_error(node, "'%s' is a variable of the package, and a pred only knows its parameters. Give it one for that", name_in_file(node.text))
+		else do clause_error(node, "'%s' isn't known here%s", node.text, did_you_mean(node.text, names_bound(scope.bound[:]), names_bound(scope.env), {result_name}))
 		return
 	case .Func:
 		if len(verifier.heap_columns) > 0 && node.text == "heap_false_count" && len(node.children) == 1 && first(node).type == .Field {
@@ -394,7 +436,7 @@ evaluate_as_written :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, ok
 			return {}, clause_error(node, "heap_false_count needs a boolean heap field")
 		}
 		if node.text == "string" && len(node.children) == 1 {
-			bytes := evaluate_node(first(node), scope) or_return
+			bytes := text_in(evaluate_node(first(node), scope) or_return)
 			if bytes.kind == .String || bytes.kind == .Slice && bytes.type.element == type_of_sized(8) do return bytes if bytes.kind == .String else text_from(bytes), true
 		}
 		if node.text == "len" && len(node.children) == 1 {
@@ -402,7 +444,6 @@ evaluate_as_written :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, ok
 				if n, fixed := global_array_length(arg.text); fixed do return int_value(int_const(n)), true
 			}
 			if span, found := heap_span_in_clause(first(node), scope); found do return length_value(span.len), true
-			if n, known := clause_view_length(first(node), scope); known do return n, true
 			slice := evaluate_node(first(node), scope) or_return
 			if slice.kind == .Literal do return int_value(int_const(i64(len(slice.special.([]Value))))), true
 			if is_list(slice.type) do return use_built_in("list_length", node, {slice}, scope)
@@ -410,6 +451,17 @@ evaluate_as_written :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, ok
 			if known := lookup(scope.env, length_name(first(node).text)); known != nil do return known.value, true
 			if slice.kind == .Map do return {}, clause_error(node, "nothing is known about the length of '%s' here, but it can be another parameter", first(node).text)
 			return {}, clause_error(node, "'len' doesn't work on this type")
+		}
+		if node.text == "seen" && len(node.children) == 1 && len(node.meanings) == 0 {
+			whole := evaluate_node(first(node), scope) or_return
+			name := text_of_node(first(node).children[0] if first(node).type == .Behind else first(node))
+			if part, is_seen := seen_part(scope.env, name, whole); is_map(whole) && is_seen do return part, true
+			return {}, clause_error(node, "'seen(%s)' is what a loop over the map '%s' has seen in the rounds before, and there is no such loop around this", name, name)
+		}
+		if node.text == "sum" && len(node.children) == 1 && has_maps_in_code() && len(node.meanings) > 0 && node.meanings[0].is_built_in {
+			position := position_in_log()
+			if whole, is_known := evaluate_node(first(node), scope); !is_known do take_messages(position)
+			else if is_map(whole) do return or_error(sum_of_map(whole), node, "'sum' only works on a map of integers")
 		}
 		if node.text == "size_of" && len(node.children) == 1 && len(node.meanings) == 0 {
 			size := static_size(identifier_expression(first(node).text)) if first(node).type == .Ident && lookup(scope.bound[:], first(node).text) == nil && lookup(scope.env, first(node).text) == nil else 0
@@ -432,14 +484,14 @@ evaluate_as_written :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, ok
 		}
 		if node.text == "Zahl" && len(node.children) == 1 {
 			value = evaluate_node(first(node), scope) or_return
-			if value.kind != .Sized && value.kind != .Int do return {}, clause_error(node, "'Zahl' only works on a number")
+			if value.type == nil || !is_integer_type(value.type) do return {}, clause_error(node, "'Zahl' only works on a number")
 			return to_zahl(value), true
 		}
 		if node.text == "int" && len(node.children) == 1 {
 			value = evaluate_node(first(node), scope) or_return
+			if value.type != nil && is_integer_type(value.type) do return fitted(type_int, to_zahl(value).ast, interval_of(to_zahl(value))), true
 			#partial switch value.kind {
 			case .Bool: return with_interval(int_value(if_then_else(value.ast, int_const(1), int_const(0))), {0, 1}), true
-			case .Int, .Sized: return fitted(type_int, to_zahl(value).ast, interval_of(to_zahl(value))), true
 			case .Enum: return number_of_member(value), true
 			}
 			return {}, clause_error(node, "'int' only works on a number, a bool and an enum")
@@ -448,15 +500,23 @@ evaluate_as_written :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, ok
 			x := evaluate_node(first(node), scope) or_return
 			return or_error(to_real(x, type_real), node, "'Real' only works on a number")
 		}
+		if node.text == EXACT_COMPLEX && len(node.children) == 1 do if type := number_in_clause(node.text); type != nil {
+			return or_error(to_complex(evaluate_node(first(node), scope) or_return, type), node, "'%s' only works on a number", node.text)
+		}
 		if ieee_predicate(node.text) && len(node.meanings) == 0 && find_declaration(node.text) == nil {
 			if len(node.children) != 1 do return {}, clause_error(node, "'%s' needs one float", node.text)
 			x := evaluate_node(first(node), scope) or_return
-			if !is_float_value(x) do return {}, clause_error(node, "'%s' needs f32 or f64", node.text)
+			if !is_float_value(x) do return {}, clause_error(node, "'%s' needs a float", node.text)
 			return ieee_test(node.text, x) if ieee_float(x.type) else test_of_number(node.text, x), true
+		}
+		if node.text == CALLED {
+			called := evaluate_node(first(node), scope) or_return
+			if called.kind != .Procedure do return {}, clause_error(node, "'%s' isn't a procedure", text_of_node(first(node)))
+			return evaluate_value_use(node, node.children[1:], called, scope)
 		}
 		if len(node.children) == 1 && first(node).type == .Ident do if limit, is_limit := limit_of_type(node.text, first(node).text); is_limit do return limit, true
 		for env in ([2][]Binding{scope.bound[:], scope.env}) do if binding := lookup(env, node.text); binding != nil && binding.value.type != nil && binding.value.kind == .Procedure {
-			return evaluate_value_use(node, binding.value, scope)
+			return evaluate_value_use(node, node.children[:], binding.value, scope)
 		}
 		// Only the call with the same parameters is the returned value, max(b, a) is another call.
 		is_result := scope.theorem.has_result && node.text == scope.theorem.key && len(node.children) == len(scope.theorem.params) && scope.outer == nil
@@ -473,6 +533,12 @@ evaluate_as_written :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, ok
 			if scope.may_use do for axiom in verifier.axioms do if axiom.name == node.text do return evaluate_used(node, axiom, scope)
 			if scope.may_use do for lemma in verifier.lemmas do if lemma.name == node.text do return evaluate_used(node, lemma, scope)
 			if used := procedure_in_clause(node.text); used != nil do return evaluate_procedure_use(node, used, scope)
+			if len(procedures_named(node.text)) > 0 {
+				arguments := make([]Value, len(node.children))
+				for arg, i in node.children do arguments[i] = evaluate_node(arg, scope) or_return
+				if member := find_in_group(node.text, arguments); member != nil do return evaluate_procedure_use(node, member, scope)
+				return {}, clause_error(node, "there is a '%s', but not for these types", node.text)
+			}
 			built_in, known, built_in_ok := evaluate_built_in(node, scope)
 			if known do return built_in, built_in_ok
 			arguments: [dynamic]Value
@@ -481,7 +547,11 @@ evaluate_as_written :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, ok
 				return or_error(convert_number(number, target), node, "invalid conversion to '%s'", node.text)
 			}
 			if is_built_in_call(node.text) {
-				for arg in node.children do append(&arguments, evaluate_node(arg, scope) or_return)
+				for arg in node.children {
+					argument := evaluate_node(arg, scope) or_return
+					if node.text == "abs" && .Real in node.traversal_flags && is_complex(argument.type) do argument = exactly(arg, argument) or_return // the one of Odin rounds
+					append(&arguments, argument)
+				}
 				if len(scope.bound) == 0 && scope.pred == nil do verifier.calculating = {clause = node, line = node.line}
 				built_in, known, built_in_ok = built_in_call(node.text, arguments[:])
 				verifier.calculating = {}
@@ -522,6 +592,7 @@ evaluate_used :: proc(node: ^Ast_Node, used: ^Pred, scope: ^Scope) -> (value: Va
 	}
 	keep_type_names()
 	if used.is_polymorphic do verifier.type_names = match_types(used, args[:])
+	if len(used.conditions) > 0 && !(holds_where(used) or_else false) do return {}, clause_error(node, "'%s' isn't for these types: %s", used.name, used.where_text)
 	for arg, i in args {
 		param := arg
 		if used.types[i].name != "" {
@@ -560,7 +631,7 @@ evaluate_switch :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, ok: bo
 		if len(parts) > 0 && parts[len(parts)-1].condition.ast == nil do return {}, clause_error(part, "after the case for all others there can't be another one")
 		condition: Value
 		for label in variables_of(part) {
-			matches, comparable := binary(.Cmp_Eq, subject, evaluate_node(label, scope) or_return)
+			matches, comparable := binary(.Cmp_Eq, subject, as_case(evaluate_node(label, scope) or_return, subject.type))
 			if !comparable do return {}, clause_error(label, "this case has another type than the value of the switch")
 			condition = matches if condition.ast == nil else bool_value(or(condition.ast, matches.ast))
 			if label.type == .Member || label.type == .Field do covered[label.text] = true
@@ -597,7 +668,7 @@ evaluate_struct :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, ok: bo
 		if value_of_type != nil do if type, is_struct := value_of_type.derived_expr.(^ast.Struct_Type); is_struct {
 			if type.poly_params != nil && len(base.children) == 0 do return {}, clause_error(node, "'%s' needs its types, as in %s(T){...}", base.text, base.text)
 			value = zero(named_type(base, name) or_return)
-		}
+		} else if _, is_bit_field := value_of_type.derived_expr.(^ast.Bit_Field_Type); is_bit_field do value = zero(named_type(base, name) or_return)
 		if value.ast != nil do is_type = true
 		else if type := bit_set_named(base.text); type != nil {
 			elements: [dynamic]Value
@@ -607,16 +678,15 @@ evaluate_struct :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, ok: bo
 	}
 	if value.ast == nil do value = evaluate_node(base, scope) or_return
 	else if len(sets) > 0 && sets[0].text == "" && len(sets) != len(value.record.fields) do return {}, clause_error(node, "'%s' has %d fields", base.text, len(value.record.fields))
-	if value.kind != .Record do return {}, clause_error(node, "'{...}' only works on a struct")
-	fields := fields_of(value)
+	if !has_fields(value.type) do return {}, clause_error(node, "'{...}' only works on a struct")
 	for set, next in sets {
 		position := next if set.text == "" && is_type else find_field(value.record, set.text)
-		if position < 0 || position >= len(fields) do return {}, clause_error(set, "there is no field '%s' here%s", set.text, similar_field(value, set.text))
+		if position < 0 || position >= len(value.record.fields) do return {}, clause_error(set, "there is no field '%s' here%s", set.text, similar_field(value, set.text))
 		new_value, matches := coerce(evaluate_node(first(set), scope) or_return, value.record.fields[position].type)
 		if !matches do return {}, clause_error(set, "the field '%s' has another type", value.record.fields[position].name)
-		fields[position] = new_value
+		value = with_field(value, position, new_value)
 	}
-	return make_struct(value.type, fields), true
+	return value, true
 }
 
 name_of_result :: proc(theorem: ^Theorem) -> string { return theorem.result.name if theorem.result.name != "" else "result" }

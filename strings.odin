@@ -190,8 +190,8 @@ known_byte_at :: proc(text: Value, k: Term) -> (value: Value, ok: bool) {
 }
 
 are_bytes :: proc(value: Value, bytes: []u32) -> Term {
-	all := equal(value.len, int_const(i64(len(bytes))))
-	for byte, i in bytes do all = and(all, equal(element_at(value.ast, int_const(i64(i))), int_const(i64(byte))))
+	all, type := equal(value.len, int_const(i64(len(bytes)))), type_of_sized(8)
+	for byte, i in bytes do all = and(all, equal(element_at(value.ast, int_const(i64(i))), known_bits(type, u64(byte))))
 	return all
 }
 

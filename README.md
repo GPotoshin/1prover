@@ -2,18 +2,24 @@
 
 # 1prover
 
-A verifier for [Odin](https://odin-lang.org/). You write what a procedure promises in `@Verif` comments, the prover executes the procedure symbolically and asks Z3 whether every path keeps the promise. Everything below is a real contract that this binary proves today, and the `text` blocks are what it answered.
+1prover checks [Odin](https://odin-lang.org/) procedures against contracts. Write the contract in an `@Verif` comment or a separate `.1prover` file. The verifier follows the code symbolically, searches for loop invariants and asks Z3 to check the resulting obligations. When it finds a possible bug, it can run the Odin code to show an input that breaks the contract.
+
+Build from the repository root with Odin and Z3 installed. See [Running it](#running-it) for the library path and flags.
 
 ```sh
 make release
-./1prover test/max.odin -all      # proved
+./1prover test/max.odin -show:results
+./1prover test/binary_search.odin -show:invariants
+./1prover test/wrong -only:pop_wrong    # expected counterexample, exit 1
 ```
 
-[What it can do](REPORT.md) · [Suite results](test/STATUS.md) · [Working on it](GUIDE.md) · [What comes next](TASKS.md) · [Architecture](ARCHITECTURE.md) · [Odin's own library, proved](collections/README.md) · [The verifier proved by itself](1prover_formalisation/FRICTIONS.md)
+Read the conditions beside a proof. Use `-strict` to reject conditional proofs. An open search tells you what remains to show. A type error tells you which expression to fix before a proof can succeed.
+
+[Language examples](test/language/) · [Suite results](test/STATUS.md) · [Odin library contracts](collections/README.md) · [Self-verification](1prover_formalisation/FRICTIONS.md) · [Architecture](ARCHITECTURE.md) · [Open tasks](TASKS.md) · [Contributing](GUIDE.md) · [Project report](REPORT.md)
 
 ## A first contract
 
-`ensures` is about the return value, `requires` about what the caller may assume. Nothing is written about `a` and `b` beyond that, and the prover covers both branches.
+`requires` states what the caller must establish. `ensures` states what the procedure must establish on return. Here there is no precondition, so the proof covers every pair of `int` values and both branches.
 
 ```odin
 /* @Verif
@@ -66,7 +72,19 @@ clear_part :: proc(a: []int, from, to: int) {
 first_half :: proc(a: []int) { clear_part(a, 0, 5) }
 ```
 
-A place is a parameter, and maybe `.field`, `[i]`, `[from:to]` or `[key]` after it: `account.balance`, `node.next`, `m[key]`, `tree.children[:]`. Without a `modifies` nobody looks, and a caller only knows which parameters are written at all.
+A place names storage through a parameter or a package variable. You can narrow it to a field, element or range, as in `account.balance`, `m[key]` or `tree.children[:]`. A `modifies` clause restricts writes even when a procedure restores the original value before returning.
+
+The same rules apply to [package state](playground/small/globals/a.odin). For instance, a byte emitter can promise to advance the program counter while leaving the register count alone.
+
+```odin
+Emitter :: struct { pc: u32, reg: i32 }
+g: Emitter
+
+// @Verif requires g.pc < 100
+// @Verif modifies g.pc
+// @Verif ensures g.pc == old(g.pc) + 1
+byte_out :: proc() { g.pc += 1 }
+```
 
 ## Pointers, parts and `using`: other names for a place
 
@@ -88,7 +106,9 @@ places :: proc(n: int) -> [3]int {
 }
 ```
 
-In a clause, `p^` is what is behind the pointer now and `old(p^)` what was there at the start. Two parameters that are changed have to be different places, and every call has to show that: `swap(&a[i], &a[j])` needs `i != j`. A pointer or a slice of a variable can be passed on, but not returned or kept in a struct, except for one from `new`. What was given to `delete` or `free` can't be used any more.
+In a clause, `p^` reads the current value and `old(p^)` reads its entry value. When a call needs two distinct writable places, `swap(&a[i], &a[j])` needs `i != j`. For slices, `is_disjoint(a, b)` states that the ranges do not overlap.
+
+Copying a slice copies its header. A write through one view can still change what the other reads. See [slice fields and returned views](test/language/places/loops_over_fields.odin) and [slices of fixed arrays](test/language/arrays/arrays.odin). Storage released by `delete` or `free` can no longer be used.
 
 ## Loops: you say what ends, it works out the rest
 
@@ -96,7 +116,7 @@ The only thing written here is the measure. The invariants that the search needs
 
 ```odin
 /* @Verif
-is_sorted :: pred(s) { forall i in 0..<len(s), j in i..<len(s) :: s[i] <= s[j] }
+is_sorted :: pred(s: []int) { forall i in 0..<len(s), j in i..<len(s) :: s[i] <= s[j] }
 */
 
 /* @Verif
@@ -187,6 +207,26 @@ double_power :: lemma(x: Zahl, n: Nat) {
 */
 ```
 
+### Explicit types in proofs
+
+Give each parameter of a `pred`, `func` or `lemma` a type. Parameters can share one, as in `x, y: int`. A `pred` returns a boolean. A `func` declares its result with `->`. For generic definitions, `$T` binds a type and `$N` can bind an array length. Later uses of those names omit the dollar sign.
+
+```odin
+/* @Verif
+all_equal :: pred(a: [$N]$T, x: T) {
+    forall i in 0..<N :: a[i] == x
+}
+*/
+
+// @Verif requires all_equal(a, 3) && all_equal(b, true)
+// @Verif ensures a[2] == 3 && b[1]
+check_arrays :: proc(a: [3]int, b: [2]bool) {}
+```
+
+The first call binds `N` to 3 and `T` to `int`. The second binds them to 2 and `bool`. Use `where` to constrain [generic definitions](playground/small/typed/generic/where_group/a.odin). For overloads, give each definition a name and collect them in a group, as in [`size :: func{size_of_queue, size_behind}`](test/toccata/queue_two_lists/queue_two_lists.odin).
+
+An untyped literal such as `1` can fit a `u8` parameter. Writing `int(1)` fixes its type, so passing it to that parameter requires a conversion. Likewise, comparing `i8` and `u8` parameters requires a common type even when both arguments happen to be `1`. Callback arguments must match the full procedure signature.
+
 ### What everybody can use
 
 [built_in.1prover](built_in.1prover) defines `is_sorted`, `is_permutation`, `is_swapped`, `is_unique`, `is_prefix`, `is_suffix`, `is_subsequence`, `sum`, `product`, `min_value`, `max_value`, `count_equal(a, x, from, to)` and `with_element(a, i, x)`. `unchanged(x)` is `x == old(x)`, and `fits(T, x)` says that a number fits into a type. Sums and products are a `Zahl`, so they never overflow. A loop that adds up everything needs no invariant:
@@ -210,7 +250,7 @@ Every operation in a `requires`, an `ensures` or an `assert` also needs a value:
 
 ### `forall` and `exists`
 
-`forall x in a`, `forall x, i in a`, `forall k in some_map`, `forall i in 0..<n, j in i..<n` and `forall x: int`. The type can be left out if there is only one that fits. Everything after the `::` belongs to it, so `forall x in a :: x >= 0 && n > 0` says nothing about `n` if `a` is empty. 1prover points that out. Brackets make clear what is meant.
+Give a quantified variable a domain, as in `forall x in a`, `forall x, i in a`, `forall k in some_map` or `forall i in 0..<n, j in i..<n`. Use `forall x: int` to quantify over a type. Everything after the `::` belongs to the quantifier, so `forall x in a :: x >= 0 && n > 0` says nothing about `n` if `a` is empty. Write `n > 0 && (forall x in a :: x >= 0)` to require both.
 
 ## Ghosts: state that exists only in the proof
 
@@ -323,6 +363,8 @@ two_sum :: proc(nums: []int, target: int) -> [2]int {
 
 A key can be of any type that can be compared: a number, a string, an enum, a struct of those. `len(m)` counts the keys, `delete_key` and `clear` take them out, and in `for k, v in m` every key has its turn once, in an unknown order.
 
+In a map loop invariant, `seen(m)` is the part of the map visited in previous iterations. The [map examples](test/language/maps/maps.odin) use `invariant t == sum(seen(m))` to show that a running total reaches `sum(m)` regardless of iteration order.
+
 ## Strings and code units
 
 A `string` is a slice of bytes with the length known, so `len` and `s[i]` are ordinary. Bounds come with it, which is why the empty case has to be written out.
@@ -426,7 +468,7 @@ triangle :: lemma(x, y: f64) { ensures abs(x + y) <= abs(x) + abs(y) }
 */
 ```
 
-`f32` and `f64` are the types of Odin. `Real` is exact and exists only in clauses, for the parameters and results of preds, with `exp`, `ln`, `log2`, `sqrt` and `cos`. Outside of a `#Real` the two can't be mixed, and the message says what to write.
+Odin's `f16`, `f32` and `f64` round their results. `Real` is exact and exists only in specifications. Use `#Real` to express exact arithmetic on floating-point inputs.
 
 There is no option for any of this. 1prover first calculates with numbers and bounds for the rounding, which is fast. What that can't answer is tried with the bits, where NaN, infinities and signed zeros are what they are:
 
@@ -440,7 +482,7 @@ If neither can rule out a NaN or an overflow then the result says so: `proved  i
 
 ## When a promise is broken
 
-The answer is not a shrug: the prover hands back an input and what the code does with it.
+When an Odin run breaks a promise, the report shows the input and what the code did. For a closed logical claim, 1prover can also establish that its negation holds.
 
 ```odin
 // @Verif ensures result >= x
@@ -468,9 +510,39 @@ calls.odin:7: WRONG in caller: the call of root breaks its 'requires x >= 0'
       7 | caller :: proc() -> int { return root(-1) }
 ```
 
+## A procedure that somebody gives you
+
+`f` can be any procedure, and not everybody who calls you has contracts. So nothing is assumed about it that your clauses don't say. It can be nil, return something else each time and write to what it gets:
+
+```odin
+bump :: proc(a: []int) -> int { if len(a) > 0 do a[0] += 1; return 0 }
+
+// @Verif requires f != nil && len(a) > 0
+// @Verif ensures result == old(a[0])
+first_after :: proc(f: proc(a: []int) -> int, a: []int) -> int {
+	_ = f(a)
+	return a[0]
+}
+```
+
+```text
+callback.odin:9: WRONG in first_after: the return breaks 'ensures result == old(a[0])'
+      9 | return a[0]
+  with f = bump, a = [0], it returns 1
+```
+
+With `requires is_pure(f)` it is proved. That says that `f` always returns, returns the same for the same arguments and changes nothing, and every caller has to show it: `first_after(bump, a)` is refused then. A clause that calls `f` says the same without a word more, and that there is one, because nothing else makes sense in a clause:
+
+```odin
+// @Verif ensures result == (x if f == nil else f(x))
+apply_if :: proc(f: proc(x: int) -> int, x: int) -> int { return x if f == nil else f(x) }
+```
+
+If your clauses say nothing and the body only calls `f`, then the proof has a condition, and `-strict` doesn't accept it: `if 'f' isn't nil` and `if 'f' ends and changes nothing`.
+
 ## Contracts for code that you don't want to change
 
-A `.1prover` file repeats the package and the imports, and has a `contract` for each procedure. It has everything that comments have, plus `where` for the type parameters. What belongs to a loop is in `loop 1` or `loop name`, and what belongs before a statement is in `before "its code"`, or `before "its code" 2` for the second one with that code. `label` gives a point a name, so that `at(a, before)` is the slice as it was there. The labels of Odin are such names too. This is all that is said about `slice.sort_by`'s insertion sort, from [collections](collections/core/slice/insertion_sort.1prover):
+A `.1prover` file repeats the package and the imports, and has a `contract` for each procedure. It has everything that comments have, plus `where` for the type parameters. What belongs to a loop is in `loop 1` or `loop name`, and what belongs before a statement is in `before "its code"`, or `before "its code" 2` for the second one with that code. `label` gives a point a name, so that `at(a, before)` is the slice as it was there. The labels of Odin are such names too. A procedure inside of another one is `outer.inner :: contract`. With `1prover a.1prover` only the contracts in that file are proved, and what they rely on. This is all that is said about `slice.sort_by`'s insertion sort, from [collections](collections/core/slice/insertion_sort.1prover):
 
 ```text
 package slice
@@ -518,11 +590,11 @@ index_byte :: contract {
 
 `code` is a hash of the body, and 1prover writes it. If Odin changes this procedure one day, the trust is gone until somebody has looked at it again. What relies on it says `trusting index_byte`, and with `-strict` that is a failure.
 
-Every other declaration in that package is proved, and `make self` fails if a third trusted result ever appears.
+The [self-verification checks](1prover_formalisation/check.sh) name the trusted routines and check which proofs depend on them.
 
 ## The same language over Odin's library
 
-Nothing above is special to a test directory. `collections/` holds sidecars for the real `core:` and `base:` sources, 40 files and 178 procedures and lemmas, 164 proved and 14 trusted, and `core:bytes` is a good sample of how little a contract needs to say:
+[collections/](collections/) holds contracts for the `core:` and `base:` sources installed with Odin. Here is the contract for `core:bytes` prefix matching.
 
 ```text
 @(verify = "core:bytes/bytes.odin")
@@ -533,28 +605,52 @@ has_prefix :: contract {
 
 ## Running it
 
-`./1prover path` proves files and directories. `make` builds `./1prover` from an Odin toolchain and a Z3 5.1.0 `libz3.a` reachable at `z3/libz3.a`; `make release` builds the same binary faster, `make units` tests its parts, `make checks` all of it from the outside ([checks/](checks/run.py)), `make wrong` runs the negative controls, `make verdicts` proves everything in `test/` and writes [test/STATUS.md](test/STATUS.md), and `make self` proves the verifier with itself.
+Build with `make` or use `make release` for an optimized binary. The build needs Odin and Z3's static library at `z3/libz3.a`. The [Makefile](Makefile) searches common locations. To supply a different path, use `make release Z3_CANDIDATES=/path/to/libz3.a`.
 
-| | |
+Run `./1prover path` on an Odin file, a `.1prover` file or a directory. For example, `./1prover collections -only:hodgepodge_insertion_sort -show:results` checks the generic insertion sort against the installed library.
+
+| Flag | Effect |
 | --- | --- |
-| `-all` | every result, and not only what isn't proved |
+| `-show:results` | Print one row for every result. `-all` is the short form. |
 | `-only:a,b` | only these |
 | `-test` | only run the code with many inputs, and prove nothing |
 | `-ask:"47: total == 0"` | is this always true before line 47? `YES`, `NO` with an input, or why nobody knows. It is `BLOCKED` if something before that line isn't proved |
 | `-show:invariants` | what it found on its own. Also `checks`, `models` and `timings` |
 | `-audit:mutations` | which small mistakes in the code would nobody notice? Also `requires`, `hints` and `strategies` that nobody needs |
-| `-strict` | a proof with a condition is a failure too |
+| `-strict` | Fail the run on a trusted result or a proof with conditions. |
 | `-cache:recheck` | prove everything again and begin with what worked. `refresh`, `off` and `read-only` do what they say |
-| `-budget:3s`, `-timeout:5m`, `-jobs:4` | the work for one search, the time for everything, and how many solvers there are at once |
+| `-budget:3s`, `-timeout:5m`, `-jobs:4` | Limit search work per declaration, wall time for the proof phase and concurrent workers. |
 | `-json` | the same results for a program: each row with its status, conditions and reason, each message with its place, clause and evidence |
 
 `-help` has the usual ones, `-help:advanced` all of them with `-trace`, `-disable` and `-save-trace`. The older names of flags still work.
 
-A proof can have conditions. They stand next to the result and in the summary: `trusting f`, `if no float is NaN or infinite`, `if it terminates` or `with axioms`. The exit code is 0 if everything is proved, 1 if something isn't or the input has a mistake, 2 if all that is missing is that it ends, and 124 after a timeout.
+### Reading a result
+
+| Result | What to check |
+| --- | --- |
+| `proved` | Read any conditions, such as `trusting f`, `if no float is NaN or infinite`, `if it terminates` or `with axioms`. |
+| `trusted` or `supposed` | The statement was accepted as an assumption. Inspect its source. |
+| `WRONG` or `WRONG CLAUSE` | Inspect the failing input or refutation. A broken invariant or assertion can leave the procedure's external promise intact. |
+| `NOT PROVED` or `STOPPED` | The search left an obligation open. Check the stated goal and any budget limit. |
+| `NOT VERIFIED` | Check the reported syntax, type or unsupported operation. |
+| `BLOCKED` | Follow the named dependency to the proof that needs attention first. |
+
+Exit code `0` means the run met the selected policy. For automation, inspect the JSON `proved` flag and each row's `status` and `conditions`. A run containing only trusted declarations can exit successfully without establishing a proof. Exit `1` indicates a failed check, input error or strict-mode rejection. Exit `2` means termination remains open in the default mode. A timeout returns `124` and an interrupt returns `130`.
 
 Next to the proofs, `odin check` looks at every package that was asked for, because 1prover itself only reads what some clause needs. A package that Odin doesn't accept is reported as `DOESN'T COMPILE`, with the compiler's own messages, and the exit code is 1. As in Odin, a file with a `#+build` tag or a name like `x_windows.odin` for another system is left out, unless it is named on the command line. `#config` has its default value, and `when` takes the branch of this system.
 
-What it can't do yet is refused with a reason, never guessed: a struct with a slice, a map or a procedure in it can be read but not made or changed, and there are no pointers that are kept or returned, no global variables that change, no `any` and `typeid`, `matrix`, `bit_field`, `#soa` and SIMD, `complex` and `quaternion`, `cstring` and `[^]T`, or `f16`.
+## Language coverage and limits
+
+The [language examples](test/language/) show the supported operations. Coverage varies by operation, especially when pointers or mutable storage cross a call.
+
+| Area | Examples in the repository |
+| --- | --- |
+| Types and names | [Imported constants](test/language/other_packages/other_packages.odin), [`typeid`, `min(T)` and `where`](test/language/generic/type_parameters.odin) |
+| Storage and layout | [Anonymous unions, `#raw_union` and `bit_field`](test/language/memory/memory.odin), [updates through record fields](test/language/places/) |
+| Numbers and text | [`f16`, matrices, complex arithmetic and `cstring`](test/language/types/types.odin) |
+| Calls and mutation | [Procedure values and purity](test/language/procedures/), [shared heap nodes](test/language/nodes/), [negative controls](test/wrong/language/) |
+
+Known gaps include `any`, double pointers such as `^^Node` and some calls that mutate links in recursive structures. The native example generator also has limited coverage of aliases. See [open tasks](TASKS.md) for reproductions and outstanding proof obligations.
 
 ## Where the rest of the examples are
 
@@ -572,7 +668,16 @@ checks/                    tests of the verifier itself
 HISTORY/                   what was tried, and what didn't work
 ```
 
-The suite was last run on 1 January 2027: 243 units, 2,291 declarations, 1,833 proved, 5 trusted, 2 supposed, 230 wrong, 205 not proved and 16 not verified, with 0 audit errors. Of these, 379 are false on purpose, and none of them is proved. Outside of [test/wrong](test/wrong/FRICTIONS.md) 1,775 of 1,851 are proved. [test/STATUS.md](test/STATUS.md) lists every unit and its verdict; what isn't proved also stands in the `FRICTIONS.md` next to it.
+## Checking the verifier
+
+The [saved suite report](test/STATUS.md) records the tested binary, limits, proof conditions and per-directory results. It is a snapshot. Run `make verdicts` to refresh it for your checkout.
+
+| Command | What it checks |
+| --- | --- |
+| `make units` | Odin unit tests for the verifier and the native runner |
+| `make checks` | [Regression suites](checks/run.py), including comparisons against native Odin |
+| `make wrong` | Deliberately false claims in [test/wrong](test/wrong/) |
+| `make self` | [Selected contracts for 1prover's own source](1prover_formalisation/) |
 
 ## Provenance
 

@@ -9,7 +9,7 @@ Pair :: struct {
 }
 
 /* @Verif
-stable :: pred(a) { forall i in 0..<len(a), j in i..<len(a) :: a[i].v == a[j].v ==> a[i].attr <= a[j].attr }
+stable :: pred(a: []Pair) { forall i in 0..<len(a), j in i..<len(a) :: a[i].v == a[j].v ==> a[i].attr <= a[j].attr }
 */
 
 /* @Verif

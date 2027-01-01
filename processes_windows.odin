@@ -117,11 +117,13 @@ commit_address_space :: proc(data: [^]byte, bytes: int) -> bool {
 release_address_space :: proc(data: [^]byte, bytes: int) { if data != nil do windows.VirtualFree(rawptr(data), 0, windows.MEM_RELEASE) }
 
 stop_process :: proc(process: Process) { if process != 0 do windows.TerminateProcess(as_handle(process), WAS_STOPPED) }
+end_process :: proc(process: Process) { stop_process(process) } // nobody can ask it to end by itself
 lead_a_group :: proc() {} // see 'job'
 stop_group :: proc(process: Process) { stop_process(process) }
 interrupt_process :: proc(process: Process) {} // every process with a console gets it by itself, and the others are stopped soon
 
 end_now :: proc "contextless" (code: i32 = 0) -> ! {
+	give_all_tokens()
 	NtTerminateProcess(windows.GetCurrentProcess(), code)
 	for {}
 }

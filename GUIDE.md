@@ -61,7 +61,7 @@ is only nearly right.
 | `odin check .` | does it compile? |
 | `make release` | builds `./1prover` with `-o:speed`, and signs it. `make` alone builds faster, and what comes out is slower |
 | `make units` | the unit tests, some seconds |
-| `make checks` | [checks/](checks/run.py): 222 small programs that Odin runs too, 30 programs with a mistake, floats, the heap, flags and the cache, the contracts of `collections/`, and 1prover on its own source. About two minutes, and `make checks CHECKS="floats heap"` for some of them |
+| `make checks` | [The checks](checks/run.py) compare 1prover with native Odin on [small programs](checks/programs.txt). They also cover false claims, floats, the heap, flags, the cache, collection contracts and 1prover's own source. Use `make checks CHECKS="floats heap"` to select suites. |
 | `make wrong` | every claim in `test/wrong` in three modes. It prints nothing if all is well |
 | `make verdicts` | everything in `test/`, about seven minutes on 8 cores. It fails if a proof was lost that isn't under "Still open" in the `FRICTIONS.md` of its folder, and otherwise writes [test/STATUS.md](test/STATUS.md) |
 
@@ -96,6 +96,9 @@ odin build . -debug -extra-linker-flags:"-lc++" -out:/tmp/1prover-debug && codes
 - `forall x in a :: p && q`: the `q` belongs to it as well.
 - Lemmas that need each other are proved together, see `prove_together` in `packages`. Nobody counts before all of them are right.
 - A proof that suddenly takes no time at all is more often a contradiction in the path than a success. Ask it for `ensures 1 == 2`.
+- What is assumed when a procedure begins has to be in its clauses, or in the conditions of the result (`assumed` in `Progress`). Callers without clauses exist, and nobody checks them. Five false proofs about callbacks came from that.
+- A run also looks at the clauses. If one of them calls a procedure that changes something then the run isn't what Odin does, see `needs_pure_ones`.
+- Nothing but the report may write to stdout with `-json`. Z3 does that by itself after an error, so it has a handler in `start_z3`.
 - Whoever saves a struct to put it back later needs `own_storage` from `arena`: a copied struct in Odin shares its arrays and maps.
 
 ## Clauses that are worth something

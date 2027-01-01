@@ -65,8 +65,10 @@ interrupt_process :: proc(process: Process) { if process > 1 do posix.kill(proce
 lead_a_group :: proc() { posix.setpgid(0, 0) }
 stop_group :: proc(process: Process) { if process > 1 do posix.kill(-process, .SIGKILL) }
 
-// Without what a normal end of a program does, because that is for the original
-end_now :: proc "contextless" (code: i32 = 0) -> ! { posix._exit(code) }
+// Without what a normal end of a program does, because that is for the original. Whoever keeps a token then takes it from everybody.
+end_now :: proc "contextless" (code: i32 = 0) -> ! { give_all_tokens(); posix._exit(code) }
+// Like a crash, so it gives its tokens back first
+end_process :: proc(process: Process) { if process > 1 do posix.kill(process, .SIGABRT) }
 
 process_id :: proc() -> int { return int(posix.getpid()) }
 parent_id :: proc() -> int { return int(posix.getppid()) }
@@ -139,7 +141,6 @@ listen_to_crashes :: proc() {
 	prepare_for_full_stack()
 	action := posix.sigaction_t{sa_flags = {.ONSTACK, .RESETHAND}}
 	action.sa_handler = proc "c" (signal: posix.Signal) {
-		give_all_tokens()
 		// Returning to a faulting instruction can repeatedly raise SIGTRAP.
 		// The parent treats a nonzero worker exit as a failed attempt.
 		end_now(1)

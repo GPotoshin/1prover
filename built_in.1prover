@@ -1,32 +1,36 @@
 /*
-What every clause can use without defining it. A pred with the same name and the same types of parameters in your own files
-takes the place of the one in here. What a slice or an array has in it can be anything that has a '<='.
+What every clause can use without defining it. Anything with the same name in your own files takes the place of what is in here. Several that have one
+name are a group, as in Odin: is_sorted(a), is_sorted(a, from, to) and is_sorted(a, less).
 
 Some more are in built_in_facts.odin, because Z3 needs to know more about them than what they mean.
 */
 package built_in
 
-is_sorted :: pred(x) { is_sorted(x, 0, len(x)) }
+is_sorted :: pred{is_sorted_slice, is_sorted_part, is_sorted_by}
+
+is_sorted_slice :: pred(x: []$T) { is_sorted_part(x, 0, len(x)) }
 
 // only the elements from 'from' to 'to' - 1
-is_sorted :: pred(x, from, to) { forall i in from..<to, j in i..<to :: x[i] <= x[j] }
-
-is_sorted_down :: pred(x) { is_sorted_down(x, 0, len(x)) }
-
-is_sorted_down :: pred(x, from, to) { forall i in from..<to, j in i..<to :: x[i] >= x[j] }
+is_sorted_part :: pred(x: []$T, from, to: int) { forall i in from..<to, j in i..<to :: x[i] <= x[j] }
 
 // The same for any order, like the ones that slice.sort_by gets: nothing is less than something before it.
-is_sorted :: pred(x, less) { forall i in 0..<len(x), j in i..<len(x) :: !less(x[j], x[i]) }
+is_sorted_by :: pred(x: []$T, less: proc(a, b: T) -> bool) { forall i in 0..<len(x), j in i..<len(x) :: !less(x[j], x[i]) }
+
+is_sorted_down :: pred{is_sorted_down_slice, is_sorted_down_part}
+
+is_sorted_down_slice :: pred(x: []$T) { is_sorted_down_part(x, 0, len(x)) }
+
+is_sorted_down_part :: pred(x: []$T, from, to: int) { forall i in from..<to, j in i..<to :: x[i] >= x[j] }
 
 // What an order has to be for sorting. It follows that nothing is less than itself, and that a < b < c gives a < c.
-is_strict_weak_order :: pred(less) { forall a, b, c :: less(a, b) ==> !less(b, a) && (less(a, c) || less(c, b)) }
+is_strict_weak_order :: pred(less: proc(a, b: $T) -> bool) { forall a, b, c: T :: less(a, b) ==> !less(b, a) && (less(a, c) || less(c, b)) }
 
 // Nothing is in it twice
-is_unique :: pred(x) { forall i in 0..<len(x), j in 0..<i :: x[i] != x[j] }
+is_unique :: pred(x: []$T) { forall i in 0..<len(x), j in 0..<i :: x[i] != x[j] }
 
-is_prefix :: pred(x, y) { len(x) <= len(y) && forall i in 0..<len(x) :: x[i] == y[i] }
+is_prefix :: pred(x, y: []$T) { len(x) <= len(y) && forall i in 0..<len(x) :: x[i] == y[i] }
 
-is_suffix :: pred(x, y) { len(x) <= len(y) && forall i in 0..<len(x) :: x[i] == y[len(y) - len(x) + i] }
+is_suffix :: pred(x, y: []$T) { len(x) <= len(y) && forall i in 0..<len(x) :: x[i] == y[len(y) - len(x) + i] }
 
 // y without some of its elements, in the same order
 is_subsequence :: pred(x, y: []$T) {

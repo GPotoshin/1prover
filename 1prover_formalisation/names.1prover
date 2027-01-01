@@ -15,7 +15,3 @@ name_in_file :: contract {
 	ensures result == without_file(name[strings.last_index_byte(name, '.') + 1:])
 }
 
-@(verify = "../code_of_clauses.odin")
-odin_name :: contract {
-	ensures result == without_file(name)
-}

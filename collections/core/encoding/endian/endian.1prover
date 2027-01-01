@@ -1,0 +1,185 @@
+package encoding_endian
+
+/*
+Numbers as bytes, the lowest one first ('le') or the highest one first ('be'). The eight procedures that read and write are trusted, because they go through raw_data() and an intrinsic. All others are proved with them.
+*/
+
+@(verify = "core:encoding/endian/endian.odin", code = "469014d79a306e70")
+unchecked_put_u16le :: contract {
+	trusted
+	requires len(b) >= 2
+	ensures b[0] == u8(v) && b[1] == u8(v >> 8)
+	ensures forall i in 2..<len(b) :: b[i] == old(b[i])
+}
+
+@(verify = "core:encoding/endian/endian.odin", code = "65f1fddb982e063f")
+unchecked_get_u16le :: contract {
+	trusted
+	requires len(b) >= 2
+	ensures b[0] == u8(result) && b[1] == u8(result >> 8)
+}
+
+@(verify = "core:encoding/endian/endian.odin", code = "01165c1df40e6802")
+unchecked_put_u32le :: contract {
+	trusted
+	requires len(b) >= 4
+	ensures b[0] == u8(v) && b[1] == u8(v >> 8) && b[2] == u8(v >> 16) && b[3] == u8(v >> 24)
+	ensures forall i in 4..<len(b) :: b[i] == old(b[i])
+}
+
+@(verify = "core:encoding/endian/endian.odin", code = "a01e6d60d633dcdc")
+unchecked_get_u32le :: contract {
+	trusted
+	requires len(b) >= 4
+	ensures b[0] == u8(result) && b[1] == u8(result >> 8) && b[2] == u8(result >> 16) && b[3] == u8(result >> 24)
+}
+
+@(verify = "core:encoding/endian/endian.odin", code = "29bb7e3c3f107179")
+unchecked_put_u64le :: contract {
+	trusted
+	requires len(b) >= 8
+	ensures b[0] == u8(v) && b[1] == u8(v >> 8) && b[2] == u8(v >> 16) && b[3] == u8(v >> 24) && b[4] == u8(v >> 32) && b[5] == u8(v >> 40) && b[6] == u8(v >> 48) && b[7] == u8(v >> 56)
+	ensures forall i in 8..<len(b) :: b[i] == old(b[i])
+}
+
+@(verify = "core:encoding/endian/endian.odin", code = "f9c1ec989ca2a851")
+unchecked_get_u64le :: contract {
+	trusted
+	requires len(b) >= 8
+	ensures b[0] == u8(result) && b[1] == u8(result >> 8) && b[2] == u8(result >> 16) && b[3] == u8(result >> 24) && b[4] == u8(result >> 32) && b[5] == u8(result >> 40) && b[6] == u8(result >> 48) && b[7] == u8(result >> 56)
+}
+
+@(verify = "core:encoding/endian/endian.odin", code = "fab32040f7c0d3e0")
+unchecked_put_u16be :: contract {
+	trusted
+	requires len(b) >= 2
+	ensures b[0] == u8(v >> 8) && b[1] == u8(v)
+	ensures forall i in 2..<len(b) :: b[i] == old(b[i])
+}
+
+@(verify = "core:encoding/endian/endian.odin", code = "40bec6128eac4132")
+unchecked_get_u16be :: contract {
+	trusted
+	requires len(b) >= 2
+	ensures b[0] == u8(result >> 8) && b[1] == u8(result)
+}
+
+@(verify = "core:encoding/endian/endian.odin", code = "a6589cbb7f036558")
+unchecked_put_u32be :: contract {
+	trusted
+	requires len(b) >= 4
+	ensures b[0] == u8(v >> 24) && b[1] == u8(v >> 16) && b[2] == u8(v >> 8) && b[3] == u8(v)
+	ensures forall i in 4..<len(b) :: b[i] == old(b[i])
+}
+
+@(verify = "core:encoding/endian/endian.odin", code = "af43b484242fd8a4")
+unchecked_get_u32be :: contract {
+	trusted
+	requires len(b) >= 4
+	ensures b[0] == u8(result >> 24) && b[1] == u8(result >> 16) && b[2] == u8(result >> 8) && b[3] == u8(result)
+}
+
+@(verify = "core:encoding/endian/endian.odin", code = "91584b3075a4932e")
+unchecked_put_u64be :: contract {
+	trusted
+	requires len(b) >= 8
+	ensures b[0] == u8(v >> 56) && b[1] == u8(v >> 48) && b[2] == u8(v >> 40) && b[3] == u8(v >> 32) && b[4] == u8(v >> 24) && b[5] == u8(v >> 16) && b[6] == u8(v >> 8) && b[7] == u8(v)
+	ensures forall i in 8..<len(b) :: b[i] == old(b[i])
+}
+
+@(verify = "core:encoding/endian/endian.odin", code = "abd284de644bff89")
+unchecked_get_u64be :: contract {
+	trusted
+	requires len(b) >= 8
+	ensures b[0] == u8(result >> 56) && b[1] == u8(result >> 48) && b[2] == u8(result >> 40) && b[3] == u8(result >> 32) && b[4] == u8(result >> 24) && b[5] == u8(result >> 16) && b[6] == u8(result >> 8) && b[7] == u8(result)
+}
+
+@(verify = "core:encoding/endian/endian.odin")
+put_u16 :: contract {
+	ensures result == (len(b) >= 2)
+	ensures result && order == .Little ==> b[0] == u8(v) && b[1] == u8(v >> 8)
+	ensures result && order == .Big ==> b[0] == u8(v >> 8) && b[1] == u8(v)
+	ensures forall i in 0..<len(b) :: i >= 2 || !result ==> b[i] == old(b[i])
+}
+
+@(verify = "core:encoding/endian/endian.odin")
+get_u16 :: contract {
+	ensures ok == (len(b) >= 2) && (!ok ==> v == 0)
+	ensures ok && order == .Little ==> b[0] == u8(v) && b[1] == u8(v >> 8)
+	ensures ok && order == .Big ==> b[0] == u8(v >> 8) && b[1] == u8(v)
+}
+
+@(verify = "core:encoding/endian/endian.odin")
+put_i16 :: contract {
+	ensures result == (len(b) >= 2)
+	ensures result && order == .Little ==> b[0] == u8(u16(v)) && b[1] == u8(u16(v) >> 8)
+	ensures result && order == .Big ==> b[0] == u8(u16(v) >> 8) && b[1] == u8(u16(v))
+	ensures forall i in 0..<len(b) :: i >= 2 || !result ==> b[i] == old(b[i])
+}
+
+@(verify = "core:encoding/endian/endian.odin")
+get_i16 :: contract {
+	ensures result1 == (len(b) >= 2) && (!result1 ==> result0 == 0)
+	ensures result1 && order == .Little ==> b[0] == u8(u16(result0)) && b[1] == u8(u16(result0) >> 8)
+	ensures result1 && order == .Big ==> b[0] == u8(u16(result0) >> 8) && b[1] == u8(u16(result0))
+}
+
+@(verify = "core:encoding/endian/endian.odin")
+put_u32 :: contract {
+	ensures result == (len(b) >= 4)
+	ensures result && order == .Little ==> b[0] == u8(v) && b[1] == u8(v >> 8) && b[2] == u8(v >> 16) && b[3] == u8(v >> 24)
+	ensures result && order == .Big ==> b[0] == u8(v >> 24) && b[1] == u8(v >> 16) && b[2] == u8(v >> 8) && b[3] == u8(v)
+	ensures forall i in 0..<len(b) :: i >= 4 || !result ==> b[i] == old(b[i])
+}
+
+@(verify = "core:encoding/endian/endian.odin")
+get_u32 :: contract {
+	ensures ok == (len(b) >= 4) && (!ok ==> v == 0)
+	ensures ok && order == .Little ==> b[0] == u8(v) && b[1] == u8(v >> 8) && b[2] == u8(v >> 16) && b[3] == u8(v >> 24)
+	ensures ok && order == .Big ==> b[0] == u8(v >> 24) && b[1] == u8(v >> 16) && b[2] == u8(v >> 8) && b[3] == u8(v)
+}
+
+@(verify = "core:encoding/endian/endian.odin")
+put_i32 :: contract {
+	ensures result == (len(b) >= 4)
+	ensures result && order == .Little ==> b[0] == u8(u32(v)) && b[1] == u8(u32(v) >> 8) && b[2] == u8(u32(v) >> 16) && b[3] == u8(u32(v) >> 24)
+	ensures result && order == .Big ==> b[0] == u8(u32(v) >> 24) && b[1] == u8(u32(v) >> 16) && b[2] == u8(u32(v) >> 8) && b[3] == u8(u32(v))
+	ensures forall i in 0..<len(b) :: i >= 4 || !result ==> b[i] == old(b[i])
+}
+
+@(verify = "core:encoding/endian/endian.odin")
+get_i32 :: contract {
+	ensures result1 == (len(b) >= 4) && (!result1 ==> result0 == 0)
+	ensures result1 && order == .Little ==> b[0] == u8(u32(result0)) && b[1] == u8(u32(result0) >> 8) && b[2] == u8(u32(result0) >> 16) && b[3] == u8(u32(result0) >> 24)
+	ensures result1 && order == .Big ==> b[0] == u8(u32(result0) >> 24) && b[1] == u8(u32(result0) >> 16) && b[2] == u8(u32(result0) >> 8) && b[3] == u8(u32(result0))
+}
+
+@(verify = "core:encoding/endian/endian.odin")
+put_u64 :: contract {
+	ensures result == (len(b) >= 8)
+	ensures result && order == .Little ==> b[0] == u8(v) && b[1] == u8(v >> 8) && b[2] == u8(v >> 16) && b[3] == u8(v >> 24) && b[4] == u8(v >> 32) && b[5] == u8(v >> 40) && b[6] == u8(v >> 48) && b[7] == u8(v >> 56)
+	ensures result && order == .Big ==> b[0] == u8(v >> 56) && b[1] == u8(v >> 48) && b[2] == u8(v >> 40) && b[3] == u8(v >> 32) && b[4] == u8(v >> 24) && b[5] == u8(v >> 16) && b[6] == u8(v >> 8) && b[7] == u8(v)
+	ensures forall i in 0..<len(b) :: i >= 8 || !result ==> b[i] == old(b[i])
+}
+
+@(verify = "core:encoding/endian/endian.odin")
+get_u64 :: contract {
+	ensures ok == (len(b) >= 8) && (!ok ==> v == 0)
+	ensures ok && order == .Little ==> b[0] == u8(v) && b[1] == u8(v >> 8) && b[2] == u8(v >> 16) && b[3] == u8(v >> 24) && b[4] == u8(v >> 32) && b[5] == u8(v >> 40) && b[6] == u8(v >> 48) && b[7] == u8(v >> 56)
+	ensures ok && order == .Big ==> b[0] == u8(v >> 56) && b[1] == u8(v >> 48) && b[2] == u8(v >> 40) && b[3] == u8(v >> 32) && b[4] == u8(v >> 24) && b[5] == u8(v >> 16) && b[6] == u8(v >> 8) && b[7] == u8(v)
+}
+
+@(verify = "core:encoding/endian/endian.odin")
+put_i64 :: contract {
+	ensures result == (len(b) >= 8)
+	ensures result && order == .Little ==> b[0] == u8(u64(v)) && b[1] == u8(u64(v) >> 8) && b[2] == u8(u64(v) >> 16) && b[3] == u8(u64(v) >> 24) && b[4] == u8(u64(v) >> 32) && b[5] == u8(u64(v) >> 40) && b[6] == u8(u64(v) >> 48) && b[7] == u8(u64(v) >> 56)
+	ensures result && order == .Big ==> b[0] == u8(u64(v) >> 56) && b[1] == u8(u64(v) >> 48) && b[2] == u8(u64(v) >> 40) && b[3] == u8(u64(v) >> 32) && b[4] == u8(u64(v) >> 24) && b[5] == u8(u64(v) >> 16) && b[6] == u8(u64(v) >> 8) && b[7] == u8(u64(v))
+	ensures forall i in 0..<len(b) :: i >= 8 || !result ==> b[i] == old(b[i])
+}
+
+@(verify = "core:encoding/endian/endian.odin")
+get_i64 :: contract {
+	ensures result1 == (len(b) >= 8) && (!result1 ==> result0 == 0)
+	ensures result1 && order == .Little ==> b[0] == u8(u64(result0)) && b[1] == u8(u64(result0) >> 8) && b[2] == u8(u64(result0) >> 16) && b[3] == u8(u64(result0) >> 24) && b[4] == u8(u64(result0) >> 32) && b[5] == u8(u64(result0) >> 40) && b[6] == u8(u64(result0) >> 48) && b[7] == u8(u64(result0) >> 56)
+	ensures result1 && order == .Big ==> b[0] == u8(u64(result0) >> 56) && b[1] == u8(u64(result0) >> 48) && b[2] == u8(u64(result0) >> 40) && b[3] == u8(u64(result0) >> 32) && b[4] == u8(u64(result0) >> 24) && b[5] == u8(u64(result0) >> 16) && b[6] == u8(u64(result0) >> 8) && b[7] == u8(u64(result0))
+}

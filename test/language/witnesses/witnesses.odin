@@ -23,7 +23,7 @@ caller :: proc(a: []int) -> int { return find(a) }
 own :: proc(a: []int) -> int { return find(a) }
 
 // @Verif requires len(a) > 1 && len(a) < 100 && a[0] == 0
-// @Verif ensures a[0] == len(a)
+// @Verif ensures int(a[0]) == len(a)
 labels_right :: proc(a: []u8) {
 	a[0] += 1
 	// @Verif invariant a[0] == at(a[0], outer) + u8(i - 1)

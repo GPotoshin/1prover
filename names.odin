@@ -3,6 +3,8 @@ package main
 import "core:fmt"
 import "core:odin/ast"
 import "core:odin/parser"
+import "core:odin/tokenizer"
+import "core:os"
 import "core:path/filepath"
 import "core:slice"
 import "core:strings"
@@ -18,14 +20,14 @@ find_names :: proc(definitions: ^Definitions) {
 	Name :: struct {
 		name: string,
 		source: ^Source_File,
-		is_private, is_only_here, is_pred: bool,
+		is_private, is_only_here, is_pred, is_variable: bool,
 	}
 	names: [dynamic]Name
 	for value_decl in value_decls() {
 		source := source_of(value_decl.pos.line)
 		// Types written in a .1prover file have no Odin file tags.
 		who := visibility(source.file.tree, value_decl) if source.file != nil else parser.Private_Flag.Public
-		for name in value_decl.names do if plain_name(name) != "_" do append(&names, Name{plain_name(name), source, who != .Public, who == .File, false})
+		for name in value_decl.names do if plain_name(name) != "_" do append(&names, Name{plain_name(name), source, who != .Public, who == .File, false, can_be_changed(value_decl)})
 	}
 	for named in all_named(definitions) do append(&names, Name{name = named.name, source = source_of(named.line), is_pred = named.kind == .Pred})
 	pkg := verifier.sources[len(verifier.sources)-1].owner
@@ -39,6 +41,7 @@ find_names :: proc(definitions: ^Definitions) {
 	for name, i in names {
 		in_text[i] = name.name if name.source.owner == pkg else fmt.aprintf("%s%s", name.source.owner.prefix, name.name)
 		if !name.is_pred && is_in_another_file(name, names[:]) do in_text[i] = fmt.aprintf("%s@%s", in_text[i], filepath.stem(name.source.path))
+		if name.is_variable do in_text[i] = fmt.aprintf("%s%s", in_text[i], PACKAGE_VARIABLE)
 	}
 	for name, i in names {
 		is_only_here := name.is_only_here || strings.contains(in_text[i], "@")
@@ -55,77 +58,134 @@ name_in_file :: proc(name: string) -> string { return without_file(name[strings.
 
 without_file :: proc(name: string) -> string { at := strings.index_byte(name, '@'); return name if at < 0 else name[:at] }
 
-// All preds with the name and as many parameters, see evaluate_overloaded(). What is defined in a file hides the same from another file,
-// and anything hides the same from built_in.1prover. A constant is a pred without parameters.
+// The pred with this name, or the ones of the group with this name that take as many parameters, see evaluate_overloaded(). What is defined in a file
+// hides the same name from another file, and anything hides the same from built_in.1prover. A constant is a pred without parameters.
 find_meanings :: proc(node: ^Ast_Node) {
 	here := source_of(node.line)
 	if len(verifier.preds) == 0 do return
-	has_procedure := find_declaration(node.text) != nil
-	found := make([dynamic]^Pred, context.temp_allocator)
-	for pred in verifier.preds do if pred.name == node.text && pred.original == nil && len(pred.params) - len(pred.lengths) == len(node.children) && !(pred.is_built_in && has_procedure) {
-		if node.type == .Func || pred.is_constant do append(&found, pred)
-	}
-	if node.type == .Ident && len(found) > 0 do node.type = .Func
-	is_hidden :: proc(pred: ^Pred, by: []^Pred, here: ^Source_File) -> bool {
-		if source_of(pred.place.line) == here do return false
-		for type in pred.types do if strings.contains(type.name, "@") do return true
-		for other in by do if other != pred && have_same_types(other, pred) {
-			if source_of(other.place.line) == here || pred.is_built_in && !other.is_built_in do return true
-		}
-		return false
-	}
 	meanings: [dynamic]^Pred
-	for pred in found do if !is_hidden(pred, found[:], here) do append(&meanings, pred)
+	for pred in all_with_name(node.text, here) do if len(pred.params) - len(pred.lengths) - len(pred.columns) == len(node.children) && (node.type == .Func || pred.is_constant) do append(&meanings, pred)
+	if node.type == .Ident && len(meanings) > 0 do node.type = .Func
 	node.meanings = meanings[:]
+}
+
+all_with_name :: proc(name: string, here: ^Source_File, depth := 0) -> []^Pred {
+	found := make([dynamic]^Pred, context.temp_allocator)
+	best := 0
+	for list, is_group in ([2][]^Pred{verifier.preds[:], verifier.groups[:]}) do for pred in list do if pred.name == name && pred.original == nil {
+		nearness := 1 if pred.is_built_in else 2 if source_of(pred.place.line) != here else 3
+		if nearness == 1 && find_declaration(name) != nil || nearness < best do continue
+		if nearness > best do clear(&found)
+		best = nearness
+		if is_group == 0 do append(&found, pred)
+		else if depth < 10 do for member in pred.body.children do for one in all_with_name(member.text, source_of(pred.place.line), depth + 1) do add_once(&found, one)
+	}
+	return found[:]
 }
 
 Local_Names :: map[string]bool
 
-// Resolve a file-level alias such as MAX_RUNE :: unicode.MAX_RUNE.
-// Accept only a unique, public, untyped literal from a platform-matched
-// Odin library. Never evaluate arbitrary declarations from another package.
-imported_literal :: proc(source: ^Source_File, expr: ^ast.Expr) -> ^ast.Basic_Lit {
-	selector, is_selector := strip_parens(expr).derived_expr.(^ast.Selector_Expr)
-	if !is_selector do return nil
-	prefix := plain_name(selector.expr)
-	if prefix == "" || source == nil || source.file == nil do return nil
-	// Only actual imports can supply a value used by executable code.
-	for other in source.file.tree.imports {
-		lib := strings.trim(other.relpath.text, "\"`")
-		name := other.name.text if other.name.text != "" else name_of_import(lib)
-		if name != prefix || !strings.has_prefix(lib, "core:") do continue
-		path := fmt.aprintf("%s/core/%s", strings.trim_right(ODIN_ROOT, "/"), lib[len("core:"):])
-		dir := read_directory(path)
-		variant: ^ast.Basic_Lit
-		for file in dir.odin_files {
-			if file.tree == nil do return nil
-			for stmt in file.tree.decls {
-				d := stmt.derived_stmt.(^ast.Value_Decl) or_continue
-				for name in d.names do if plain_name(name) == selector.field.name {
-					if variant != nil || d.is_mutable || d.type != nil || len(d.values) != 1 || len(d.names) != 1 || visibility(file.tree, d) != .Public do return nil
-					variant = strip_parens(d.values[0]).derived_expr.(^ast.Basic_Lit) or_else nil
-					if variant == nil do return nil
-				}
-			}
-		}
-		return variant
-	}
-	return nil
+// How the text calls what a file calls by this name. The constants and types of a library are only declared there once somebody needs them.
+name_in_text :: proc(source: ^Source_File, name: string) -> (in_text: string, is_known: bool) {
+	if source == nil do return
+	if in_text, is_known = source.names[name]; is_known do return
+	at := strings.index_byte(name, '.')
+	if at < 0 && source.library != "" do return from_library(Import{path = source.library}, name)
+	for other in source.imports do if at > 0 && other.name == name[:at] && strings.contains(other.path, ":") && !strings.contains(name[at+1:], ".") do return from_library(other, name[at+1:])
+	return
 }
 
-rename_code :: proc() -> (ok: bool) {
+libraries: map[string]string // the paths of the ones that names were taken from, by the prefix, because two can have the same name
+
+// RUNE_SELF of core:unicode/utf8 is the declaration utf8.RUNE_SELF here, and what it is made of is declared as well. What a procedure of a
+// library does is only known from its clauses, so these are left out.
+from_library :: proc(library: Import, name: string) -> (in_text: string, is_known: bool) {
+	folder, _ := strings.replace(library.path, ":", "/", 1, context.temp_allocator)
+	owner := library.owner if library.owner != nil else known_packages[fmt.tprintf("%s%s", collections_root, folder)]
+	prefix := owner.prefix if owner != nil else fmt.tprintf("%s.", name_of_import(library.path))
+	is_taken := prefix in libraries && libraries[prefix] != library.path
+	if owner == nil do for _, other in known_packages do is_taken ||= other.prefix == prefix
+	if is_taken do prefix = fmt.tprintf("%s~%s.", name_of_import(library.path), hash_of(library.path)[:4])
+	in_text = fmt.aprintf("%s%s", prefix, name)
+	if find_declaration(in_text) != nil do return in_text, true
+	file, declaration := find_in_library(library.path, name)
+	if declaration == nil do return
+	if prefix not_in libraries {
+		context.allocator = permanent_allocator
+		libraries[strings.clone(prefix)] = strings.clone(library.path)
+	}
+	line := tokenizer.Pos{file = verifier.file.fullpath, line = verifier.sources[len(verifier.sources)-1].first_line}
+	tree := read_made_code(file.tree.src[declaration.pos.offset:declaration.end.offset], line, line) or_return
+	made := tree.decls[0].derived_stmt.(^ast.Value_Decl) or_return
+	for one in made.names do one.derived_expr.(^ast.Ident).name = fmt.aprintf("%s%s", prefix, plain_name(one))
+	append(&verifier.file.decls, made)
+	source := new_clone(Source_File{file = file, library = library.path, imports = file.imports[:]})
+	for value in made.values do rename_in(value, source)
+	rename_in(made.type, source)
+	return in_text, true
+}
+
+// Only a file that has a line like this is parsed: most libraries are large, and only a few names of them are needed.
+find_in_library :: proc(path, name: string) -> (found: ^Odin_File, declaration: ^ast.Value_Decl) {
+	@(static) parsed: map[string]^Odin_File
+	@(static) declaring: map[string]map[string][dynamic]string // the files of each library that have a line like this, by the name
+	context.allocator = permanent_allocator
+	if path not_in declaring do declaring[strings.clone(path)] = files_by_name(path)
+	files := declaring[path]
+	for file_path in files[name] {
+		if file_path not_in parsed do parsed[file_path] = read_odin_file(file_path)
+		file := parsed[file_path]
+		if file.tree == nil do return nil, nil
+		if !is_for_this_system(file.tree, file_path[strings.last_index_byte(file_path, '/') + 1:]) do continue
+		for stmt in file.tree.decls {
+			d := stmt.derived_stmt.(^ast.Value_Decl) or_continue
+			for one in d.names do if plain_name(one) == name {
+				if declaration != nil || d.is_mutable || len(d.values) != len(d.names) || slice.any_of_proc(d.values, is_procedure) do return nil, nil
+				found, declaration = file, d
+			}
+		}
+	}
+	return
+}
+
+files_by_name :: proc(path: string) -> (files: map[string][dynamic]string) {
+	collection, _, rest := strings.partition(path, ":")
+	folder := fmt.tprintf("%s/%s/%s", strings.trim_right(ODIN_ROOT, "/"), collection, rest)
+	infos, error := os.read_all_directory_by_path(folder, context.temp_allocator)
+	if error != nil do return
+	for info in infos do if strings.has_suffix(info.name, ".odin") && !strings.has_suffix(info.name, "_test.odin") {
+		file_path := strings.clone(path_in(folder, info.name))
+		content := os.read_entire_file(file_path, context.temp_allocator) or_continue
+		rest := string(content)
+		for line in strings.split_lines_iterator(&rest) {
+			end := 0
+			for end < len(line) && is_part_of_name(line[end]) do end += 1
+			if end == 0 || !strings.contains_rune(line[end:], ':') do continue
+			name := line[:end]
+			if name not_in files do files[strings.clone(name)] = make([dynamic]string)
+			if all := &files[name]; !slice.contains(all[:], file_path) do append(all, file_path)
+		}
+	}
+	return
+}
+
+// All names in some code become the ones of the text.
+rename_in :: proc(code: ^ast.Node, source: ^Source_File) {
 	Renaming :: struct {
 		source: ^Source_File,
 		locals: Local_Names,
+		code: ^ast.Node,
 	}
 	rename :: proc(visitor: ^ast.Visitor, node: ^ast.Node) -> ^ast.Visitor {
 		if node == nil do return nil
 		using renaming := cast(^Renaming)visitor.data
 		#partial switch n in node.derived {
-		case ^ast.Ident: if new_name, known := source.names[n.name]; known && n.name not_in locals do n.name = new_name
+		case ^ast.Ident:
+			if n.name not_in locals do rename_name(&n.name, source)
+			else if new_name, known := name_in_text(source, n.name); known && is_package_variable(new_name) && !is_local_at(code, n) do n.name = new_name
 		case ^ast.Selector_Expr:
 			if before := plain_name(n.expr); before != "" && before not_in locals {
-				if new_name, known := source.names[fmt.tprintf("%s.%s", before, n.field.name)]; known {
+				if new_name, known := name_in_text(source, fmt.tprintf("%s.%s", before, n.field.name)); known {
 					ident := identifier(n, new_name).derived_expr.(^ast.Ident)
 					n.derived, n.derived_expr = ident, ident
 					return nil
@@ -135,7 +195,7 @@ rename_code :: proc() -> (ok: bool) {
 			ast.walk(visitor, n.expr)
 			return nil
 		case ^ast.Call_Expr:
-			if ident, is_ident := n.expr.derived_expr.(^ast.Ident); is_ident do if new_name, known := source.names[ident.name]; known && !locals[ident.name] {
+			if ident, is_ident := n.expr.derived_expr.(^ast.Ident); is_ident do if new_name, known := name_in_text(source, ident.name); known && !locals[ident.name] {
 				if value := find_declaration(new_name); value == nil || ident.name not_in locals || is_procedure(value) do ident.name = new_name
 			}
 		case ^ast.Field:
@@ -152,34 +212,26 @@ rename_code :: proc() -> (ok: bool) {
 		}
 		return visitor
 	}
+	if code == nil do return
+	renaming := Renaming{source, local_names(code), code}
+	// A member name is not a local in the field types. For example,
+	// time in "time: time.Duration" still denotes the imported package.
+	if structure, ok := code.derived.(^ast.Struct_Type); ok && structure.poly_params == nil && structure.fields != nil {
+		for member in structure.fields.list do for field in member.names do delete_key(&renaming.locals, plain_name(field))
+	}
+	ast.walk(&ast.Visitor{data = &renaming, visit = rename}, code)
+}
+
+rename_code :: proc() {
 	for value_decl in value_decls() do for name in value_decl.names {
 		if ident, is_ident := name.derived_expr.(^ast.Ident); is_ident do rename_name(&ident.name, source_of(value_decl.pos.line))
 	}
 	verifier.declared = {}
 	for value_decl in value_decls() {
 		source := source_of(value_decl.pos.line)
-		if !value_decl.is_mutable && len(value_decl.values) == 1 && len(value_decl.names) == 1 && !strings.contains(plain_name(value_decl.names[0]), "@") {
-			expr := value_decl.values[0]
-			if literal := imported_literal(source, expr); literal != nil {
-				copy := new_clone(literal^)
-				copy.pos, copy.end = expr.pos, expr.end
-				expr.derived, expr.derived_expr = copy, copy
-				source.literal_aliases[plain_name(value_decl.names[0])] = literal.tok.text
-			}
-		}
-		if len(source.names) == 0 do continue
-		for value in value_decl.values {
-			renaming := Renaming{source, local_names(value)}
-			// A member name is not a local in the field types. For example,
-			// time in "time: time.Duration" still denotes the imported package.
-			if structure, ok := value.derived_expr.(^ast.Struct_Type); ok && structure.poly_params == nil && structure.fields != nil {
-				for member in structure.fields.list do for field in member.names do delete_key(&renaming.locals, plain_name(field))
-			}
-			ast.walk(&ast.Visitor{data = &renaming, visit = rename}, value)
-		}
-		if value_decl.type != nil do ast.walk(&ast.Visitor{data = &Renaming{source = source}, visit = rename}, value_decl.type)
+		for value in value_decl.values do rename_in(value, source)
+		rename_in(value_decl.type, source)
 	}
-	return true
 }
 
 is_procedure :: proc(value: ^ast.Expr) -> bool {
@@ -227,8 +279,7 @@ missing_name :: proc(from: Import, name: string, line: int) {
 }
 
 rename_name :: proc(name: ^string, source: ^Source_File) {
-	if source == nil do return
-	if new_name, known := source.names[name^]; known do name^ = new_name
+	if new_name, known := name_in_text(source, name^); known do name^ = new_name
 }
 
 rename_node :: proc(node: ^Ast_Node, source: ^Source_File, locals: ^Local_Names) {
@@ -282,19 +333,8 @@ rename_type :: proc(type: ^Type_Name, source: ^Source_File) {
 	if type.key != nil do rename_type(type.key, source)
 	if type.inside != nil do rename_type(type.inside, source)
 	else if !type.is_polymorphic && !type.is_procedure do rename_name(&type.name, source)
+	if type.specialization != nil do rename_type(type.specialization, source)
 	for &argument in type.arguments do rename_type(&argument, source)
-}
-
-have_same_types :: proc(a, b: ^Pred) -> bool {
-	is_same :: proc(a, b: Type_Name) -> bool {
-		if len(a.arguments) != len(b.arguments) do return false
-		for argument, i in a.arguments do if !is_same(argument, b.arguments[i]) do return false
-		if (a.inside == nil) != (b.inside == nil) || a.inside != nil && !is_same(a.inside^, b.inside^) do return false
-		return a.name == b.name && a.is_slice == b.is_slice && a.is_pointer == b.is_pointer && a.is_map == b.is_map && a.is_elements == b.is_elements && a.length == b.length
-	}
-	if len(a.types) != len(b.types) do return false
-	for type, i in a.types do if !is_same(type, b.types[i]) do return false
-	return true
 }
 
 rename_clause :: proc(clause: ^Clause, locals: ^Local_Names) {
@@ -325,6 +365,11 @@ rename_definitions :: proc(definitions: ^Definitions) {
 		}
 		rename_type(&pred.result, source)
 		make_list(&pred.result, true)
+	}
+	for group in definitions.groups {
+		source := source_of(group.place.line)
+		rename_name(&group.name, source)
+		for member in group.body.children do rename_name(&member.text, source)
 	}
 	for list in all do for pred in list do rename_inside(pred)
 	for &type in definitions.types {
@@ -359,7 +404,10 @@ rename_theorem :: proc(theorem: ^Theorem) {
 		if clause.type == .Label || clause.type == .Ghost && clause.is_new do locals[clause.target] = false
 	}
 	if theorem.lit != nil do for label in labels_in(theorem.lit.body) do locals[label.name] = false
-	for &clause in theorem.spec.clauses do rename_clause(&clause, &locals)
+	// What the body declares isn't there outside of it.
+	outside := local_names(theorem.lit.type)
+	for name, can_be_called in locals do if new_name, known := name_in_text(source, name); !known || !is_package_variable(new_name) do outside[name] = can_be_called
+	for &clause in theorem.spec.clauses do rename_clause(&clause, &outside)
 	for _, &spec in theorem.loops do for &clause in spec.clauses do rename_clause(&clause, &locals)
 	for ghost in theorem.ghosts do for &clause in ghost.clauses do rename_clause(&clause, &locals)
 }
@@ -415,12 +463,14 @@ move_out_declarations :: proc() {
 		#partial switch n in node.derived {
 		case ^ast.Block_Stmt: n.stmts = without_constants(search, n, n.stmts)
 		case ^ast.Case_Clause: n.body = without_constants(search, n, n.body)
-		case ^ast.Call_Expr: for &arg in n.args do if lit, is_proc := arg.derived_expr.(^ast.Proc_Lit); is_proc && lit.body != nil {
-			name := fmt.aprintf("procedure_%d_%d", line_in_file(arg.pos.line), arg.pos.column)
-			declaration := ast.new(ast.Value_Decl, arg.pos, arg.end)
-			declaration.names, declaration.values = slice.clone([]^ast.Expr{identifier(arg, name)}), slice.clone([]^ast.Expr{arg})
+		case ^ast.Proc_Lit: if n.body != nil {
+			lit := new_clone(n^)
+			lit.derived, lit.derived_expr = lit, lit
+			name := identifier(n, fmt.aprintf("procedure_%d_%d", line_in_file(n.pos.line), n.pos.column))
+			declaration := ast.new(ast.Value_Decl, n.pos, n.end)
+			declaration.names, declaration.values = slice.clone([]^ast.Expr{name}), slice.clone([]^ast.Expr{lit})
 			append(&verifier.file.decls, declaration)
-			arg = identifier(arg, name)
+			n.derived, n.derived_expr = name.derived, name.derived_expr
 		}
 		}
 		return visitor
@@ -438,10 +488,11 @@ move_out_declarations :: proc() {
 		return kept[:]
 	}
 	is_statement :: proc(comment: ^ast.Comment_Group) -> bool {
-		_, _, clauses := strings.partition(comment.list[0].text, "@Verif")
-		words := strings.fields(clauses, context.temp_allocator)
-		if len(words) > 0 && words[0] == "@Real" do words = words[1:]
-		return len(words) > 0 && (words[0] == "ghost" || words[0] == "assert" || words[0] == "use" || words[0] == "label")
+		for line in comment.list do for word in strings.fields(line.text, context.temp_allocator) do switch word {
+		case "//", "/*", "@Verif", "@Real":
+		case: return word == "ghost" || word == "assert" || word == "use" || word == "label"
+		}
+		return false
 	}
 	can_move :: proc(search: ^Search, block: ^ast.Node, value_decl: ^ast.Value_Decl) -> bool {
 		for name in value_decl.names {
@@ -477,31 +528,69 @@ with_known_elements :: proc(statement: ^ast.Stmt) -> ^ast.Stmt {
 	return count_through(loop)
 }
 
-// In for &x, i in a { ... } x is only another name for a[i].
+// In for &x, i in a { ... } x is only another name for a[i]. So is row in for row in rows { row[0] = 1 }.
 name_elements :: proc(loop: ^ast.Range_Stmt) {
 	if len(loop.vals) == 0 do return
-	reference, is_reference := loop.vals[0].derived_expr.(^ast.Unary_Expr)
-	if !is_reference || reference.op.kind != .And do return
-	name, elements, index := plain_name(reference.expr), plain_name(loop.expr), plain_name(loop.vals[1]) if len(loop.vals) > 1 else "_"
-	if name == "" || elements == "" || index == "" do return
+	reference := loop.vals[0]
+	if address, is_address := reference.derived_expr.(^ast.Unary_Expr); is_address && address.op.kind == .And do reference = address.expr
+	else if !writes_to_elements_of(loop.body, plain_name(reference)) do return
+	name, index := plain_name(reference), plain_name(loop.vals[1]) if len(loop.vals) > 1 else "_"
+	if name == "" || index == "" do return
 	if index == "_" do index = fmt.aprintf("index_of_%s", name)
-	for used in ([]string{name, elements, index}) do if count_declarations(loop.body, used) > 0 do return
-	for assignment in find_all(loop.body, ^ast.Assign_Stmt) {
-		for changed in assignment.lhs do if plain_name(changed) == elements || plain_name(changed) == index do return
+	// The elements can be rows[y] or s.items too, if the loop doesn't change which ones these are.
+	is_plain := plain_name(loop.expr) != ""
+	for part in nodes_in(loop.expr) do #partial switch _ in part.derived {
+	case ^ast.Ident, ^ast.Index_Expr, ^ast.Basic_Lit:
+	case: return
 	}
+	in_elements := find_all(loop.expr, ^ast.Ident)
+	for used in ([]string{name, index}) do if count_declarations(loop.body, used) > 0 do return
+	for used in in_elements do if count_declarations(loop.body, used.name) > 0 do return
+	for assignment in find_all(loop.body, ^ast.Assign_Stmt) do for changed in assignment.lhs {
+		if plain_name(changed) == index do return
+		for used in in_elements do if plain_name(changed) == used.name || !is_plain && root_name(changed) == used.name do return
+	}
+	if !is_plain do for call in find_all(loop.body, ^ast.Call_Expr) do for arg in call.args do for used in in_elements do if root_name(arg) == used.name && built_in_called(call) != "len" do return
 	new_name := fmt.aprintf("&%s", name)
 	rename_uses(loop.body, name, new_name)
 	for used in find_all(loop.body, ^ast.Ident) do if used.name == new_name {
 		element := ast.new(ast.Index_Expr, used.pos, used.end)
-		element.expr, element.index = identifier(used, elements), identifier(used, index)
+		element.expr, element.index = ast.clone(loop.expr), identifier(used, index)
 		used.derived, used.derived_expr = element, element
 	}
 	loop.vals = slice.clone([]^ast.Expr{identifier(reference, "_"), identifier(reference, index)})
 }
 
+writes_to_elements_of :: proc(body: ^ast.Node, name: string) -> bool {
+	is_written := false
+	for node in nodes_in(body) do #partial switch n in node.derived {
+	case ^ast.Assign_Stmt: for target in n.lhs {
+		if plain_name(target) == name do return false
+		if index, is_index := strip_parens(target).derived_expr.(^ast.Index_Expr); is_index && plain_name(index.expr) == name do is_written = true
+	}
+	case ^ast.Range_Stmt: for value in n.vals do if address, is_address := value.derived_expr.(^ast.Unary_Expr); is_address && address.op.kind == .And && plain_name(n.expr) == name do is_written = true
+	}
+	return is_written && name != ""
+}
+
+// Code that isn't in any file lies behind the text, and its lines are the ones of what it stands for.
+made_code: string
+read_made_code :: proc(code: string, pos, end: tokenizer.Pos) -> (made: ^ast.File, ok: bool) {
+	code := strings.concatenate({"package p\n", code})
+	made = new_clone(ast.File{src = code, fullpath = verifier.file.fullpath})
+	p := parser.Parser{flags = {.Optional_Semicolons}}
+	if !parser.parse_file(&p, made) || len(made.decls) != 1 do return nil, false
+	offset := len(verifier.file.src) + len(made_code)
+	made_code = strings.concatenate({made_code, code}, permanent_allocator)
+	for node in nodes_in(made.decls[0]) {
+		node.pos.offset, node.end.offset = node.pos.offset + offset, node.end.offset + offset
+		node.pos.line, node.end.line = pos.line, end.line
+	}
+	return made, true
+}
+
 // #reverse for x, i in a { ... } is for i := len(a) - 1; i >= 0; i -= 1 { x := a[i]; ... }
 // for x in a[low:high] { ... } is for i in low..<low + len(a[low:high]) { x := a[i]; ... }
-made_code: string
 count_through :: proc(loop: ^ast.Range_Stmt) -> ^ast.Stmt {
 	range := strip_parens(loop.expr)
 	part, is_part := range.derived_expr.(^ast.Slice_Expr)
@@ -525,16 +614,9 @@ count_through :: proc(loop: ^ast.Range_Stmt) -> ^ast.Stmt {
 		if names[0] != "_" do first = fmt.tprintf("%s := %s[%s%s]", names[0], elements, start, index)
 	}
 	header := fmt.tprintf("%s in %s..<%s", index, low, high) if !loop.reverse else fmt.tprintf("%s := %s - 1; %s >= %s; %s -= 1", index, high, index, low, index)
-	code := fmt.aprintf("package p\nf :: proc() {{ for %s {{\n%s\n} }", header, first)
-	made := ast.File{src = code, fullpath = verifier.file.fullpath}
-	p := parser.Parser{flags = {.Optional_Semicolons}}
-	if !parser.parse_file(&p, &made) do return loop
-	offset := len(verifier.file.src) + len(made_code)
-	made_code = strings.concatenate({made_code, code})
-	for node in nodes_in(made.decls[0]) {
-		node.pos.offset, node.end.offset = node.pos.offset + offset, node.end.offset + offset
-		node.pos.line, node.end.line = loop.pos.line, loop.pos.line
-	}
+	code := fmt.tprintf("f :: proc() {{ for %s {{\n%s\n} }", header, first)
+	made, is_read := read_made_code(code, loop.pos, loop.pos)
+	if !is_read do return loop
 	new_loop := find_loops(made.decls[0])[0]
 	made_body: ^ast.Stmt
 	#partial switch s in new_loop.derived_stmt {
@@ -608,7 +690,12 @@ complete_calls :: proc() {
 		if !value_decl.is_mutable do for value, i in value_decl.values do if lit, is_proc := value.derived_expr.(^ast.Proc_Lit); is_proc do types[plain_name(value_decl.names[i])] = lit.type
 	}
 	walk(verifier.file, &types, proc(types: ^map[string]^ast.Proc_Type, node: ^ast.Node) -> bool {
-		if call, is_call := node.derived.(^ast.Call_Expr); is_call do if type := types[plain_name(call.expr)]; type != nil && type.params != nil do complete_call(call, type)
+		call := node.derived.(^ast.Call_Expr) or_else nil
+		if call == nil do return true
+		if type := types[plain_name(call.expr)]; type != nil && type.params != nil do complete_call(call, type)
+		else if slice.contains(CHANGES_THE_LENGTH, plain_name(call.expr)) && type == nil && len(call.args) > 1 { // resize(&a, n, loc = loc): only for a message
+			if last, is_named := call.args[len(call.args)-1].derived_expr.(^ast.Field_Value); is_named && plain_name(last.field) == "loc" do call.args = call.args[:len(call.args)-1]
+		}
 		return true
 	})
 }

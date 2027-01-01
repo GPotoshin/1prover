@@ -54,15 +54,14 @@ Rounding :: struct {
 }
 
 is_inside_of_floats :: proc(a: Term, bits: int) -> Term {
-	most := float_number(f64(max(f32)) if bits == 32 else max(f64))
+	most := float_number(largest_float(bits))
 	return and(real_at_most(negated(most), a), real_at_most(a, most))
 }
 
 // What is less than half a step above the largest float is rounded down to it.
 fits_when_rounded :: proc(exact: Term, bits: int) -> Term {
-	@(static, rodata) MOST := [?][2]int{{1 << 54 - 1, 970}, {1 << 25 - 1, 103}} // times a power of two
-	most := MOST[1 if bits == 32 else 0]
-	limit := real_number(doubled(u64(most[0]), most[1]))
+	format := float_format(bits)
+	limit := real_number(doubled(1 << uint(format.digits + 1) - 1, 1 << uint(format.exponent_bits - 1) - format.digits - 1))
 	return and(real_less(negated(limit), exact), real_less(exact, limit))
 }
 
@@ -199,7 +198,7 @@ evaluate_with_claims :: proc(node: ^Ast_Node, scope: ^Scope, is_whole: bool) -> 
 	if is_whole do verifier.claims = true_formula
 	verifier.claims_here = true_formula
 	value = evaluate_as_written(node, scope) or_return
-	if .Real in node.traversal_flags && is_float_value(value) do claim_finite(node, value, scope) or_return
+	if .Real in node.traversal_flags && is_rounded(value) do claim_finite(node, value, scope) or_return
 	if value.type != nil && value.kind == .Bool {
 		if verifier.is_guarded do value.ast = and(value.ast, verifier.claims_here)
 		if is_whole do value.ast = and(value.ast, verifier.claims)
@@ -293,7 +292,7 @@ test_of_number :: proc(name: string, x: Value) -> Value {
 
 // Most often the limits in the clauses are far away from what is too large for a float: abs(x) <= 100. Then nobody has to ask Z3.
 is_small_enough :: proc(path: Term, rounding: Rounding) -> bool {
-	largest := f64(max(f32)) if rounding.bits == 32 else max(f64)
+	largest := largest_float(rounding.bits)
 	limits := limits_in(path, largest)
 	for x in ([2]Term{rounding.x, rounding.y}) do if x != nil do limits.known[x] = most_of_float(&limits, x)
 	return most_of(&limits, rounding.exact) < largest * 0.99

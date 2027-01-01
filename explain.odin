@@ -51,12 +51,14 @@ Execution :: struct {
 	is_small, has_explored, asks_for_lemmas, asks_for_ideas, has_tried_ideas, is_proved_with_ideas: bool,
 	guesses: []string,
 	last_failure: Failure,
+	said_why: ^Ast_Node, // the part of the clause that a message was about already
 	is_quiet: bool,
 	collected: Collected_Ideas,
 }
 
 Round :: struct {
 	line: int,
+	offset, loop: int, // there can be two on a line
 	env: []Binding,
 }
 
@@ -125,6 +127,12 @@ report_open :: proc(states: []Check_State, open: []int, runs: Runs, limits: []st
 	if len(limits) != len(open) do limits = what_overflows(checks, open, start, work)
 	for i, at in open {
 		check := checks[i]
+		if opposite_is_proved(check, work) {
+			theorem.is_wrong = true
+			tell(.Wrong, check.line, theorem.name, "this is false, because the opposite is proved").goal = goal_of(check)
+			show_code(check.line)
+			continue
+		}
 		tell(.Not_Proved, check.line, theorem.name, "maybe %s", failure_of(goal_of(check))).goal = goal_of(check)
 		show_code(check.line)
 		switch {
@@ -136,7 +144,9 @@ report_open :: proc(states: []Check_State, open: []int, runs: Runs, limits: []st
 		case times_seen(runs, check) == 0: detail("none of %d runs of the code gets there", runs.runs)
 		case times_seen(runs, check) < 0 && check.goal.kind != .Step: detail("the runs of the code don't look at this")
 		case runs.runs < 1000 && runs.rejected > 10 * runs.runs: detail("only %d of %d inputs satisfy the requires, and with these the code doesn't break it", runs.runs, runs.runs + runs.rejected)
-		case: detail("no counterexample in %d runs. The proof remains open", min(runs.runs, max(times_seen(runs, check), 1)))
+		case:
+			count := min(runs.runs, max(times_seen(runs, check), 1))
+			detail("no counterexample in %d run%s. The proof remains open", count, "" if count == 1 else "s")
 		}
 		if limits[at] != "" do detail("%s", limits[at])
 		else {
@@ -151,6 +161,21 @@ report_open :: proc(states: []Check_State, open: []int, runs: Runs, limits: []st
 		}
 		if options.states && states[i].example != "" do detail("what is known allows this, and maybe the code never gets there:\n%s", strings.trim_right(states[i].example, "\n"))
 	}
+}
+
+// What has no parameters and no requires is right or wrong, and if it is wrong then nobody needs an example to show that. No run could calculate
+// a func without a body, and not every number that a clause can write down. An axiom that is wrong proves the opposite of everything, so without them.
+opposite_is_proved :: proc(check: Check, work: ^time.Duration) -> bool {
+	theorem := verifier.theorem
+	if theorem.lemma == nil || check.goal.kind != .Lemma || theorem.has_floats || len(theorem.relies_on) > 0 do return false
+	if len(theorem.lemma.params) > 0 || theorem.lemma.body.id == .Implies do return false
+	before := verifier.checks
+	defer verifier.checks = before
+	verifier.checks = make([dynamic]Check)
+	append(&verifier.checks, Check{path = check.path, condition = not(check.condition), line = check.line, goal = {kind = .Question, clause = "the opposite"}, has_facts = check.has_facts})
+	states := make([]Check_State, 1)
+	decide(states, {0}, .Short, work)
+	return .Proved in states[0].flags && !strings.contains(states[0].lemmas, "axiom ")
 }
 
 // The reason why a run can't say if this holds, or ""
@@ -168,21 +193,41 @@ times_seen :: proc(runs: Runs, check: Check, is_lost := false) -> int {
 	return times
 }
 
+// Whoever writes to one slice can change another one, see slices_in_structs.odin.
+log_what_is_shared :: proc(check: Check) {
+	hinted: map[string]bool
+	theorem := verifier.theorem
+	if len(verifier.memories.mixed) > 0 do for part in subterms(check.condition) do if mixed, is_one := verifier.memories.mixed[part]; is_one && mixed.name[0] != '#' && !hinted[mixed.name] {
+		hinted[mixed.name] = true
+		detail("'%s' could be the same memory as '%s', which is written on line %d, so its elements aren't known any more", mixed.name, mixed.written, line_in_file(mixed.line))
+		are_params := 0
+		for name in ([2]string{mixed.name, mixed.written}) do for param in theorem.params do if name == param.name || strings.has_prefix(name, param.name) && strings.has_prefix(name[len(param.name):], ".") do are_params += 1
+		if are_params == 2 do detail("if it never is: // @Verif requires is_disjoint(%s, %s)", mixed.written, mixed.name)
+	}
+}
+
 // The proof forgets everything about a loop and about a call that no clause says.
 log_what_is_known :: proc(check: Check) {
 	theorem := verifier.theorem
 	if check.round != nil {
 		known: [dynamic]string
-		for loop, spec in theorem.loops do for clause in spec.clauses do if clause.type == .Invariant && !clause.is_off && line_of_loop(loop) == check.round.line do append(&known, fmt.aprintf("'%s'", strings.trim_prefix(clause.text, "invariant ")))
+		for loop, spec in theorem.loops do for clause in spec.clauses do if clause.type == .Invariant && !clause.is_off && loop == check.round.offset do append(&known, fmt.aprintf("'%s'", strings.trim_prefix(clause.text, "invariant ")))
 		found := 0
-		for candidate in verifier.candidates do if candidate.is_used && candidate.line == check.round.line && !candidate.is_measure && candidate.returns == "" {
+		for candidate in verifier.candidates do if candidate.is_used && candidate.loop == check.round.loop && !candidate.is_measure && candidate.returns == "" {
 			found += 1
 			if len(known) < 4 do append(&known, fmt.aprintf("'%s'", readable(candidate.text)))
 		}
 		if len(known) == 0 do detail("there is a loop on line %d, and without an invariant the proof knows nothing about what it does", line_in_file(check.round.line))
 		else do detail("about the loop on line %d the proof only knows %s%s", line_in_file(check.round.line), strings.join(known[:], " and "), " and a few more" if found > 4 else "")
+		if has_contract(theorem) do for loop, i in find_loops(theorem.lit.body) do if loop.pos.offset == check.round.offset {
+			detail("more about this loop belongs into the contract: loop %d {{ invariant ... }}", i + 1)
+			return
+		}
+		if len(known) == 0 do detail("that belongs right above the loop: // @Verif invariant ...")
 		return
 	}
+	log_what_is_shared(check)
+	log_what_is_unknown(check)
 	called: [dynamic]string
 	for callee in theorem.calls do if callee != theorem && callee.lemma == nil && !callee.body_is_known do append(&called, name_in_file(callee.name))
 	if check.abstract && len(called) > 0 do detail("about %s the proof only knows what the ensures says", some_of(called[:]))
@@ -190,9 +235,10 @@ log_what_is_known :: proc(check: Check) {
 	else if check.has_facts do detail("it may need a fact that isn't built in, or an assert on the way")
 }
 
-line_of_loop :: proc(offset: int) -> int {
-	for loop in find_loops(verifier.theorem.lit.body) do if loop.pos.offset == offset do return loop.pos.line
-	return 0
+// Are its clauses in a .1prover file?
+has_contract :: proc(theorem: ^Theorem) -> bool {
+	for clause in clauses_of(theorem) do if clause.line >= OUTSIDE do return true
+	return false
 }
 
 // For each of them: is it only missing that nothing overflows, or that the numbers aren't that large? That is asked together.
@@ -265,7 +311,7 @@ missing_parts :: proc(check: Check, work: ^time.Duration) -> string {
 	for pred in verifier.preds do if pred.recursive && !pred.is_set && pred.declaration != nil && is_app_of(check.condition, pred.open_declaration) {
 		search := Search{check = check, scope = {theorem = verifier.theorem}}
 		env := make([]Binding, len(pred.params))
-		for &binding, i in env do binding = {name = pred.params[i], value = {type = pred.param_types[i], ast = argument(check.condition, i)} if pred.param_types[i].kind != .Procedure else pred.procedures[i]}
+		for &binding, i in env do binding = {name = pred.params[i], value = {type = pred.param_types[i], ast = argument(check.condition, i)} if !is_fixed_procedure(pred, i) else pred.procedures[i]}
 		search.scope.env = env
 		// Subchecks have their own states. The caller still needs the original
 		// checks in exactly the order of its proof results, even on early return.

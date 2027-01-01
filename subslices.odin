@@ -188,35 +188,29 @@ checked_slice :: proc(e: ^ast.Slice_Expr, value: Value, state: ^State) -> (part:
 	return part_of_slice(value, low, high), true
 }
 
-// Only for a read-only call argument or the source of copy. The temporary
-// snapshot cannot escape past a write to the array.
-temporary_array_view :: proc(arg: ^ast.Expr, state: ^State) -> (view: Value, found, ok: bool) {
-	part, slicing := strip_parens(arg).derived_expr.(^ast.Slice_Expr)
-	if !slicing do return {}, false, true
-	binding := lookup(state.env[:], plain_name(strip_parens(part.expr)))
-	if binding == nil || binding.value.kind != .Array do return {}, false, true
-	a := binding.value
-	if a.length > MOST_ROUNDS do return {}, false, unsupported(arg.pos, "a slice of a large fixed array")
-	view = zero(unique_type({kind = .Slice, element = a.element}))
-	view.len = int_const(i64(a.length))
-	for j in 0..<a.length {
-		k := int_const(i64(j))
-		item := as_int({type = a.element, ast = element_at(a.ast, k)})
-		view.ast = with_element(view.ast, k, item.ast)
-	}
-	view = checked_slice(part, view, state) or_return
-	return view, true, true
+// What is read from an array goes through int!(x), see as_int(). A slice that somebody copies to has nothing like that, so it gets these numbers.
+with_fitting_elements :: proc(state: ^State, slice: Value) -> (fitting: Value) {
+	if slice.kind != .Slice || !slice.is_loose || !has_numbers(slice.element) do return slice
+	fitting = fresh(state, "elements", slice.type, slice.len)
+	fitting.special = slice.special
+	are_same :: proc(a, b: Value, k: Term) -> Term { return equal(element_at(a.ast, k), as_int({type = b.element, ast = element_at(b.ast, k)}).ast) }
+	k := fresh_constant("k", int_sort)
+	if verifier.is_small do for i in i64(0)..<SMALL_LENGTH do assume(state, are_same(fitting, slice, int_const(i)))
+	else do assume(state, for_all({k}, {pattern(element_at(fitting.ast, k))}, are_same(fitting, slice, k)))
+	return fitting
 }
 
 copy_elements :: proc(call: ^ast.Call_Expr, state: ^State) -> (count: Value, ok: bool) {
 	if len(call.args) != 2 do return {}, unsupported(call.pos, "copy with this many arguments")
 	to := evaluate(call.args[0], state) or_return
-	from, found := temporary_array_view(call.args[1], state) or_return
-	if !found do from = evaluate(call.args[1], state) or_return
+	from := evaluate(call.args[1], state) or_return
+	from = with_fitting_elements(state, bytes_of(from) if from.kind == .String else from)
 	if to.kind != .Slice || from.type != to.type do return {}, unsupported(call.pos, "copying this")
+	if has_map(to.type.element) do return {}, unsupported(call.pos, "a copy of elements with a map in them (a change of one would be a change of the other too)")
 	place, is_variable := place_of(call.args[0], state)
 	if !is_variable do return {}, unsupported(call.args[0].pos, "copying into something without a name")
 	base := as_slice(value_of_target(state.env[place.variable].value, place.path))
+	elements_change(state, state.env[place.variable].value, place, call.pos, is_all = true) or_return
 	low := to.special.(Term) or_else int_const(0)
 	source, source_low := from.ast, int_const(0)
 	if functions := part_functions(sort_in(source)); is_app_of(source, functions.from) do source, source_low = argument(source, 0), argument(source, 1)

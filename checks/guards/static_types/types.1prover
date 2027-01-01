@@ -1,0 +1,41 @@
+package operands
+
+same :: pred(a: i8, b: u8) { a == b }
+call_literals :: lemma() { ensures same(1,1) }
+call_variables :: lemma(a: i8, b: u8) { ensures same(a,b) || !same(a,b) }
+cast_word :: lemma() { ensures i8(1) == u8(1) }
+cast_int :: lemma() { ensures int(1) == u8(1) }
+cast_float :: lemma() { ensures f32(1.0) == f64(1.0) }
+fraction :: lemma() { ensures i8(1) != 1.5 }
+typed :: func() -> int { 1 }
+result_type :: lemma() { ensures typed() == u8(1) }
+literal :: lemma(a: i8) { ensures a == 1 || a != 1 }
+converted :: lemma(a: i8, b: u8) { ensures int(a) == int(b) || int(a) != int(b) }
+exact :: lemma(a: i8) { ensures Zahl(a) == Zahl(int(a)) }
+same_width :: lemma() { ensures i8(1) == i8(u8(1)) }
+
+byte_ok :: pred(a: u8) { a == a }
+int_cast :: lemma() { ensures byte_ok(int(1)) }
+int_var :: lemma(a: int) { ensures byte_ok(a) }
+byte_literal :: lemma() { ensures byte_ok(1) }
+byte_cast :: lemma() { ensures byte_ok(u8(1)) }
+
+order :: pred(f: proc(a,b: $T) -> bool) { f == f }
+generator :: pred(f: proc() -> $T) { f == f }
+takes_int :: pred(f: proc(x: int) -> bool) { f == f }
+pair_ok :: lemma(f: proc(a,b: u8) -> bool) { ensures order(f) }
+result_ok :: lemma(f: proc() -> i8) { ensures generator(f) }
+pair_bad :: lemma(f: proc(a: u8, b: int) -> bool) { ensures order(f) }
+arity_bad :: lemma(f: proc(a,b: int) -> bool) { ensures takes_int(f) }
+return_bad :: lemma(f: proc(x: int) -> int) { ensures takes_int(f) }
+takes_slice :: pred(f: proc(x: []u8) -> bool) { f == f }
+slice_ok :: lemma(f: proc(x: []u8) -> bool) { ensures takes_slice(f) }
+slice_bad :: lemma(f: proc(x: []int) -> bool) { ensures takes_slice(f) }
+
+for_int :: pred(f: proc(x: int) -> bool) { true }
+for_byte :: pred(f: proc(x: u8) -> bool) { false }
+first :: pred{for_int, for_byte}
+second :: pred{for_byte, for_int}
+groups :: lemma(f: proc(x: int) -> bool, g: proc(x: u8) -> bool) {
+	ensures first(f) && second(f) && !first(g) && !second(g)
+}

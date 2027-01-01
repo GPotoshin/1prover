@@ -98,6 +98,7 @@ Loop :: struct {
 	index, element, elements: string,
 	key: string, // the second name, if it isn't the number of the element: for x, direction in table
 	value: string, // for key, value in m
+	over_map: string, // the name of m
 	is_reversed: bool, // #reverse for ..., where count_through() found no name for the elements
 	counted: string, // then #index still counts up from zero, and this is the other way round
 	is_reference: bool, // for &x in ..., then x is another name for the element
@@ -118,7 +119,21 @@ Header :: struct {
 execute_loop :: proc(statement: ^ast.For_Stmt, states: [dynamic]State) -> (out: [dynamic]State, ok: bool) {
 	before := states
 	if statement.init != nil do before = execute_statement(statement.init, before) or_return
-	return execute_iterations(Loop{statement = statement, body = statement.body, condition = statement.cond, post = statement.post, header = read_header(statement)}, before)
+	header := read_header(statement)
+	header.is_known &&= len(before) > 0 && comes_to_its_end(header, &before[0])
+	return execute_iterations(Loop{statement = statement, body = statement.body, condition = statement.cond, post = statement.post, header = header}, before)
+}
+
+// for i := u8(0); i <= 255; i += 1 never ends: after 255 comes 0.
+comes_to_its_end :: proc(header: Header, state: ^State) -> bool {
+	i := lookup(state.env[:], header.name)
+	if i == nil || i.value.type == nil || !is_integer_type(i.value.type) do return false
+	if header.shift != 0 && i.value.kind != .Int do return false // i + 4 can be a small number again
+	if !header.is_included do return true
+	if is_unknown_number(i.value.type) do return false
+	bound, is_constant := known_number(constant(header.bound).ast)
+	limits := limits_of(i.value.type)
+	return is_constant && i128(bound) != (limits.high if header.goes_up else limits.low)
 }
 
 // for i in a..<b | for i in a..=b | for x in array | for x, i in array | for &x in array | for x in Enum | for x in bit_set | for key, value in map
@@ -157,8 +172,13 @@ execute_range_loop :: proc(statement: ^ast.Range_Stmt, states: [dynamic]State) -
 				low = number_of_member(enum_value(left, first) or_return)
 				high = number_of_member(enum_value(left, last) or_return)
 			} else {
-				low = evaluate_kind(range.left, &state, .Int) or_return
-				high = evaluate_kind(range.right, &state, .Int) or_return
+				low = evaluate(range.left, &state) or_return
+				high = evaluate(range.right, &state) or_return
+				if sized := low.type if low.kind == .Sized else high.type; sized.kind == .Sized && !is_bits(sized) { // for i in 0..<n, where n is an i32, and then i is one too
+					low = as_type(low, sized, range.left) or_return
+					high = to_zahl(as_type(high, sized, range.right) or_return)
+					if range.op.kind != .Range_Half do has_to_hold(&state, less(high.ast, big_number(limits_of(sized).high)), statement.pos.line, fmt.tprintf("%s could be the largest %s, and a loop up to that one isn't supported", quoted(range.right), text_of_type(sized)))
+				} else do for value, i in ([2]Value{low, high}) do if value.kind != .Int do return {}, unsupported((range.left if i == 0 else range.right).pos, "a loop over a range of '%s'", text_of_type(value.type))
 			}
 			if range.op.kind != .Range_Half do high.ast = add(high.ast, int_const(1))
 		} else {
@@ -185,22 +205,29 @@ execute_range_loop :: proc(statement: ^ast.Range_Stmt, states: [dynamic]State) -
 			is_over_map := is_map(elements)
 			if is_over_map {
 				loop.element, loop.index, loop.value, loop.elements = names[0] if names[0] != "" else "#key", "", names[1], ""
+				loop.over_map = name_of_map(statement.expr)
 				elements = begin_with_map(loop, statement.expr, elements, &state) or_return
 			}
 			// Odin asks a dynamic array for its length in every round.
-			if place, is_variable := place_of(statement.expr, &state); is_variable && elements.kind == .Slice {
+			is_same := false // is it the same slice in every round?
+			if place, is_variable := place_of(statement.expr, &state); is_variable && elements.kind == .Slice && value_of_target(state.env[place.variable].value, place.path).kind != .Array {
 				changes: Changes
 				find_changes(&changes, loop.body)
 				add_what_is_behind(&changes, state.env[:])
 				name := state.env[place.variable].name
-				if changes.lengths[name] || is_reassigned(loop.body, name) do return {}, unsupported(statement.pos, "a loop over '%s' that changes how long it is,", name)
+				is_resized := changes.lengths[name] || is_reassigned(loop.body, name)
+				if len(place.path) > 0 {
+					is_same = !may_resize_part(changes, state.env[place.variable], place.path)
+					is_resized ||= elements.is_dynamic && !is_same
+				}
+				if is_resized do return {}, unsupported(statement.pos, "a loop over %s that changes how long it is,", quoted(statement.expr))
 			}
 			length := length_of(elements)
 			if length == nil do return {}, unsupported(statement.expr.pos, "a loop over this")
 			high.ast = add(low.ast, length) if loop.is_over_set else length
 			switch {
 			case is_over_map: append(&state.env, Binding{name = "#elements", value = elements})
-			case loop.is_reference:
+			case loop.is_reference || is_same && loop.elements == "" && !loop.is_over_runes && elements.memory != nil:
 				place, is_variable := place_of(statement.expr, &state)
 				if !is_variable do return {}, unsupported(statement.expr.pos, "changing the elements of something without a name")
 				if place.low == nil do place.low = int_const(0)
@@ -213,11 +240,16 @@ execute_range_loop :: proc(statement: ^ast.Range_Stmt, states: [dynamic]State) -
 				loop.elements = "#elements"
 			case loop.elements == "" && !loop.is_over_runes:
 				// Arrays are values. Keep the evaluated array, including a call
-				// result, and immutable slice fields for the entire loop.
-				is_kept := elements.kind == .Array || elements.kind == .Slice && (elements.is_loose || is_new_slice(statement.expr)) || is_enum || is_transmuted(statement.expr)
+				// result, for the entire loop. A write to the memory of a slice that is in a struct changes it here too, see note_write().
+				is_kept := elements.kind == .Array || elements.kind == .Slice && (elements.is_loose || elements.memory != nil || is_new_slice(statement.expr)) || is_enum || is_transmuted(statement.expr)
 				if !is_kept do return {}, unsupported(statement.expr.pos, "a loop over something without a name")
 				append(&state.env, Binding{name = "#elements", value = elements})
 			}
+		}
+		if looked_at := lookup(state.env[:], "#map").value.record.fields[BELONGS].type.element if loop.value != "" else elements_looked_at(loop, state.env[:]); looked_at != nil && !loop.is_reference && has_map(looked_at) {
+			changes: Changes
+			find_changes(&changes, loop.body)
+			if changes_a_map(changes, state.env[:]) do return {}, unsupported(statement.pos, "a loop over something with maps in it that changes a map (each element is a copy, and sees that too)")
 		}
 		if statement.reverse {
 			if is_range || loop.is_over_set || loop.is_over_runes || loop.value != "" || loop.element == "#key" || loop.is_reference || loop.key != "" do return {}, unsupported(statement.pos, "'#reverse' for this")
@@ -227,6 +259,12 @@ execute_range_loop :: proc(statement: ^ast.Range_Stmt, states: [dynamic]State) -
 		append(&state.env, Binding{name = "#end", value = high}, Binding{name = loop.index, value = low})
 	}
 	return execute_iterations(loop, states)
+}
+
+// What 'x' is in this loop, or nil if it has no x
+elements_looked_at :: proc(loop: Loop, env: []Binding) -> ^Type {
+	elements := lookup(env, loop.elements if loop.elements != "" else "#elements")
+	return elements.value.type.element if loop.element != "" && elements != nil && elements.value.type != nil else nil
 }
 
 /*
@@ -261,9 +299,15 @@ begin_with_map :: proc(loop: Loop, expression: ^ast.Expr, given: Value, state: ^
 	places := fresh_constant("places", z3.mk_array_sort(z3_context, sort_of(type), int_sort))
 	i, k := fresh_constant("i", int_sort), fresh_constant("k", sort_of(type))
 	key, is_key, at := element_at(keys.ast, i), element_at(is_there.ast, k), element_at(places, k)
-	assume(state, for_all({i}, {pattern(key)}, implies(and(at_most(int_const(0), i), less(i, keys.len)), and(element_at(is_there.ast, key), equal(element_at(places, key), i)))))
+	assume(state, for_all({i}, {pattern(key)}, implies(and(at_most(int_const(0), i), less(i, keys.len)), and(and(element_at(is_there.ast, key), equal(element_at(places, key), i)), equal(as_int({type = type, ast = key}).ast, key)))))
 	assume(state, for_all({k}, {pattern(is_key)} if allowed_in_pattern(is_key) else {pattern(at)}, implies(is_key, and(and(at_most(int_const(0), at), less(at, keys.len)), equal(element_at(keys.ast, at), k)))))
+	if loop.over_map != "" do note_seen(state, loop.over_map, is_there, keys, places)
 	return keys, true
+}
+
+name_of_map :: proc(expression: ^ast.Expr) -> string {
+	behind, is_behind := strip_parens(expression).derived_expr.(^ast.Deref_Expr)
+	return plain_name(behind.expr if is_behind else expression)
 }
 
 names_declared_in :: proc(node: ^ast.Node, name: string) -> []^ast.Expr {
@@ -331,18 +375,33 @@ execute_iterations :: proc(loop: Loop, before: [dynamic]State) -> (out: [dynamic
 		state := state
 		entry := slice.clone(state.env[:])
 		check_invariants(invariants[:], &state, line, .Before_Loop) or_return
+		for &candidate in candidates do candidate.memory.before = state.memory
 		check_candidates(candidates, &state, entry, .Before_Loop)
+		memory := state.memory
+		others_make_memory(&state)
+		for binding, i in entry[:depth] do if value := binding.value; value.type != nil && value.ast != nil {
+			if value.kind == .Slice && changes.lengths[binding.name] do forget_places_in(&state, i)
+			if value.kind != .Record || !changes.names[binding.name] || is_map(value) || !has_inner_slices(value.type) do continue
+			for _, j in value.record.fields do if changes.is_whole[binding.name] || written_in(changes, value.record, j, binding.name) & {.Length, .All} != {} do forget_places_in(&state, i, {{field = j}})
+		}
 		for &binding, i in state.env[:depth - (2 if is_range else 0)] do if changes.names[binding.name] || changes.behind[i] || changes.through[binding.name] && binding.value.kind == .Slice {
 			if place, is_other := binding.value.special.(^Place); is_other {
-				if !place.is_name && is_reassigned(loop.statement, binding.name) do return {}, unsupported(loop.statement.pos, "a loop where '%s' becomes another part of a variable in each round", binding.name)
+				if !place.is_name && place.low != nil && place.variable >= 0 && is_reassigned(loop.statement, binding.name) {
+					// s = s[1:] is another part of the same slice in each round.
+					moved := new_clone(place^)
+					moved.low, binding.value.len = fresh_constant("low", int_sort), fresh_length(binding.name)
+					binding.value.special = moved
+					whole := as_slice(value_of_target(state.env[place.variable].value, place.path))
+					assume(&state, and(is_length(binding.value.len), and(at_most(int_const(0), moved.low), at_most(add(moved.low, binding.value.len), whole.len))))
+				}
 				continue // the variable that it is for changes, see below
 			}
 			if lookup_position(entry[:depth], binding.name) != i && binding.value.kind != .Slice && !changes.behind[i] do continue
 			length := binding.value.len if !changes.lengths[binding.name] else nil
 			before := binding.value
-			if heap_pointer(before.type) && !changes.is_whole[binding.name] do continue
+			if heap_pointer(before.type) && !changes.is_whole[binding.name] || only_deep(changes, binding.name, before) do continue // see loop_changes()
 			if places, are_known := places_written_in(loop, changes, binding.name, &state); are_known && before.kind == .Slice {
-				for place in places do binding.value.ast = with_element(binding.value.ast, place, fresh(&state, binding.name, before.type.element).ast)
+				for place in places do binding.value.ast = with_element(binding.value.ast, place, stored(before.type.element, fresh(&state, binding.name, before.type.element)))
 				continue
 			}
 			if is_map(before) && loop.value != "" && loop.is_reference && loop_map_position(state) == i { // the keys stay
@@ -352,12 +411,13 @@ execute_iterations :: proc(loop: Loop, before: [dynamic]State) -> (out: [dynamic
 			}
 			if rest, is_known := outside_of_regions(&state, binding, i, changes.lengths[binding.name]); is_known do binding.value = rest
 			else do binding.value = fresh(&state, binding.name, binding.ghost_type) if binding.ghost_type != nil else fresh_real(&state, binding.name, before.type, length)
+			if before.kind == .Slice && !changes.lengths[binding.name] do binding.value.memory = before.memory
 			if before.kind != .Record || changes.is_whole[binding.name] do continue
-			for field, i in before.record.fields do if !changes.fields[fmt.tprintf("%s.%s", binding.name, field.name)] {
-				binding.value = with_change(binding.value, {{field = i}}, get_field(before, i))
-			}
+			binding.value = with_old_fields(&state, binding.value, before, changes, binding.name, memory)
 		}
+		loop_changes(&state, entry[:depth], loop, changes)
 		for _, i in state.env do tell_the_others(&state, i)
+		start := slice.clone(state.env[:depth])
 		state.abstract = true
 		index, end: Term
 		if is_range {
@@ -367,7 +427,9 @@ execute_iterations :: proc(loop: Loop, before: [dynamic]State) -> (out: [dynamic
 			from := interval_of(entry[depth-1].value)
 			is_in_order := from.high <= interval_of(state.env[depth-2].value).low
 			assume(&state, and(at_most(low, index), at_most(index, end) if is_in_order else or(at_most(index, end), equal(index, low))))
-			state.env[depth-1].value = with_interval(int_value(index), {from.low, max(from.high, interval_of(state.env[depth-2].value).high)})
+			counting := int_value(index)
+			if its := entry[depth-1].value.type; its.kind == .Sized do counting.type = its
+			state.env[depth-1].value = with_interval(counting, {from.low, max(from.high, interval_of(state.env[depth-2].value).high)})
 		}
 		if loop.header.is_known do assume_header(loop.header, &state, entry)
 		if verifier.collected.is_collecting do collect_ideas(loop, changes, &state, entry, invariants[:])
@@ -375,7 +437,7 @@ execute_iterations :: proc(loop: Loop, before: [dynamic]State) -> (out: [dynamic
 		for clause in invariants do assume(&state, evaluate_clause(clause, &scope) or_return)
 		assume_candidates(candidates, &state, entry)
 		note_use(.Invariant, invariants[:], scope_of(&state), line)
-		state.round = begin_round(line, state.env[:depth], entry)
+		state.round = begin_round(loop.statement, state.env[:depth], entry)
 		if is_range do append(&verifier.indices, index)
 		else if loop.header.is_known do append(&verifier.indices, lookup(state.env[:], loop.header.name).value.ast)
 		if loop.condition != nil {
@@ -386,6 +448,7 @@ execute_iterations :: proc(loop: Loop, before: [dynamic]State) -> (out: [dynamic
 			append(&out, fork(&state, at_most(end, index)))
 			assume(&state, less(index, end))
 			add_element(loop, &state)
+			if loop.over_map != "" do note_next_key(loop.over_map, &state)
 		}
 		measure: []Term
 		if decreases != nil {
@@ -402,6 +465,11 @@ execute_iterations :: proc(loop: Loop, before: [dynamic]State) -> (out: [dynamic
 		after = leave_scope(after, depth) or_return
 		if loop.post != nil && len(after) > 0 do after = execute_statement(loop.post, after) or_return
 		for &end_state in after {
+			must_stand_for_the_same(loop, start, end_state.env[:depth]) or_return
+			for binding, i in end_state.env[:depth] do if start[i].value.ast == entry[i].value.ast && start[i].value.ast != binding.value.ast && !is_gone(binding.value) && binding.value.type != nil && has_inside(binding.value.type, {.Slice}) {
+				return {}, unsupported(loop.statement.pos, "a loop that writes to memory of '%s' by another name", binding.name)
+			}
+			for binding, i in end_state.env[:depth] do if binding.value.ast != start[i].value.ast && !is_gone(binding.value) do must_be_there(&end_state, binding.value, line, fmt.tprintf("after a round '%s'", binding.name))
 			if is_range {
 				step := int_const(1)
 				if loop.is_over_runes {
@@ -423,18 +491,39 @@ execute_iterations :: proc(loop: Loop, before: [dynamic]State) -> (out: [dynamic
 	return out, true
 }
 
-// If a loop only writes to a[i], and i stays the same, then all other elements do too.
-places_written_in :: proc(loop: Loop, changes: Changes, name: string, state: ^State) -> (places: []Term, are_known: bool) {
-	MOST :: 4
-	if !changes.elements[name] || changes.lengths[name] || changes.by_another_name[name] || changes.through[name] do return
-	be_quiet()
-	own := make(map[string]bool) // the names from inside of the loop, which are something else in every round
+// What is proved about a round is only true for the next one if no name stands for something else by then.
+must_stand_for_the_same :: proc(loop: Loop, start, end: []Binding) -> (ok: bool) {
+	for binding, i in start do if !is_gone(binding.value) && !is_same_place(binding.value, end[i].value) {
+		a, a_is_one := binding.value.special.(^Place)
+		b, b_is_one := end[i].value.special.(^Place)
+		if a_is_one && b_is_one && a.low != nil && b.low != nil {
+			moved := b^
+			moved.low = a.low
+			if is_reassigned(loop.statement, binding.name) && is_same_place({special = a}, {special = &moved}) do continue
+		}
+		what := "may have been deleted" if is_gone(end[i].value) else "stands for a part of another variable"
+		return unsupported(loop.statement.pos, "a loop where '%s' %s after a round, and didn't before it", binding.name, what)
+	}
+	return true
+}
+
+// The names from inside of the loop, which are something else in every round
+names_inside :: proc(loop: Loop) -> (own: map[string]bool, ok: bool) {
 	own[loop.index], own[loop.element] = true, true
 	for node in nodes_in(loop.statement) do #partial switch n in node.derived {
 	case ^ast.Value_Decl: for declared in n.names do own[plain_name(declared)] = true
 	case ^ast.Range_Stmt: for declared in n.vals do own[plain_name(declared)] = true
 	case ^ast.Type_Switch_Stmt, ^ast.Proc_Lit: return
 	}
+	return own, true
+}
+
+// If a loop only writes to a[i], and i stays the same, then all other elements do too.
+places_written_in :: proc(loop: Loop, changes: Changes, name: string, state: ^State) -> (places: []Term, are_known: bool) {
+	MOST :: 4
+	if !changes.elements[name] || changes.lengths[name] || changes.by_another_name[name] || changes.through[name] do return
+	be_quiet()
+	own := names_inside(loop) or_return
 	found: [dynamic]Term
 	for part in ([]^ast.Node{loop.condition, loop.post, loop.body}) do if part != nil do for node in nodes_in(part) do #partial switch n in node.derived {
 	case ^ast.Assign_Stmt: for lhs in n.lhs {
@@ -498,8 +587,8 @@ add_element :: proc(loop: Loop, state: ^State) {
 		append(&state.env, Binding{name = loop.element, value = named_place(place, state)})
 		return
 	}
-	element := Value{type = elements.element, ast = element_at(elements.ast, index)}
-	append(&state.env, Binding{name = loop.element, value = element if elements.kind == .Slice && !elements.is_loose else as_int(element)})
+	element := element_of(elements, index)
+	append(&state.env, Binding{name = loop.element, value = element, is_copy = has_map(element.type)})
 	if loop.value == "" do return
 	whole, number := lookup(state.env[:], "#map").value, stored(element.type, as_int(element))
 	assume(state, is_key(whole, number))
@@ -509,7 +598,7 @@ add_element :: proc(loop: Loop, state: ^State) {
 		place.is_name = true
 		value = named_place(place, state)
 	}
-	append(&state.env, Binding{name = loop.value, value = value})
+	append(&state.env, Binding{name = loop.value, value = value, is_copy = !loop.is_reference && has_map(value.type)})
 }
 
 MOST_ROUNDS :: 16
@@ -523,7 +612,8 @@ rounds_of :: proc(loop: Loop, states: []State) -> (rounds: i64, is_known: bool) 
 		else {
 			state := state
 			start = lookup(state.env[:], loop.header.name).value
-			end = evaluate_kind(loop.header.bound, &state, .Int) or_return
+			end = evaluate(loop.header.bound, &state) or_return
+			if !has_numbers(start.type) || !has_numbers(end.type) do return
 		}
 		n := known_number(simplified(sub(end.ast, start.ast))) or_return
 		if !is_range do n = (n if loop.header.goes_up else -n) + i64(loop.header.is_included) - loop.header.shift
@@ -534,10 +624,10 @@ rounds_of :: proc(loop: Loop, states: []State) -> (rounds: i64, is_known: bool) 
 	return rounds, true
 }
 
-begin_round :: proc(line: int, env, entry: []Binding) -> ^Round {
+begin_round :: proc(loop: ^ast.Stmt, env, entry: []Binding) -> ^Round {
 	changed: [dynamic]Binding
 	for binding, i in env do if binding.value.ast != entry[i].value.ast && binding.name[0] != '#' do append(&changed, binding)
-	return new_clone(Round{line, changed[:]})
+	return new_clone(Round{loop.pos.line, loop.pos.offset, verifier.loops, changed[:]})
 }
 
 // One round after the other, without invariants. With a spec what comes after the last round is left out.
@@ -606,12 +696,12 @@ join_states :: proc(state: ^State, other: State, condition: Term) -> bool {
 		if label.name != other.labels[i].name || len(label.env) != len(other.labels[i].env) do return false
 		for binding, j in label.env {
 			b := other.labels[i].env[j]
-			if binding.name != b.name || binding.value.type != b.value.type || binding.value.ast != b.value.ast || binding.value.len != b.value.len || !is_same_procedure(binding.value, b.value) do return false
+			if binding.name != b.name || binding.value.type != b.value.type || binding.value.ast != b.value.ast || binding.value.len != b.value.len do return false
 		}
 	}
 	for binding, i in state.env {
 		a, b := binding.value, other.env[i].value
-		if binding.name != other.env[i].name || binding.later != other.env[i].later || binding.ghost_type != other.env[i].ghost_type || a.type != b.type || a.is_loose != b.is_loose || a.is_untyped != b.is_untyped || !is_same_procedure(a, b) || !is_same_place(a, b) || (a.len == nil) != (b.len == nil) do return false
+		if binding.name != other.env[i].name || binding.later != other.env[i].later || binding.ghost_type != other.env[i].ghost_type || a.type != b.type || a.is_loose != b.is_loose || a.is_untyped != b.is_untyped || !is_same_place(a, b) || (a.len == nil) != (b.len == nil) do return false
 	}
 	env := slice.clone_to_dynamic(state.env[:])
 	for &binding, i in env {
@@ -622,8 +712,10 @@ join_states :: proc(state: ^State, other: State, condition: Term) -> bool {
 		value.ast = if_then_else(condition, value.ast, second.ast)
 		if has_numbers(value.type) do with_interval(value^, interval)
 		if value.len != nil do value.len = if_then_else(condition, value.len, second.len)
+		if value.memory != second.memory do value.memory = if_then_else(condition, value.memory, second.memory) if value.memory != nil && second.memory != nil else nil
 	}
 	state.env = env
+	if a, b := state.memory, other.memory; a != b do state.memory = simplified(if_then_else(less(a, b), b, a)) if a != nil && b != nil else nil
 	state.abstract ||= other.abstract
 	return true
 }
@@ -673,10 +765,7 @@ read_header :: proc(statement: ^ast.For_Stmt) -> (header: Header) {
 		if plain_name(left) != name || !stays_the_same(right, everywhere) do continue
 		if goes_up && op != .Lt && op != .Lt_Eq || !goes_up && op != .Gt && op != .Gt_Eq do continue
 		is_included := op == .Lt_Eq || op == .Gt_Eq
-		if is_included {
-			bound := known_number(constant(right).ast) or_continue
-			if bound == (max(i64) if goes_up else min(i64)) do continue
-		}
+		if is_included do _ = known_number(constant(right).ast) or_continue
 		return {is_known = true, name = name, bound = right, goes_up = goes_up, is_included = is_included, shift = shift}
 	}
 	return
@@ -711,7 +800,8 @@ assume_header :: proc(header: Header, state: ^State, entry: []Binding) {
 	bound, ok := evaluate(header.bound, state)
 	i := lookup(state.env[:], header.name)
 	start := lookup(entry, header.name)
-	if !ok || i == nil || start == nil || bound.kind != .Int || i.value.kind != .Int do return
+	if !ok || i == nil || start == nil || !has_numbers(i.value.type) do return
+	if bound, ok = coerce(bound, i.value.type); !ok || !has_numbers(bound.type) do return
 	last := bound.ast
 	from, to := interval_of(start.value), interval_of(bound)
 	if header.goes_up {
@@ -752,6 +842,7 @@ evaluate_candidate :: proc(candidate: Loop_Candidate, state: ^State, entry: []Bi
 		if now == nil || before == nil do return
 		return at_most(depth_of(now.value), depth_of(before.value)), true
 	}
+	if candidate.memory.kind != .None do return about_memory(candidate.memory, state.env[:], entry)
 	scope := scope_of(state)
 	labels := slice.clone_to_dynamic(scope.labels)
 	append(&labels, Label{"#loop", entry})

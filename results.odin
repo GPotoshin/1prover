@@ -70,7 +70,7 @@ axioms_of :: proc(theorem: ^Theorem) -> []string {
 }
 
 // What has to be true besides the requires, so that the proof says something about the program
-Condition :: enum { Ends, Finite, Axioms, Trusted, Not_Stopped }
+Condition :: enum { Ends, Finite, Axioms, Trusted, Not_Stopped, Procedures, Variables }
 
 conditions_of :: proc(theorem: ^Theorem) -> (texts: []string, kinds: bit_set[Condition]) {
 	has_floats, trusted, stopping := false, map[string]bool{}, map[string]bool{}
@@ -92,6 +92,10 @@ conditions_of :: proc(theorem: ^Theorem) -> (texts: []string, kinds: bit_set[Con
 	if axioms := axioms_of(theorem); len(axioms) > 0 do add(&conditions, &kinds, .Axioms, "relying on the axiom%s %s", "s" if len(axioms) > 1 else "", some_of(axioms))
 	if len(trusted) > 0 do add(&conditions, &kinds, .Trusted, "trusting %s", some_of(slice.map_keys(trusted) or_else nil))
 	if len(stopping) > 0 do add(&conditions, &kinds, .Not_Stopped, "if no ensure stops it in %s", some_of(slice.map_keys(stopping) or_else nil))
+	tables: [dynamic]string
+	for used in all do for name in used.tables do add_once(&tables, name)
+	if len(tables) > 0 do add(&conditions, &kinds, .Variables, "if nobody changes %s", some_of(tables[:]))
+	for text in real(theorem).assumed do add(&conditions, &kinds, .Procedures, "%s", text) // who calls it has shown that already
 	return conditions[:], kinds
 }
 
@@ -131,11 +135,11 @@ log_results :: proc(source: ^Source_File) {
 	work: time.Duration
 	for theorem in verifier.all {
 		if theorem.state == .Not_Needed || source_of(line_of(theorem)) != source do continue
-		if theorem.is_about_axioms {
+		if theorem.is_about_axioms || theorem.is_about_definitions {
 			statistics.time += theorem.time
 			work += theorem.time
 			if theorem.is_reliable do continue
-			if theorem.state != .Not_Tried {
+			if theorem.state != .Not_Tried && theorem.is_about_axioms {
 				names: [dynamic]string
 				for lemma in theorem.calls do append(&names, lemma.name)
 				tell(.Wrong, line_of(theorem), "", "the axioms contradict each other%s, so they would prove anything",

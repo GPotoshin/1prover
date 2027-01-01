@@ -42,7 +42,7 @@ clock_from_duration :: contract {
 	ensures 0 <= hour && hour < 24
 	ensures 0 <= min && min < 60
 	ensures 0 <= sec && sec < 60
-	ensures hour * 3600 + min * 60 + sec == (i64(d) / 1000000000) % 86400
+	ensures i64(hour * 3600 + min * 60 + sec) == (i64(d) / 1000000000) % 86400
 }
 
 // _sec = t._nsec/1e9 + INTERNAL_TO_ABSOLUTE stays positive for every i64

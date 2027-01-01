@@ -2,6 +2,7 @@ package main
 
 import "core:fmt"
 import "core:odin/ast"
+import "core:slice"
 import "core:strings"
 import "z3"
 
@@ -12,7 +13,7 @@ For Z3 a union is a type like the pointers: it is nil, or it has a constructor f
 its fields, where only one of them is there. A pointer to a union goes to a struct with the union in its only field.
 */
 
-is_inductive :: proc(type: ^Type) -> bool { return type.kind == .Pointer || type.kind == .Union }
+is_inductive :: proc(type: ^Type) -> bool { return type.kind == .Pointer && !heap_pointer(type) || type.kind == .Union }
 is_union :: proc(type: ^Type) -> bool { return type != nil && type.kind == .Union }
 
 read_variants :: proc(record: ^Record, variants: []^ast.Expr, kind: ast.Union_Type_Kind) -> (fields: []Param, ok: bool) {
@@ -20,7 +21,7 @@ read_variants :: proc(record: ^Record, variants: []^ast.Expr, kind: ast.Union_Ty
 	fields = make([]Param, len(variants))
 	for variant, i in variants {
 		type := read_type(variant, variant.pos) or_return
-		if type.kind == .Slice || type.kind == .Procedure || type.kind == .Array && has_struct(type.element) do return
+		if type.kind == .Slice || type.kind == .Array && has_struct(type.element) do return
 		fields[i] = {strings.clone(text_of_type(type)), type}
 	}
 	return fields, true
@@ -63,9 +64,16 @@ to_union :: proc(value: Value, type: ^Type) -> (result: Value, ok: bool) {
 		position, value = i, fitting
 	}
 	if position < 0 do return value, false
+	if type.record.name == CSTRING {
+		bytes, is_literal := known_bytes_of(value.ast)
+		if !is_literal || slice.contains(bytes, 0) do return value, false
+	}
 	declare_record(type.record)
 	return {type = type, ast = apply(type.record.makers[position], stored(type.record.fields[position].type, value))}, true
 }
+
+// In a switch a literal is compared like a variable, and that is another question for a cstring, see binary_with_types().
+as_case :: proc(value: Value, type: ^Type) -> Value { return coerce(value, type) or_else value if type != nil && type.kind == .Union && type.record.name == CSTRING else value }
 
 has_variant :: proc(value: Value, position: int) -> Term {
 	declare_record(value.record)

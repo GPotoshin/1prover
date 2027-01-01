@@ -14,7 +14,7 @@ CELLS :: 81
 /* @Verif
 Grid :: map[int]int
 
-is_grid :: pred(g) {
+is_grid :: pred(g: []int) {
 	len(g) == CELLS && (forall i in 0..<CELLS :: g[i] in 0..=9)
 }
 */
@@ -34,7 +34,7 @@ cell :: func(c: Chunks, i, o: int) -> int {
 	c.start[i] + c.offsets[o]
 }
 
-well_formed :: pred(c) {
+well_formed :: pred(c: Chunks) {
 	(forall i in 0..<CELLS, o in 0..<9 :: cell(c, i, o) in 0..<CELLS) &&
 	(forall i in 0..<CELLS, j in 0..<CELLS, o in 0..<9 :: cell(c, j, o) == i ==> c.start[i] == c.start[j])
 }
@@ -48,26 +48,26 @@ Sudoku :: struct {
 
 // No number from 1 to 9 is there twice among the first n cells of the chunk of i.
 /* @Verif
-valid_part :: pred(g, c, i, n) {
+valid_part :: pred(g: Grid, c: Chunks, i, n: int) {
 	forall o in 0..<n, p in 0..<n :: o != p && g[cell(c, i, o)] in 1..=9 ==>
 		g[cell(c, i, o)] != g[cell(c, i, p)]
 }
 
-valid_at :: pred(s, g, i) {
+valid_at :: pred(s: Sudoku, g: Grid, i: int) {
 	valid_part(g, s.columns, i, 9) && valid_part(g, s.rows, i, 9) && valid_part(g, s.squares, i, 9)
 }
 
-valid_chunks :: pred(g, c, n) {
+valid_chunks :: pred(g: Grid, c: Chunks, n: int) {
 	forall i in 0..<n, o in 0..<9, p in 0..<9 :: o != p && g[cell(c, i, o)] in 1..=9 ==>
 		g[cell(c, i, o)] != g[cell(c, i, p)]
 }
 
 // for all of the cells before the cell n
-valid_up_to :: pred(s, g, n) {
+valid_up_to :: pred(s: Sudoku, g: Grid, n: int) {
 	valid_chunks(g, s.columns, n) && valid_chunks(g, s.rows, n) && valid_chunks(g, s.squares, n)
 }
 
-full_up_to :: pred(g, n) {
+full_up_to :: pred(g: Grid, n: int) {
 	forall i in 0..<n :: g[i] in 1..=9
 }
 */
@@ -75,7 +75,7 @@ full_up_to :: pred(g, n) {
 // The grid h has all of the numbers of g, is full, and is valid. Its first cell being full follows from that,
 // but it is what Z3 recognizes a grid by.
 /* @Verif
-is_solution :: pred(s, h, g) {
+is_solution :: pred(s: Sudoku, h, g: Grid) {
 	h[0] > 0 && (forall i in 0..<CELLS :: g[i] != 0 ==> h[i] == g[i]) && full_up_to(h, CELLS) && valid_up_to(s, h, CELLS)
 }
 */
@@ -142,7 +142,7 @@ is_valid :: proc(s: Sudoku, g: []int, i: int) -> bool {
 
 // Only the chunks of i can become wrong when the cell i changes.
 /* @Verif
-same_but :: pred(g, h, i) {
+same_but :: pred(g, h: Grid, i: int) {
 	forall x in 0..<CELLS :: x != i ==> g[x] == h[x]
 }
 

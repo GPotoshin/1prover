@@ -28,7 +28,7 @@
 | help for a proof | `assert`, `use`, `ghost`, `witness`, and `proof { ... }` in a lemma |
 | definitions | `name :: pred(...) { ... }`, `name :: func(...) -> type { ... }`, `lemma`, `axiom`, types, and `@(abstract)` for one without a body |
 | expressions | those of Odin, and `==>`, `forall`, `exists`, `old(x)`, `at(x, label)`, `Nat` and `Zahl` (numbers without a limit) |
-| built in | `is_sorted`, `is_sorted_down`, `is_permutation`, `is_swapped`, `is_disjoint`, `is_unique`, `is_prefix`, `is_suffix`, `is_subsequence`, `is_strict_weak_order`, `sum`, `product`, `min_value`, `max_value`, `count_equal`, `unchanged`, and those in [built_in.1prover](built_in.1prover) |
+| built in | `is_sorted`, `is_sorted_down`, `is_permutation`, `is_swapped`, `is_disjoint`, `is_unique`, `is_prefix`, `is_suffix`, `is_subsequence`, `is_strict_weak_order`, `is_pure`, `sum`, `product`, `min_value`, `max_value`, `count_equal`, `unchanged`, and those in [built_in.1prover](built_in.1prover) |
 | exact numbers | `#Real(...)`, `@Verif @Real`, and `Real` with `exp`, `ln`, `log2`, `sqrt`, `cos` and `abs` |
 
 [clauses.odin](test/language/clauses/clauses.odin) has all of them in one file that is proved.

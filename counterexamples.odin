@@ -66,27 +66,39 @@ value_in :: proc(model: ^z3.Model, a: Term) -> Term {
 	return value if z3.model_eval(z3_context, model, with_limits(with_shape(revealed(a))), true, &value) else a
 }
 
+// What int!(x) is for an x that doesn't fit is free to choose, see as_int(). For an unknown T it is not: T!(x) is also what Odin makes of x there.
+has_choice :: proc(type: ^Type) -> bool { return type != type_stored_nat && !is_unknown_number(type) }
+
 // What a function like int!(x) means, and not only what is known about it. A model only knows it for the numbers that the check was about.
 with_limits :: proc(a: Term, is_total := false) -> Term {
 	names: [dynamic]^z3.Func_Decl
 	bodies: [dynamic]Term
 	x := z3.mk_bound(z3_context, 0, int_sort)
-	for limited in verifier.limited_types do if limited.type != type_stored_nat {
-		append(&names, limited.type.limited)
-		append(&bodies, if_then_else(fits_type(limited.type, x), x, int_const(0) if is_total else apply(limited.type.limited, x)))
+	for limited in verifier.limited_types do if has_choice(limited.type) {
+		append(&names, encodings.limits[limited.type])
+		append(&bodies, if_then_else(fits_type(limited.type, x), x, int_const(0) if is_total else apply(encodings.limits[limited.type], x)))
 	}
 	return without_codes(replaced_functions(a, names[:], bodies[:]))
 }
 
 print_number :: proc(model: ^z3.Model, value: Value) {
 	value := value
-	if is_app_of(value.ast, value.limited) {
+	if is_app_of(value.ast, encodings.limits[value.type]) {
 		inside := argument(value.ast, 0)
 		if value_in(model, fits_type(value.type, inside)) == true_formula do value.ast = inside
 	}
 	number := number_in(model, value.ast)
 	is_near_limit ||= len(strings.trim_prefix(number, "-")) == 19
 	log("%v", number)
+}
+
+print_fields :: proc(model: ^z3.Model, value: Value, depth: int) {
+	log("{{")
+	for field, i in value.record.fields {
+		log("%s%s = ", ", " if i > 0 else "", field.name)
+		print_value(model, get_field(value, i), depth + 1)
+	}
+	log("}}")
 }
 
 print_value :: proc(model: ^z3.Model, value: Value, depth := 0) {
@@ -102,7 +114,10 @@ print_value :: proc(model: ^z3.Model, value: Value, depth := 0) {
 	case .Enum:
 		text := strings.trim(string(z3.ast_to_string(z3_context, value_in(model, value.ast))), "|")
 		log("%s", text[max(strings.last_index_byte(text, '.'), 0):])
-	case .Unknown, .Map, .Procedure: log("...")
+	case .Procedure:
+		known := known_procedure({ast = value_in(model, value.ast)})
+		log("%s", "nil" if value_in(model, value.ast) == int_const(0) else name_in_file(known.name) if known != nil else "a procedure")
+	case .Unknown, .Map, .Type: log("...")
 	case .Int: print_number(model, value)
 	case .Real: print_real(model, value)
 	case .Bool: log("%v", value_in(model, value.ast) == true_formula)
@@ -130,14 +145,10 @@ print_value :: proc(model: ^z3.Model, value: Value, depth := 0) {
 				return
 			}
 		}
-		log("{{")
-		for field, i in value.record.fields {
-			if i > 0 do log(", ")
-			log("%s = ", field.name)
-			print_value(model, get_field(value, i), depth + 1)
-		}
-		log("}}")
+		print_fields(model, value, depth)
+	case .Row: print_fields(model, value, depth)
 	case .Slice, .Array:
+
 		length := value.length
 		if value.kind == .Slice do length, _ = strconv.parse_int(number_in(model, value.len), 10)
 		log("[")
@@ -153,7 +164,7 @@ print_value :: proc(model: ^z3.Model, value: Value, depth := 0) {
 		is_long := length > SHOWN && !prints_everything
 		seen := 0
 		for ; seen < min(length, 200) && (shown < 2 * SHOWN || prints_everything); seen += 1 {
-			now := text_of_value(model, as_int(Value{type = value.type.element, ast = element_at(value.ast, int_const(i64(seen)))}), depth)
+			now := text_of_value(model, as_int(element_of(value, int_const(i64(seen)))), depth)
 			if is_long && now == before && times > 0 {
 				times += 1
 				continue

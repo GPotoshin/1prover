@@ -105,8 +105,8 @@ make_table :: proc(pat: string) -> [256]int {
 requires len(pat) <= len(text) && len(pat) < max(int)
 // The invariant Why3 puts on the table: the shifts of the characters that are in the pattern, and nothing about the others
 requires forall c in 0..<256 :: 0 <= sht[c] && sht[c] <= len(pat) + 1
-requires forall c in 0..<256 :: sht[c] != 0 ==> forall j in 1..<sht[c] :: pat[len(pat) - j] != c
-requires forall c in 0..<256 :: sht[c] == 0 ==> forall j in 0..<len(pat) :: pat[j] != c
+requires forall c in 0..<256 :: sht[c] != 0 ==> forall j in 1..<sht[c] :: int(pat[len(pat) - j]) != c
+requires forall c in 0..<256 :: sht[c] == 0 ==> forall j in 0..<len(pat) :: int(pat[j]) != c
 ensures -1 <= result && result <= len(text) - len(pat)
 ensures result == -1 ==> forall j in 0..<len(text) - len(pat) + 1 :: !matches(pat, text, j)
 ensures result != -1 ==> matches(pat, text, result)

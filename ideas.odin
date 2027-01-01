@@ -292,7 +292,7 @@ collect_ideas :: proc(loop: Loop, changes: Changes, state: ^State, entry: []Bind
 		if only_changes_at_the_end(loop.body, binding.name) do continue
 		its_changed := changes.names[binding.name] || changes.elements[binding.name] || changes.lengths[binding.name] || changes.is_whole[binding.name] || binding.name == loop.index
 		#partial switch binding.value.kind {
-		case .Int, .Sized: if its_changed == is_changed && len(numbers) < 9 do append(&numbers, Atom{make_node(.Ident, line, binding.name), binding.name, is_changed})
+		case .Int, .Sized, .Unknown: if is_integer_type(binding.value.type) && its_changed == is_changed && len(numbers) < 9 do append(&numbers, Atom{make_node(.Ident, line, binding.name), binding.name, is_changed})
 		case .Slice:
 			if len(slices) < 4 && its_changed == is_changed do append(&slices, Atom{make_node(.Ident, line, binding.name), binding.name, is_changed})
 			if changes.lengths[binding.name] == is_changed && len(numbers) < 9 {
@@ -325,7 +325,7 @@ collect_ideas :: proc(loop: Loop, changes: Changes, state: ^State, entry: []Bind
 			if is_leaf {
 				text := strings.clone(text_of_new_node(node))
 				binding := lookup(state.env[:], text)
-				is_number := node.type == .Func || text == result || text == "result" || binding != nil && binding.value.type != nil && (binding.value.kind == .Int || binding.value.kind == .Sized)
+				is_number := node.type == .Func || text == result || text == "result" || binding != nil && binding.value.type != nil && is_integer_type(binding.value.type)
 				if is_number do add_once(leaves, text)
 				return
 			}
@@ -669,12 +669,12 @@ wait_for_rival :: proc(work: time.Duration) {
 	for verifier.rival.process != 0 do if wait_for({verifier.rival.from}, 200)[0] && hear_rival() do give_way(work)
 }
 
-// It sees that its pipe is closed, and gives its tokens back. If it's busy with the compiler then it has none.
+// It sees that its pipe is closed, or ends right away if it is busy.
 stop_rival :: proc() {
 	rival := verifier.rival
 	if rival.process == 0 do return
 	close_pipe(rival.to)
-	if !wait_for({rival.from}, 200)[0] do stop_process(rival.process)
+	if !wait_for({rival.from}, 200)[0] do end_process(rival.process)
 	close_pipe(rival.from)
 	end_of(rival.process)
 	verifier.rival = {}

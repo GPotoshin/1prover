@@ -213,6 +213,7 @@ difference_of :: proc(low, high: Term) -> (difference: Term, number: i128) {
 
 known_difference :: proc(bounds: ^Bounds, low, high: Term) -> (between: Interval) {
 	between = ANYTHING
+	if sort_in(low) != int_sort do return // two keys of a map
 	difference, number := difference_of(low, high)
 	if is_number(difference) do between = interval_of_number(difference)
 	if known, is_known := bounds.differences[difference]; is_known do between = {plus(known.low, number), plus(known.high, number)}
@@ -335,7 +336,7 @@ bounded_by_parts :: proc(bounds: ^Bounds, ast: Term) -> (result: Bounded) {
 		// Z3's remainder for a negative dividend can be larger than its magnitude.
 		if parts[1].low > 0 do result.interval = nonnegative_remainder(parts[0].interval if parts[0].low >= 0 else {0, max(i128)}, parts[1].interval)
 	case z3.OP_UNINTERPRETED:
-		if bounds.has_differences && count == 1 do for limited in verifier.limited_types do if function_of(ast) == limited.type.limited && is_inside(parts[0].interval, limits_of(limited.type)) do return parts[0]
+		if bounds.has_differences && count == 1 do for limited in verifier.limited_types do if function_of(ast) == encodings.limits[limited.type] && is_inside(parts[0].interval, limits_inside(limited.type)) do return parts[0]
 	}
 	return
 }

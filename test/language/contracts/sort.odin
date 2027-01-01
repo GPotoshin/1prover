@@ -20,3 +20,18 @@ sum_up_to :: proc(n: int) -> int {
 twice :: proc(n: int) -> int { return n + n }
 
 four_times :: proc(n: int) -> int { return twice(twice(n)) }
+
+// Each has an 'add' of its own, and a contract names it with the procedure around it.
+three_times :: proc(n: int) -> int {
+	add :: proc(x, n: int) -> int {
+		y := x
+		for i in 0..<2 do y += n
+		return y
+	}
+	return add(n, n)
+}
+
+next_but_one :: proc(n: int) -> int {
+	add :: proc(x: int) -> int { return x + 2 }
+	return add(n)
+}

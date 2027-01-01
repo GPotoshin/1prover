@@ -44,7 +44,7 @@ ieee_conversion :: proc(value: Value, type: ^Type) -> (converted: Value, ok: boo
 	converted.type = type
 	if value.kind == .Int || value.is_signed do converted.ast = z3.mk_fpa_to_fp_signed(z3_context, rm, word, sort)
 	else do converted.ast = z3.mk_fpa_to_fp_unsigned(z3_context, rm, word, sort)
-	verifier.ieee_classes[converted.ast] = {nan = false_formula, finite = width <= 64 || type.length == 64}
+	verifier.ieee_classes[converted.ast] = {nan = false_formula, finite = type.length == 64 || type.length == 32 && width <= 64 || width <= 15}
 	return converted, true
 }
 
@@ -108,8 +108,7 @@ ieee_exactly :: proc(op: tokenizer.Token_Kind, left, right: Value) -> (value: Va
 		if op == .Cmp_Eq || op == .Not_Eq do return bool_value(false_formula if op == .Cmp_Eq else true_formula), true
 		is_upper := op == .Lt || op == .Lt_Eq // then the largest float below it is the limit, and otherwise the smallest one above it
 		if is_true(real_less(exact, float_number(near))) == is_upper {
-			towards := min(f64) if is_upper else max(f64)
-			near = f64(math.nextafter(f32(near), f32(towards))) if x.length == 32 else math.nextafter(near, towards)
+			near = next_float(near, x.length, !is_upper)
 		}
 		op = .Lt_Eq if is_upper else .Gt_Eq
 	}
@@ -139,7 +138,8 @@ print_ieee :: proc(a: Term, bits: int) {
 	}
 	word: u64
 	if z3.get_numeral_uint64(z3_context, simplified(z3.mk_fpa_to_ieee_bv(z3_context, a)), &word) {
-		if bits == 32 do log("%v", transmute(f32)u32(word))
+		if bits == 16 do log("%v", transmute(f16)u16(word))
+		else if bits == 32 do log("%v", transmute(f32)u32(word))
 		else do log("%v", transmute(f64)word)
 	} else do log("%s", string(z3.ast_to_string(z3_context, a)))
 }

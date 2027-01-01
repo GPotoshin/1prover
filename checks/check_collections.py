@@ -43,7 +43,7 @@ def main(binary):
         shutil.copy(ROOT / "built_in.1prover", copy.parent)
         original = verify(binary, home, source)
         trusted = Counter(name for name, result, _ in original if result == "trusted")
-        if trusted != TRUSTED or Counter(t[1] for t in original) != {"proved": 164, "trusted": 14}:
+        if trusted != TRUSTED or Counter(t[1] for t in original) != {"proved": 169, "trusted": 14}:
             raise SystemExit(f"Review the changed collection inventory and trust set\n{original}")
         for name in ("hex_digit", "encode_rune", "decode_rune_in_string", "rune_count_in_string",
                      "decode_to_utf8", "day_of_week", "precise_clock_from_duration"):
@@ -56,7 +56,7 @@ def main(binary):
             if verify(binary, home, folder) != original:
                 raise SystemExit(f"Changed verdicts after moving to {folder}")
         bits = verify(binary, home, copy / "core/math/bits/bits.1prover")
-        if len(bits) != 42 or Counter(bits) - Counter(original):
+        if len(bits) != 45 or Counter(bits) - Counter(original):
             raise SystemExit("The standalone bits inventory differs from the full run")
         verify(binary, home, source, copy, mixed=True)
 

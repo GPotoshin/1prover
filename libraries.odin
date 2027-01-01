@@ -183,6 +183,11 @@ original_line :: proc(path: string, line: int) -> int {
 	return 0
 }
 
+own_declaration :: proc(g: ^Generator, theorem: ^Theorem) -> ^ast.Value_Decl {
+	for value_decl in decls_of(g.tree) do for value in value_decl.values do if lit, is_lit := value.derived_expr.(^ast.Proc_Lit); is_lit && lit.pos.offset == theorem.lit.pos.offset do return value_decl
+	return nil
+}
+
 write_library :: proc(folder: string, source: ^Source_File, files: []^Odin_File, off: map[string]string) -> ^Generator {
 	g := new(Generator)
 	append(&g.pieces, Piece{})
@@ -194,9 +199,10 @@ write_library :: proc(folder: string, source: ^Source_File, files: []^Odin_File,
 	// Without the lemmas that 1prover has found: they come and go, and every process has to give the same numbers to the pieces.
 	for theorem in verifier.all do if !theorem.is_discovered && (theorem.lit != nil || theorem.lemma != nil) {
 		its := source_of(line_of(theorem))
-		if its == nil || theorem.real != nil && theorem.owner != source.owner || theorem.is_about_axioms do continue
+		if its == nil || theorem.real != nil && theorem.owner != source.owner || theorem.is_about_axioms || theorem.is_about_definitions do continue
 		if theorem.lemma == nil && (its.file == nil || !slice.contains(files, its.file)) do continue
 		if theorem.lemma != nil && its.owner != source.owner do continue
+		if theorem.lemma == nil && own_declaration(g, theorem) == nil do continue // it is inside of another one
 		g.tests[theorem] = add_piece(g, {kind = .Test, theorem = theorem, line = line_of(theorem), what = theorem.name})
 		append(&theorems, theorem)
 	}
@@ -263,15 +269,22 @@ write_library :: proc(folder: string, source: ^Source_File, files: []^Odin_File,
 		text := strings.to_string(b)
 		// In the text of the whole package the first lines of a file are blank.
 		old := file.tree.src[:file.tree.pkg_decl.end.offset]
-		head := fmt.tprintf("%s%s", old[:strings.last_index(old, file.tree.pkg_name)], LIBRARY_PACKAGE)
+		head := fmt.tprintf("%s%s%s", old[:strings.last_index(old, file.tree.pkg_name)], LIBRARY_PACKAGE, own_imports(source.owner, text))
 		text = fmt.aprintf("%s%s", head, text[len(old):])
-		for &span in spans do span.at += len(head) - len(old)
+		// The package declaration was replaced. Only the part of each
+		// copied span after it still has a source location.
+		for &span in spans {
+			removed := clamp(len(old) - span.at, 0, span.length)
+			span.from += removed
+			span.length -= removed
+			span.at = len(head) + max(span.at - len(old), 0)
+		}
+		text = without_marks_in(text, spans)
 		write(&written, folder, path, text, spans)
 	}
 	for path in source.owner.left_out do append(&written, [2]string{real_path(path), ""})
 	directory := real_path(source.owner.directory)
 	for file in SUPPORT do write(&written, folder, fmt.aprintf("%s/%s", directory, file[0]), without_part(strings.replace(file[1], "package support", "package " + LIBRARY_PACKAGE, 1) or_else ""))
-	fmt.sbprintf(&text, "package %s\n", LIBRARY_PACKAGE)
 	strings.write_string(&text, strings.to_string(g.extra))
 	for ghost in verifier.ghosts do fmt.sbprintf(&text, "%s: %s\n", ghost.name, code_of_type_name(ghost.type, nil))
 	// The letters that the code looks for
@@ -280,8 +293,16 @@ write_library :: proc(folder: string, source: ^Source_File, files: []^Odin_File,
 	fmt.sbprintf(&text, "@(rodata)\nff_letters := [?]rune{{%s}}\n", strings.join(letters[:] if len(letters) > 0 else {"'0'"}, ", "))
 	fmt.sbprintf(&text, "FF_CLAUSES :: %d\n@(rodata)\nff_tests := [?]proc() -> bool{{\n", len(g.pieces))
 	for piece, i in g.pieces do if piece.kind == .Test && !g.pieces[i].is_off && (piece.theorem.lemma == nil || piece.theorem.lemma.body != nil) do fmt.sbprintf(&text, "%d = ff_test_%d,\n", i, i)
-	fmt.sbprintf(&text, "%d = nil,\n}}\n", len(g.pieces))
-	write(&written, folder, fmt.aprintf("%s/ff_extra.odin", directory), strings.to_string(text))
+	fmt.sbprintf(&text, "%d = nil,\n}}\nff_procedure :: proc(i: int) -> (id: typeid, value: rawptr, name: string, is_pure: bool) {{\nswitch i {{\n", len(g.pieces))
+	values := 0
+	for theorem in theorems do if can_be, is_pure := can_be_a_value(theorem); can_be {
+		name := name_in_file(theorem.name)
+		fmt.sbprintf(&text, "case %d: return typeid_of(type_of(%s)), rawptr(%s), %q, %v\n", values, name, name, name, is_pure)
+		values += 1
+	}
+	fmt.sbprint(&text, "}\nreturn\n}\n")
+	extra := without_marks(strings.to_string(text))
+	write(&written, folder, fmt.aprintf("%s/ff_extra.odin", directory), fmt.aprintf("package %s%s\n%s", LIBRARY_PACKAGE, own_imports(source.owner, extra), extra))
 	json: strings.Builder
 	fmt.sbprint(&json, `{"Replace": {`)
 	for pair, i in written do fmt.sbprintf(&json, "%s%q: %q", ", " if i > 0 else "", pair[0], pair[1])
@@ -529,7 +550,7 @@ run_library :: proc(theorem: ^Theorem) -> (runs: Runs) {
 		if string(names) != names_of_pieces(g) do return {why_not = "its library was built for other clauses"}
 	}
 	test := g.tests[theorem]
-	if test == 0 do return {why_not = "it isn't in the library"}
+	if test == 0 do return {why_not = "a procedure inside of another one isn't run by itself" if strings.contains(theorem.key, "@") && theorem.lemma == nil else "it isn't in the library"}
 	if g.pieces[test].is_off do return {why_not = reason_of(g.pieces[test].why)}
 	for piece in g.pieces do if piece.is_off && piece.kind == .Code && piece.theorem == theorem do return {why_not = reason_of(piece.why)}
 	limit_seconds(5)
@@ -596,6 +617,7 @@ why_not_run :: proc(theorem: ^Theorem) -> string {
 	if theorem.has_utf16 do return "the example generator does not construct string16 values"
 	if len(verifier.heap_columns) > 0 do return "the example generator does not construct aliased heaps"
 	if theorem.is_about_axioms do return "it is about the axioms"
+	if theorem.is_about_definitions do return "it is about the definitions"
 	if without_examples do return "examples are switched off"
 	if (theorem.owner.is_collection || real(theorem).owner.is_collection) && !(options.try && source_of(line_of(theorem)).is_asked) do return "it is in a library"
 	if theorem.lemma != nil do return ""
@@ -656,7 +678,7 @@ show_exact_values :: proc(theorem: ^Theorem, one: Broken_Run) {
 		if type == nil || !is_float(type) do return
 		value, ok := strconv.parse_f64(text)
 		if !ok || value != value || abs(value) >= 1e300 || value == 0 do return
-		if type == type_f32 do value = f64(f32(value))
+		value = in_format(value, type.length)
 		buffer: [1200]byte
 		exact := strings.trim_right(strconv.write_float(buffer[:], value, 'f', 1080, 64), "0")
 		exact = strings.trim_prefix(strings.trim_right(exact, "."), "+")

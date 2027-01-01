@@ -24,19 +24,19 @@ EXPECTED = {
     "has_negative": "proved",
     "two_lengths": "proved",
     "second_empty": "wrong",
-    "aliased_field": "not verified",
-    "field_write": "not verified",
-    "field_escape": "not verified",
+    "aliased_field": "not proved",   # dst could be the same memory
+    "field_write": "wrong",         # the caller sees it
+    "field_escape": "wrong",
     "last_byte": "proved",
     "tail_bytes": "proved",
-    "dynamic_write": "not verified",
+    "dynamic_write": "wrong",
     "header_length": "proved",
-    "opaque_element": "not verified",
+    "opaque_element": "wrong",
     # layout, enum lookup and checked arithmetic
     "packed_size": "proved",
     "padded_size": "wrong", # it is 32
     "middle": "proved",
-    "mutable_table": "not verified",
+    "mutable_table": "wrong",  # The native guard changes .Second before reading it.
     "checked_product": "proved",
     "wrapped_product": "not proved",
     # general interval containment
@@ -55,12 +55,12 @@ REASONS = {
     "first_of_record": ("the return breaks", "Bounds check failed"),
     "second_empty": ("Bounds check failed",),
     "length_wrong": ("overflows there",),
-    "aliased_field": ("may write its backing array",),
-    "field_write": ("read-only slice 'bag.values'",),
-    "field_escape": ("read-only slice 'bag.values'",),
-    "dynamic_write": ("read-only slice 'p.data'",),
-    "opaque_element": ("only its length is available",),
-    "mutable_table": ("'mutable_names'",),
+    "aliased_field": ("could be the same memory as 'dst'",),
+    "field_write": ("the return breaks",),
+    "field_escape": ("it returns 4",),
+    "dynamic_write": ("the return breaks",),
+    "opaque_element": ("the return breaks",),
+    "mutable_table": ("with mutable_names =",),
     "padded_size": ("the return breaks",),
     "wrapped_product": ("maybe the return breaks",),
 }

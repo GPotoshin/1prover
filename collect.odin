@@ -26,14 +26,14 @@ collect_theorems :: proc(pkg: ^Package) -> bool {
 	}
 	for type in definitions.types do if type.in_odin != nil do append(&verifier.file.decls, type.in_odin)
 	find_names(&definitions)
-	if !rename_code() do return false
+	rename_code()
 	for theorem in all_procs {
 		has_clauses := theorem.is_marked || len(theorem.spec.clauses) > 0 || theorem.spec.broken || theorem.is_outdated || len(theorem.loops) > 0 || len(theorem.ghosts) > 0
 		append(&procs if has_clauses else &others, theorem)
 	}
 	known: Spec
 	parse_clauses(&known, built_ins.header, built_ins.header_line)
-	for pred in known.preds do pred.is_built_in = true
+	for list in ([2][]^Pred{known.preds[:], known.groups[:]}) do for pred in list do pred.is_built_in = true
 	for type in known.types do append(&verifier.file.decls, type.in_odin)
 	add_definitions(&definitions, known.definitions)
 	verifier.definitions = definitions
@@ -42,16 +42,23 @@ collect_theorems :: proc(pkg: ^Package) -> bool {
 	if verifier.has_missing_names do return false
 	names: map[string]bool
 	repeated := false
-	for named in all_named(&definitions) {
+	named_ones := all_named(&definitions)
+	for named, i in named_ones {
 		if names[named.name] do tell(.Not_Verified, named.line, "", "'%s' is defined more than once", named.name)
+		else if named.kind == .Pred do for other in named_ones[:i] do if other.name == named.name && source_of(other.line) == source_of(named.line) {
+			keyword := "func" if strings.contains(named.text, ":: func") else "pred"
+			tell(.Not_Verified, named.line, "", "'%s' is defined more than once. As in Odin each one needs a name of its own, and a group can have all of them: %s :: %s{{%s_of_int, %s_of_string}}", named.name, named.name, keyword, named.name, named.name)
+			repeated = true
+			break
+		}
 		repeated |= names[named.name]
 		names[named.name] |= named.kind != .Pred
 	}
-	for pred, i in definitions.preds {
-		for other in definitions.preds[:i] do if other.name == pred.name && have_same_types(other, pred) && source_of(other.place.line) == source_of(pred.place.line) {
-			tell(.Not_Verified, pred.place.line, "", "'%s' is defined more than once with the same types", pred.name)
-			repeated = true
-		}
+	for group in definitions.groups do for member in group.body.children do if !names_something(definitions, member.text) {
+		known := make([]string, len(named_ones))
+		for named, i in named_ones do known[i] = named.name
+		tell(.Not_Verified, member.line, "", "there is no '%s' for the group '%s'%s", name_in_file(member.text), name_in_file(group.name), did_you_mean(member.text, known))
+		repeated = true
 	}
 	if repeated do return false
 	for ghost in definitions.ghosts do for value_decl in value_decls() do for name in value_decl.names do if plain_name(name) == ghost.name {
@@ -77,8 +84,10 @@ collect_theorems :: proc(pkg: ^Package) -> bool {
 	}
 	verifier^ = Verifier{path = pkg.path, key = pkg.key, file = verifier.file, sources = verifier.sources, procs = procs[:], lemma_theorems = lemmas[:], definitions = definitions}
 	complete_calls()
+	pass_package_variables(slice.concatenate([][]^Theorem{procs[:], others[:]}))
 	for list in ([3][]^Pred{verifier.preds[:], verifier.axioms[:], verifier.lemmas[:]}) do for pred in list do narrow_meanings(pred)
 	for pred in verifier.preds do guess_decreases(pred)
+	find_called_in_preds()
 	find_groups(verifier.preds[:])
 	find_procedures_in_clauses(others[:])
 	sort_lemmas()
@@ -96,12 +105,19 @@ collect_theorems :: proc(pkg: ^Package) -> bool {
 	verifier.is_quiet = false
 	if !read_ghosts() do return false
 	// a procedure that calls one that changes a slice or a ghost variable does it too
+	for list in ([2][]^Theorem{verifier.procs, verifier.helpers}) do for theorem in list do if !theorem.trusted do theorem.changes = new(Changes)
 	for changed := true; changed; {
 		changed = false
 		for list in ([2][]^Theorem{verifier.procs, verifier.helpers}) do for theorem in list {
 			verifier.theorem = theorem
 			changes := Changes{}
 			find_changes(&changes, theorem.lit.body)
+			if !theorem.trusted {
+				count :: proc(changes: ^Changes) -> int { return len(changes.fields) + len(changes.deleted) + len(changes.contents) + len(changes.longer) + len(changes.is_whole) + len(changes.by_another_name) + len(changes.through) + len(changes.deep) + len(changes.replaced) if changes != nil else 0 }
+				before := count(theorem.changes)
+				theorem.changes = new_clone(changes)
+				if count(theorem.changes) != before do changed = true
+			}
 			if find_changed_ghosts(theorem, changes) do changed = true
 			for param in theorem.params do if name := param.name; param.type.kind == .Slice {
 				is_resized := param.type.is_dynamic && changes.lengths[name]
@@ -118,7 +134,10 @@ collect_theorems :: proc(pkg: ^Package) -> bool {
 			theorem.length_only[param.name] = true
 		}
 	}
-	open_cache(reads_cache())
+	if axioms != nil do append(&verifier.without_code, axioms)
+	append(&verifier.without_code, ..unused_definitions())
+	verifier.about_axioms = axioms
+	open_cache(reads_cache()) // it reads what all of them are about
 	check_procedures_in_clauses()
 	all: [dynamic]^Theorem
 	for list in ([2][]^Theorem{verifier.lemma_theorems, verifier.procs}) do for theorem in list {
@@ -126,10 +145,9 @@ collect_theorems :: proc(pkg: ^Package) -> bool {
 		if other := source_of(line_of(theorem)).owner; other != pkg do theorem.real = find_real(other, theorem)
 		if theorem.real == nil do append(&all, theorem)
 	}
-	if axioms != nil {
-		axioms.owner = pkg
-		append(&all, axioms)
-		verifier.about_axioms = axioms
+	for theorem in verifier.without_code {
+		theorem.owner = pkg
+		append(&all, theorem)
 	}
 	verifier.all = all[:]
 	add_lemmas_from_cache(pkg)
@@ -206,7 +224,7 @@ collect_package :: proc(pkg: ^Package, all_procs: ^[dynamic]^Theorem, definition
 			statistics.broken += 1
 		}
 	}
-	tokens := code_tokens(file)
+	tokens := code_tokens(file) if len(pkg.blocks) > 0 else nil
 	for block in pkg.blocks do attach_block(block, tokens, all_procs[first:], definitions)
 	for proofs in pkg.proof_files do if proofs.header != "" {
 		spec: Spec

@@ -218,6 +218,24 @@ evaluate_built_in :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, know
 		{"count_equal", {.Slice, .Nil, .Int, .Int}},
 		{"with_element", {.Slice, .Int, .Nil}},
 	}
+	if node.text == "is_disjoint" && len(node.children) > 1 {
+		all, parts := true_formula, make([]Value, len(node.children))
+		for &part, i in parts {
+			part, ok = evaluate_node(node.children[i], scope)
+			if !ok do return {}, true, false
+			for other in parts[:i] {
+				if part.kind != .Slice && other.kind != .Slice do return {}, true, clause_error(node, "one of two has to be a slice in '%s'", text_of_node(node))
+				all = and(all, is_apart_from(scope.known, part, other) if part.kind == .Slice else is_apart_from(scope.known, other, part))
+			}
+		}
+		return bool_value(all), true, true
+	}
+	if node.text == "is_pure" && len(node.children) == 1 {
+		procedure, is_right := evaluate_node(first(node), scope)
+		if !is_right do return {}, true, false
+		if procedure.type == nil || procedure.kind != .Procedure do return {}, true, clause_error(node, "'is_pure' needs a procedure")
+		return bool_value(is_pure(procedure)), true, true
+	}
 	for signature in signatures {
 		if node.text != signature.name || len(node.children) != len(signature.types) do continue
 		args := make([]Value, len(node.children))

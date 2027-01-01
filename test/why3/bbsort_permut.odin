@@ -4,8 +4,8 @@ package main
 // https://pauillac.inria.fr/~levy/why3/sorting/bbsort-permut.html
 
 /* @Verif
-sorted_sub :: pred(a, l, u) { forall i in l..<u, j in i..<u :: a[i] <= a[j] }
-sorted :: pred(a) { sorted_sub(a, 0, len(a)) }
+sorted_sub :: pred(a: []int, l, u: int) { forall i in l..<u, j in i..<u :: a[i] <= a[j] }
+sorted :: pred(a: []int) { sorted_sub(a, 0, len(a)) }
 */
 
 /* @Verif

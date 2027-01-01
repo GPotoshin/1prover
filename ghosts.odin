@@ -153,14 +153,20 @@ is_about_witness :: proc(clause: Clause, type := Clause_Type.Requires) -> bool {
 }
 
 change_ghosts :: proc(state: ^State, callee: ^Theorem, env: []Binding, regions: []Region, says_where: bool, line: int) {
+	before := slice.clone(state.env[:]) if len(verifier.heap_columns) > 0 else nil
+	for record in verifier.records_in_order do if name := heap_column(record, NEXT); len(record.heap_fields) > 0 && callee.changed_ghosts[name] && verifier.defining == nil {
+		for env in ([][]Binding{before, verifier.entry}) do assume(state, all_are_before(env, record, find_ghost(before, name).value.ast))
+	}
 	for c in verifier.heap_columns do if callee.changed_ghosts[c.name] && verifier.defining == nil {
 		value: Value
-		if !says_where || c.field == "" || strings.has_suffix(c.name, "#false") {
-			if !strings.has_suffix(c.name, "#false") do must_be_allowed(state, {column = c.name}, line)
+		if !says_where || c.field == "" || is_heap_number(c.name) {
+			if !is_heap_number(c.name) do must_be_allowed(state, {column = c.name}, line)
 			value = fresh(state, c.name, c.type)
 		} else {
 			for region in regions do if region.column == c.name do must_be_allowed(state, region, line)
-			value = after_writes(state, find_ghost(state.env[:], c.name).value, {column = c.name}, regions, c.name)
+			binding := find_ghost(before, c.name)
+			value = after_writes(state, binding.value, {column = c.name}, regions, c.name)
+			if callee.changed_ghosts[next_name(c.name)] do value = or_of_new_node(state, binding^, value, next_node_of(before, c.name))
 		}
 		verifier.comes_from_nowhere ||= has_floats(c.type)
 		find_ghost(state.env[:], c.name).value = value
@@ -185,7 +191,6 @@ read_results :: proc(theorem: ^Theorem, list: ^ast.Field_List) -> (ok: bool) {
 	results: [dynamic]Param
 	for field in list.list {
 		type := type_of_result(field) or_return
-		if type.kind == .Procedure || type.kind == .Array && has_struct(type.element) do return unsupported(field.pos, "returning this together with something else")
 		read_initial(theorem, field, type) or_return
 		for name in field.names do append(&results, Param{name_of_identifier(name) or_return, type})
 		if len(field.names) == 0 do append(&results, Param{"_", type})
@@ -193,7 +198,6 @@ read_results :: proc(theorem: ^Theorem, list: ^ast.Field_List) -> (ok: bool) {
 	for &result, i in results do if result.name == "_" || result.name == "" do result.name = fmt.aprintf("result%d", i)
 	else do theorem.has_names = true
 	theorem.results = slice.clone(results[:])
-	for result in theorem.results do if result.type.kind == .Slice do append(&results, Param{length_name(result.name), type_int})
 	theorem.has_result = true
 	theorem.result.type = type_of_record(new_clone(Record{name = fmt.aprintf("results of %s", theorem.name), fields = results[:], complete = true, has_results = true}))
 	return true
@@ -300,7 +304,7 @@ type_invariants :: proc(value: Value) -> []Broken_Invariant {
 	fields := names[1:]
 	for field, i in fields_of(value) do fields[i] = {name = value.record.fields[i].name, value = field}
 	theorem := new(Theorem)
-	theorem.type_names = borrowed_type_names(value.record.type_names) // a copy: a shared map header is a use-after-free when either side grows
+	theorem.type_names = copy_of(value.record.type_names) // a copy: a shared map header is a use-after-free when either side grows
 	scope := Scope{theorem = theorem, env = names}
 	for invariant in verifier.type_invariants do if invariant.name == value.record.declared_name do for clause in invariant.clauses {
 		condition, ok := evaluate_clause(clause, &scope)

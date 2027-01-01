@@ -22,3 +22,21 @@ box_size :: contract {
 	// Blocked: rough_sqrt and intern_table_len have loops that need invariants.
 	// Blocked: myers_cost depends on rough_sqrt.
 }
+
+// A power of two near the square root of n: one bit for every two bits of n, and 1 for 0.
+// The invariants say exactly what the two counters know: r*r*rest is at most n, and the next
+// power of two is already above it.
+@(verify = "core:diff/myers.odin")
+rough_sqrt :: contract {
+	requires n >= 0
+	ensures result >= 1
+	ensures n == 0 ==> result == 1
+	ensures n > 0 ==> Zahl(result) * Zahl(result) > Zahl(n)
+
+	loop 1 {
+		invariant rest >= 0
+		invariant r >= 1
+		invariant Zahl(r) * Zahl(r) * Zahl(rest) <= Zahl(n)
+		invariant Zahl(n) < Zahl(r) * Zahl(r) * (Zahl(rest) + 1)
+	}
+}

@@ -21,6 +21,7 @@ limits_of :: proc(type: ^Type) -> Interval {
 	if type.kind == .Int do switch type.range {
 	case .Int:  return {i128(min(i64)), i128(max(i64))}
 	case .Nat, .Stored_Nat: return {0, max(i128)}
+	case .Length: return {0, SMALL_LENGTH if verifier.is_small else MOST_ELEMENTS}
 	case .Zahl: return ANYTHING
 	}
 	if type.kind == .Bool do return {0, 1}
@@ -30,6 +31,9 @@ limits_of :: proc(type: ^Type) -> Interval {
 	if type.is_signed do return {-1 << uint(type.length - 1), 1 << uint(type.length - 1) - 1}
 	return {0, 1 << uint(type.length) - 1}
 }
+
+// All of these are in the type. For a T that nobody knows that is less than what limits_of() says, and only this tells if nothing overflows.
+limits_inside :: proc(type: ^Type) -> Interval { return {0, 127} if is_unknown_number(type) else limits_of(type) }
 
 plus :: proc(x, y: i128) -> i128 {
 	if x == min(i128) || y == min(i128) do return min(i128)
@@ -129,16 +133,17 @@ is_length :: proc(a: Term) -> Term { return is_between(a, {0, SMALL_LENGTH if ve
 union_of :: proc(a, b: Interval) -> Interval { return {min(a.low, b.low), max(a.high, b.high)} }
 
 fitted :: proc(type: ^Type, a: Term, interval: Interval) -> Value {
-	limits := limits_of(type)
+	limits := limits_inside(type)
 	value := Value{type = type, ast = a}
 	calculating := verifier.calculating
 	verifier.calculating = {}
 	if type.kind == .Int && type.range != .Int do return {type = type_int, ast = a, unbounded = true}
 	if is_inside(interval, limits) do return with_interval(value, interval)
 	if calculating.line != 0 {
-		calculating.fits, calculating.unlimited = and(at_most(big_number(limits.low), a), at_most(a, big_number(limits.high))), a
+		calculating.fits, calculating.unlimited = fits_type(type, a), a
 		append(&verifier.calculations, calculating)
 	}
+	if is_unknown_number(type) do return to_int(value)
 	turn := limits.high - limits.low + 1
 	is_near := interval.low >= limits.low - turn && interval.high <= limits.high + turn
 	if interval.high > limits.high do value.ast = if_then_else(less(big_number(limits.high), a), sub(a, big_number(turn)), value.ast)
@@ -159,17 +164,18 @@ unary :: proc(op: tokenizer.Token_Kind, value: Value) -> (result: Value, ok: boo
 		if value.kind == .Sized && with_bits_only() do return bits_value(value.type, z3.mk_bvnot(z3_context, value.ast)), true
 		// '~x' is -x-1 in two's complement, for every x a machine word holds, so it needs no operator of its own and
 		// it is exact wherever x is.
-		if value.kind == .Int || value.kind == .Sized {
+		if is_integer_type(value.type) {
 			minus_one := Value{type = value.type, ast = int_const(-1), is_untyped = value.is_untyped}
 			return binary(.Sub, minus_one, value)
 		}
-	case .Sub: if ieee_float(value.type) do return {type = value.type, ast = z3.mk_fpa_neg(z3_context, value.ast)}, true
+	case .Sub: if is_complex(value.type) do return make_struct(value.type, {unary(op, get_field(value, 0)) or_return, unary(op, get_field(value, 1)) or_return}), true
+	else if ieee_float(value.type) do return {type = value.type, ast = z3.mk_fpa_neg(z3_context, value.ast)}, true
 	else if value.kind == .Real {
 		result = {type = value.type, ast = negated(value.ast)}
 		if verifier.is_ieee && value.type == type_written && value.ast == real_zero() do result.negative_zero = !value.negative_zero
 		return result, true
 	}
-	else if value.kind == .Int || value.kind == .Sized {
+	else if is_integer_type(value.type) {
 		nothing := Value{type = value.type, ast = known_bits(value.type, 0) if is_bits(value.type) else int_const(0)}
 		nothing.is_untyped = value.is_untyped
 		return binary(.Sub, nothing, value)
@@ -203,12 +209,12 @@ calculate :: proc(op: tokenizer.Token_Kind, left, right: Value) -> (value: Value
 	if formula := compared(op, a, b, less, at_most); formula != nil do return bool_value(formula), true
 	#partial switch op {
 	case .And, .Or, .Xor, .And_Not:
-		with_bits_only()
+		if !is_unknown_number(left.type) do with_bits_only()
 		return
 	}
 	is_unbounded := left.unbounded || right.unbounded
 	if known := known_result(op, a, b); known != nil {
-		if is_unbounded || is_known_inside(known, limits_of(left.type)) do return {type = left.type, ast = known, unbounded = is_unbounded}, true
+		if is_unbounded || is_known_inside(known, limits_inside(left.type)) do return {type = left.type, ast = known, unbounded = is_unbounded}, true
 	}
 	x, y := interval_of(left), interval_of(right)
 	exact: Term
@@ -241,6 +247,7 @@ calculate :: proc(op: tokenizer.Token_Kind, left, right: Value) -> (value: Value
 	case: return
 	}
 	value = with_interval({type = left.type, ast = exact, unbounded = true}, interval) if is_unbounded else fitted(left.type, exact, interval)
+	if (op == .Mod || op == .Mod_Mod) && is_unknown_number(left.type) do value.ast = exact // what is left is always smaller
 	is_hard := op == .Mul && ast_kind(a) != .NUMERAL_AST || op == .Quo || op == .Mod || op == .Mod_Mod
 	if is_hard && !verifier.is_revealing && ast_kind(b) != .NUMERAL_AST {
 		interval = interval_of(value)
@@ -253,9 +260,16 @@ calculate :: proc(op: tokenizer.Token_Kind, left, right: Value) -> (value: Value
 convert_number :: proc(value: Value, type: ^Type) -> (converted: Value, ok: bool) {
 	if word, pending := value.special.(^Pending_Word); pending && value.is_untyped && type.kind == .Sized do return word_at_width(word, type)
 	switch {
-	case value.type == type && !value.unbounded: return value, true
+	case value.type == type && !value.unbounded:
+		// int(1) has a type even though the conversion leaves its term alone.
+		converted = value
+		converted.is_untyped = false
+		return converted, true
+	case is_complex(type):
+		parts := fields_of(value) if is_complex(value.type) else {value, to_real(untyped(int_const(0)), type_written) or_return}
+		return make_struct(type, {convert_number(parts[0], type.record.fields[0].type) or_return, convert_number(parts[1], type.record.fields[1].type) or_return}), true
 	case type.kind == .Real || value.kind == .Real: return convert_real(value, type)
-	case type.kind != .Int && type.kind != .Sized || value.kind != .Int && value.kind != .Sized: return
+	case !is_integer_type(type) || !is_integer_type(value.type): return
 	// A conversion between fixed widths needs the same representation on both
 	// sides. Retry with bit vectors so widening uses sign or zero extension.
 	case type.kind == .Sized && value.kind == .Sized && is_bits(type) != is_bits(value.type):
@@ -292,6 +306,6 @@ is_small :: proc(a: Term) -> bool {
 }
 
 known_number_as :: proc(value: Value, type: ^Type) -> (converted: Value, ok: bool) {
-	if !is_known_inside(value.ast, limits_of(type)) do return
+	if !is_known_inside(value.ast, limits_inside(type)) do return
 	return {type = type, ast = int_to_bits(value.ast, type) if is_bits(type) else value.ast}, true
 }

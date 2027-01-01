@@ -6,6 +6,13 @@ import "core:odin/ast"
 import "core:odin/tokenizer"
 import "z3"
 
+as_type :: proc(value: Value, type: ^Type, expression: ^ast.Expr) -> (Value, bool) {
+	other, ok := coerce(value, type)
+	if ok do return other, true
+	its := text_of_type(value.type) if value.type != nil && value.kind != .Nil && value.kind != .Literal else "something else"
+	return other, unsupported(expression.pos, "%s as a '%s', when it is %s%s%s,", quoted(expression), text_of_type(type), "a '" if its != "something else" else "", its, "'" if its != "something else" else "")
+}
+
 or_unsupported :: proc(value: Value, ok: bool, pos: tokenizer.Pos, what: string, args: ..any) -> (Value, bool) {
 	if !ok do unsupported(pos, what, ..args)
 	return value, ok
@@ -37,8 +44,9 @@ evaluate_outer :: proc(expression: ^ast.Expr, state: ^State, may_write: bool) ->
 		verifier.only_call = only_call_in(expression, state) if may_write else nil
 		return evaluate(expression, state)
 	}
+	if node := new_heap_node(call); node != nil do return make_heap_node(call, node, state, may_write)
 	switch plain_name(call.expr) {
-	case "len", "cap", "new_clone", "": return evaluate(expression, state)
+	case "len", "cap", "new_clone", "string", "cstring", "": return evaluate(expression, state)
 	case "make": return evaluate_make(call, state)
 	case "size_of": if built_in_called(call) == "size_of" && lookup(state.env[:], "size_of") == nil do return evaluate(expression, state)
 	}
@@ -67,7 +75,7 @@ only_call_in :: proc(expression: ^ast.Expr, state: ^State) -> ^ast.Call_Expr {
 }
 
 evaluate_as :: proc(expression: ^ast.Expr, state: ^State, type: ^Type, may_write: bool) -> (value: Value, ok: bool) {
-	if type != nil && type.kind == .Record do if lit, ok := strip_parens(expression).derived_expr.(^ast.Comp_Lit); ok && lit.type == nil && len(lit.elems) > 0 {
+	if has_fields(type) do if lit, ok := strip_parens(expression).derived_expr.(^ast.Comp_Lit); ok && lit.type == nil && len(lit.elems) > 0 {
 		return record_literal(lit, type, state)
 	}
 	if cast_, is_cast := strip_parens(expression).derived_expr.(^ast.Auto_Cast); is_cast {
@@ -77,7 +85,7 @@ evaluate_as :: proc(expression: ^ast.Expr, state: ^State, type: ^Type, may_write
 	}
 	value = evaluate_outer(expression, state, may_write) or_return
 	if type != nil && type.kind == .Array && value.type != type do if one, is_one := coerce(value, type.element); is_one do return same_everywhere(type, one), true // x: [4]u8 = 1
-	return or_unsupported(coerce(value, type), expression.pos, "a value of another type")
+	return as_type(value, type, expression)
 }
 
 is_make :: proc(expression: ^ast.Expr) -> bool {
@@ -108,29 +116,31 @@ evaluate_make :: proc(call: ^ast.Call_Expr, state: ^State) -> (slice: Value, ok:
 	has_to_hold(state, at_most(int_const(0), length.ast), call.pos.line, "the length of a new slice is negative")
 	assume(state, is_length(length.ast))
 	slice.len = length_if(is_length(length.ast), length.ast)
-	slice.ast = z3.mk_const_array(z3_context, int_sort, zero(slice.type.element).ast)
+	slice.ast = z3.mk_const_array(z3_context, int_sort, stored(slice.type.element, zero(slice.type.element)))
+	slice.memory = new_memory(state)
 	return slice, true
 }
 
 record_literal :: proc(lit: ^ast.Comp_Lit, type: ^Type, state: ^State) -> (value: Value, ok: bool) {
-	if type.kind != .Record || lit.tag != nil || type.record.is_map || find_field(type.record, "#rest") >= 0 do return {}, unsupported(lit.pos, "a literal of this type")
+	if !has_fields(type) || lit.tag != nil || type.record.is_map || find_field(type.record, "#rest") >= 0 do return {}, unsupported(lit.pos, "a literal of this type")
 	record := type.record
 	if len(lit.elems) > 0 {
 		if _, named := lit.elems[0].derived_expr.(^ast.Field_Value); !named && len(lit.elems) != len(record.fields) do return {}, unsupported(lit.pos, "a partial positional struct literal")
 	}
-	fields := make([]Value, len(record.fields))
-	for &field, i in fields do field = zero(record.fields[i].type)
+	value = zero(type)
 	for elem, i in lit.elems {
-		value := elem
+		part := elem
 		position := i
 		if named, is_named := elem.derived_expr.(^ast.Field_Value); is_named {
-			value = named.value
+			part = named.value
 			position = find_field(record, plain_name(named.field))
 		}
-		if position < 0 || position >= len(fields) do return {}, unsupported(elem.pos, "this field")
-		fields[position] = evaluate_as(value, state, record.fields[position].type, false) or_return
+		if position < 0 || position >= len(record.fields) do return {}, unsupported(elem.pos, "this field")
+		field := evaluate_as(part, state, record.fields[position].type, false) or_return
+		may_be_kept(state, field, part) or_return
+		value = with_field(value, position, field)
 	}
-	return make_struct(type, fields), true
+	return value, true
 }
 
 evaluate_kind :: proc(expression: ^ast.Expr, state: ^State, kind: Kind) -> (value: Value, ok: bool) {
@@ -143,6 +153,7 @@ evaluate_kind :: proc(expression: ^ast.Expr, state: ^State, kind: Kind) -> (valu
 evaluate_side :: proc(expression: ^ast.Expr, state: ^State) -> (value: Value, ok: bool) {
 	inside, is_text := inside_of_text(expression)
 	value = evaluate(inside if is_text else expression, state) or_return
+	if is_text do value = text_in(value)
 	if !is_text || value.kind == .String do return value, true
 	return text_from(value), value.kind == .Slice && value.type.element == type_of_sized(8) || unsupported(expression.pos, quoted(expression))
 }
@@ -159,8 +170,7 @@ evaluate_guarded :: proc(expression: ^ast.Expr, state: ^State, guard: Term) -> (
 
 is_declared_in :: proc(theorem: ^Theorem, name: string) -> bool {
 	for param in theorem.params do if param.name == name do return true
-	for declaration in find_all(theorem.lit.body, ^ast.Value_Decl) do for one in declaration.names do if plain_name(one) == name do return true
-	return false
+	return theorem.lit != nil && name in known_local_names(theorem.lit)
 }
 
 evaluate :: proc(expression: ^ast.Expr, state: ^State) -> (value: Value, ok: bool) {
@@ -186,9 +196,10 @@ evaluate_expression :: proc(expression: ^ast.Expr, state: ^State) -> (value: Val
 			return as_expression(value), true
 		}
 		if value = constant(e); value.ast != nil do return value, true
-		if theorem := find_procedure(e.name); theorem != nil {
-			if value, ok = procedure_value(theorem); ok do return
-			return {}, unsupported(e.pos, "'%s' as a value, because it has a requires or can't be used in clauses,", e.name)
+		if theorem := find_any_procedure(e.name); theorem != nil {
+			why: string
+			if value, why, ok = procedure_value(theorem); ok do return
+			return {}, unsupported(e.pos, "'%s' as a value, because %s,", name_in_file(e.name), why if why != "" else "of its parameters")
 		}
 		return {}, unsupported(e.pos, "'%s', which isn't a parameter or a local variable,", e.name)
 	case ^ast.Basic_Lit:
@@ -203,8 +214,7 @@ evaluate_expression :: proc(expression: ^ast.Expr, state: ^State) -> (value: Val
 		if whole, is_one := map_in_code(e.expr, state) or_return; is_one do return element_of_map(whole, key_in_code(e.index, whole.type, state) or_return), true
 		slice, index := evaluate_index(e, state) or_return
 		if slice.kind == .String do return known_byte_at(slice, index) or_else {type = type_of_sized(8), ast = element_at(bytes_of(slice).ast, index)}, true
-		value = {type = slice.type.element, ast = element_at(slice.ast, index)}
-		return as_int(value) if slice.kind != .Slice || slice.is_loose else value, true
+		return element_of(slice, index), true
 	case ^ast.Slice_Expr:
 		value = as_slice(evaluate_elements(e.expr, state) or_return)
 		is_text := value.kind == .String
@@ -221,7 +231,11 @@ evaluate_expression :: proc(expression: ^ast.Expr, state: ^State) -> (value: Val
 		value = evaluate_pointer(e.expr, state) or_return
 		if part, found := array_component(value, e.field.name); found do return as_int(part), true
 		position := -1
-		if value.kind == .Record || value.kind == .Pointer {
+		if value.kind == .Pointer && is_holder(value.record) && has_fields(value.record.fields[0].type) {
+			has_to_hold(state, not(is_nil(value)), e.pos.line, fmt.tprintf("a pointer is nil at its field '%s'", e.field.name))
+			value = behind(value)
+		}
+		if value.kind == .Record || value.kind == .Pointer || value.kind == .Row {
 			if owner := promoted_by(value.record, e.field.name); owner >= 0 {
 				if value.kind == .Pointer do has_to_hold(state, not(is_nil(value)), e.pos.line, fmt.tprintf("a pointer is nil at its field '%s'", value.record.fields[owner].name))
 				value = get_field(value, owner)
@@ -235,11 +249,11 @@ evaluate_expression :: proc(expression: ^ast.Expr, state: ^State) -> (value: Val
 			}
 			return {}, unsupported(e.pos, "a whole heap slice or an unavailable heap field")
 		}
-		if position < 0 && has_view_length(value.record, e.field.name) do return {}, unsupported(e.pos, "reading elements of '%s' when only its length is available", e.field.name)
 		if position < 0 do return {}, unsupported(e.pos, "the field '%s' here", e.field.name)
 		if value.kind == .Pointer do has_to_hold(state, not(is_nil(value)), e.pos.line, fmt.tprintf("a pointer is nil at its field '%s'", e.field.name))
 		value = get_field(value, position)
-		if verifier.defining == nil && has_numbers(value.type) && is_app_of(value.ast, value.limited) do assume(state, fits_type(value.type, argument(value.ast, 0)))
+		if value.kind == .Slice do must_be_there(state, value, e.pos.line, quoted(e))
+		if verifier.defining == nil && has_numbers(value.type) && is_app_of(value.ast, encodings.limits[value.type]) do assume(state, fits_type(value.type, argument(value.ast, 0)))
 		return value, true
 	case ^ast.Type_Cast:
 		operand := evaluate(e.expr, state) or_return
@@ -261,13 +275,20 @@ evaluate_expression :: proc(expression: ^ast.Expr, state: ^State) -> (value: Val
 			return or_unsupported(coerce(literal, set_type), e.pos, "this bit set")
 		}
 		_, is_array := e.type.derived_expr.(^ast.Array_Type)
-		if !is_array do is_array = (read_type(e.type, e.pos) or_return).kind in (bit_set[Kind]{.Array, .Slice})
+		if other := read_type(e.type, e.pos) or_else nil; !is_array && other != nil do is_array = other.kind == .Slice || other.kind == .Array && !other.is_matrix
 		if is_array && e.tag == nil do return array_literal(e, state)
 		type := read_type(e.type, e.pos) or_return
 		if is_map_type(type) do return make_map(e, type, state)
+		if type.is_matrix do return matrix_literal(e, type, state)
 		return record_literal(e, type, state)
 	case ^ast.Call_Expr:
 		if _, is_directive := e.expr.derived_expr.(^ast.Basic_Directive); is_directive do if value = constant(e); value.type != nil do return value, true
+		if name := plain_name(e.expr); len(e.args) == 1 && (name == "string" || name == "cstring") && lookup(state.env[:], name) == nil {
+			value = evaluate(e.args[0], state) or_return
+			if name == "cstring" do return or_unsupported(coerce(value, cstring_type()), e.pos, "%s, except of a literal without a zero in it,", quoted(e))
+			value = text_in(value)
+			return value, value.kind == .String || unsupported(e.pos, "%s of bytes that can still change, except in a comparison or a return,", quoted(e))
+		}
 		if len(e.args) == 1 {
 			if limit, is_limit := limit_of_type(plain_name(e.expr), plain_name(e.args[0])); is_limit do return limit, true
 			if built_in_called(e) == "size_of" && lookup(state.env[:], "size_of") == nil {
@@ -282,7 +303,7 @@ evaluate_expression :: proc(expression: ^ast.Expr, state: ^State) -> (value: Val
 			}
 			if enumeration := read_enum(plain_name(e.expr)); enumeration != nil {
 				argument := evaluate(e.args[0], state) or_return
-				if argument.kind != .Int && argument.kind != .Sized do return or_unsupported(coerce(argument, type_of_enum(enumeration)), e.pos, "this conversion")
+				if argument.type == nil || !is_integer_type(argument.type) do return or_unsupported(coerce(argument, type_of_enum(enumeration)), e.pos, "this conversion")
 				one, is_there := member_with_number(enumeration, to_zahl(argument).ast)
 				has_to_hold(state, is_there, e.pos.line, fmt.tprintf("%s isn't the number of a member of %s", quoted(e.args[0]), name_in_file(enumeration.name)))
 				return one, true
@@ -302,11 +323,6 @@ evaluate_expression :: proc(expression: ^ast.Expr, state: ^State) -> (value: Val
 			if built_in_called(e) == "len" && lookup(state.env[:], "len") == nil {
 				if name := plain_name(e.args[0]); name != "" && lookup(state.env[:], name) == nil {
 					if n, fixed := global_array_length(name); fixed do return int_value(int_const(n)), true
-				}
-				if field, ok := strip_parens(e.args[0]).derived_expr.(^ast.Selector_Expr); ok {
-					if base := lookup(state.env[:], plain_name(strip_parens(field.expr))); base != nil && base.ghost_type == nil {
-						if n, known := view_length(base.value, field.field.name, state, field.pos.line); known do return n, true
-					}
 				}
 				if span, found := heap_span_in_code(e.args[0], state); found do return length_value(span.len), true
 				length := length_of(evaluate_pointer(e.args[0], state) or_return)
@@ -457,6 +473,11 @@ imports_strings :: proc() -> bool {
 	return false
 }
 
+number_of_results :: proc(call: ^ast.Call_Expr) -> (most: int) {
+	for callee in called_by(call, nil) do most = max(most, len(callee.results))
+	return
+}
+
 // {1, 2, 3} | {.North = 1, .East = 2} | {0..=3 = 1, 7 = 5}, where the ones without a value are zero. Then [?]T gets its length too.
 array_literal :: proc(lit: ^ast.Comp_Lit, state: ^State) -> (value: Value, ok: bool) {
 	type: ^Type
@@ -474,13 +495,28 @@ array_literal :: proc(lit: ^ast.Comp_Lit, state: ^State) -> (value: Value, ok: b
 			if !ok do return {}, unsupported(named.field.pos, "%s as the place of an element", quoted(named.field))
 		}
 		if type.kind == .Array && to >= type.length do return {}, unsupported(elem.pos, "an element behind the end of the array")
+		// All results of f() in sum(1, f()), where the code has sum(xs: ..int), see put_together()
+		if call, is_call := strip_parens(given).derived_expr.(^ast.Call_Expr); is_call && type.kind == .Slice && !has_keys && number_of_results(call) > 1 {
+			for result in fields_of(evaluate_outer(given, state, false) or_return) {
+				value.ast = with_element(value.ast, int_const(i64(next)), stored(value.type.element, as_type(result, type.element, given) or_return))
+				next += 1
+			}
+			length = next
+			continue
+		}
 		item := evaluate_as(given, state, type.element, false) or_return
-		for i in from..=to do value.ast = with_element(value.ast, int_const(i64(i)), item.ast)
+		may_be_kept(state, item, given, is_element = true) or_return
+		for i in from..=to do value.ast = with_element(value.ast, int_const(i64(i)), stored(value.type.element, item))
 		next = to + 1
 		length = max(length, next)
 	}
 	if type.kind == .Array do return value, len(lit.elems) == 0 || has_keys || length == type.length || unsupported(lit.pos, "%d elements for %s", length, text_of_type(type))
 	value.len = int_const(i64(length))
+	if length > 0 && !is_counted { // In a loop it is the same memory in each round.
+		is_in_loop := false
+		for target in verifier.jump_targets do is_in_loop ||= target.kind == .Loop && !type.is_dynamic
+		value.memory = int_const(IN_ARRAYS) if is_in_loop else new_memory(state, is_on_stack = !type.is_dynamic)
+	}
 	if is_counted do value = {type = unique_type({kind = .Array, element = type.element, length = length}), ast = value.ast}
 	return value, true
 }
@@ -500,6 +536,7 @@ positions_of :: proc(type: ^Type, places: ^ast.Expr, state: ^State) -> (from, to
 }
 
 length_of :: proc(value: Value, sure: ^Bounds = nil) -> Term {
+	value := text_in(value)
 	if value.kind == .Array do return int_const(i64(value.length))
 	if is_pointer_to_array(value) do return int_const(i64(type_behind(value.type).length))
 	if is_map(value) do return number_of_keys(value)
@@ -581,6 +618,12 @@ must_be_divisible :: proc(state: ^State, op: tokenizer.Token_Kind, left, right: 
 		return
 	}
 	if ieee_float(left.type) || ieee_float(right.type) do return // IEEE division by zero produces an infinity or NaN
+	if is_complex(right.type) {
+		is_zero := true_formula
+		for part in fields_of(right) do is_zero = and(is_zero, equal(part.ast, real_zero()))
+		if !ieee_float(part_of_complex(right.type)) do has_to_hold(state, not(is_zero), line, "there is a division by zero")
+		return
+	}
 	if left.kind == .Real || right.kind == .Real {
 		if divisor, is_real := to_real(right, type_real); is_real do has_to_hold(state, not(equal(divisor.ast, real_zero())), line, "there is a division by zero")
 		return
@@ -591,9 +634,14 @@ must_be_divisible :: proc(state: ^State, op: tokenizer.Token_Kind, left, right: 
 		return same.ast if ok else false_formula
 	}
 	x, y := with_same_type(left, right)
-	if x.kind != .Int && x.kind != .Sized || x.type != y.type do return // binary() refuses it
+	if !is_integer_type(x.type) || x.type != y.type do return // binary() refuses it
 	has_to_hold(state, not(is(y, 0)), line, "there is a division by zero")
-	if limits := limits_of(x.type); limits.low < 0 do must_be_true(state, not(and(is(x, limits.low), is(y, -1))), line, step(fmt.tprintf("the smallest %s is divided by -1", text_of_type(x.type))))
+	smallest, minus_one := is(x, limits_of(x.type).low), is(y, -1)
+	if is_unknown_number(x.type) { // without a sign it has no -1
+		low, _ := limits_of_unknown(x.type)
+		smallest, minus_one = equal(x.ast, low), equal(y.ast, int_const(-1))
+	}
+	if limits_of(x.type).low < 0 do must_be_true(state, not(and(smallest, minus_one)), line, step(fmt.tprintf("the smallest %s is divided by -1", text_of_type(x.type))))
 }
 
 is_pointer_to_array :: proc(value: Value) -> bool { return value.type != nil && value.kind == .Pointer && !is_map(value) && !heap_pointer(value.type) && type_behind(value.type).kind == .Array }

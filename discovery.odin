@@ -104,7 +104,7 @@ explore :: proc(theorem: ^Theorem) -> []string {
 		for other in e.guesses do is_known ||= is_instance(guess, other) && !is_instance(other, guess)
 		if is_known do continue
 		append(&kept, guess)
-		if term := guess.left; term.pred != nil && term.pred.recursive && !term.pred.can_stay && term.args[term.pred.shrinking].pred == nil && !term.args[term.pred.shrinking].is_variable do continue
+		if term := guess.left; term.pred != nil && term.pred.recursive && !term.pred.can_stay && term.pred.shrinking >= 0 && term.args[term.pred.shrinking].pred == nil && !term.args[term.pred.shrinking].is_variable do continue
 		append(&worth, guess)
 	}
 	rules: [dynamic]Rule

@@ -29,6 +29,7 @@ Loop_Candidate :: struct {
 	returned: Returned_After,
 	is_eventual: bool, // the result in it is what will be returned at the end
 	record, walker: string,
+	memory: Memory_Guess,
 }
 
 Guesses :: struct {
@@ -55,13 +56,14 @@ candidates_for :: proc(loop: Loop, changes: Changes, state: ^State, is_range: bo
 	add_number :: proc(g: ^Guesses, name: string) { if len(g.numbers) < 5 do append(&g.numbers, name) }
 	for binding, i in state.env[:len(state.env) - (2 if is_range else 0)] do if changes.names[binding.name] && lookup_position(state.env[:], binding.name) == i do append(&g.changed, binding)
 	for binding in g.changed {
-		if binding.value.kind == .Int || binding.value.kind == .Sized do add_number(&g, binding.name)
+		if binding.value.type != nil && is_integer_type(binding.value.type) do add_number(&g, binding.name)
 		if changes.lengths[binding.name] && binding.value.kind == .Slice do add_number(&g, fmt.tprintf("len(%s)", binding.name))
 	}
 	for binding in g.changed do if binding.value.kind == .Record {
-		for field in binding.value.record.fields do if field.type.kind == .Int && (changes.is_whole[binding.name] || changes.fields[fmt.tprintf("%s.%s", binding.name, field.name)]) do add_number(&g, fmt.tprintf("%s.%s", binding.name, field.name))
+		for field in binding.value.record.fields do if is_integer_type(field.type) && (changes.is_whole[binding.name] || changes.fields[fmt.tprintf("%s.%s", binding.name, field.name)]) do add_number(&g, fmt.tprintf("%s.%s", binding.name, field.name))
 	}
 	for find_guesses in GUESSES do find_guesses(&g)
+	guess_memory(&g)
 	return g.found[:]
 }
 
@@ -93,6 +95,13 @@ guess_from_outer_loops :: proc(g: ^Guesses) {
 
 guess_unchanged :: proc(g: ^Guesses) {
 	g.schema = .Rest_Unchanged
+	// c->step(3) can change everything in c, but the numbers are what it changes most of the time.
+	for binding in g.changed do if binding.value.kind == .Record && g.changes.is_whole[binding.name] {
+		for field in binding.value.record.fields do if field.type.kind in (bit_set[Kind]{.Procedure, .Bool, .Enum, .Pointer, .String}) {
+			name := fmt.tprintf("%s.%s", binding.name, field.name)
+			guess(g, fmt.tprintf("%s == at(%s, #loop)", name, name), fmt.tprintf("%s is the same as before the loop", name))
+		}
+	}
 	for walk in g.walks do for binding, i in g.state.env do if g.changes.elements[binding.name] && binding.value.kind == .Slice && lookup_position(g.state.env[:], binding.name) == i {
 		a, part := binding.name, fmt.tprintf("%s..<len(%s)" if walk.goes_up else "0..=%s%s", walk.index, binding.name if walk.goes_up else "")
 		clause := clause_from(g.state, g.line, fmt.tprintf("forall #same in %s :: %s[#same] == %s", part, a, fmt.tprintf("old(%s[#same])" if i < len(verifier.theorem.params) else "at(%s[#same], #loop)", a)))
@@ -125,10 +134,11 @@ guess_about_numbers :: proc(g: ^Guesses) {
 		}
 		for walk in g.walks do if x != walk.index do for sign in ([2]string{"-", "+"}) {
 			g.schema = .In_Step
+			step := largest_step(g.loop.body, x)
 			guess(g, fmt.tprintf("%s %s %s == 0", change(x), sign, change(walk.index)), fmt.tprintf("%s changes like %s%s", x, "-" if sign == "+" else "", walk.index))
+			if step > 1 do guess(g, fmt.tprintf("%s %s %d * %s == 0", change(x), sign, step, change(walk.index)), fmt.tprintf("%s changes like %s%d * %s", x, "-" if sign == "+" else "", step, walk.index))
 			g.schema = .Not_Faster
 			is_most := (sign == "-") == walk.goes_up
-			step := largest_step(g.loop.body, x)
 			guess(g, fmt.tprintf("%s %s %d * %s %s 0", change(x), sign, step, change(walk.index), "<=" if is_most else ">="), fmt.tprintf("%s %s by at most %s", x, "grows" if is_most else "shrinks", fmt.tprintf("%d in a round", step) if walk.index == "#index" else fmt.tprintf("%d times as much as %s", step, walk.index) if step > 1 else fmt.tprintf("as much as %s", walk.index)))
 		}
 		g.schema = .Ghost_Sum
@@ -150,13 +160,17 @@ guess_about_numbers :: proc(g: ^Guesses) {
 	}
 }
 
+// The largest number that is written where x or x.y changes, in x.y += 3 or in add_to(&x, 3)
 largest_step :: proc(body: ^ast.Stmt, name: string) -> i64 {
 	step: i64 = 1
-	for assignment in find_all(body, ^ast.Assign_Stmt) do for target in assignment.lhs do if plain_name(target) == name {
-		for value in assignment.rhs do for lit in find_all(value, ^ast.Basic_Lit) do if lit.tok.kind == .Integer {
-			if n, is_known := known_number(constant(lit).ast); is_known && n <= MOST_STEPS do step = max(step, n)
+	look_into :: proc(values: []^ast.Expr, step: ^i64) {
+		for value in values do for lit in find_all(value, ^ast.Basic_Lit) do if lit.tok.kind == .Integer {
+			if n, is_known := known_number(constant(lit).ast); is_known && n <= MOST_STEPS do step^ = max(step^, n)
 		}
 	}
+	variable := name[:strings.index_byte(name, '.')] if strings.contains_rune(name, '.') else name
+	for assignment in find_all(body, ^ast.Assign_Stmt) do for target in assignment.lhs do if code_of(target) == name do look_into(assignment.rhs, &step)
+	for call in find_all(body, ^ast.Call_Expr) do for arg in call.args do if root_name(arg) == variable do look_into(call.args, &step)
 	return step
 }
 
@@ -214,6 +228,7 @@ for_what_is_done :: proc(node: ^Ast_Node, walk: Walk, state: ^State) -> ^Ast_Nod
 		comparison, value: ^Ast_Node,
 		times: i64, // k < 2 * len(a) is k < 2 * i
 	}
+	if walk.over_map != "" do return with_seen(node, walk.over_map)
 	be_quiet()
 	outer := outer_walk()
 	node := without_names(node, {walk.index, outer.index if outer != nil else ""})
@@ -274,7 +289,10 @@ for_what_is_done :: proc(node: ^Ast_Node, walk: Walk, state: ^State) -> ^Ast_Nod
 steps_between :: proc(a, b: Term) -> (steps: i64, ok: bool) {
 	usual :: proc(a: Term) -> Term { // if nothing overflows, and that is the last part of each 'if' in there
 		length, swaps := calculated_length(a), Swaps{}
-		for part in subterms(length) do if is_operation(part, z3.OP_ITE) do swap(&swaps, part, argument(part, 2))
+		for part in subterms(length) {
+			if is_operation(part, z3.OP_ITE) do swap(&swaps, part, argument(part, 2))
+			else if is_app_of(part, encodings.limits[type_length]) do swap(&swaps, part, argument(part, 0))
+		}
 		return swapped(length, swaps) if len(swaps.from) > 0 else length
 	}
 	return known_number(simplified(sub(usual(a), usual(b))))
@@ -393,7 +411,9 @@ guess_for_passed :: proc(g: ^Guesses, loop: Loop, index: string, goes_up: bool, 
 	node := clause_from(g.state, g.line, right)
 	clause := clause_from(g.state, g.line, fmt.tprintf("forall #here in %s :: %s true", fmt.tprintf("at(%s, #loop)..<%s" if goes_up else "%s + 1..=at(%s, #loop)", index, index), left))
 	if node == nil || clause == nil do return
-	search := Search{index, loop.element, make_node(.Ident, g.line, "#here"), clause_from(g.state, g.line, fmt.tprintf("%s[#here]", loop.elements))}
+	elements := loop.elements
+	if range, is_range := loop.statement.derived_stmt.(^ast.Range_Stmt); elements == "" && is_range && is_field(range.expr) do elements = code_of(range.expr)
+	search := Search{index, loop.element, make_node(.Ident, g.line, "#here"), clause_from(g.state, g.line, fmt.tprintf("%s[#here]", elements))}
 	node = rewritten(node, &search, proc(search: ^Search, node: ^Ast_Node) -> bool {
 		if node.type != .Ident || node.text != search.index && (node.text != search.element || search.element_here == nil) do return false
 		node^ = search.here^ if node.text == search.index else search.element_here^
@@ -511,11 +531,17 @@ guess_written :: proc(g: ^Guesses) {
 		if written.op.kind != .Eq || len(written.lhs) != len(written.rhs) do continue
 		for target, i in written.lhs do for walk in g.walks {
 			element := target.derived_expr.(^ast.Index_Expr) or_continue
-			is_known := plain_name(element.index) == walk.index && plain_name(element.expr) != ""
+			is_known := plain_name(element.index) == walk.index && (plain_name(element.expr) != "" || is_field(element.expr))
 			for name in find_all(written.rhs[i], ^ast.Ident) do is_known &&= name.name == walk.index || !g.changes.names[name.name] && !g.changes.elements[name.name]
-			if is_known do guess_for_passed(g, g.loop, walk.index, walk.goes_up, fmt.tprintf("%s[#here] ==", plain_name(element.expr)), code_of(written.rhs[i]))
+			if is_known do guess_for_passed(g, g.loop, walk.index, walk.goes_up, fmt.tprintf("%s[#here] ==", code_of(element.expr)), code_of(written.rhs[i]))
 		}
 	}
+}
+
+// s.items, and not f(x).items
+is_field :: proc(expression: ^ast.Expr) -> bool {
+	selector, is_selector := strip_parens(expression).derived_expr.(^ast.Selector_Expr)
+	return is_selector && (plain_name(selector.expr) != "" || is_field(selector.expr))
 }
 
 guess_returned :: proc(g: ^Guesses) {
@@ -597,7 +623,7 @@ guess_requires_for_rest :: proc(g: ^Guesses) {
 	for clause in clauses_with(.Requires) do for part in conjuncts_of_node(clause.prop) do if left := for_what_is_left(part, g.loop, g.changed[:], g.state); left != nil do guess_node(g, left, text_of_new_node(left))
 }
 
-// The same for what is left: is_in(x, node) for is_in(x, list) in 'for node := list; ...', and f(s[i:]) for f(s) if the loop reads s[i]
+// The same for what is left: is_in(x, node) for is_in(x, list) in 'for node := list; ...' or is_in(x, l.first) in 'for node := l.first; ...', and f(s[i:]) for f(s) if the loop reads s[i]
 for_what_is_left :: proc(node: ^Ast_Node, loop: Loop, changed: []Binding, state: ^State, only_variables := false) -> ^Ast_Node {
 	Search :: struct {
 		loop: Loop,
@@ -608,6 +634,14 @@ for_what_is_left :: proc(node: ^Ast_Node, loop: Loop, changed: []Binding, state:
 	search := Search{loop = loop, changed = changed, state = state, only_variables = only_variables}
 	copied := rewritten(node, &search, proc(search: ^Search, node: ^Ast_Node) -> bool {
 		replacement :: proc(search: ^Search, node: ^Ast_Node) -> ^Ast_Node {
+			if node.type == .Field {
+				be_quiet()
+				scope := scope_of(search.state)
+				place := evaluate_node(node, &scope) or_else {}
+				if place.type == nil || place.kind != .Pointer && place.kind != .Union do return nil
+				for binding in search.changed do if binding.value.type == place.type && binding.value.ast == place.ast do return make_node(.Ident, node.line, binding.name)
+				return nil
+			}
 			whole := lookup(search.state.env[:], node.text) if node.type == .Ident else nil
 			if whole == nil do return nil
 			for binding in search.changed {
@@ -621,7 +655,7 @@ for_what_is_left :: proc(node: ^Ast_Node, loop: Loop, changed: []Binding, state:
 			}
 			return nil
 		}
-		if node.type == .Ident do if other := replacement(search, node); other != nil && other.type == .Ident {
+		if node.type == .Ident || node.type == .Field do if other := replacement(search, node); other != nil && other.type == .Ident {
 			node^, search.is_changed = other^, true
 			return true
 		}

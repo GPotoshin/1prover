@@ -102,7 +102,7 @@ region_of :: proc(node: ^Ast_Node, scope: ^Scope) -> (region: Region, is_written
 			at(&region, {field = owner})
 			whole = get_field(whole, owner)
 		}
-		field := find_field(whole.record, node.text) if whole.kind == .Record else -1
+		field := find_field(whole.record, node.text) if has_fields(whole.type) else -1
 		if field < 0 do return wrong(node)
 		at(&region, {field = field})
 	case .Index:
@@ -173,6 +173,9 @@ must_be_allowed :: proc(state: ^State, written: Region, line: int) {
 		}
 		allowed = or(allowed, is_this)
 	}
+	if written.column != "" && len(path) > 0 && theorem.changed_ghosts[next_name(written.column)] do if next := next_node_of(verifier.entry, written.column); next != nil {
+		allowed = or(allowed, at_most(next, path[0].index)) // a new node
+	}
 	must_be_true(state, simplified(allowed), line, {kind = .Write, clause = all_that_it_writes(theorem)})
 }
 
@@ -211,8 +214,10 @@ outside_of_regions :: proc(state: ^State, binding: Binding, position: int, is_re
 	if !verifier.has_regions || is_resized do return
 	if binding.ghost_type != nil {
 		before := find_ghost(verifier.entry, binding.name)
-		if before == nil || !strings.has_prefix(binding.name, "#heap.") || strings.has_suffix(binding.name, "#false") do return
-		return after_writes(state, before.value, {column = binding.name}, verifier.regions, binding.name), true
+		if before == nil || !strings.has_prefix(binding.name, "#heap.") || is_heap_number(binding.name) do return
+		value = after_writes(state, before.value, {column = binding.name}, verifier.regions, binding.name)
+		if verifier.theorem.changed_ghosts[next_name(binding.name)] do value = or_of_new_node(state, binding, value, next_node_of(verifier.entry, binding.name))
+		return value, true
 	}
 	if position >= len(verifier.theorem.params) || !verifier.theorem.changed[binding.name] do return
 	return after_writes(state, verifier.entry[position].value, {variable = position}, verifier.regions, binding.name), true

@@ -2,7 +2,9 @@ package main
 
 import "core:fmt"
 import "core:odin/ast"
+import "core:slice"
 import "core:strings"
+import "z3"
 
 // A tagged node is a location, not the tree obtained by following all
 // of its pointers. The pointer datatype is nil | address(Zahl). Each
@@ -30,7 +32,8 @@ register_heap :: proc(r: ^Record) -> bool {
 		t := field.type
 		if t.kind == .Slice do t = t.element
 		if t.kind == .Pointer && t.record == r do continue
-		if field.type != type_int && field.type != type_bool do return false
+		// A column can have all that leads to nothing else. In a slice there is only the node itself.
+		if field.type.kind == .Slice || has_inside(t, {.Pointer, .Slice, .Map, .Union, .Unknown, .Procedure}) do return false
 	}
 	r.heap_fields = r.fields
 	r.fields = make([]Param, 1)
@@ -48,7 +51,180 @@ register_heap :: proc(r: ^Record) -> bool {
 		add_column(heap_column(r, length_name(field.name)), "", type_int)
 		add_column(heap_column(r, "#cells"), "#cells", field.type.element)
 	}
+	append(&verifier.heap_columns, Heap_Column{strings.clone(heap_column(r, NEXT)), NEXT, type_zahl})
 	return true
+}
+
+/*
+new(Node) and new_clone(Node{key = 3})
+
+#next is the address that the next node gets. Everything that somebody can have a pointer to is before it, so the new one is none of these. That is only
+said where there is a new one: about what the variables, the parameters and the nodes of the heap have then, and about what they had at the beginning.
+*/
+NEXT :: "#next"
+
+// The names of numbers among the columns. Nobody writes to them by himself.
+is_heap_number :: proc(name: string) -> bool { return strings.has_suffix(name, "#false") || strings.has_suffix(name, NEXT) }
+
+// The cells of slices have an index of their own, and no new ones are made.
+next_name :: proc(column: string) -> string { return fmt.tprintf("%s%s", column[:strings.last_index_byte(column, '.')+1], NEXT) if !strings.has_suffix(column, "#cells") else "" }
+
+next_node_of :: proc(env: []Binding, column: string) -> Term {
+	next := find_ghost(env, next_name(column))
+	return next.value.ast if next != nil else nil
+}
+
+new_heap_node :: proc(call: ^ast.Call_Expr) -> (record: ^Record) {
+	built_in := built_in_called(call)
+	if len(verifier.heap_columns) == 0 || len(call.args) == 0 || built_in != "new" && built_in != "new_clone" do return nil
+	type := strip_parens(call.args[0])
+	if lit, is_literal := type.derived_expr.(^ast.Comp_Lit); is_literal do type = lit.type
+	known := type_named(plain_name(type)) if type != nil else nil
+	return known.record if known != nil && known.kind == .Record && len(known.record.heap_fields) > 0 else nil
+}
+
+make_heap_node :: proc(call: ^ast.Call_Expr, record: ^Record, state: ^State, may_write: bool) -> (pointer: Value, ok: bool) {
+	if !may_write do return {}, unsupported(call.pos, "%s in the middle of something else: it needs a name first, so it", quoted(call))
+	given := make([]Value, len(record.heap_fields))
+	if lit, is_literal := strip_parens(call.args[0]).derived_expr.(^ast.Comp_Lit); is_literal do for element, i in lit.elems {
+		at, value := i, element
+		if named, is_named := element.derived_expr.(^ast.Field_Value); is_named {
+			at, value = -1, named.value
+			for field, j in record.heap_fields do if field.name == plain_name(named.field) do at = j
+		}
+		if at < 0 do return {}, unsupported(element.pos, "%s in a new node", quoted(element))
+		given[at] = evaluate_as(value, state, record.heap_fields[at].type, false) or_return
+	}
+	for field in record.heap_fields do if field.type.kind == .Slice do return {}, unsupported(call.pos, "a new node with a slice in it") // see register_heap()
+	next := find_ghost(state.env[:], heap_column(record, NEXT))
+	if next == nil do return {}, unsupported(call.pos, "a new node without a heap")
+	address := next.value.ast
+	before := slice.clone(state.env[:])
+	for env in ([][]Binding{before, verifier.entry}) do assume(state, all_are_before(env, record, address))
+	for field, i in record.heap_fields {
+		value := given[i] if given[i].type != nil else zero(field.type)
+		column := find_ghost(state.env[:], heap_column(record, field.name))
+		path := []Step{{index = address}}
+		value, ok = coerce(value, value_of_target(column.value, path).type)
+		if !ok do return {}, unsupported(call.pos, "a new node with a '%s' of another type", field.name)
+		column.value = with_change(column.value, path, value)
+		if field.type == type_bool do count_heap_write(state, column.name, true_formula, value.ast)
+	}
+	next.value.ast = add(address, int_const(1))
+	assume(state, older_nodes_keep_their_sets(before, state.env[:], record, address))
+	return make_struct(type_of_pointer(record), {{type = type_zahl, ast = address}}), true
+}
+
+all_are_before :: proc(env: []Binding, record: ^Record, next: Term) -> Term {
+	facts := true_formula
+	for binding in env do if binding.ghost_type == nil && binding.value.ast != nil do facts = and(facts, is_before(binding.value, record, next))
+	if own := find_ghost(env, heap_column(record, NEXT)); own != nil do facts = and(facts, at_most(own.value.ast, next))
+	for other in verifier.records_in_order do for field in other.heap_fields do if field.type.kind != .Slice && points_to(field.type, record) {
+		column, own := find_ghost(env, heap_column(other, field.name)), find_ghost(env, heap_column(other, NEXT))
+		if column == nil || own == nil do continue
+		all := column.value.ast
+		for is_operation(all, z3.OP_STORE) {
+			facts = and(facts, is_before({type = field.type, ast = argument(all, 2)}, record, next))
+			all = argument(all, 0)
+		}
+		at := fresh_constant("node", int_sort)
+		one := element_at(all, at)
+		if allowed_in_pattern(one) do facts = and(facts, for_all({at}, {pattern(one)}, implies(less(at, own.value.ast), is_before({type = field.type, ast = one}, record, next))))
+	}
+	return facts
+}
+
+points_to :: proc(type: ^Type, record: ^Record, depth := 0) -> bool {
+	if heap_pointer(type) do return type.record == record
+	if type == nil || depth > 4 do return false
+	#partial switch type.kind {
+	case .Record, .Pointer: for field in type.record.fields do if points_to(field.type, record, depth + 1) do return true
+	case .Slice, .Array: return points_to(type.element, record, depth + 1)
+	}
+	return false
+}
+
+is_before :: proc(value: Value, record: ^Record, next: Term, depth := 0) -> Term {
+	if !points_to(value.type, record) || depth > 4 do return true_formula
+	if heap_pointer(value.type) do return or(is_nil(value), less(heap_address(value), next))
+	#partial switch value.kind {
+	case .Record, .Pointer:
+		facts := true_formula
+		for _, i in value.record.fields do facts = and(facts, is_before(get_field(value, i), record, next, depth + 1))
+		return facts if value.kind == .Record else or(is_nil(value), facts)
+	case .Slice, .Array:
+		i := fresh_constant("i", int_sort)
+		one := element_at(value.ast, i)
+		if allowed_in_pattern(one) do return for_all({i}, {pattern(one)}, is_before(element_of(value, i), record, next, depth + 1))
+	}
+	return true_formula
+}
+
+/*
+With 'requires is_tree(l)' the tree l is still one after n := new(Node) and n.left = l: such a pred only sees what its pointers lead to, and no older
+node leads to the new one. For Z3 that would be a proof by induction. It is wrong as soon as an older node leads there, so that is a condition.
+*/
+older_nodes_keep_their_sets :: proc(before, after: []Binding, record: ^Record, address: Term, is_certain := true) -> Term {
+	facts := true_formula
+	search: for pred in verifier.preds do if pred.is_set && pred.declaration != nil && !pred.failed && len(pred.group) == 1 && len(pred.columns) > 0 && len(pred.uses) == 1 && !has_quantifier(pred.body) {
+		count := len(pred.params) - len(pred.columns)
+		variables := make([]Term, count)
+		is_older := true_formula
+		for type, i in pred.param_types[:count] {
+			variables[i] = fresh_constant(pred.params[i], sort_of(type))
+			if has_inside(type, {.Pointer}) && !leads_only_to(type, record) do continue search
+			is_older = and(is_older, is_before(variable_value(type, variables[i]), record, address))
+		}
+		old, new := slice.clone_to_dynamic(variables), slice.clone_to_dynamic(variables)
+		leads_back, is_changed := true_formula, false
+		for name in pred.columns {
+			if !strings.has_prefix(name, heap_column(record, "")) || strings.has_suffix(name, "#cells") do continue search
+			was, is := find_ghost(before, name), find_ghost(after, name)
+			if was == nil || is == nil do continue search
+			is_changed ||= was.value.ast != is.value.ast
+			append(&old, was.value.ast)
+			append(&new, is.value.ast)
+			type := type_of_column(name).element
+			if !has_inside(type, {.Pointer}) do continue
+			if !heap_pointer(type) do continue search
+			node := fresh_constant("node", int_sort)
+			one := element_at(was.value.ast, node)
+			leads_back = and(leads_back, for_all({node}, {}, implies(less(node, address), is_before({type = type, ast = one}, record, address))))
+		}
+		if !is_changed do continue
+		for declaration in versions_of(pred) {
+			a, b := apply(declaration, ..old[:]), apply(declaration, ..new[:])
+			fact := for_all(variables, {pattern(a), pattern(b)}, implies(is_older, equal(a, b)))
+			facts = and(facts, fact if is_certain else implies(leads_back, fact))
+		}
+	}
+	return facts
+}
+
+// Everything that is_before() looks at, and nothing that it leaves out
+leads_only_to :: proc(type: ^Type, record: ^Record) -> bool {
+	if heap_pointer(type) do return type.record == record
+	if type.kind != .Record && type.kind != .Pointer do return !has_inside(type, {.Pointer})
+	for field in type.record.fields do if has_inside(field.type, {.Pointer}) && !(heap_pointer(field.type) && field.type.record == record) do return false
+	return true
+}
+
+// The address that new() gave, as it is written in the variable
+is_new_address :: proc(address: Term) -> bool {
+	address := simplified(address)
+	if is_operation(address, z3.OP_ADD) && argument_count(address) == 2 {
+		_, is_number := known_number(argument(address, 0))
+		address = argument(address, 1 if is_number else 0)
+	}
+	return is_application(address) && argument_count(address) == 0 && strings.contains(string(z3.get_symbol_string(z3_context, z3.get_decl_name(z3_context, function_of(address)))), NEXT)
+}
+
+// What a modifies says about a column is only about the nodes that were there before.
+or_of_new_node :: proc(state: ^State, column: Binding, after: Value, next: Term) -> Value {
+	all := fresh(state, column.name, column.value.type)
+	at := fresh_constant("node", int_sort)
+	assume(state, for_all({at}, {pattern(element_at(all.ast, at))}, implies(less(at, next), equal(element_at(all.ast, at), element_at(after.ast, at)))))
+	return all
 }
 
 heap_address :: proc(pointer: Value) -> Term {
@@ -100,6 +276,18 @@ heap_span_in_clause :: proc(node: ^Ast_Node, scope: ^Scope) -> (span: Value, ok:
 	if len(verifier.heap_columns) == 0 || node.type != .Field || !heap_slice_name(node.text) do return
 	owner := evaluate_node(first(node), scope) or_return
 	return heap_span(scope.env, owner, node.text)
+}
+
+// Is there a part of a node that has such a field too?
+is_field_in_column :: proc(name: string) -> bool {
+	has :: proc(type: ^Type, name: string, depth := 0) -> bool {
+		if depth > 5 do return true
+		if type.kind == .Array do return has(type.element, name, depth + 1)
+		if type.kind == .Record do for field in type.record.fields do if field.name == name || has(field.type, name, depth + 1) do return true
+		return false
+	}
+	for c in verifier.heap_columns do if c.type.kind == .Map && has(c.type.element, name) do return true
+	return false
 }
 
 // Evaluate the address once, before the RHS, just as for a[i].

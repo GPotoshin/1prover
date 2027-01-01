@@ -21,7 +21,7 @@ MOST_STEPS :: 1000
 
 find_frames :: proc(pred: ^Pred) {
 	body := with_bodies_of_preds(pred.body)
-	for type, array in pred.param_types do if type.kind == .Map {
+	for type, array in pred.param_types[:len(pred.params) - len(pred.columns)] do if type.kind == .Map {
 		for limit_type, limit in pred.param_types do if limit_type.kind == .Int do for is_before in ([2]bool{true, false}) {
 			frame := Frame{array, limit, is_before}
 			if !is_frame(pred, body, frame) do continue

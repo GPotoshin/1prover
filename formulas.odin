@@ -1,5 +1,6 @@
 package main
 
+import "base:runtime"
 import "core:fmt"
 import "core:slice"
 import "core:strconv"
@@ -22,19 +23,36 @@ false_formula: Term
 // never restore a stale map header after a speculative proof grows it.
 contains_binder: map[Term]bool
 
+// Interned types survive a change of solver or arithmetic mode. These
+// handles belong to just one context, including the tuple used for a
+// slice inside a record. Keep them outside speculative Verifier copies.
+Type_Encodings :: struct {
+	sorts: map[^Type]^z3.Sort,
+	limits: map[^Type]^z3.Func_Decl,
+	slices: map[^Type]Kept_Slice,
+}
+
+encodings: Type_Encodings
+
 start_z3 :: proc() {
 	contains_binder, has_cases = {}, {}
+	encodings = {}
+	if verifier != nil do verifier.memories = {}
 	for &type in types_in_arena() {
-		type.sort, type.limited = nil, nil
 		if type.record != nil do type.record.sort, type.record.pointer_sort = nil, nil
 		if type.enumeration != nil do type.enumeration.sort = nil
-		if type.unknown != nil do type.unknown.sort = nil
+		if type.unknown != nil do type.unknown.sort, type.unknown.low, type.unknown.high = nil, nil, nil
 	}
 	if options.log_z3 do for name in ([]cstring{"pp.min_alias_size", "pp.max_depth"}) do z3.global_param_set(name, "1000000") // its abbreviations are a!1 and so on, like some of the names here
 	config := z3.mk_config()
 	defer z3.del_config(config)
 	when !HAS_TIMERS do z3.set_param_value(config, "timeout", "30000") // milliseconds
 	z3_context = z3.mk_context(config)
+	z3.set_error_handler(z3_context, proc "c" (ctx: ^z3.Context, code: i32) {
+		context = runtime.default_context()
+		fmt.eprintfln("Z3 doesn't accept a formula%s: %s", fmt.tprintf(" in %s", verifier.theorem.name) if verifier != nil && verifier.theorem != nil else "", z3.get_error_msg(ctx, code))
+		end_now(1)
+	})
 	int_sort = z3.mk_int_sort(z3_context)
 	bool_sort = z3.mk_bool_sort(z3_context)
 	real_sort = z3.mk_real_sort(z3_context)

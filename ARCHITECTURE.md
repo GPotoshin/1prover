@@ -1,10 +1,84 @@
-# Why 1prover is built like this
+# 1prover architecture
 
-The decisions, and what went wrong before them. [GUIDE.md](GUIDE.md) says which file does what, and in which order to read them.
+[GUIDE.md](GUIDE.md) maps the files. This document records the design for explicit static types, the rules already in use and the order in which to change the engine.
 
 The smallest useful unit of verification is a source declaration with a contract. The user needs to know which obligations passed, which assumptions the proof uses and what to inspect when it fails. A faster search is useful only if those answers remain sound.
 
-## Decisions in this build
+## Decision for the static type system
+
+**Check an expression once in its declaration and specialization. Every proof attempt and every generated example must use that decision.** Keep both parsers. Keep the symbolic evaluator and native Odin generator. Share the checked program between them. Start with clauses, where 1prover owns the language. For executable Odin, keep `odin check` authoritative and resolve only the subset the verifier models.
+
+### Why the boundary belongs before proof search
+
+Consider this invalid input from the [type checks](checks/guards/static_types/types.1prover).
+
+```odin
+same :: pred(a: i8, b: u8) { a == b }
+call_literals :: lemma() { ensures same(1, 1) }
+```
+
+The literals fit the two parameters. Inside `same`, the comparison still needs an explicit conversion. Previously the hidden predicate check failed on symbolic parameters, the evaluator tried again with two numerals, and the same run printed an error and returned `proved` with exit code 0. A numeral in Z3 can also come from a cast, a constant function or simplification. Its shape cannot tell us whether the author wrote an untyped literal.
+
+The current fix preserves typed operands through conversions and propagates a failed predicate check. Callback matching also checks parameter types, arity and result, including a type variable bound only by the callback. These are local fixes. The following table shows where the remaining decisions move.
+
+| Question | Current source | Owner after migration |
+|---|---|---|
+| What did the user write? | `clause_parser.odin`, Odin syntax, `proof_files.odin` | Parsers retain spans, explicit signatures, local names and attachment sites. |
+| Which definition is called? | `narrow_meanings`, `meaning_for`, `match_types`, `evaluate_pred` | The checker resolves each call in its lexical scope and records the selected specialization. |
+| What is the type of this expression? | `Value` during evaluation, separate guesses such as `type_in_clause` and `is_real_node` in `code_of_clauses.odin` | A checked expression records its type, operation and conversions. Both consumers read it. |
+| Is an unused definition valid? | `unused_definitions` and `execute_definitions` create proof work with fresh values. | The checker visits all concrete bodies. Generic declarations get signature and scope checks immediately, then body checks for each required instance. |
+| Can this call change storage? | Place, heap, slice and package variable analyses | A shared call summary names possible writes. Each storage model implements the update. |
+| Which solver objects represent this type? | `Type_Encodings` owns the sort, range function and stored slice tuple for each type. Record, enumeration and unknown type declarations still hold some handles. | The current solver context owns all mappings from semantic types to sorts and terms. |
+
+### Target order of work
+
+1. **Load and bind.** Attach sidecars, resolve imports and select file-local `when` branches in the target environment. Keep the current isolated selection context until all supported compile-time expressions have a constant evaluator. Register declarations and signatures before checking bodies so mutual references work. A declaration has a package, source location and identity even if another file uses the same spelling.
+2. **Check and specialize.** Check explicit parameters and results, binders, field selection, operator domains and both arms of run-time conditionals. Infer local `:=` bindings and contextual literals. For a group, filter by arity, unify the full signature, check `where` constraints and require a unique best candidate. Record the candidates in ambiguity diagnostics. Never select by declaration order.
+3. **Close over calls.** Register a specialization before visiting its body so recursive calls return to the same entry. Key it by declaration, type arguments, exact constant arguments and any callback identity used for specialization. Keep the signature of a procedure value separate from its possible targets. Compute effects over recursive call groups until no new writes appear. Refuse an expanding specialization chain with a diagnostic.
+4. **Freeze the checked package.** Finish all required checks before accepting proof certificates or dispatching workers. An invalid definition has one primary diagnostic at the offending expression. Report affected callers with their call sites. Valid Odin outside the supported model gets a specific unsupported reason. Independent declarations can still run. Require the compiler result before publishing success.
+5. **Generate and discharge goals.** Use the checked operations to construct path-sensitive obligations. Search can vary the strategy and representation. Replay examples using the same operations. Keep proof conditions, dependencies, termination and the result of replay attached to the original declaration through finalization.
+
+### What to store
+
+Keep `Ast_Node.type` as the syntax kind. A node may be used for both `T = int` and `T = f64`. Give each checked body a table indexed by expression occurrence, with separate entries for inserted conversions. Store only what a consumer needs.
+
+| Data | Meaning |
+|---|---|
+| Origin and binding | Source span, binder, field or resolved callee. An inserted conversion points back to the operand that required it. |
+| Operand | Value, assignable place, type or compile-time constant. Keep the exact constant until context determines its type. Store a numeric generic argument as a number, separately from a type argument. |
+| Semantic type | Interned source type, including signedness, width, distinct identity, element, length or procedure signature as applicable. Preserve source distinctions even when representations coincide. |
+| Operation and children | Selected operation, converted operands, result type, evaluation order and the rule for definedness. Keep large payloads such as argument lists in body-owned arrays. |
+| Storage and calls | A path rooted at a binding, or a call with a checked signature and effect summary. The path names the storage. The execution environment supplies its current contents. |
+
+This follows the separation of operand mode, type, exact value and source expression in Odin's `src/checker.hpp`. Reuse 1prover's interned `^Type` where it preserves identity. Move solver caches out before sharing these objects between attempts. Keep `Value` for execution state such as a term, slice length or storage identity. Synthetic columns and lengths for a predicate belong to its encoding and must never change its source arity.
+
+### Rules that both consumers must follow
+
+- **Numbers.** With `x: u8`, `Zahl(x + 1)` checks the machine addition before lifting the result. `Zahl(x) + 1` adds in the integers. Preserve the existing agreement obligation where a clause permits two readings. Check literal representability before conversion. An explicit `int(1)` has type `int` even after folding. Keep `Zahl`, `Nat`, `Real` and `#Real` explicit in the checked operations. Trying bit vectors or IEEE arithmetic cannot change overload selection.
+- **Definedness.** Type-check all subexpressions. Emit bounds, divisor, overflow and precondition goals only where evaluation reaches the operation. For `i < len(a) && a[i] > 0`, the second operand still needs the lower bound. Record whether indexing uses executable bounds or the total logical array rules described below. A missing native implementation of a guard must disable that replay. In particular, replacing `is_disjoint` with true cannot justify a counterexample.
+- **Effects.** A procedure type says how to call a value. Non-nilness, purity and the permitted writes need separate evidence. Copying a callback preserves possible nil and target values. For an unknown effect, conservatively forget all possibly changed cells or refuse the call when the frame cannot be checked. Never equate repeated results solely from matching argument types. Exercise the [callback witnesses](playground/break_features/assumptions/main.odin).
+- **Storage.** Evaluate actual arguments and entry regions once. Apply a callee's effects through the caller's places, including package state. Preserve the distinction between copying a slice header, writing a backing cell and changing a heap field. Share the type-directed walk through aggregate fields for snapshots, updates and replay. Keep address identity, storage equality and language equality separate.
+
+### Allocation and trust
+
+| Lifetime | Owns | Release rule |
+|---|---|---|
+| Run | Flags, worker accounting, copied messages, results and certificate data | Results own every string and witness needed after package cleanup. |
+| Package | Source bytes, syntax, declarations, specialized bodies and effect summaries | Freeze before worker dispatch. Release after the last reader. A longer-lived type interner must own or drop all references into this storage. |
+| Attempt | Mutable environments, goals, solver context, cached sorts and terms | Drop together on retry or cancellation. Keep `own_storage` for speculative copies with mutable maps and arrays. |
+| Scratch | Temporary candidate lists, traversal stacks and formatting buffers | Restore a scoped mark. Nested work must avoid a scratch arena that holds live input, as in RAD Debugger's `base_thread_context.h`. |
+
+Use the existing arenas and process boundaries first. Measure allocation and retained bytes before adding pools. A worker that exits already releases its private storage. A long-lived parent must copy results out. In particular, no solver handle or pointer into scratch belongs in a checked body or certificate.
+
+Cache a checked instance only with its selected declarations, imported dependencies, target, compile-time choices, semantic options and rule version. Use stable fingerprints across runs. Keep worker counts, budgets and search hints out of type identity. Invalidate older certificates when a semantic rule changes. A cached result still goes through dependency and assumption checks.
+
+The [rectangle example](playground/rectangles/model_gap.py) illustrates a separate limit. A correctly typed identity over four arbitrary edge values can be a valid proof and still say nothing about the integral of a given function. Expose which definitions, hypotheses and trusted steps connect a model to the claim. Small independently checked proof steps can reduce trust in search. They cannot supply a missing hypothesis.
+
+### A self-verification test for the design
+
+The [contract for `limits_of`](1prover_formalisation/intervals.1prover) currently produces a finite-float condition even though [the calculation](numbers.odin) reads integer bounds, the type description and `verifier.is_small`. The self-verification suite requires an unconditional proof. Use this example to test field-sensitive read summaries. Track the fields actually read through parameters and globals, including reads by callees and whole-value operations such as equality. If a call can inspect the whole object, retain that dependency. Only discharge a condition when the proof is independent of it. Keep a negative control that actually reads a float and can see NaN.
+
+## Rules already in use
 
 ### One verdict per declaration
 
@@ -78,7 +152,7 @@ Keep what is known in one model away from the other one:
 
 ### One place, many names
 
-`places.odin`. The value of a pointer, of a part of a slice, of `using v` and of the element in `for &x in a` is a `Place`: a variable and the way into it (fields and indices). There is no heap and no address. A write through any name goes to the variable at the root (`change_variable`), and `tell_the_others` calculates what all other names see from there. So there is only one procedure that changes something, and reading stays as cheap as before.
+For ordinary local storage, `places.odin` tracks pointers, slice views, `using v` and the element in `for &x in a` by a `Place`. It names a root variable followed by fields and indices. A write through any name goes to the root (`change_variable`), and `tell_the_others` calculates what the other names see. Tagged recursive records use the address model above.
 
 - A place can't be put in a struct or returned, so whoever can write to a variable is known from the code. Memory from `new` is a variable without a name (`#new`), and such a pointer can go anywhere.
 - An `append` can move an array, and an assignment gives a slice another one. Then the names for places in it are `gone`, and using them is refused.
@@ -116,19 +190,26 @@ An interrupted run finalizes its available results through the dependency checks
 
 The Unix worker timers measure processor time. The aggregate `-budget` check in `queue.odin` adds elapsed time from running attempts to the time already charged by `note_work`. Parallel attempts spend the budget concurrently. Load can therefore change a verdict even with `-timeout` disabled. The separate wall deadline covers the proof phase, including waiting for a worker slot, followed by cleanup.
 
+## Migration order
+
+The first changes are in place. The [reporting check](checks/check_reporting.py) compares literal and symbolic calls, casts, callback signatures, diagnostics and exit status. The solver now resets `Type_Encodings` in `start_z3`. The [numeric tests](numbers_test.odin) reuse a source type across integer and bit-vector contexts. Example generation also clips copied source spans when replacing the package declaration, so errors still point into the original file when its package name is longer than the generated one.
+
+| Next change | Code to retire once it works | Check before moving on |
+|---|---|---|
+| 1. Check scalar expressions and calls at collection time. Start with one concrete predicate, then groups and generic instances. Keep a single result per expression for both consumers. | Candidate scoring during evaluation, guessing from the first meaning in generated code and the artificial jobs for fully checked definitions. | Reverse group order. Try a wrong operand in an unused body, an untaken arm and a call with constants. The same source error must survive cache hits and changes of solver mode. |
+| 2. Make conversion and operator rules produce both result type and required checks. Add the native and symbolic implementations together. | Duplicate type guesses in `code_of_clauses.odin` and any fallback that silently changes a failed operation. | Compare with native Odin using `checks/check_programs.py`, including narrowing, shifts, signed zero, NaN and overflow. A counterexample must satisfy the actual preconditions. |
+| 3. Use resolved bindings to compute effects for direct and indirect calls. Keep the existing place and heap update functions. | Repeated name searches for callees, globals and fields where the checker already has a binding. | Exercise callback copies, Blaise package state, overlapping slices, recursive records and `old` snapshots. Mutating a helper must invalidate dependent proofs. |
+| 4. Move the remaining record, enumeration and unknown type handles to the solver context. | The arena-wide reset in `start_z3` after the last stored handle moves. | Alternate contexts for the same package and run the heap, record, float and self-verification checks. Measure setup time and retained memory. |
+| 5. Profile the remaining work. Give each attempt one owner for its process, cancellation and token. | Redundant retries and duplicated cleanup paths identified in the profile. | Repeat one-slot runs, interrupt and resume. Account for every token and every missing or conditional verdict. |
+
+During migration, compare the old and new decisions in tests. A disagreement needs a minimal case and a decision about the rule. In production, a checked expression has one implementation of that decision. An error must stop that path. Falling back to an older evaluator after a type error recreates the original bug.
+
 ## How to measure progress
 
 1. `make release`, and then `python3 test/verdicts.py --baseline OLD --dump NEW -j 2 --workers 4 -b 20000` for everything in `test/`. It compares by file and name. A lost proof, a missing declaration, a refusal without a reason or a false claim that is proved is an error.
 2. `make units`, `make checks` and `make wrong`.
 3. Speed only counts on a computer that does nothing else, with `-cache:refresh`, the same limits and the same flags. A smaller `-budget` that loses proofs isn't faster. The numbers of today are in [PERFORMANCE.md](HISTORY/PERFORMANCE.md).
-4. The size is the number of lines in the root, `running/` and `z3/`, 37,000 on 1 January 2027. Taking out comments, moving code to other folders or putting more on a line doesn't count.
-
-## What should become one thing
-
-| Area | Shared implementation to build | Acceptance check |
-|---|---|---|
-| Proof and example expressions | Define operator domain, checkedness, rounding and comparison semantics once. Keep the symbolic and native renderers separate. | Differential tests for signed zero, NaN, mixed-width integers, overflow and narrowing. |
-| Value representation | Reuse a single type-directed traversal for scalar, slice, array and record fields. Keep storage equality distinct from language equality. | Alias and record guards, including unsupported escape and write cases. |
-| Search | Own a running attempt, token and process together. A pause, failure or cancellation releases the token exactly once. | Repeated single-slot sweeps and interruption tests with no stranded workers. |
+4. Track the target of one second per 1,000 lines separately for a cold run and a warm run. Record wall time, total worker time, package checking, solver setup, search and replay. Keep the corpus, machine and worker count fixed.
+5. Take the baseline for the 20% reduction from a named revision with `wc -l *.odin running/*.odin z3/*.odin`. Record test lines separately. Count reductions from retiring duplicated work. Preserve comments and readable procedures.
 
 Keep search heuristics outside the logical rules. Invariant guesses, learned schedules, prior runs and example generators can suggest an obligation or a strategy. Only the checked proof and its validated dependencies can establish it.

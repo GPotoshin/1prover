@@ -78,7 +78,7 @@ keep_knowledge :: proc() {
 		verifier = &pkg.verifier
 		if pkg.is_collection || !slice.any_of_proc(verifier.sources[:], proc(source: Source_File) -> bool { return source.is_asked }) do continue
 		known := Knowledge{format = KNOWLEDGE_FORMAT}
-		for theorem in verifier.all do if !theorem.is_about_axioms && !theorem.is_discovered && !theorem.trusted {
+		for theorem in verifier.all do if !theorem.is_about_axioms && !theorem.is_about_definitions && !theorem.is_discovered && !theorem.trusted {
 			if !is_proved(theorem) {
 				if before, is_there := find_knowledge(theorem); is_there do known.theorems[cache_name(theorem)] = before
 				continue

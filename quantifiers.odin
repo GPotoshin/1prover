@@ -233,8 +233,8 @@ evaluate_forall :: proc(node, body_node: ^Ast_Node, scope: ^Scope, smaller: ^Sma
 	body := evaluate_node(body_node, scope) or_return
 	if body.kind != .Bool do return {}, clause_error(node, "the body of '%s' isn't a proposition", node.text)
 	verifier.is_int_index = false
-	if smaller == nil && size == .Any && type_int.limited != nil do for variable in scope.bound[depth:] {
-		if variable.value.kind == .Int && variable.value.unbounded do verifier.is_int_index ||= contains(body.ast, apply(type_int.limited, variable.value.ast))
+	if smaller == nil && size == .Any && encodings.limits[type_int] != nil do for variable in scope.bound[depth:] {
+		if variable.value.kind == .Int && variable.value.unbounded do verifier.is_int_index ||= contains(body.ast, apply(encodings.limits[type_int], variable.value.ast))
 	}
 	// Z3 only tries numbers for an exists that are somewhere in the formula. 0, 1 and the ones that another exists says are there are worth
 	// a try too. So number!(x) is always true, and only a mark for them.
@@ -250,6 +250,10 @@ evaluate_forall :: proc(node, body_node: ^Ast_Node, scope: ^Scope, smaller: ^Sma
 	if node.type == .Exists do body.ast = not(body.ast)
 	if len(variables) == 0 do return bool_value(implies(limits, body.ast)), true
 	patterns, strict := find_patterns(first, variables[:])
+	if node.type == .Forall && smaller == nil && len(variables) == 1 && sort_in(variables[0]) == int_sort && len(patterns) == 0 && len(strict) == 0 do if moved := without_shift(verifier.elements[first_element:], variables[0]); moved != nil {
+		body.ast, limits = simplified(replaced(body.ast, variables[:], {moved})), simplified(replaced(limits, variables[:], {moved}))
+		for &element in verifier.elements[first_element:] do element = simplified(replaced(element, variables[:], {moved}))
+	}
 	if len(patterns) == 0 && smaller == nil do if other := without_unknown(variables[:], implies(limits, body.ast)); other != nil do return bool_value(other), true
 	verifier.has_good_pattern = false
 	for pattern in patterns do verifier.has_good_pattern ||= z3.get_pattern_num_terms(z3_context, pattern) == 1 && function_kind(function_of(z3.get_pattern(z3_context, pattern, 0))) != z3.OP_SELECT
@@ -312,7 +316,7 @@ evaluate_forall :: proc(node, body_node: ^Ast_Node, scope: ^Scope, smaller: ^Sma
 	weight: u32 = 1 if len(patterns) > 0 else 0
 	is_loose := type.kind == .Array || type.kind == .Map
 	for pattern in patterns do is_loose &&= function_kind(function_of(z3.get_pattern(z3_context, pattern, 0))) == z3.OP_SELECT
-	if len(variables) > 1 || type.kind != .Unknown && !is_loose {
+	if len(variables) > 1 || (type.kind != .Unknown || type.unknown.is_integer) && !is_loose {
 		all := for_all(variables[:], patterns[:], implies(limits, body.ast), weight)
 		for flat in verifier.flat_patterns do all = and(all, for_all(flat.variables, {flat.pattern}, implies(and(flat.equations, limits), body.ast), weight))
 		strict_body := with_strict_patterns(implies(limits, body.ast))
@@ -340,6 +344,19 @@ evaluate_forall :: proc(node, body_node: ^Ast_Node, scope: ^Scope, smaller: ^Sma
 	if len(patterns) > 0 do append(&patterns, pattern(marked))
 	result := z3.mk_forall_const(z3_context, weight, 1, &variables[0], u32(len(patterns)), raw_data(patterns), implies(and(marked, limits), body.ast))
 	return bool_value(and(result, replaced(implies(limits, body.ast), {variables[0]}, {unknown.some}))), true
+}
+
+// 'forall j :: a[j + 1] == j' is about a[3] as well, but Z3 doesn't look for a j with j + 1 == 3. So it becomes 'a[j] == j - 1' if all indices are moved by the same number.
+without_shift :: proc(elements: []Term, variable: Term) -> (moved: Term) {
+	for element in elements do if contains(element, variable) {
+		if !is_operation(element, z3.OP_SELECT) || contains(argument(element, 0), variable) do return nil
+		shift := simplified(sub(argument(element, 1), variable))
+		if !is_number(shift) || shift == int_const(0) do return nil
+		without := sub(variable, shift)
+		if moved != nil && moved != without do return nil
+		moved = without
+	}
+	return
 }
 
 /*

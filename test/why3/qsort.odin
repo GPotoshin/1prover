@@ -4,7 +4,7 @@ package main
 // https://pauillac.inria.fr/~levy/why3/sorting/qsort.html
 
 /* @Verif
-div_sub :: pred(a, l, m, u) {
+div_sub :: pred(a: []int, l, m, u: int) {
 	(forall i in l..<m :: a[i] <= a[m]) &&
 	(forall j in m + 1..<u :: a[m] <= a[j])
 }

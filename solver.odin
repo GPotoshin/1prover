@@ -310,9 +310,12 @@ solve :: proc(formula: Term, strategy: Strategy, milliseconds: u32, seed: u32 = 
 	}
 	for fact in facts_about_parts() do add_to_question(&asked, fact)
 	for fact in verifier.facts_about_keys do add_to_question(&asked, fact)
-	is_without_limits := strategy == .Everything && !contains_quantifier(formula)
+	if len(verifier.memories.facts) > 0 do for part in subterms(formula) do if fact, is_known := verifier.memories.facts[part]; is_known do add_to_question(&asked, fact)
+	about_calls := facts_about_calls()
+	for fact in about_calls do add_to_question(&asked, fact)
+	is_without_limits := strategy == .Everything && !contains_quantifier(formula) && len(about_calls) == 0
 	if is_without_limits do formula = with_limits(formula, true)
-	for limited in verifier.limited_types do if !is_without_limits || limited.type == type_stored_nat do add_to_question(&asked, limited.fact)
+	for limited in verifier.limited_types do if !is_without_limits || !has_choice(limited.type) do add_to_question(&asked, limited.fact)
 	if is_about_products && is_unfolded {
 		add_settings(settings, ..NO_PRODUCTS)
 		add_settings(settings, {"smt.case_split", u32(2)})

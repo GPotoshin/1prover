@@ -21,7 +21,7 @@ For every package there is a file in ~/.cache/1prover with what is known about i
 
 What isn't proved is in there with its message, or the same few seconds would be lost each time.
 */
-CACHE_FORMAT :: 18
+CACHE_FORMAT :: 19
 
 Cache_File :: struct {
 	format: int,
@@ -38,6 +38,7 @@ Cached_Theorem :: struct {
 	uses, together, axioms: []string,
 	may_not_end, has_floats, is_up_to_callers, is_ieee, is_wrong: bool,
 	endings: []Way_To_End,
+	assumed: [dynamic]string,
 	how: How,
 }
 
@@ -124,7 +125,7 @@ find_in_cache :: proc(theorem: ^Theorem) -> bool {
 		return true
 	}
 	if !take_dependencies(theorem, cached.uses, cached.together, cached.axioms, cached.may_not_end) do return false
-	theorem.has_floats, theorem.is_up_to_callers, theorem.is_ieee, theorem.endings = cached.has_floats, cached.is_up_to_callers, cached.is_ieee, cached.endings
+	theorem.has_floats, theorem.is_up_to_callers, theorem.is_ieee, theorem.endings, theorem.assumed = cached.has_floats, cached.is_up_to_callers, cached.is_ieee, cached.endings, cached.assumed
 	theorem.state = .In_Cache
 	return true
 }
@@ -260,6 +261,7 @@ save_cache :: proc(pkg: ^Package, is_finished := false) {
 			certificate = certificate_of_failure(theorem) if has_failed else certificate(theorem),
 			may_not_end = theorem.may_not_end,
 			endings = theorem.endings,
+			assumed = theorem.assumed,
 			has_floats = theorem.has_floats,
 			is_up_to_callers = theorem.is_up_to_callers,
 			is_ieee = theorem.is_ieee,
@@ -380,7 +382,7 @@ statements_of :: proc(theorem: ^Theorem) -> []Statement {
 
 add_source :: proc(cache: ^Cache, name, text: string, line: int) {
 	is_only_here := strings.contains(name, "@")
-	name := name_in_file(name)
+	name := name_in_file(without_marks(name))
 	source := Source{name = name, file = source_of(line), is_only_here = is_only_here, hash = hash_of(text)}
 	for i := 0; i < len(text); i += 1 {
 		from := i
@@ -412,9 +414,8 @@ collect_sources :: proc() {
 		#partial switch d in declaration.derived_stmt {
 		case ^ast.Import_Decl:
 		case ^ast.Value_Decl: for name in d.names {
-			key := plain_name(name)
-			if file := source_of(d.pos.line); file != nil do if literal, resolved := file.literal_aliases[key]; resolved do text = fmt.aprintf("%s\n%s", text, literal)
-			add_source(cache, key, text, d.pos.line)
+			if d.pos.offset > len(verifier.file.src) do text = code_of(d) // of a library
+			add_source(cache, plain_name(name), text, d.pos.line)
 		}
 		case: strings.write_string(&base, text)
 		}
@@ -431,6 +432,11 @@ collect_sources :: proc() {
 	for lemma in verifier.lemma_theorems {
 		add_source(cache, lemma.key, whole_text(lemma.lemma), line_of(lemma))
 		fmt.sbprintf(&names, "%s ", lemma.key)
+	}
+	for theorem in verifier.without_code do if theorem.is_about_definitions {
+		unused := strings.builder_make()
+		for call in theorem.lemma.body.children do fmt.sbprintf(&unused, "%s ", call.text)
+		add_source(cache, theorem.key, strings.to_string(unused), line_of(theorem))
 	}
 	if verifier.about_axioms != nil do add_source(cache, AXIOMS, strings.to_string(names), line_of(verifier.about_axioms))
 	for invariant in verifier.type_invariants {

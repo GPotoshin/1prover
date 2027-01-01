@@ -47,6 +47,10 @@ advance_token :: proc(parser: ^Clause_Parser) {
 		for scanner.position(&parser.s).offset < end do scanner.next(&parser.s)
 		parser.tok, parser.text = scanner.Float, parser.s.src[parser.pos:end]
 	}
+	if parser.tok == scanner.Int || parser.tok == scanner.Float do if end := parser.pos + len(parser.text) + 1; end <= len(parser.s.src) && parser.s.src[end-1] == 'i' && (end == len(parser.s.src) || !is_part_of_name(parser.s.src[end])) { // 2i
+		scanner.next(&parser.s)
+		parser.tok, parser.text = scanner.Float, parser.s.src[parser.pos:end]
+	}
 	if parser.tok == scanner.Ident && scanner.peek(&parser.s) == '.' do for other in parser.imports do if other.name == parser.text {
 		ahead := parser.s
 		scanner.next(&ahead)
@@ -142,7 +146,16 @@ parse_expression :: proc(parser: ^Clause_Parser, min_prec: int = 0) -> (left: ^A
 		append(&node.children, left, right)
 		left = node
 	}
-	is_next_line := parser.in_proof && parser.pos > parser.last_end && strings.contains(parser.s.src[parser.last_end:parser.pos], "\n") // there it is a statement
+	is_next_line := parser.pos > parser.last_end && strings.contains(parser.s.src[parser.last_end:parser.pos], "\n")
+	if is_next_line && !parser.in_proof && parser.text == "if" {
+		line := parser.s.src[parser.pos:]
+		if end := strings.index_byte(line, '\n'); end >= 0 do line = line[:end]
+		if strings.has_suffix(strings.trim_space(line), "{") {
+			tell(.Not_Verified, current_line(parser), "", "the steps of a proof have a block of their own: proof {{ %s ... }} }}", strings.trim_space(line))
+			return
+		}
+	}
+	is_next_line &&= parser.in_proof // there it is a statement
 	if min_prec == 0 && parser.tok == scanner.Ident && parser.text == "if" && !is_next_line {
 		node := new_node(parser, .If)
 		advance_token(parser)
@@ -247,8 +260,23 @@ parse_operand :: proc(parser: ^Clause_Parser) -> (node: ^Ast_Node, ok: bool) {
 				parent.type = .Update
 				advance_token(parser)
 				append(&parent.children, parse_expression(parser) or_return)
+			} else if accept_token(parser, ",") { // m[i, j] is m[j][i], see matrices.odin
+				column := new_node(parser, .Index)
+				append(&column.children, node, parse_expression(parser) or_return)
+				parent.children[0] = column
 			}
 			expect_token(parser, "]") or_return
+		case '(': // o.less(x, y)
+			if node.type != .Field && node.type != .Index || current_line(parser) != node.line do return node, true
+			parent = new_node(parser, .Func)
+			advance_token(parser)
+			parent.text = CALLED
+			append(&parent.children, node)
+			for parser.tok != ')' {
+				append(&parent.children, parse_expression(parser) or_return)
+				accept_token(parser, ",") or_break
+			}
+			expect_token(parser, ")") or_return
 		case '^':
 			parent = new_node(parser, .Behind)
 			advance_token(parser)
@@ -602,6 +630,28 @@ rename_of_builtin :: proc(name: string) -> string {
 	return "element_at" if name == "at" else "value_before"
 }
 
+// size :: func{size_of_int, size_of_slice}, as with proc in Odin: the types of the arguments say which one it is.
+parse_group :: proc(parser: ^Clause_Parser, keyword: string) -> (group: ^Pred, ok: bool) {
+	group = new(Pred)
+	group.name, group.place = parser.text, new_node(parser, .Ident)
+	advance_token(parser)
+	expect_token(parser, "::") or_return
+	expect_token(parser, keyword) or_return
+	group.body = new_node(parser, .List)
+	expect_token(parser, "{") or_return
+	for parser.text != "}" {
+		member := new_node(parser, .Ident)
+		expect_identifier(parser, fmt.tprintf("the name of a %s", keyword)) or_return
+		if accept_token(parser, ".") { // of another package
+			member.text = fmt.aprintf("%s.%s", member.text, parser.text)
+			expect_identifier(parser, fmt.tprintf("the name of a %s", keyword)) or_return
+		}
+		append(&group.body.children, member)
+		accept_token(parser, ",") or_break
+	}
+	return group, expect_token(parser, "}")
+}
+
 // name :: pred(name: type, ...) { requires expr decreases expr return expr } is true or false, and a func(...) -> type is any other value. What it
 // requires has to be so where a clause of the code uses it, see defined.odin. For a lemma it has some value there, and nobody knows which. Before the name there can
 // be @(opaque), so that nobody looks inside, or @(abstract), and then there is no body. Axioms and lemmas have clauses in the braces, and a lemma
@@ -633,25 +683,37 @@ parse_pred :: proc(parser: ^Clause_Parser, keyword := "pred") -> (pred: ^Pred, o
 	expect_token(parser, "(") or_return
 	if parser.text != ")" {
 		for {
+			is_constant := accept_token(parser, "$")
 			append(&pred.params, parser.text)
-			append(&pred.types, Type_Name{})
+			append(&pred.types, Type_Name{is_constant = is_constant})
 			expect_identifier(parser, "a parameter name") or_return
 			if parser.tok == ':' {
 				advance_token(parser)
 				type := parse_type_name(parser) or_return
 				#reverse for &other in pred.types {
 					if other.name != "" do break
+					type.is_constant = other.is_constant
 					other = type
 					pred.is_polymorphic ||= is_polymorphic(type)
 				}
 			}
 			accept_token(parser, ",") or_break
 		}
+		for type, i in pred.types do if type.name == "" && !type.is_procedure {
+			return {}, definition_error(pred, "'%s' has no type in the %s '%s'. Every parameter needs one, like '%s: int', or '%s: $T' if it can be anything", pred.params[i], keyword, pred.name, pred.params[i], pred.params[i])
+		}
 	}
 	expect_token(parser, ")") or_return
 	pred.result = {name = "bool"}
 	if accept_token(parser, "->") do pred.result = parse_type_name(parser) or_return
 	else if keyword == "func" do return {}, syntax_error(parser, "'->' and what the func returns. What is only true or false is a pred")
+	if parser.text == "where" {
+		advance_token(parser)
+		from := parser.pos
+		for parser.tok != scanner.EOF && parser.text != "{" do advance_token(parser)
+		pred.where_text = strings.trim_space(parser.s.src[from:parser.last_end])
+		pred.conditions = parse_conditions(pred.where_text) or_return
+	}
 	is_truth := pred.result.name == "bool" && is_just_a_name(pred.result)
 	if keyword == "func" && is_truth do return {}, definition_error(pred, "'%s' is true or false, so it is a pred and not a func", pred.name)
 	if keyword == "pred" && !is_truth do tell(.Note, pred.place.line, "", "'%s' returns %s, so it is a func: '%s :: func(...) -> %s'. A pred is true or false", pred.name, text_of_type_name(pred.result), pred.name, text_of_type_name(pred.result))
@@ -770,9 +832,9 @@ parse_constant :: proc(parser: ^Clause_Parser) -> (pred: ^Pred, ok: bool) {
 		expect_token(parser, ":") or_return
 	} else do expect_token(parser, "::") or_return
 	pred.body = parse_whole_clause(parser) or_return
-	if pred.result.name == "" do #partial switch base := first(pred.body); pred.body.type {
+	if pred.result.name == "" do #partial switch pred.body.type {
 	case .Int: pred.result.name = "int"
-	case .Struct: if base.type == .Ident do pred.result.name = base.text
+	case .Struct: if base := first(pred.body); base.type == .Ident do pred.result.name = base.text
 	}
 	return pred, true
 }
@@ -880,7 +942,10 @@ parse_type_name :: proc(parser: ^Clause_Parser) -> (type: Type_Name, ok: bool) {
 		advance_token(parser)
 		type.is_counted = accept_token(parser, "?")
 		type.is_slice = parser.tok == ']' && !type.is_counted
-		if !type.is_slice && !type.is_counted do type.length = parse_expression(parser) or_return
+		if accept_token(parser, "$") {
+			type.counted_by = parser.text
+			expect_identifier(parser, "a name for the length") or_return
+		} else if !type.is_slice && !type.is_counted do type.length = parse_expression(parser) or_return
 		expect_token(parser, "]") or_return
 	case scanner.Ident:
 		if parser.text == "proc" do return parse_procedure_type(parser)
@@ -902,6 +967,7 @@ parse_type_name :: proc(parser: ^Clause_Parser) -> (type: Type_Name, ok: bool) {
 	type.name = parser.text
 	line := current_line(parser)
 	expect_identifier(parser, "a type") or_return
+	if type.is_polymorphic && accept_token(parser, "/") do type.specialization = new_clone(parse_type_name(parser) or_return)
 	if parser.tok != '(' || current_line(parser) != line do return type, true
 	advance_token(parser)
 	arguments: [dynamic]Type_Name
@@ -928,6 +994,7 @@ parse_procedure_type :: proc(parser: ^Clause_Parser) -> (type: Type_Name, ok: bo
 		}
 		accept_token(parser, ",") or_break
 	}
+	if first != len(arguments) do return {}, syntax_error(parser, "a type for every procedure parameter, like 'proc(a, b: int) -> bool'")
 	expect_token(parser, ")") or_return
 	expect_token(parser, "->") or_return
 	append(&arguments, parse_type_name(parser) or_return)
@@ -936,7 +1003,7 @@ parse_procedure_type :: proc(parser: ^Clause_Parser) -> (type: Type_Name, ok: bo
 
 is_polymorphic :: proc(type: Type_Name) -> bool {
 	for argument in type.arguments do if is_polymorphic(argument) do return true
-	return type.is_polymorphic || type.inside != nil && is_polymorphic(type.inside^)
+	return type.is_polymorphic || type.is_constant || type.counted_by != "" || type.inside != nil && is_polymorphic(type.inside^) || type.key != nil && is_polymorphic(type.key^)
 }
 
 calls :: proc(node: ^Ast_Node, name: string) -> bool {
@@ -984,15 +1051,25 @@ clause_type :: proc(parser: ^Clause_Parser) -> (type: Clause_Type, ok: bool) {
 	return
 }
 
+// After a line with @Verif the next ones of the same comment don't need it, if they begin like a clause: whoever writes '// ensures x > 0' there
+// wants it to be proved.
 parse_spec :: proc(comments: ^ast.Comment_Group) -> (spec: Spec) {
+	is_inside, is_real := false, false
 	for comment in comments.list {
 		src := strings.trim_space(comment.text)
-		src = src[2:len(src)-2] if strings.has_prefix(src, "/*") else src[2:]
+		is_block := strings.has_prefix(src, "/*")
+		src = src[2:len(src)-2] if is_block else src[2:]
 		src = strings.trim_left_space(src)
 		real_first := strings.has_prefix(src, "@Real ")
 		if real_first do src = strings.trim_left_space(src[len("@Real "):])
-		if !strings.has_prefix(src, "@Verif") || len(src) > len("@Verif") && is_part_of_name(src[len("@Verif")]) do continue
+		if !strings.has_prefix(src, "@Verif") || len(src) > len("@Verif") && is_part_of_name(src[len("@Verif")]) {
+			parser := make_parser(src, comment.pos.line)
+			advance_token(&parser)
+			if _, is_clause := clause_type(&parser); is_inside && !is_block && is_clause do parse_clauses(&spec, src, comment.pos.line, is_real)
+			continue
+		}
 		src = src[len("@Verif"):] // never a copy: words_of_node() finds the words of a node by where they are
+		is_inside, is_real = !is_block, real_first && strings.trim_space(src) == "" || strings.trim_space(src) == "@Real"
 		skipped := comment.text[:strings.index(comment.text, "@Verif")]
 		parse_clauses(&spec, src, comment.pos.line + strings.count(skipped, "\n"), real_first)
 	}
@@ -1086,6 +1163,15 @@ parse_definition :: proc(parser: ^Clause_Parser, spec: ^Spec, kind: string) -> (
 		pred.text = parsed_text(parser, start) or_return
 		append(&spec.preds, pred)
 	case:
+		ahead := parser^
+		for _ in 0..<3 do advance_token(&ahead) // name :: pred
+		if ahead.text == "{" {
+			if kind == "axiom" do return syntax_error(&ahead, "'('")
+			group := parse_group(parser, kind) or_return
+			group.text = parsed_text(parser, start) or_return
+			append(&spec.groups, group)
+			return true
+		}
 		pred := parse_pred(parser, kind) or_return
 		if kind != "pred" && kind != "func" && pred.recursive do return syntax_error(parser, fmt.tprintf("what the %s says, without using itself", kind))
 		pred.is_opaque &&= pred.body != nil
@@ -1094,6 +1180,13 @@ parse_definition :: proc(parser: ^Clause_Parser, spec: ^Spec, kind: string) -> (
 		append(&spec.preds if kind == "pred" || kind == "func" else &spec.axioms if kind == "axiom" else &spec.lemmas, pred)
 	}
 	return true
+}
+
+// What is after 'where'
+parse_conditions :: proc(text: string) -> (conditions: []^ast.Expr, ok: bool) {
+	tree, _ := parse_odin("where", fmt.aprintf("package p\nx :: where_clauses(%s)\n", strings.trim_space(text)))
+	if tree == nil do return
+	return tree.decls[0].derived_stmt.(^ast.Value_Decl).values[0].derived_expr.(^ast.Call_Expr).args, true
 }
 
 parse_clause :: proc(parser: ^Clause_Parser, spec: ^Spec) -> (ok: bool) {
@@ -1107,10 +1200,7 @@ parse_clause :: proc(parser: ^Clause_Parser, spec: ^Spec) -> (ok: bool) {
 	case .Where:
 		from := parser.pos
 		for parser.tok != scanner.EOF && !starts_item(parser^) do advance_token(parser)
-		text := strings.trim_space(parser.s.src[from:parser.last_end])
-		tree, _ := parse_odin("where", fmt.aprintf("package p\nx :: where_clauses(%s)\n", text))
-		if tree == nil do return false
-		clause.conditions = tree.decls[0].derived_stmt.(^ast.Value_Decl).values[0].derived_expr.(^ast.Call_Expr).args
+		clause.conditions = parse_conditions(parser.s.src[from:parser.last_end]) or_return
 	case .Label:
 		clause.target = parser.text
 		expect_identifier(parser, "a name") or_return

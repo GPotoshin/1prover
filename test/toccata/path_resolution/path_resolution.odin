@@ -49,18 +49,18 @@ points_into :: pred(entries: ^Entry, count: int) {
 	entries == nil || (entries.kind == .Directory ==> 0 <= entries.directory && entries.directory < count) && points_into(entries.next, count)
 }
 
-is_file_system :: pred(ds) {
+is_file_system :: pred(ds: []Directory) {
 	len(ds) > 0 && (forall d in 0..<len(ds) ::
 		0 <= ds[d].parent && ds[d].parent < len(ds) && points_into(ds[d].entries, len(ds)))
 }
 
-start :: pred(e, d) {
+start :: func(e: ^Entry, d: Zahl) -> Zahl {
 	0 if e.kind == .Absolute_Link else d
 }
 */
 
 /* @Verif
-first :: pred(ds, d, path) {
+first :: func(ds: Directories, d: Zahl, path: ^Component) -> ^Entry {
 	find_entry(ds[d].entries, path.name)
 }
 */
@@ -167,7 +167,7 @@ found_is_valid :: lemma(entries: ^Entry, name: string, count: Zahl) {
 
 // If one of the active links leads somewhere, then the rest of the path does too, and in fewer steps.
 /* @Verif
-is_needed :: pred(ds, active, d, path) {
+is_needed :: pred(ds: Directories, active: ^Link, d: Zahl, path: ^Component) {
 	forall a: Zahl, name: string :: member(active, a, name) ==>
 		find_entry(ds[a].entries, name) != nil && find_entry(ds[a].entries, name).kind != .Directory &&
 		(forall m: Zahl, i: Nat :: leads_to(ds, start(find_entry(ds[a].entries, name), a), find_entry(ds[a].entries, name).path, m, i) ==>

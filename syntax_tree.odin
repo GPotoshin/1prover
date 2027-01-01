@@ -149,6 +149,8 @@ Pred :: struct {
 	result: Type_Name,
 	body, decreases, requires: ^Ast_Node,
 	hints: [dynamic]Clause,
+	conditions: []^ast.Expr, // where intrinsics.type_is_integer(T)
+	where_text: string,
 	is_built_in, is_opaque, is_abstract: bool,
 	is_constant: bool, // name :: expression
 	is_real: bool, // in an @Verif @Real
@@ -160,11 +162,13 @@ Declared_Pred :: struct {
 	declaration, open_declaration, closed_declaration: ^z3.Func_Decl,
 	is_set: bool,
 	steps, next: ^z3.Func_Decl,
+	columns: [dynamic]string, // of the heap, behind all other parameters, see find_columns()
 	lengths: [dynamic]int, // the slices whose lengths are parameters too, after the ones that are written there
 	param_types: []^Type,
 	result_type: ^Type,
 	result_range: Range, // a '-> T' gives an int if T is int, and an exact number if T is Nat
 	uses, group: [dynamic]^Pred,
+	called: [dynamic]^Ast_Node, // the procedures that it gets and calls, see called_in()
 	frames: [dynamic]Frame,
 	shrinking: int, // the param that gets smaller, a pointer or an integer
 	can_stay, recursive, failed: bool,
@@ -193,6 +197,9 @@ Type_Name :: struct {
 	is_counted: bool, // [?]name
 	is_elements: bool, // what a recursive pred gets for a slice, its length is a parameter of its own
 	is_polymorphic: bool, // $name
+	specialization: ^Type_Name, // $name/[]$E
+	counted_by: string, // [$N]name
+	is_constant: bool, // $N: int and $T: typeid
 	is_procedure: bool, // proc(...) -> type, the name is "proc" and the last of the arguments is the type of the result
 	length: ^Ast_Node, // [length]name
 	arguments: []Type_Name, // name(type, ...)
@@ -220,6 +227,7 @@ Type_Decl :: struct {
 
 Definitions :: struct {
 	preds: [dynamic]^Pred,
+	groups: [dynamic]^Pred, // name :: pred{a, b}, where the body is the list of these
 	types: [dynamic]Type_Decl,
 	axioms, lemmas: [dynamic]^Pred,
 	ghosts: [dynamic]Ghost_Variable,
@@ -241,6 +249,7 @@ Type_Invariant :: struct {
 
 add_definitions :: proc(definitions: ^Definitions, more: Definitions) {
 	append(&definitions.preds, ..more.preds[:])
+	append(&definitions.groups, ..more.groups[:])
 	append(&definitions.types, ..more.types[:])
 	append(&definitions.axioms, ..more.axioms[:])
 	append(&definitions.lemmas, ..more.lemmas[:])
@@ -260,7 +269,7 @@ all_named :: proc(definitions: ^Definitions) -> []Named {
 	for lemma in definitions.lemmas do append(&all, Named{lemma.name, whole_text(lemma), lemma.place.line, .Lemma})
 	for type in definitions.types do append(&all, Named{type.name, type.text, type.place.line, .Type})
 	for ghost in definitions.ghosts do append(&all, Named{ghost.name, ghost.text, ghost.place.line, .Ghost})
-	for pred in definitions.preds do if pred.original == nil do append(&all, Named{pred.name, whole_text(pred), pred.place.line, .Pred})
+	for list in ([2][]^Pred{definitions.preds[:], definitions.groups[:]}) do for pred in list do if pred.original == nil do append(&all, Named{pred.name, whole_text(pred), pred.place.line, .Pred})
 	return all[:]
 }
 
@@ -283,6 +292,7 @@ nodes_in :: proc{nodes_in_clause, nodes_in_code}
 first :: proc(node: ^Ast_Node) -> ^Ast_Node { return node.children[0] }
 last :: proc(node: ^Ast_Node) -> ^Ast_Node { return node.children[len(node.children)-1] }
 variables_of :: proc(node: ^Ast_Node) -> []^Ast_Node { return node.children[:len(node.children)-1] }
+CALLED :: "()" // The first of its children is what is called: o.less(x, y)
 is_call :: proc(node: ^Ast_Node) -> bool { return node.type == .Func && node.id == .None }
 is_recursive_call :: proc(node: ^Ast_Node) -> bool { return is_call(node) && len(node.meanings) == 1 && node.meanings[0].recursive }
 
@@ -405,10 +415,16 @@ with_arguments :: proc(node: ^Ast_Node, pred: ^Pred, arguments: []^Ast_Node) -> 
 text_of_node :: proc(node: ^Ast_Node) -> string {
 	for clause in verifier.theorem.spec.clauses {
 		if clause.prop == node do return strings.trim_space(strings.trim_prefix(strings.trim_prefix(clause.text, "ensures"), "requires"))
-		if words := words_of_node(node, clause.source); words != "" do return words
+		if words := words_of_node(node, clause.source); words != "" && !mentions_package_variable(node) do return words
 	}
+	if mentions_package_variable(node) do return without_marks(text_of_new_node(node)) // these names aren't from the source any more
 	words, new := words_of_node(node, verifier.file.src), text_of_new_node(node)
 	return words if words != "" && (!strings.contains(words, "\n") || is_same_code(words, new)) else new // its parts can come from different places
+}
+
+mentions_package_variable :: proc(node: ^Ast_Node) -> bool {
+	for part in nodes_in(node) do if is_package_variable(part.text) do return true
+	return false
 }
 
 is_same_code :: proc(a, b: string) -> bool {
@@ -442,6 +458,7 @@ text_of_new_node :: proc(node: ^Ast_Node, in_real := false) -> string {
 	case node.type == .Forall || node.type == .Exists: return text_of_quantifier(node, in_real)
 	case node.type == .If && len(parts) == 3: return fmt.tprintf("(%s if %s else %s)", parts[1], parts[0], parts[2])
 	case node.id != .None && len(parts) == 1: return fmt.tprintf("%s%s", operators[node.id].text, parts[0])
+	case node.type == .Func && node.text == CALLED: return fmt.tprintf("%s(%s)", parts[0], strings.join(parts[1:], ", "))
 	case node.type == .Func && node.id == .None: return fmt.tprintf("%s(%s)", node.text, strings.join(parts, ", "))
 	case node.id != .None && len(parts) == 2: return fmt.tprintf("%s %s %s", parts[0], operators[node.id].text, parts[1])
 	}

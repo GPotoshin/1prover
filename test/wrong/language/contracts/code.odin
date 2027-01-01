@@ -30,3 +30,8 @@ in_a_comment_wrong :: proc(x: int) -> int {
 	// y = 2
 	return x
 }
+
+inside_wrong :: proc(x: int) -> int {
+	same_wrong :: proc(y: int) -> int { return y }
+	return same_wrong(x)
+}

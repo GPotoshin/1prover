@@ -37,13 +37,13 @@ part_of_place :: contract {
 // so the F12 blocker (Type has a slice field) no longer applies.
 @(verify = "../bits.odin")
 is_built_in_call :: contract {
-	ensures result == (name == "min" || name == "max" || name == "clamp" || name == "abs" || name == "card" || name == "swizzle" || name == "count_trailing_zeros" || name == "count_leading_zeros" || name == "count_ones" || basic_name(name) != .None)
+	ensures result == (name == "min" || name == "max" || name == "clamp" || name == "abs" || name == "card" || name == "swizzle" || name == "count_trailing_zeros" || name == "count_leading_zeros" || name == "count_ones" || name == "real" || name == "imag" || name == "conj" || name == "complex" || basic_name(name) != .None)
 }
 
 // Moved up from limits.1prover: a plain string switch, no ^Type parameter.
 @(verify = "../types.odin")
 basic_name :: contract {
-	ensures (result != .None) == (name == "int" || name == "bool" || name == "string" || name == "u8" || name == "byte" || name == "u16" || name == "u32" || name == "u64" || name == "uint" || name == "uintptr" || name == "u128" || name == "i8" || name == "i16" || name == "i32" || name == "rune" || name == "i64" || name == "i128" || name == "f32" || name == "f64")
+	ensures (result != .None) == (name == "int" || name == "bool" || name == "string" || name == "cstring" || name == "complex32" || name == "complex64" || name == "complex128" || name == "u8" || name == "byte" || name == "u16" || name == "u32" || name == "u64" || name == "uint" || name == "uintptr" || name == "u128" || name == "i8" || name == "i16" || name == "i32" || name == "rune" || name == "i64" || name == "i128" || name == "f16" || name == "f32" || name == "f64")
 }
 
 // Recorded_Try has only scalar fields (u8, bool, u16), so F12 does not apply.
@@ -93,7 +93,7 @@ is_name_byte :: contract {
 	ensures result == (b == '_' || b >= '0' && b <= '9' || (b | 32) >= 'a' && (b | 32) <= 'z')
 }
 
-// Moved to names.1prover: without_file, name_in_file and odin_name prove there
+// Moved to names.1prover: without_file and name_in_file are proved there
 // through the trusted clauses of strings.index_byte and strings.last_index_byte.
 // Blocked: without_dollars calls strings.replace_all, which allocates; no clauses.
 // Type metadata, interval bounds and note_time are now covered in views,

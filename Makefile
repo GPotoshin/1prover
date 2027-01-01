@@ -67,7 +67,7 @@ verdicts: 1prover
 .PHONY: units
 units: z3-check
 	odin test . -extra-linker-flags:"-lc++" -out:units
-	odin test running -out:units
+	odin test running -define:ODIN_TEST_THREADS=1 -out:units
 	rm -f units
 
 # What 1prover does with small programs that Odin runs too, with mistakes, flags, its cache and its own source. See checks/run.py.

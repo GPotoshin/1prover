@@ -35,3 +35,22 @@ encode_rune :: contract {
 	ensures 0x10000 <= c && c <= 0x10ffff ==> result1 == 4
 	ensures c < 0 || 0x10ffff < c || (0xd800 <= c && c <= 0xdfff) ==> result1 == 3 && result0[0] == 0xef && result0[1] == 0xbf && result0[2] == 0xbd
 }
+
+// Whatever is in there, at least one byte is taken, and never more than there are. What isn't UTF-8 is U+FFFD, and it is one byte long.
+@(verify = "core:unicode/utf8/utf8.odin")
+decode_rune_in_bytes :: contract {
+	ensures len(s) == 0 ==> result0 == 0xfffd && result1 == 0
+	ensures len(s) > 0 ==> 1 <= result1 && result1 <= 4 && result1 <= len(s)
+	ensures len(s) > 0 && s[0] < 0x80 ==> result0 == rune(s[0]) && result1 == 1
+	ensures 0 <= result0 && result0 <= 0x10ffff
+	ensures result0 == 0xfeff ==> result1 == 3
+}
+
+@(verify = "core:unicode/utf8/utf8.odin")
+decode_rune_in_string :: contract {
+	ensures len(s) == 0 ==> result0 == 0xfffd && result1 == 0
+	ensures len(s) > 0 ==> 1 <= result1 && result1 <= 4 && result1 <= len(s)
+	ensures len(s) > 0 && s[0] < 0x80 ==> result0 == rune(s[0]) && result1 == 1
+	ensures 0 <= result0 && result0 <= 0x10ffff
+	ensures result0 == 0xfeff ==> result1 == 3
+}

@@ -1,7 +1,7 @@
 package test
 
 /* @Verif
-is_sorted :: pred(s) {
+is_sorted :: pred(s: []int) {
 	forall i in 0..<len(s), j in i..<len(s) :: s[i] <= s[j]
 }
 */

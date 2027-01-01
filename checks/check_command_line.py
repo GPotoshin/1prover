@@ -65,6 +65,57 @@ f :: proc(n: int) -> int {
 	return n
 }
 """,
+    "callbacks/a.odin": """package callbacks
+// @Verif ensures result == 1
+call :: proc(f: proc(x: int) -> int) -> int { _ = f(1); return 1 }
+
+// @Verif requires f != nil && is_pure(f) ensures result == 1
+call_pure :: proc(f: proc(x: int) -> int) -> int { _ = f(1); return 1 }
+""",
+    "hints/a.odin": """package hints
+same_line :: proc(n: int) -> int {
+	x, y := 0, 1
+	for i in 0..<n { x += 1 }; for j in 0..<x { y = (y * 3) % 7 }
+	return y
+}
+""",
+    "hints/a.1prover": """package hints
+
+@(verify = "a.odin")
+same_line :: contract {
+	requires 0 <= n && n <= 100
+	ensures result > 0
+}
+""",
+    "opposite/a.1prover": """package opposite
+Point :: struct { x, y: Real }
+Loose :: struct { x, y: f64 }
+@(abstract) some :: func(n: int) -> Real
+built :: lemma(p: Point, x: Real) { requires p.x == x ensures Point{x, p.y} == p }
+halved :: lemma(x: Real) { ensures x * (1/2) == x / 2 }
+unknown_wrong :: lemma() { ensures some(1) == some(1) + 1 }
+unknown_too :: lemma() { ensures some(1) == some(2) }
+loose :: lemma(p: Loose, x: f64) { requires p.x == x ensures Loose{x, p.y} == p }
+""",
+    "opposite_axiom/a.1prover": """package opposite_axiom
+@(abstract) some :: func(n: int) -> int
+impossible :: axiom(n: int) { ensures some(n) > some(n) + 1 }
+by_axiom :: lemma() { ensures some(1) == some(2) }
+""",
+    "sidecar/a.odin": """package sidecar
+emit :: proc(x: int) -> int { a := []int{1}; return a[x] }
+table := [?]proc(x: int) -> int{emit}
+// @Verif ensures result == 2
+two_wrong :: proc() -> int { return 1 }
+run :: proc(x: int) -> int { f := emit; return f(x) }
+next :: proc(x: int) -> int {
+	add :: proc(x: int) -> int { return x + 1 }
+	return add(x)
+}
+""",
+    "sidecar/one.1prover": "package sidecar\n\n@(verify = \"a.odin\")\nnext.add :: contract { requires x < 9 ensures result == x + 1 }\n\n@(verify = \"a.odin\")\nnext :: contract { requires x < 9 ensures result == x + 1 }\n",
+    "dots/a.odin": "package dots\n\nnext :: proc(x: int) -> int {\n\tadd :: proc(x: int) -> int { return x }\n\treturn add(x)\n}\n",
+    "dots/a.1prover": "package dots\n\n@(verify = \"a.odin\")\nnext. :: contract { ensures true }\n\n@(verify = \"a.odin\")\nadd :: contract { ensures true }\n",
     "empty/readme.txt": "nothing\n",
     "returns/a.odin": "package returns\n\n// @Verif ensures result == 4\nseven :: proc() -> int { return 3 }\n\n// @Verif ensures result == \"ho\"\ngreeting :: proc() -> string { return \"hi\" }\n",
     "older/a.odin": "package older\n\n// @Verif h :: pred(n: Nat) -> Nat { n + 1 }\n\n// @Verif ensures result == h(1)\ntwo :: proc() -> int { return 2 }\n",
@@ -125,6 +176,18 @@ CASES = [
     (".", ["conditions"], 0, ["if no float is NaN or infinite: echo", "trusting fake: caller"], []),
     (".", ["conditions", "-strict"], 1, ["trusting others"], []),
     (".", ["good", "-strict"], 0, ["1 proved"], []),
+    (".", ["callbacks"], 0, ["if 'f' isn't nil: call", "if 'f' ends and changes nothing: call"], ["nothing: call, call_pure"]),
+    (".", ["callbacks", "-strict"], 1, ["1 of 2 proofs"], []),
+    (".", ["callbacks", "-strict", "-only:call_pure"], 0, ["1 proved"], []),
+    ("sidecar", ["one.1prover"], 0, ["2 proved"], ["emit", "two_wrong"]),  # only its contracts, and not the others for the same code
+    ("sidecar", ["."], 1, ["two_wrong"], []),
+    (".", ["dots"], 1, ["expected the name of a procedure in 'next'", "there is no procedure 'add'", "next.add :: contract"], []),
+    (".", ["opposite", "-strict", "-only:built"], 0, ["1 proved"], ["NaN"]),
+    (".", ["opposite", "-only:loose"], 0, ["if no float is NaN or infinite"], []),
+    (".", ["opposite", "-only:halved"], 1, ["Write '1.0/2'"], ["broken"]),
+    (".", ["opposite", "-only:unknown_wrong,unknown_too"], 1, ["the opposite is proved", "NOT PROVED in unknown_too", "1 wrong, 1 not proved"], []),
+    (".", ["opposite_axiom"], 0, ["relying on the axiom impossible"], ["the opposite is proved"]),
+    (".", ["hints", "-disable:examples"], 1, ["loop 2 { invariant"], ["loop 1 {"]),
     (".", ["ask", "-ask:9: sum >= 0"], 0, ["YES"], []),
     (".", ["ask", "-ask:9: n < 50"], 1, [], ["YES"]),
     (".", ["blocked", "-ask:5: n < 50"], 1, ["BLOCKED"], ["YES"]),  # only because the assert before it stops everything else
@@ -161,7 +224,7 @@ def cache_keeps_verdicts(root):
     """However the cache is used, the same comes out. And what only runs says nothing about proofs."""
     home, wrong = root / "cache", []
     home.mkdir()
-    folders = ["good", "bad", "clause", "conditions"]
+    folders = ["good", "bad", "clause", "conditions", "callbacks"]
 
     def verdicts(*flags):
         code, text = subprocess.run([BINARY, *folders, "-json", *flags], cwd=root, env=dict(os.environ, HOME=str(home)), text=True, capture_output=True), ""

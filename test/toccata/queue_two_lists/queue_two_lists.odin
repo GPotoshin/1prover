@@ -20,16 +20,16 @@ Queue :: struct($T: typeid) {
 /* @Verif
 length :: func(l: ^List($T)) -> Nat { 0 if l == nil else 1 + length(l.rest) }
 
-size :: func(q: Queue($T)) -> Nat { length(q.front) + length(q.rear) }
-size :: func(q: ^Queue($T)) -> Nat { length(q.front) + length(q.rear) }
+size :: func{size_of_queue, size_behind}
+size_of_queue :: func(q: Queue($T)) -> Nat { length(q.front) + length(q.rear) }
+size_behind :: func(q: ^Queue($T)) -> Nat { size_of_queue(q^) }
 
 head :: func(l: ^List($T), i: Zahl) -> T { l.first if l == nil || i <= 0 else head(l.rest, i - 1) }
 
 // The element at a position of the sequence: the rear first, then the front backwards.
-item :: func(q: ^Queue($T), i: Zahl) -> T {
-	(head(q.rear, i) if i < length(q.rear) else head(q.front, length(q.front) - 1 - (i - length(q.rear)))) if 0 <= i && i < size(q) else q.rear.first
-}
-item :: func(q: Queue($T), i: Zahl) -> T {
+item :: func{item_of_queue, item_behind}
+item_behind :: func(q: ^Queue($T), i: Zahl) -> T { item_of_queue(q^, i) }
+item_of_queue :: func(q: Queue($T), i: Zahl) -> T {
 	(head(q.rear, i) if i < length(q.rear) else head(q.front, length(q.front) - 1 - (i - length(q.rear)))) if 0 <= i && i < size(q) else q.rear.first
 }
 

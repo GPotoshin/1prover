@@ -2,6 +2,8 @@ package main
 
 import "core:fmt"
 import "core:odin/ast"
+import "core:slice"
+import "core:strings"
 
 /*
 p := &x, s := a[1:4] and 'using v' copy nothing. They are another name for a place that a variable has already:
@@ -26,6 +28,7 @@ Place :: struct {
 }
 
 NEW :: "#new"
+SHARED :: "#shared" // a slice that something else has too
 
 // The value that a place has now, as what the name for it is: a pointer, a slice or the value itself
 value_there :: proc(env: []Binding, place: ^Place, length: Term) -> (value: Value) {
@@ -41,7 +44,7 @@ value_there :: proc(env: []Binding, place: ^Place, length: Term) -> (value: Valu
 
 as_slice :: proc(value: Value) -> Value {
 	if value.kind != .Array do return value
-	return {type = unique_type({kind = .Slice, element = value.type.element}), ast = value.ast, len = int_const(i64(value.length)), is_loose = true}
+	return {type = unique_type({kind = .Slice, element = value.type.element}), ast = value.ast, len = int_const(i64(value.length)), memory = int_const(IN_ARRAYS), is_loose = true}
 }
 
 // For what is evaluated a slice is what it always is, and where it begins is a number.
@@ -74,11 +77,79 @@ tell_the_others :: proc(state: ^State, position: int) {
 	}
 }
 
-// After an append() or a new slice in the same variable nobody knows if it still is the same memory.
-forget_places_in :: proc(state: ^State, position: int) {
-	for &binding, i in state.env do if place, is_place := binding.value.special.(^Place); is_place && i > position && place.variable == position && (len(place.path) > 0 || place.low != nil) {
+// After an append() or a new slice in the same place nobody knows if it still is the same memory. If a whole struct gets another value then
+// what is in its slices is somewhere else, but its fields are where they were.
+forget_places_in :: proc(state: ^State, position: int, path: []Step = nil) {
+	whole := state.env[position].value
+	for &binding, i in state.env do if place, is_place := binding.value.special.(^Place); is_place && i > position && place.variable == position && (len(place.path) > len(path) || place.low != nil) {
+		is_there := len(place.path) >= len(path)
+		for step, j in path do is_there &&= step == place.path[j] || step.index != nil
+		if !is_there do continue
+		if whole.kind == .Record && !is_map(whole) {
+			if _, at := slice_with(whole, place.path); place.low == nil && at < 0 do continue
+		}
 		binding.value = fresh(state, binding.name, binding.value.type, binding.value.len)
 		binding.value.special = &gone
+	}
+}
+
+/*
+Every slice, dynamic array and map has one variable that owns it, and all other names for it are places in that one. So these two aren't copies:
+
+	a, b = b, a		each of them gets what the other one had, with all the other names for it
+	x = y			x owns it now. If x is declared before y then y is only another name for it. A dynamic array has its length in the variable,
+				so nobody may use y any more.
+*/
+exchange :: proc(statement: ^ast.Assign_Stmt, state: ^State) -> (is_one: bool) {
+	count := len(statement.lhs)
+	if count < 2 || len(statement.rhs) != count || statement.op.kind != .Eq do return
+	to, from, values := make([]int, count), make([]int, count), make([]Value, count)
+	for i in 0..<count {
+		to[i], from[i] = lookup_position(state.env[:], plain_name(statement.lhs[i])), lookup_position(state.env[:], plain_name(statement.rhs[i]))
+		if slice.contains(to[:i], to[i]) || !is_owner(state, from[i]) do return
+		values[i] = state.env[from[i]].value
+	}
+	for position in from do if !slice.contains(to, position) do return
+	for position, i in to do state.env[position].value = values[i]
+	rename_places(state, from, to)
+	return true
+}
+
+take_over :: proc(statement: ^ast.Assign_Stmt, state: ^State) -> (is_one: bool) {
+	if len(statement.lhs) != 1 || len(statement.rhs) != 1 || statement.op.kind != .Eq do return
+	name := plain_name(statement.rhs[0])
+	to, from := lookup_position(state.env[:], plain_name(statement.lhs[0])), lookup_position(state.env[:], name)
+	if to == from || !is_owner(state, from) || to < len(verifier.theorem.params) || state.env[to].ghost_type != nil do return
+	if known, is_place := state.env[to].value.special.(^Place); is_place && known.is_name do return
+	value := state.env[from].value
+	is_slice := value.kind == .Slice && !value.is_dynamic
+	if is_slice && value.memory == int_const(IN_ARRAYS) do return // a literal in a loop, which is the same memory in the next round
+	if state.env[to].value.type != value.type || is_slice && from < to do return // then x can be a name for y, as always
+	for later in find_all(verifier.theorem.lit.body, ^ast.Defer_Stmt) do if deleted_by(later.stmt) == name do return // and with it what x has
+	forget_places_in(state, to)
+	state.env[to].value = value
+	rename_places(state, {from}, {to})
+	if is_slice do state.env[from].value = named_place({variable = to, low = int_const(0)}, state, value.len)
+	else {
+		state.env[from].value = fresh(state, name, value.type)
+		state.env[from].value.special = &gone
+	}
+	return true
+}
+
+is_owner :: proc(state: ^State, position: int) -> bool {
+	if position < len(verifier.theorem.params) || state.env[position].ghost_type != nil do return false
+	value := state.env[position].value
+	return value.type != nil && value.special == nil && (value.kind == .Slice || is_map(value) && value.kind == .Record)
+}
+
+// A name can't be there longer than what it is for.
+rename_places :: proc(state: ^State, from, to: []int) {
+	for &binding, i in state.env do if place, is_place := binding.value.special.(^Place); is_place do for position, j in from do if position == place.variable {
+		renamed := new_clone(place^)
+		renamed.variable = to[j]
+		binding.value.special = renamed if to[j] < i else &gone
+		break
 	}
 }
 
@@ -118,11 +189,11 @@ place_of :: proc(expression: ^ast.Expr, state: ^State) -> (place: Place, ok: boo
 		place = place_of(e.expr, state) or_return
 		whole := value_of_target(state.env[place.variable].value, place.path)
 		if at, one := component_named(whole.type, e.field.name); one do return inside_of(place, {index = int_const(i64(at))}), true
-		if whole.kind != .Record do return // everything behind a pointer stays as it is
+		if !has_fields(whole.type) do return // everything behind a pointer stays as it is
 		if owner := promoted_by(whole.record, e.field.name); owner >= 0 {
 			place = inside_of(place, {field = owner})
 			whole = get_field(whole, owner)
-			if whole.kind != .Record do return
+			if !has_fields(whole.type) do return
 		}
 		field := find_field(whole.record, e.field.name)
 		return inside_of(place, {field = field}), field >= 0
@@ -136,6 +207,8 @@ inside_of :: proc(place: Place, step: Step) -> Place {
 	path[len(place.path)] = step
 	return {variable = place.variable, path = path, is_new = place.is_new}
 }
+
+has_index :: proc(path: []Step) -> bool { for step in path do if step.index != nil do return true; return false }
 
 // Is it a pointer to something that a variable has? p, &x and &a[i].x are, and what is behind it is at this place.
 pointed_at :: proc(expression: ^ast.Expr, state: ^State) -> (place: Place, ok: bool) {
@@ -172,7 +245,7 @@ another_name :: proc(name: string, expression: ^ast.Expr, state: ^State) -> (val
 	case ^ast.Call_Expr:
 		// If somebody changes what is behind it then it is a variable, and else a value like all others.
 		built_in := built_in_called(e)
-		if built_in != "new" && built_in != "new_clone" || len(e.args) < 1 || verifier.theorem.lit == nil || !writes_through(verifier.theorem.lit, name) do return {}, false, true
+		if built_in != "new" && built_in != "new_clone" || len(e.args) < 1 || verifier.theorem.lit == nil || !writes_through(verifier.theorem.lit, name) || new_heap_node(e) != nil do return {}, false, true
 		inside := zero(read_type(e.args[0], e.pos) or_return) if built_in == "new" else evaluate(e.args[0], state) or_return
 		return new_place(with_default_type(inside, e.args[0]) or_return, state), true, true
 	case ^ast.Ident:
@@ -184,7 +257,7 @@ another_name :: proc(name: string, expression: ^ast.Expr, state: ^State) -> (val
 		}
 		place = place_of(e, state) or_return
 		is_slice := variable.value.kind == .Slice && !variable.value.is_dynamic && !variable.value.is_loose
-		if !is_slice && !is_variable_of_caller(e.name, state) do return {}, false, true
+		if !is_slice && (!is_variable_of_caller(e.name, state) || is_package_variable(e.name)) do return {}, false, true
 		if is_slice do place.low = int_const(0)
 		return named_place(place, state, variable.value.len), true, true
 	case ^ast.Slice_Expr:
@@ -194,6 +267,17 @@ another_name :: proc(name: string, expression: ^ast.Expr, state: ^State) -> (val
 		if !is_variable || whole.kind != .Array && whole.kind != .Slice || whole.is_loose do return {}, false, true
 		part := evaluate(e, state) or_return
 		return named_place(place, state, part.len), true, true
+	case ^ast.Selector_Expr, ^ast.Index_Expr:
+		if verifier.defining != nil do return {}, false, true
+		inside := evaluate(source, state) or_return
+		if inside.kind != .Slice do return {}, false, true
+		is_variable: bool
+		if place, is_variable = place_of(source, state); !is_variable { // then this is the variable for it
+			append(&state.env, Binding{name = SHARED, value = inside})
+			place = {variable = len(state.env) - 1}
+		}
+		place.low = int_const(0)
+		return named_place(place, state, inside.len), true, true
 	case: return {}, false, true
 	}
 	return named_place(place, state), true, true
@@ -245,6 +329,9 @@ could stand. It can say too much, never too little.
 Other_Name :: struct {
 	name, of: string,
 	is_copy:  bool, // x := y is only another name for y if y is a pointer or a slice
+	field:    string, // "s.items" in x := s.items and for &x in s.items. Then it is only about the elements.
+	is_reference: bool,
+	is_element, is_inside: bool, // row := rows[y] and 'for &row in rows', and 'for &cell in rows[y]'
 }
 
 other_names :: proc(lit: ^ast.Proc_Lit) -> []Other_Name {
@@ -256,18 +343,60 @@ other_names :: proc(lit: ^ast.Proc_Lit) -> []Other_Name {
 		_, is_part := source.derived_expr.(^ast.Slice_Expr)
 		address, is_address := source.derived_expr.(^ast.Unary_Expr)
 		is_address &&= address.op.kind == .And
-		if of := root_name(source); of != "" && (is_part || is_address || plain_name(source) != "" || is_transmuted(source)) do append(found, Other_Name{plain_name(name), of, plain_name(source) != ""})
+		if of, field := field_behind(source); field != "" && !is_address do append(found, Other_Name{name = plain_name(name), of = of, field = field})
+		else if of := root_name(source); of != "" && (is_part || is_address || plain_name(source) != "" || is_transmuted(source)) do append(found, Other_Name{name = plain_name(name), of = of, is_copy = plain_name(source) != ""})
+		else if of != "" do add_element(found, name, source)
 	}
+	// row[0] = 1 changes rows after row := rows[y] or in 'for row in rows', if it is a slice.
+	add_element :: proc(found: ^[dynamic]Other_Name, name, source: ^ast.Expr) {
+		source := source
+		for {
+			if index, is_index := source.derived_expr.(^ast.Index_Expr); is_index do source = strip_parens(index.expr)
+			else if selector, is_selector := source.derived_expr.(^ast.Selector_Expr); is_selector && field_of_name(source) == "" do source = strip_parens(selector.expr)
+			else do break
+		}
+		if plain_name(name) != "" && root_name(source) != "" do append(found, Other_Name{name = plain_name(name), of = root_name(source), field = field_of_name(source), is_element = true})
+	}
+	has_index_in :: proc(expression: ^ast.Expr) -> bool {
+		#partial switch e in strip_parens(expression).derived_expr {
+		case ^ast.Index_Expr:    return true
+		case ^ast.Slice_Expr:    return has_index_in(e.expr)
+		case ^ast.Selector_Expr: return has_index_in(e.expr)
+		case ^ast.Deref_Expr:    return has_index_in(e.expr)
+		}
+		return false
+	}
+	field_of_name :: proc(source: ^ast.Expr) -> string { _, field := field_behind(source); return field }
 	if lit != nil && lit.body != nil do for node in nodes_in(lit.body) do #partial switch n in node.derived {
 	case ^ast.Value_Decl:  if len(n.names) == len(n.values) do for name, i in n.names do add(&found, name, n.values[i])
-	case ^ast.Assign_Stmt: if len(n.lhs) == len(n.rhs) do for name, i in n.lhs do add(&found, name, n.rhs[i])
-	case ^ast.Range_Stmt: for value in n.vals do if reference, is_reference := value.derived_expr.(^ast.Unary_Expr); is_reference && root_name(n.expr) != "" {
-		append(&found, Other_Name{plain_name(reference.expr), root_name(n.expr), false})
+	case ^ast.Assign_Stmt: if n.op.kind == .Eq && len(n.lhs) == len(n.rhs) do for name, i in n.lhs do add(&found, name, n.rhs[i])
+	case ^ast.Range_Stmt: for value, i in n.vals do if reference, is_reference := value.derived_expr.(^ast.Unary_Expr); !is_reference {
+		if i == 0 && value != nil do add_element(&found, value, strip_parens(n.expr))
+	} else if root_name(n.expr) != "" {
+		_, field := field_behind(n.expr)
+		append(&found, Other_Name{name = plain_name(reference.expr), of = root_name(n.expr), field = field, is_reference = true, is_element = true, is_inside = has_index_in(n.expr)})
 	}
 	}
 	verifier.other_names[lit] = found[:]
 	return found[:]
 }
+
+// s and "s.items" in s.items, &s.items and s.items[1:]
+field_behind :: proc(expression: ^ast.Expr) -> (root, field: string) {
+	if expression == nil do return
+	#partial switch e in strip_parens(expression).derived_expr {
+	case ^ast.Unary_Expr: if e.op.kind == .And do return field_behind(e.expr)
+	case ^ast.Slice_Expr: return field_behind(e.expr)
+	case ^ast.Selector_Expr:
+		whole := strip_parens(e.expr)
+		if pointer, is_pointer := whole.derived_expr.(^ast.Deref_Expr); is_pointer do whole = strip_parens(pointer.expr)
+		if name := plain_name(whole); name != "" do return name, fmt.aprintf("%s.%s", name, e.field.name)
+		return field_behind(whole)
+	}
+	return
+}
+
+is_field_of :: proc(expression: ^ast.Expr, name: string) -> bool { root, _ := field_behind(expression); return root == name && name != "" }
 
 // a in &a[i].x and in a[1:4]
 root_name :: proc(expression: ^ast.Expr) -> string {
@@ -290,6 +419,27 @@ follow_other_names :: proc(changes: ^Changes, except := "") {
 		again = false
 		for other in other_names(verifier.theorem.lit) if verifier.theorem != nil else nil {
 			if other.name == except || !changes.names[other.name] && !changes.elements[other.name] && !changes.through[other.name] do continue
+			if (other.field != "" || other.is_element) && !other.is_reference && !changes.elements[other.name] && !changes.through[other.name] do continue
+			// Does an element of it get another slice?
+			key := other.field if other.field != "" else other.of
+			is_replaced := changes.lengths[other.name] || !other.is_element && changes.replaced[other.name]
+			if other.is_element && other.is_reference do for list in ([3]map[string]bool{changes.fields, changes.longer, changes.deleted}) do for field in list do is_replaced ||= strings.has_prefix(field, fmt.tprintf("%s.", other.name))
+			is_replaced &&= !other.is_inside
+			if is_replaced do again ||= !changes.replaced[key]
+			if is_replaced do changes.replaced[key] = true
+			is_deep := other.is_inside || other.is_element && changes.elements[other.name] || changes.deep[other.name]
+			if is_deep do again ||= !changes.deep[key]
+			if is_deep do changes.deep[key] = true
+			if other.is_element && !other.is_reference && other.field == "" {
+				again ||= !changes.elements[other.of]
+				changes.names[other.of], changes.elements[other.of], changes.is_whole[other.of] = true, true, true
+				continue
+			}
+			if other.field != "" {
+				again ||= !changes.contents[other.field]
+				changes.names[other.of], changes.elements[other.of], changes.contents[other.field] = true, true, true
+				continue
+			}
 			if other.is_copy {
 				again ||= !changes.through[other.of]
 				changes.through[other.of] = true
@@ -297,7 +447,7 @@ follow_other_names :: proc(changes: ^Changes, except := "") {
 			}
 			again ||= !changes.by_another_name[other.of]
 			changes.names[other.of], changes.elements[other.of], changes.is_whole[other.of], changes.by_another_name[other.of] = true, true, true, true
-			if changes.lengths[other.name] do changes.lengths[other.of] = true
+			if changes.resized[other.name] do changes.lengths[other.of], changes.resized[other.of] = true, true
 		}
 	}
 }
@@ -326,8 +476,10 @@ add_what_is_behind :: proc(changes: ^Changes, env: []Binding) {
 		if !changes.names[name] && !changes.elements[name] && !changes.through[name] do continue
 		of := env[place.variable].name
 		changes.behind[place.variable] = true
-		changes.names[of], changes.elements[of], changes.is_whole[of], changes.by_another_name[of] = true, true, true, true
-		if changes.lengths[name] do changes.lengths[of] = true
+		changes.names[of], changes.elements[of], changes.is_whole[of], changes.by_another_name[of], changes.deep[of] = true, true, true, true, true
+		is_row := len(place.path) > 0 && place.path[len(place.path)-1].index != nil && binding.value.kind == .Slice && !changes.lengths[name]
+		if !is_row do changes.replaced[of] = true
+		if changes.resized[name] do changes.lengths[of], changes.resized[of] = true, true
 	}
 }
 

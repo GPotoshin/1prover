@@ -58,7 +58,7 @@ tell :: proc(kind: Message_Kind, line: int, owner: string, format: string, argum
 tell_at :: proc(kind: Message_Kind, file: string, line: int, owner: string, format: string, arguments: ..any) -> ^Message {
 	finish_text(log_entry)
 	context.allocator = permanent_allocator
-	append(&log_entry.messages, Message{kind = kind, file = strings.clone(file), line = line, theorem = strings.clone(owner), text = fmt.aprintf(format, ..arguments), evidence = {round = -1}})
+	append(&log_entry.messages, Message{kind = kind, file = strings.clone(file), line = line, theorem = strings.clone(owner), text = without_marks(fmt.aprintf(format, ..arguments)), evidence = {round = -1}})
 	return &log_entry.messages[len(log_entry.messages)-1]
 }
 

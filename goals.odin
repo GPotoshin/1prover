@@ -77,6 +77,7 @@ failure_of :: proc(goal: Goal) -> string {
 	case .Question: text = fmt.tprintf("%s isn't always true there", clause_of(goal))
 	case .Axioms: text = "the axioms contradict each other"
 	}
+	text = without_marks(text)
 	return text if goal.called_from == "" else fmt.tprintf("%s, called by %s", text, goal.called_from)
 }
 
@@ -99,5 +100,6 @@ success_of :: proc(goal: Goal) -> string {
 	case .Question: text = fmt.tprintf("%s is always true there", clause_of(goal))
 	case .Axioms: text = "the axioms fit together"
 	}
+	text = without_marks(text)
 	return text if goal.called_from == "" else fmt.tprintf("%s, called by %s", text, goal.called_from)
 }

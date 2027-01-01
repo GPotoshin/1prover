@@ -162,7 +162,6 @@ compare_length :: proc(node: ^Ast_Node, scope: ^Scope) -> (value: Value, is_one:
 	before := len(verifier.calculations)
 	// A projected header has no list or element getter to evaluate.
 	if len(verifier.heap_columns) > 0 && first(length).type == .Field && heap_slice_name(first(length).text) do return
-	if _, known := clause_view_length(first(length), scope); known do return
 	list, ok := evaluate_node(first(length), scope)
 	if !ok || !is_list(list.type) {
 		resize(&verifier.calculations, before)

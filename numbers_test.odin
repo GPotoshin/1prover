@@ -9,10 +9,12 @@ test_product_inspection_preserves_integer_mode :: proc(t: ^testing.T) {
 	old_verifier, old_context := verifier, z3_context
 	old_int, old_bool, old_real := int_sort, bool_sort, real_sort
 	old_true, old_false := true_formula, false_formula
+	old_encodings := encodings
 	verifier = &Verifier{}
 	start_z3()
 	defer {
 		z3.del_context(z3_context)
+		encodings = old_encodings
 		verifier, z3_context = old_verifier, old_context
 		int_sort, bool_sort, real_sort = old_int, old_bool, old_real
 		true_formula, false_formula = old_true, old_false
@@ -28,6 +30,18 @@ test_product_inspection_preserves_integer_mode :: proc(t: ^testing.T) {
 	size := apply(real_function(.Abs), real_zero())
 	p.bounds[0].polynomial = size
 	testing.expect(t, sizes_from_above(&p)[size])
+
+	// The same source type has a different representation in the next attempt.
+	byte_type := Type{kind = .Sized, length = 8}
+	testing.expect(t, sort_of(&byte_type) == int_sort)
+	encodings.limits[&byte_type] = function("byte!", {int_sort}, int_sort)
+	byte_slice := Type{kind = .Slice, element = &byte_type}
+	encodings.slices[&byte_slice] = {}
+	z3.del_context(z3_context)
+	verifier = &Verifier{has_bits = true}
+	start_z3()
+	testing.expect(t, len(encodings.sorts) == 0 && len(encodings.limits) == 0 && len(encodings.slices) == 0)
+	testing.expect(t, sort_of(&byte_type) == z3.mk_bv_sort(z3_context, 8))
 }
 
 @(test)

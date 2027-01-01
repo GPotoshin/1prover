@@ -13,8 +13,8 @@ Tree :: struct {
 memt :: pred(t: ^Tree, k: int) {
 	t != nil && (k == t.v || memt(t.left, k) || memt(t.right, k))
 }
-leq_tree :: pred(x, t) { forall k: int :: memt(t, k) ==> k <= x }
-geq_tree :: pred(x, t) { forall k: int :: memt(t, k) ==> x <= k }
+leq_tree :: pred(x: int, t: ^Tree) { forall k: int :: memt(t, k) ==> k <= x }
+geq_tree :: pred(x: int, t: ^Tree) { forall k: int :: memt(t, k) ==> x <= k }
 sorted :: pred(t: ^Tree) {
 	t == nil || (sorted(t.left) && sorted(t.right) && leq_tree(t.v, t.left) && geq_tree(t.v, t.right))
 }

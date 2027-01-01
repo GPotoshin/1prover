@@ -37,3 +37,22 @@ four_times :: contract {
 	requires fits(int, 4 * Zahl(n))
 	ensures result == 4 * Zahl(n)
 }
+
+@(verify = "sort.odin")
+three_times.add :: contract {
+	requires 0 <= x && x < 1000 && 0 <= n && n < 1000
+	ensures result == x + 2 * n
+	loop 1 { invariant y == x + i * n }
+}
+
+@(verify = "sort.odin")
+three_times :: contract {
+	requires 0 <= n && n < 1000
+	ensures result == 3 * n
+}
+
+@(verify = "sort.odin")
+next_but_one.add :: contract {
+	requires x < 1000
+	ensures result == x + 2
+}

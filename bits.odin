@@ -169,14 +169,6 @@ resize_bits :: proc(a: Term, from, to: int, is_signed := false) -> Term {
 	return a
 }
 
-transmuted :: proc(value: Value, type: ^Type) -> (converted: Value, ok: bool) {
-	if value.type == type do return value, true
-	is_row :: proc(type: ^Type) -> bool { return type.kind == .Sized || type.kind == .Bit_Set }
-	if is_float(value.type) || is_float(type) do return float_bits(value, type)
-	if !is_row(value.type) || !is_row(type) || value.length != type.length || !with_bits_only() do return
-	return bits_value(type, value.ast), true
-}
-
 // Only with real floats. There are many NaNs, so nobody knows which bits one has.
 float_bits :: proc(value: Value, type: ^Type) -> (converted: Value, ok: bool) {
 	if !verifier.is_ieee {
@@ -301,6 +293,7 @@ hidden :: proc(op: tokenizer.Token_Kind, left, right: Value) -> Term {
 	x, y := left, right
 	name_of :: proc(value: Value) -> string {
 		if value.kind == .Int do return "Zahl" if value.unbounded else "Int"
+		if value.kind == .Unknown do return fmt.tprintf("Unknown %s", value.unknown.name)
 		return fmt.tprintf("%v%d%s", value.kind, value.length, "" if value.is_signed else "u")
 	}
 	sort_of_left, sort_of_right := sort_in(x.ast), sort_in(y.ast)
@@ -324,7 +317,7 @@ hidden :: proc(op: tokenizer.Token_Kind, left, right: Value) -> Term {
 			a, b := fresh_constant("x", int_sort), fresh_constant("y", int_sort)
 			exact := hidden(.Mul, {type = left.type, ast = a, unbounded = true}, {type = left.type, ast = b, unbounded = true})
 			wrapped := apply(hard, a, b)
-			append(&verifier.hard_facts, for_all({a, b}, {pattern(wrapped)}, implies(is_between(exact, limits_of(left.type)), equal(wrapped, exact))))
+			append(&verifier.hard_facts, for_all({a, b}, {pattern(wrapped)}, implies(is_between(exact, limits_inside(left.type)), equal(wrapped, exact))))
 		}
 	}
 	return apply(hard, left.ast, right.ast)
@@ -344,9 +337,12 @@ Hidden_Pred :: struct {
 	interval: Interval,
 }
 
+// An empty value means to expand the body at the call. A failed evaluation
+// must reach the caller even if the arguments there are all constants.
 hidden_pred :: proc(pred: ^Pred, params: []Binding, scope: ^Scope) -> (value: Value, ok: bool) {
 	about_products, about_numbers := has_forall_about_products(pred), is_question_about_numbers(pred, params)
-	if verifier.is_revealing || verifier.is_small || verifier.is_guarded || pred.is_constant || !about_products && !about_numbers && !is_simple(pred) do return
+	if verifier.is_revealing || verifier.is_small || verifier.is_guarded || pred.is_constant do return {}, true
+	if !about_products && !about_numbers && !is_simple(pred) do return {}, true
 	name := strings.builder_make()
 	fmt.sbprintf(&name, "%s!%d", pred.name, number_of(pred))
 	args: [dynamic]Term
@@ -362,7 +358,7 @@ hidden_pred :: proc(pred: ^Pred, params: []Binding, scope: ^Scope) -> (value: Va
 	for &param in bound {
 		#partial switch param.value.kind {
 		case .Int, .Sized, .Bool, .Enum, .Record, .Slice:
-		case: return
+		case: return {}, true
 		}
 		add_argument(&args, &names, &sorts, &param.value.ast)
 		if param.value.kind == .Slice do add_argument(&args, &names, &sorts, &param.value.len)
@@ -379,7 +375,7 @@ hidden_pred :: proc(pred: ^Pred, params: []Binding, scope: ^Scope) -> (value: Va
 		for &place, i in places do place = z3.mk_bound(z3_context, u32(i), sorts[i])
 		real.ast = z3.substitute(z3_context, real.ast, u32(len(names)), raw_data(names), raw_data(places))
 		is_big := about_products || about_numbers || (size_of_pred(pred) >= BIG_PRED if real.kind == .Int else real.kind == .Record && len(subterms(real.ast)) >= BIG_PRED)
-		if !is_big do return
+		if !is_big do return {}, true
 		hard := function(key, sorts[:], sort_in(real.ast))
 		append(&verifier.hard_functions, hard)
 		append(&verifier.hard_results, real.ast)
@@ -392,7 +388,7 @@ hidden_pred :: proc(pred: ^Pred, params: []Binding, scope: ^Scope) -> (value: Va
 		}
 	}
 	hidden := verifier.hidden_preds[key]
-	if hidden.function == nil do return
+	if hidden.function == nil do return {}, true
 	value = hidden.value
 	value.ast = apply(hidden.function, ..args[:])
 	append(&verifier.applied, value.ast)
@@ -583,6 +579,7 @@ built_in_call :: proc(name: string, arguments: []Value) -> (value: Value, known,
 	has_real := false
 	for argument in arguments do has_real ||= argument.type != nil && argument.kind == .Real
 	if has_real do if value, known, ok = built_in_of_reals(name, arguments); known do return
+	if value, known, ok = built_in_of_complex(name, arguments); known do return
 	if type := basic_type(name); type != nil && len(arguments) == 1 && type.kind != .Bool && type.kind != .String {
 		if arguments[0].kind == .Bool && (type.kind == .Int || type.kind == .Sized) {
 			n := if_then_else(arguments[0].ast, int_const(1), int_const(0))
@@ -704,7 +701,7 @@ expand_quantifier :: proc(node, body: ^Ast_Node, scope: ^Scope, low, high: i64, 
 
 is_built_in_call :: proc(name: string) -> bool {
 	switch name {
-	case "min", "max", "clamp", "abs", "card", "swizzle", "count_trailing_zeros", "count_leading_zeros", "count_ones": return true
+	case "min", "max", "clamp", "abs", "card", "swizzle", "count_trailing_zeros", "count_leading_zeros", "count_ones", "real", "imag", "conj", "complex": return true
 	}
 	return basic_name(name) != .None
 }

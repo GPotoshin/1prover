@@ -3,6 +3,7 @@ package main
 import "core:fmt"
 import "core:odin/ast"
 import "core:slice"
+import "core:strings"
 import "z3"
 
 Procedure_Fact :: struct {
@@ -21,6 +22,7 @@ Returned :: struct {
 	value: Value,
 	env: []Binding,
 	abstract: bool,
+	memory: Term,
 }
 
 /*
@@ -59,6 +61,16 @@ procedure_in_clause :: proc(name: string) -> ^Theorem {
 	return find_procedure(name)
 }
 
+// It and no other one, or all of 'name :: proc{a, b}'
+procedures_named :: proc(name: string) -> []^Theorem {
+	found := make([dynamic]^Theorem, context.temp_allocator)
+	if one := procedure_in_clause(name); one != nil do append(&found, one)
+	else if value := find_declaration(name); value != nil do if group, is_group := value.derived_expr.(^ast.Proc_Group); is_group {
+		for member in group.args do if one := procedure_in_clause(plain_name(member)); one != nil do append(&found, one)
+	}
+	return found[:]
+}
+
 find_procedures_in_clauses :: proc(others: []^Theorem) -> []^Theorem {
 	Search :: struct {
 		theorem: ^Theorem,
@@ -75,10 +87,11 @@ find_procedures_in_clauses :: proc(others: []^Theorem) -> []^Theorem {
 					add_node(search, pred.body, true)
 				}
 			}
-			if used := procedure_in_clause(node.text); used != nil && len(node.meanings) == 0 && (used != search.theorem || in_pred) do search.theorem.clauses_use[used] = true
+			if len(node.meanings) == 0 do for used in procedures_named(node.text) do if used != search.theorem || in_pred do search.theorem.clauses_use[used] = true
 		}
-		if node.type == .Func do for arg in node.children do if arg.type == .Ident && .Global in arg.traversal_flags {
-			if used := procedure_in_clause(arg.text); used != nil do search.theorem.clauses_use[used] = true
+		if node.type == .Ident && .Global in node.traversal_flags do if used := procedure_in_clause(node.text); used != nil { // it is a value here
+			if gets_a_pointer(used.lit) do search.theorem.runs[used] = true
+			else do search.theorem.clauses_use[used] = true
 		}
 		for child in node.children do add_node(search, child, in_pred)
 	}
@@ -88,17 +101,20 @@ find_procedures_in_clauses :: proc(others: []^Theorem) -> []^Theorem {
 		// need not hide an earlier reference to a procedure of the same name.
 		parameters: map[string]bool
 		if theorem.lit.type.params != nil do for field in theorem.lit.type.params.list do for name in field.names do parameters[plain_name(name)] = true
-		labels: map[^ast.Ident]bool
+		labels, called: map[^ast.Ident]bool
 		for node in nodes_in(theorem.lit.body) do #partial switch n in node.derived {
 		case ^ast.Selector_Expr: labels[n.field] = true
 		case ^ast.Implicit_Selector_Expr: labels[n.field] = true
 		case ^ast.Field_Value:
 			if n.field != nil do if label, ok := n.field.derived_expr.(^ast.Ident); ok do labels[label] = true
 		case ^ast.Call_Expr:
-			for arg in n.args do if used := find_procedure(plain_name(arg)); used != nil && plain_name(arg) not_in locals do theorem.clauses_use[used] = true
+			if name, is_name := strip_parens(n.expr).derived_expr.(^ast.Ident); is_name do called[name] = true
 		case ^ast.Ident:
 			if labels[n] || parameters[n.name] do continue
-			if used := find_procedure(n.name); used != nil do theorem.runs[used] = true
+			if used := find_procedure(n.name); used != nil {
+				theorem.runs[used] = true
+				if !called[n] && n.name not_in locals && !gets_a_pointer(used.lit) do theorem.clauses_use[used] = true // it is a value here
+			}
 			else if n.name == "ensure" do theorem.may_be_stopped = true
 		}
 	}
@@ -177,12 +193,24 @@ find_procedures_in_clauses :: proc(others: []^Theorem) -> []^Theorem {
 	return needed[:]
 }
 
+is_given_away :: proc(theorem: ^Theorem, name: string) -> bool {
+	if theorem.lit == nil || theorem.lit.body == nil do return false
+	called: map[^ast.Expr]bool
+	for call in find_all(theorem.lit.body, ^ast.Call_Expr) do called[strip_parens(call.expr)] = true
+	for ident in find_all(theorem.lit.body, ^ast.Ident) do if ident.name == name && !called[ident] do return true
+	return false
+}
+
 may_use_procedures :: proc(theorem: ^Theorem) -> bool {
 	for used in verifier.procs do if theorem.clauses_use[used] {
 		append(&theorem.calls, used)
 		if used == theorem do not_verified(line_of(theorem), "its clauses use a pred that is about '%s' itself", theorem.name)
 		else if used.needs[theorem] do not_verified(line_of(theorem), "its clauses can't use '%s', because that relies on '%s'", used.name, theorem.name)
-		else if used.why_not != "" do not_verified(line_of(theorem), "its clauses can't use '%s', because %s", used.name, used.why_not)
+		else if used.why_not != "" {
+			name := fmt.tprintf("'%s'", used.name) if !strings.has_prefix(used.name, "procedure_") else fmt.tprintf("the procedure on line %d", line_in_file(line_of(used)))
+			if is_given_away(theorem, used.key) do not_verified(line_of(theorem), "%s can't be a value, because %s, and whoever calls it then doesn't know that", name, used.why_not)
+			else do not_verified(line_of(theorem), "its clauses can't use %s, because %s", name, used.why_not)
+		}
 		else do continue
 		return false
 	}
@@ -204,6 +232,7 @@ check_procedures_in_clauses :: proc() {
 		case !theorem.has_result:      theorem.why_not = "it returns nothing"
 		case theorem.result.type.kind == .Slice: theorem.why_not = "it returns a slice, so only its own ensures can say what that is"
 		case slice.any_of_proc(theorem.params[:], takes_procedure): theorem.why_not = "one of its parameters is a procedure"
+		case len(theorem.variables) > 0: theorem.why_not = fmt.aprintf("it uses the package variable '%s'", name_in_file(theorem.variables[0]))
 		case len(theorem.changed) > 0: theorem.why_not = "it changes one of its parameters"
 		}
 		if theorem.why_not == "" && !theorem.trusted && theorem.may_be_stopped do theorem.why_not = "it can be stopped by an ensure"
@@ -278,6 +307,12 @@ evaluate_procedure_use :: proc(node: ^Ast_Node, theorem: ^Theorem, scope: ^Scope
 	args: [dynamic]Value
 	for arg in node.children {
 		param := theorem.params[len(args)]
+		if param.type == type_typeid {
+			given := type_named(arg.text) if arg.type == .Ident else nil
+			if given == nil || given != theorem.type_names[param.name[1:]] do return {}, clause_error(arg, "'%s' is polymorphic, and a clause can only use it for the '%s' of its own procedure, not for '%s'", theorem.name, param.name[1:], text_of_node(arg))
+			append(&args, Value{type = type_typeid, ast = true_formula, special = given})
+			continue
+		}
 		converted, matches := coerce(evaluate_node(arg, scope) or_return, param.type)
 		if !matches && theorem.lit.type.generic do return {}, clause_error(node, "'%s' is polymorphic, and a clause can only use it for the same type parameters. Here '%s' would be '%s' instead of '%s'", theorem.name, param.name, text_of_type(converted.type), text_of_type(param.type))
 		if !matches do return {}, clause_error(node, "the parameter '%s' of '%s' has another type", param.name, theorem.name)
@@ -313,6 +348,7 @@ define_procedure :: proc(theorem: ^Theorem) {
 		if !ok || verifier.clause_has_facts do return
 		guard = and(guard, condition)
 	}
+	assume_pure(functions_in_clauses(&scope, is_after = false, is_relied_on = true))
 	consts := procedure_arguments(args)
 	real_args := slice.clone(consts)
 	pattern := pattern(apply(theorem.open_declaration, ..consts)) if len(consts) > 0 else nil

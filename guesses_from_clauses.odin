@@ -43,11 +43,11 @@ add_part :: proc(g: ^Guesses, node: ^Ast_Node) {
 			new.clause = in_recursive_calls(node, walk, state)
 			add_clause(g, new, fmt.tprintf("%s, for all of them up to %s", text, walk.index))
 		}
-		new.clause = nil
-		for may_be_near in ([2]bool{false, true}) do if new.clause == nil do new.clause = clause_up_to(with_lengths_by_requires(node, walk, state), walk, state, may_be_near)
+		new.clause = with_seen(node, walk.over_map) if walk.over_map != "" else nil
+		if walk.over_map == "" do for may_be_near in ([2]bool{false, true}) do if new.clause == nil do new.clause = clause_up_to(with_lengths_by_requires(node, walk, state), walk, state, may_be_near)
 		g.schema = .Clause_Up_To
 		add_clause(g, new, fmt.tprintf("%s, %s %s", text, "up to" if walk.goes_up else "down to", walk.index))
-		if new.clause != nil && walk.goes_up do if shorter := with_shorter_ranges(node, walk, state); shorter != nil && times_named(shorter, walk.index) != times_named(new.clause, walk.index) {
+		if new.clause != nil && walk.goes_up && walk.over_map == "" do if shorter := with_shorter_ranges(node, walk, state); shorter != nil && times_named(shorter, walk.index) != times_named(new.clause, walk.index) {
 			g.schema = .Clause_In_Range
 			add_clause(g, {clause = shorter, returned = new.returned}, fmt.tprintf("%s, in the range up to %s", text, walk.index))
 		}
@@ -85,6 +85,7 @@ Walk :: struct {
 	ends: []Term,
 	goes_up, is_included: bool,
 	returned: Returned_After,
+	over_map: string, // the name of m, if it goes over a map. Then seen(m) is what is done, see maps.odin
 }
 
 walks_of :: proc(loop: Loop, changes: Changes, state: ^State, is_range: bool) -> []Walk {
@@ -95,10 +96,10 @@ walks_of :: proc(loop: Loop, changes: Changes, state: ^State, is_range: bool) ->
 		if !ok || value.kind != .Int do return
 		ends := equal_by_requires(value.ast, state)
 		if shift != 0 do for &end in ends do end = simplified(sub(end, int_const(shift)))
-		append(walks, Walk{index, ends, goes_up, is_included, {}})
+		append(walks, Walk{index = index, ends = ends, goes_up = goes_up, is_included = is_included})
 	}
 	if loop.last != nil do add_walk(&walks, state, loop.index, loop.last, true, true)
-	else if is_range do append(&walks, Walk{index = loop.index, ends = equal_by_requires(state.env[len(state.env)-2].value.ast, state), goes_up = true})
+	else if is_range do append(&walks, Walk{index = loop.index, ends = equal_by_requires(state.env[len(state.env)-2].value.ast, state), goes_up = true, over_map = loop.over_map})
 	else if loop.header.is_known do add_walk(&walks, state, loop.header.name, loop.header.bound, loop.header.goes_up, loop.header.is_included, loop.header.shift)
 	else if loop.condition != nil do for comparison in comparisons_in(loop.condition) {
 		low, high := plain_name(comparison.low), plain_name(comparison.high)
@@ -122,6 +123,11 @@ equal_by_requires :: proc(number: Term, state: ^State) -> []Term {
 	be_quiet()
 	found: [dynamic]Term
 	append(&found, number)
+	if len(verifier.memories.tables) > 0 { // rows[y] = make([]int, w), so len(rows[y]) is w
+		tables := Swaps{}
+		for part in subterms(number) do if table, is_one := verifier.memories.tables[part]; is_one do swap(&tables, part, table)
+		if len(tables.from) > 0 do add_once(&found, calculated_length(simplified(swapped(number, tables))))
+	}
 	if length := calculated_length(number); length != number do for same in ([]Term{length, simplified(length)}) do add_once(&found, same)
 	scope := scope_of(state)
 	for clause in clauses_with(.Requires) do for node in conjuncts_of_node(clause.prop) do if node.id == .Eq {

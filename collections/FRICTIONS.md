@@ -27,8 +27,35 @@ Tried again on 1 January 2027:
 | `compress/deflate.compress_gzip_bound` | `size_of` of a struct with flags |
 | `compress/shoco.decompress_bound`, `bytes.Buffer` | a slice in a struct |
 
-These are refused no longer, and could get a good contract: `rotate_left`, `bitfield_extract_u64` and `bitfield_insert_u32` in `math/bits`, `rounded_integer` in `strconv/decimal` (it needs a pointer that isn't `nil`),
-`contains_rune` and `contains_space` in `strings`, and `rough_sqrt` in `diff`.
+These were on that list and are proved now: `rotate_left`, `bitfield_extract_u64`,
+`bitfield_insert_u32` and, since, `bitfield_extract_u128`, `bitfield_insert_u128` and
+`bitfield_insert_i128` in `math/bits`, plus `rough_sqrt` in `diff` and `rounded_integer` in
+`strconv/decimal`. The last two on 1 January, and what they needed is the same in both: the loop
+invariants say what the counters know. `rough_sqrt` keeps `r*r*rest <= n < r*r*(rest + 1)`, and
+`rounded_integer` keeps `Zahl(n) < pow10(i)` in each of its two loops, which needs the digits to be
+digits: `requires forall k in 0..<a.count :: '0' <= a.digits[k] && a.digits[k] <= '9'`. Without that
+the accumulation `n*10 + d` can add 255 and nothing is kept. Its other precondition is
+`a.decimal_point <= 19`; above that the multiplication overflows a `u64` and the library only guards
+`> 20`.
+
+`contains_rune` and `contains_space` are the ones left from that list, and now for a reason in the
+clause language rather than in the code. In `for c in s` a contract can see `s` and `old(s)` but not
+the element `c`, and nothing says that the string is empty when the loop ends:
+
+```odin
+contains_rune :: contract {
+	ensures result == (exists i in 0..<len(s) :: rune(s[i]) == r)
+
+	loop 1 {
+		invariant forall j in 0..<(len(old(s)) - len(s)) :: rune(old(s)[j]) != r   // accepted
+		invariant len(s) > 0 ==> rune(s[0]) == c                                  // 'c' isn't known here
+	}
+}
+```
+
+So "nothing was found in the prefix" can be said and the two returns can't use it: the `return true`
+has no name for the index it found, and the `return false` has no fact that `s` is exhausted. An
+element name and that end fact would give both procedures.
 
 ## What had to be solved
 

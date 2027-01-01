@@ -44,16 +44,29 @@ set :: contract {
 		invariant 0 <= d.count && d.count <= len(d.digits)
 		invariant 0 <= e
 
-		// Blocked: rounded_integer has a loop, so it needs a run library, and the run library
-		// cannot be built for core: packages (cyclic import, see FRICTIONS.md). Also the proof
-		// fails with 'maybe a pointer is nil at its field decimal_point'.
-		//
-		// rounded_integer :: contract {
-		//	requires a != nil
-		//	ensures a.decimal_point > 20 ==> result == 0xffff_ffff_ffff_ffff
-		// }
-
 		// Blocked: round_down calls trim, whose 'requires a.count <= len(a.digits)'
 		// is not met after setting a.count = nd.
+	}
+}
+
+@(verify = "core:strconv/decimal/decimal.odin")
+rounded_integer :: contract {
+	requires a != nil
+	requires 0 <= a.count && a.count <= len(a.digits)
+	requires 0 <= a.decimal_point
+	requires forall k in 0..<a.count :: '0' <= a.digits[k] && a.digits[k] <= '9'
+	ensures a.decimal_point > 20 ==> result == 0xffff_ffff_ffff_ffff
+	// Below twenty places every digit fits in the 64 bits, so the number that comes out is the
+	// truncated integer: at most one more when the next digit rounds it up.
+	ensures a.decimal_point <= 19 ==> Zahl(result) <= pow10(a.decimal_point) + 1
+
+	loop 1 {
+		invariant 0 <= i && i <= m
+		invariant Zahl(n) < pow10(i)
+	}
+
+	loop 2 {
+		invariant 0 <= i && i <= a.decimal_point
+		invariant Zahl(n) < pow10(i)
 	}
 }

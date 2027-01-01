@@ -69,7 +69,7 @@ get :: proc(a: Sparse_Array, i: int) -> int {
 /* @Verif
 requires 0 <= i && i < a.size && a.card < a.size && is_dense(a^)
 ensures value(a^, i) == v
-ensures forall j in 0..<a.size :: j != i ==> value(a^, j) == old(value(a, j))
+ensures forall j in 0..<a.size :: j != i ==> value(a^, j) == old(value(a^, j))
 */
 set :: proc(a: ^Sparse_Array, i: int, v: int) {
 	a.values[i] = v

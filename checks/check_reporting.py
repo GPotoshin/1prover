@@ -24,6 +24,23 @@ def main(binary):
 
     with tempfile.TemporaryDirectory() as work:
         env = dict(os.environ, HOME=work)
+        # A failed check of a predicate body used to be retried with literal
+        # arguments, leaving an error message alongside a successful verdict.
+        types = ("checks/guards/static_types", "-strict", "-disable:examples")
+        single = check(1, *types, "-only:call_literals")
+        assert single["counts"] == {"invalid": 1} and len(single["messages"]) == 1
+        assert "i8" in single["messages"][0]["text"] and "u8" in single["messages"][0]["text"]
+        valid = "literal converted exact same_width pair_ok result_ok slice_ok byte_literal byte_cast groups".split()
+        invalid = ("call_literals call_variables cast_word cast_int cast_float fraction result_type "
+                   "pair_bad arity_bad return_bad slice_bad int_cast int_var").split()
+        report = check(1, *types)
+        assert {t["name"]: t["status"] for t in report["theorems"]} == {
+            **dict.fromkeys(valid, "proved"), **dict.fromkeys(invalid, "invalid")}
+        assert sorted(m["theorem"] for m in report["messages"]) == sorted(invalid)
+        assert check(0, *types, "-only:" + ",".join(valid))["proved"]
+        missing_type = Path(work) / "missing_type.1prover"
+        missing_type.write_text("package missing_type\nbad :: pred(f: proc(x) -> bool) { f == f }\n")
+        assert "procedure parameter" in json.dumps(check(1, missing_type)["messages"])
         assert check(0, "test/max.odin")["proved"]
         assert check(1, "test/max.odin", "-budget")["error"]
         assert check(1, "test/max.odin", "-only:missing")["messages"]

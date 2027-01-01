@@ -22,16 +22,34 @@ exp, ln, log2, sqrt and cos in a clause are the exact ones.
 
 real_sort: ^z3.Sort
 
-type_real, type_f32, type_f64, type_written: ^Type // the last one is a number like 0.5, it takes the type of whatever it is used with
+type_real, type_f16, type_f32, type_f64, type_written: ^Type // the last one is a number like 0.5, it takes the type of whatever it is used with
 
 Reals :: struct {
 	ieee_classes: map[Term]IEEE_Class,
 	has_reals, has_crash, is_ieee: bool,
-	real_functions: [Real_Function][2]^z3.Func_Decl,
+	real_functions: [Real_Function][len(FLOATS)]^z3.Func_Decl,
 	using floats: Floats,
 }
 
 WRITTEN :: -1
+
+// The digits and the exponent are in binary. The smallest float above 0 is twice 2^-half_of_smallest, and the exact ones begin at 0 in real_functions.
+Float_Format :: struct { bits, digits, exponent_bits, half_of_smallest: int }
+@(rodata) FLOATS := [3]Float_Format{{64, 53, 11, 1075}, {32, 24, 8, 150}, {16, 11, 5, 25}}
+
+float_index :: proc(bits: int) -> int { return 1 if bits == 32 else 2 if bits == 16 else 0 }
+float_format :: proc(bits: int) -> Float_Format { return FLOATS[float_index(bits)] }
+largest_float :: proc(bits: int) -> f64 { return f64(max(f32)) if bits == 32 else f64(max(f16)) if bits == 16 else max(f64) }
+in_format :: proc(x: f64, bits: int) -> f64 { return f64(f32(x)) if bits == 32 else f64(f16(x)) if bits == 16 else x }
+
+next_float :: proc(x: f64, bits: int, is_up: bool) -> f64 {
+	towards := math.INF_F64 if is_up else -math.INF_F64
+	return f64(math.nextafter(f32(x), f32(towards))) if bits == 32 else f64(math.nextafter(f16(x), f16(towards))) if bits == 16 else math.nextafter(x, towards)
+}
+
+has_even_digits :: proc(x: f64, bits: int) -> bool {
+	return (u64(transmute(u32)f32(x)) if bits == 32 else u64(transmute(u16)f16(x)) if bits == 16 else transmute(u64)x) & 1 == 0
+}
 
 is_float :: proc(type: ^Type) -> bool { return type.kind == .Real && type.length > 0 }
 
@@ -99,23 +117,16 @@ float_number :: proc(x: f64) -> Term {
 
 nearest_float :: proc(a: Term, bits: int) -> (x: f64, ok: bool) {
 	if !is_number(a) do return
-	guess := z3.get_numeral_double(z3_context, a)
-	if math.is_nan(guess) || math.is_inf(guess) do return
-	candidates := [3]f64{guess, math.nextafter(guess, max(f64)), math.nextafter(guess, min(f64))}
-	if bits == 32 {
-		near := f32(guess)
-		if math.is_inf(near) do return
-		candidates = {f64(near), f64(math.nextafter(near, max(f32))), f64(math.nextafter(near, min(f32)))}
-	}
+	x = in_format(z3.get_numeral_double(z3_context, a), bits)
+	if math.is_nan(x) || math.is_inf(x) do return
+	others := [2]f64{next_float(x, bits, true), next_float(x, bits, false)}
 	distance :: proc(a: Term, x: f64) -> Term {
 		difference := simplified(sub(a, float_number(x)))
 		return difference if is_true(at_most(real_zero(), difference)) else simplified(sub(real_zero(), difference))
 	}
-	x = candidates[0]
-	for other in candidates[1:] {
+	for other in others do if !math.is_inf(other) {
 		mine, its := distance(a, x), distance(a, other)
-		is_even := (transmute(u64)other >> (0 if bits == 64 else 29)) & 1 == 0
-		if is_true(less(its, mine)) || its == mine && is_even do x = other
+		if is_true(less(its, mine)) || its == mine && has_even_digits(other, bits) do x = other
 	}
 	return x, true
 }
@@ -186,6 +197,12 @@ to_real :: proc(value: Value, type: ^Type) -> (converted: Value, ok: bool) {
 	case .Int, .Sized:
 		if is_bits(value.type) do return
 		if type.length > 0 && !is_number(value.ast) do return
+		if quotient, is_one := value.special.(^Ast_Node); is_one {
+			up, down := text_of_node(first(quotient)), text_of_node(last(quotient))
+			ok = clause_error(quotient, "a real number is needed here, and '%s/%s' is the integer without the rest. Write '%s.0/%s'", up, down, up, down)
+			if !verifier.is_quiet do verifier.said_why = quotient
+			return
+		}
 		a = int_to_real(value.ast)
 	case: return
 	}
@@ -251,7 +268,7 @@ calculate_reals :: proc(op: tokenizer.Token_Kind, left, right: Value) -> (value:
 		case .Mul: result = m * n
 		case .Quo: result = m / n
 		}
-		if x.length == 32 do result = f64(f32(m) + f32(n) if op == .Add else f32(m) - f32(n) if op == .Sub else f32(m) * f32(n) if op == .Mul else f32(m) / f32(n))
+		result = in_format(result, x.length) // an f64 has so many digits that it can be rounded twice
 		if math.is_nan(result) || math.is_inf(result) do return
 		return float_value(result, x.type), true
 	}
@@ -313,12 +330,13 @@ convert_real :: proc(value: Value, type: ^Type) -> (converted: Value, ok: bool) 
 		#partial switch value.kind {
 		case .Int, .Sized:
 			limits := interval_of(value)
-			most := i128(1) << 53 if type.length == 64 else 1 << 24
+			most := i128(1) << uint(float_format(type.length).digits)
 			if -most <= limits.low && limits.high <= most do return {type = type, ast = int_to_real(value.ast)}, true
-			if value.unbounded || value.length == 128 && type.length == 32 do note_rounding(nil, nil, int_to_real(value.ast), type.length)
+			if value.unbounded || value.length == 128 && type.length == 32 || type.length == 16 do note_rounding(nil, nil, int_to_real(value.ast), type.length)
 			return guarded_conversion({type = type, ast = apply(real_function(.Of_Int, type.length), value.ast)}, int_to_real(value.ast)), true
 		case .Real:
-			if value.length == 32 do return {type = type, ast = value.ast}, true
+			if 0 < value.length && value.length < type.length do return {type = type, ast = value.ast}, true // an exact one has no length
+			if is_number(value.ast) do if x, fits := nearest_float(value.ast, type.length); fits do return float_value(x, type), true
 			note_rounding(nil, nil, value.ast, type.length)
 			return guarded_conversion({type = type, ast = apply(real_function(.Nearest, type.length), value.ast)}, value.ast), true
 		}
@@ -377,7 +395,7 @@ real_function :: proc(which: Real_Function, bits := 0) -> ^z3.Func_Decl {
 	// A procedure with only integer parameters may still round its result.
 	// In that case no parameter has requested a Real sort yet.
 	verifier.has_reals = true
-	known := &verifier.real_functions[which][1 if bits == 32 else 0]
+	known := &verifier.real_functions[which][float_index(bits)]
 	if known^ == nil {
 		name := fmt.tprintf("%s!", FUNCTION_NAMES[which]) if bits == 0 else fmt.tprintf("%s%d!", FUNCTION_NAMES[which], bits)
 		argument := int_sort if which == .Of_Int else real_sort
@@ -390,7 +408,7 @@ real_term :: proc(a: Term) -> (term: Real_Term, ok: bool) {
 	if !is_application(a) do return
 	declaration := function_of(a)
 	for functions, function in verifier.real_functions do for other, i in functions do if other == declaration {
-		term = {function, 0 if function >= FIRST_EXACT else 32 if i == 1 else 64, a, argument(a, 0), nil}
+		term = {function, 0 if function >= FIRST_EXACT else FLOATS[i].bits, a, argument(a, 0), nil}
 		if function == .Sum || function == .Error do term.y = argument(a, 1)
 		return term, true
 	}
@@ -411,10 +429,9 @@ facts_of_real :: proc(term: Real_Term) -> (basic, more, lines: Term) {
 	more, lines = true_formula, true_formula
 	zero, one := real_zero(), real_one()
 	t, x := term.ast, term.x
-	precision, smallest := 53, 1075
-	if term.bits == 32 do precision, smallest = 24, 150
-	epsilon := real_number(fmt.tprintf("1/%d", 1 << uint(precision) + 1))
-	tiny := tiny_number(smallest)
+	format := float_format(term.bits)
+	epsilon := real_number(fmt.tprintf("1/%d", 1 << uint(format.digits) + 1))
+	tiny := tiny_number(format.half_of_smallest)
 	is_at_most_size :: proc(error, x: Term) -> Term { return or(real_at_most(error, x), real_at_most(error, negated(x))) }
 	rounded :: proc(t, exact, relative, absolute: Term) -> Term {
 		// Different exact results can round to the same t. An error bound
@@ -445,7 +462,7 @@ facts_of_real :: proc(term: Real_Term) -> (basic, more, lines: Term) {
 		return and(rounded(t, x, nil, tiny), implies(is_large, equal(t, x))), more, lines
 	case .Of_Int:
 		exact := int_to_real(x)
-		most := i128(1) << uint(precision)
+		most := i128(1) << uint(format.digits)
 		return and(rounded(t, exact, epsilon, nil), implies(is_between(x, {-most, most}), equal(t, exact))), more, lines
 	case .Abs: return and(and(and(real_at_most(x, t), real_at_most(negated(x), t)), real_at_most(zero, t)), or(equal(t, x), equal(t, negated(x)))), more, lines
 	case .Exp:
@@ -499,10 +516,9 @@ exact_value_of :: proc(known: ^map[Term]Exact, a: Term) -> (result: Exact) {
 	if result, is_known := known[a]; is_known do return result
 	defer known[a] = result
 	rounded :: proc(before: Exact, bits: int, has_smallest: bool) -> Exact {
-		precision, smallest := 53, 1075
-		if bits == 32 do precision, smallest = 24, 150
-		error := add(before.error, multiply(real_number(fmt.tprintf("1/%d", 1 << uint(precision))), add(before.size, before.error)))
-		return {before.value, add(error, tiny_number(smallest)) if has_smallest else error, before.size, false}
+		format := float_format(bits)
+		error := add(before.error, multiply(real_number(fmt.tprintf("1/%d", 1 << uint(format.digits))), add(before.size, before.error)))
+		return {before.value, add(error, tiny_number(format.half_of_smallest)) if has_smallest else error, before.size, false}
 	}
 	sum :: proc(a, b: Exact) -> Exact { return {add(a.value, b.value), add(a.error, b.error), add(a.size, b.size), a.is_exact && b.is_exact} }
 	product :: proc(a, b: Exact) -> Exact {
@@ -514,7 +530,7 @@ exact_value_of :: proc(known: ^map[Term]Exact, a: Term) -> (result: Exact) {
 	case .Nearest: return rounded(exact_value_of(known, term.x), term.bits, true)
 	case .Scaled:
 		before := exact_value_of(known, term.x)
-		return {before.value, add(before.error, tiny_number(150 if term.bits == 32 else 1075)), before.size, false}
+		return {before.value, add(before.error, tiny_number(float_format(term.bits).half_of_smallest)), before.size, false}
 	}
 	zero := real_zero()
 	if is_number(a) do return {a, zero, simplified(if_then_else(real_at_most(zero, a), a, negated(a))), true}
@@ -586,7 +602,7 @@ error_below_a_power :: proc(term: Real_Term, most: f64) -> Term {
 	exponent := int(math.ceil(math.log2(most * (1 - 1e-5))))
 	power :: proc(n: int) -> Term { return real_number(doubled(1, n)) if n >= 0 else one_half_to_the(-n) }
 	is_below := and(real_at_most(negated(power(exponent)), exact), real_at_most(exact, power(exponent)))
-	return implies(is_below, real_at_most(apply(real_function(.Error), term.ast, exact), power(exponent - (25 if term.bits == 32 else 54))))
+	return implies(is_below, real_at_most(apply(real_function(.Error), term.ast, exact), power(exponent - float_format(term.bits).digits - 1)))
 }
 
 // If the exact result isn't above 1 then the nearest float isn't either, because 1 is one.
@@ -620,7 +636,7 @@ facts_of_reals_in :: proc(formula: Term, only_ground := false, has_more := true)
 		terms: [dynamic]Real_Term,
 		numbers: [dynamic]Term, // that something is compared with
 		seen: map[Term]bool,
-		with_variable: [Real_Function][2]bool,
+		with_variable: [Real_Function][len(FLOATS)]bool,
 	}
 	find :: proc(search: ^Search, a: Term) -> (has_variable: bool) {
 		if known, is_known := search.seen[a]; is_known do return known
@@ -637,7 +653,7 @@ facts_of_reals_in :: proc(formula: Term, only_ground := false, has_more := true)
 			if kind == z3.OP_LE || kind == z3.OP_LT do for part in arguments(a) do if is_number(part) && sort_in(part) == real_sort && part != real_zero() do add_once(&search.numbers, part)
 			term, is_real := real_term(a)
 			if !is_real do return
-			if has_variable do search.with_variable[term.function][1 if term.bits == 32 else 0] = true
+			if has_variable do search.with_variable[term.function][float_index(term.bits)] = true
 			else do append(&search.terms, term)
 		}
 		return
@@ -647,10 +663,10 @@ facts_of_reals_in :: proc(formula: Term, only_ground := false, has_more := true)
 	search: Search
 	for definition in verifier.definitions_of_preds do find(&search, definition)
 	find(&search, formula)
-	for n, i in ([2]int{1075, 150}) {
+	for format, i in FLOATS {
 		is_there := search.with_variable[.Nearest][i] || search.with_variable[.Scaled][i]
-		for term in search.terms do is_there ||= (term.function == .Nearest || term.function == .Scaled) && (term.bits == 32) == (i == 1)
-		if is_there do append(&facts, fact_of_tiny_number(n))
+		for term in search.terms do is_there ||= (term.function == .Nearest || term.function == .Scaled) && float_index(term.bits) == i
+		if is_there do append(&facts, fact_of_tiny_number(format.half_of_smallest))
 	}
 	limits := limits_in(formula, max(f64))
 	is_about_functions := false // with exp in it there is enough to think about
@@ -676,7 +692,7 @@ facts_of_reals_in :: proc(formula: Term, only_ground := false, has_more := true)
 		for x, i in terms do for y in terms[i:] do for z in terms do if z != x && z != y do append(&others, facts_of_three_reals(x, y, z))
 	}
 	if !only_ground do for widths, function in search.with_variable do for is_there, i in widths do if is_there {
-		declaration := real_function(function, 0 if function >= FIRST_EXACT else 32 if i == 1 else 64)
+		declaration := real_function(function, 0 if function >= FIRST_EXACT else FLOATS[i].bits)
 		variable :: proc(declaration: ^z3.Func_Decl, function: Real_Function, bits: int) -> Real_Term {
 			term := Real_Term{function = function, bits = bits, x = fresh_constant("x", int_sort if function == .Of_Int else real_sort)}
 			if function == .Sum || function == .Error {
@@ -685,7 +701,7 @@ facts_of_reals_in :: proc(formula: Term, only_ground := false, has_more := true)
 			} else do term.ast = apply(declaration, term.x)
 			return term
 		}
-		bits := 0 if function >= FIRST_EXACT else 32 if i == 1 else 64
+		bits := 0 if function >= FIRST_EXACT else FLOATS[i].bits
 		s, t := variable(declaration, function, bits), variable(declaration, function, bits)
 		basic, more, lines := facts_of_real(s)
 		for fact in ([]Term{basic, more, lines}) do if fact != true_formula do append(&facts, for_all({s.x, s.y} if s.y != nil else {s.x}, {pattern(s.ast)}, fact))
@@ -697,8 +713,9 @@ facts_of_reals_in :: proc(formula: Term, only_ground := false, has_more := true)
 print_real :: proc(model: ^z3.Model, value: Value) {
 	a := value_in(model, value.ast)
 	if ieee_float(value.type) { print_ieee(a, value.length); return }
-	if x, is_known := nearest_float(a, 32 if value.length == 32 else 64); is_known {
-		if value.length == 32 do log("%v", f32(x))
+	if x, is_known := nearest_float(a, max(value.length, 16) if value.length > 0 else 64); is_known {
+		if value.length == 16 do log("%v", f16(x))
+		else if value.length == 32 do log("%v", f32(x))
 		else do log("%v", x)
 	} else do log("%s", string(z3.get_numeral_decimal_string(z3_context, a, 10)))
 }

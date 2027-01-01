@@ -84,6 +84,9 @@ exact_total_wrong :: proc(a: []f64) -> (total: f64) {
 /* @Verif
 less_than_a_million_wrong :: lemma(x: Real) { ensures x < 1000000 }
 square_grows_wrong :: lemma(x: Real) { ensures x * x >= x }
+integer_half_wrong :: lemma(x: Real) { ensures x * (1/2) == x / 2 }
+Point :: struct { x, y: Real }
+other_point_wrong :: lemma(p: Point, x: Real) { requires p.x == x ensures Point{x, 0} == p }
 nothing_between_wrong :: lemma(x, y: Real) {
 	requires x < y
 	ensures forall z: Real :: !(x < z && z < y)

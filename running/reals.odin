@@ -17,6 +17,8 @@ FF_Real :: struct {
 	off: f64,
 }
 
+FF_Complex :: struct { re, im: FF_Real }
+
 ff_more :: proc(x: f64) -> f64 { return x * (1 + 1e-15) + 1e-322 }
 
 // The parts together. 1 and -0.49 have no bits in common either, so the largest one can be twice as large as all of them.
@@ -132,12 +134,46 @@ ff_order :: proc(a, b: FF_Real) -> int {
 	return -1 if top < 0 else 1 if top > 0 else 0
 }
 
-ff_exact_sum :: proc{ff_sum_of_integers, ff_sum_of_reals}
-ff_exact_difference :: proc{ff_difference_of_integers, ff_difference_of_reals}
-ff_exact_product :: proc{ff_product_of_integers, ff_product_of_reals}
-ff_exact_quotient :: proc{ff_quotient_of_integers, ff_quotient_of_reals}
+ff_exact_sum :: proc{ff_sum_of_integers, ff_sum_of_reals, ff_sum_of_complex}
+ff_exact_difference :: proc{ff_difference_of_integers, ff_difference_of_reals, ff_difference_of_complex}
+ff_exact_product :: proc{ff_product_of_integers, ff_product_of_reals, ff_product_of_complex}
+ff_exact_quotient :: proc{ff_quotient_of_integers, ff_quotient_of_reals, ff_quotient_of_complex}
 ff_exact_less :: proc{ff_less_of_reals, ff_less_of_others}
-ff_exact_same :: proc{ff_same_reals, ff_same_others}
+ff_exact_same :: proc{ff_same_reals, ff_same_others, ff_same_complex}
+
+// A Complex, or a complex64 and the others of Odin. The other one may be any number.
+ff_complex :: proc(x: $T) -> FF_Complex {
+	when T == FF_Complex do return x
+	else when ff_intrinsics.type_is_complex(T) do return {ff_real(ff_builtin.real(x)), ff_real(ff_builtin.imag(x))}
+	else do return {ff_real(x), {}}
+}
+ff_times_i :: proc(x: $T) -> FF_Complex { return {{}, ff_real(x)} }
+ff_exact_complex :: proc(x: $A, y: $B) -> FF_Complex { return {ff_real(x), ff_real(y)} }
+ff_exact_real :: proc(z: $T) -> FF_Real { return ff_complex(z).re }
+ff_exact_imag :: proc(z: $T) -> FF_Real { return ff_complex(z).im }
+ff_exact_conj :: proc(z: $T) -> FF_Complex { z := ff_complex(z); return {z.re, ff_with_other_sign(z.im)} }
+ff_sum_of_complex :: proc(a: $A, b: $B) -> FF_Complex where A == FF_Complex || B == FF_Complex || ff_intrinsics.type_is_complex(A) || ff_intrinsics.type_is_complex(B) {
+	a, b := ff_complex(a), ff_complex(b)
+	return {ff_plus_real(a.re, b.re), ff_plus_real(a.im, b.im)}
+}
+ff_difference_of_complex :: proc(a: $A, b: $B) -> FF_Complex where A == FF_Complex || B == FF_Complex || ff_intrinsics.type_is_complex(A) || ff_intrinsics.type_is_complex(B) {
+	a, b := ff_complex(a), ff_complex(b)
+	return {ff_minus_real(a.re, b.re), ff_minus_real(a.im, b.im)}
+}
+ff_product_of_complex :: proc(a: $A, b: $B) -> FF_Complex where A == FF_Complex || B == FF_Complex || ff_intrinsics.type_is_complex(A) || ff_intrinsics.type_is_complex(B) {
+	a, b := ff_complex(a), ff_complex(b)
+	return {ff_minus_real(ff_times_real(a.re, b.re), ff_times_real(a.im, b.im)), ff_plus_real(ff_times_real(a.re, b.im), ff_times_real(a.im, b.re))}
+}
+ff_quotient_of_complex :: proc(a: $A, b: $B) -> FF_Complex where A == FF_Complex || B == FF_Complex || ff_intrinsics.type_is_complex(A) || ff_intrinsics.type_is_complex(B) {
+	size := ff_size_squared(ff_complex(b))
+	top := ff_product_of_complex(ff_complex(a), ff_exact_conj(b))
+	return {ff_over_real(top.re, size), ff_over_real(top.im, size)}
+}
+ff_same_complex :: proc(a: $A, b: $B) -> bool where A == FF_Complex || B == FF_Complex || ff_intrinsics.type_is_complex(A) || ff_intrinsics.type_is_complex(B) {
+	a, b := ff_complex(a), ff_complex(b)
+	return ff_order(a.re, b.re) == 0 && ff_order(a.im, b.im) == 0
+}
+ff_size_squared :: proc(z: FF_Complex) -> FF_Real { return ff_plus_real(ff_times_real(z.re, z.re), ff_times_real(z.im, z.im)) }
 
 ff_fitting :: proc($T: typeid, n: i128) -> T {
 	if n < i128(ff_builtin.min(T)) || n > i128(ff_builtin.max(T)) do ff_lose()
@@ -147,17 +183,23 @@ ff_sum_of_integers :: proc(a: $A, b: $B) -> A where ff_intrinsics.type_is_intege
 ff_difference_of_integers :: proc(a: $A, b: $B) -> A where ff_intrinsics.type_is_integer(A), ff_intrinsics.type_is_integer(B) { return ff_fitting(A, ff_minus(i128(a), i128(b))) }
 ff_product_of_integers :: proc(a: $A, b: $B) -> A where ff_intrinsics.type_is_integer(A), ff_intrinsics.type_is_integer(B) { return ff_fitting(A, ff_times(i128(a), i128(b))) }
 ff_quotient_of_integers :: proc(a: $A, b: $B) -> A where ff_intrinsics.type_is_integer(A), ff_intrinsics.type_is_integer(B) { return ff_fitting(A, i128(a) / ff_not_zero(i128(b))) }
-ff_sum_of_reals :: proc(a: $A, b: $B) -> FF_Real where !(ff_intrinsics.type_is_integer(A) && ff_intrinsics.type_is_integer(B)) { return ff_plus_real(ff_real(a), ff_real(b)) }
-ff_difference_of_reals :: proc(a: $A, b: $B) -> FF_Real where !(ff_intrinsics.type_is_integer(A) && ff_intrinsics.type_is_integer(B)) { return ff_minus_real(ff_real(a), ff_real(b)) }
-ff_product_of_reals :: proc(a: $A, b: $B) -> FF_Real where !(ff_intrinsics.type_is_integer(A) && ff_intrinsics.type_is_integer(B)) { return ff_times_real(ff_real(a), ff_real(b)) }
-ff_quotient_of_reals :: proc(a: $A, b: $B) -> FF_Real where !(ff_intrinsics.type_is_integer(A) && ff_intrinsics.type_is_integer(B)) { return ff_over_real(ff_real(a), ff_real(b)) }
+ff_sum_of_reals :: proc(a: $A, b: $B) -> FF_Real where !(ff_intrinsics.type_is_integer(A) && ff_intrinsics.type_is_integer(B)), A != FF_Complex, B != FF_Complex, !ff_intrinsics.type_is_complex(A), !ff_intrinsics.type_is_complex(B) { return ff_plus_real(ff_real(a), ff_real(b)) }
+ff_difference_of_reals :: proc(a: $A, b: $B) -> FF_Real where !(ff_intrinsics.type_is_integer(A) && ff_intrinsics.type_is_integer(B)), A != FF_Complex, B != FF_Complex, !ff_intrinsics.type_is_complex(A), !ff_intrinsics.type_is_complex(B) { return ff_minus_real(ff_real(a), ff_real(b)) }
+ff_product_of_reals :: proc(a: $A, b: $B) -> FF_Real where !(ff_intrinsics.type_is_integer(A) && ff_intrinsics.type_is_integer(B)), A != FF_Complex, B != FF_Complex, !ff_intrinsics.type_is_complex(A), !ff_intrinsics.type_is_complex(B) { return ff_times_real(ff_real(a), ff_real(b)) }
+ff_quotient_of_reals :: proc(a: $A, b: $B) -> FF_Real where !(ff_intrinsics.type_is_integer(A) && ff_intrinsics.type_is_integer(B)), A != FF_Complex, B != FF_Complex, !ff_intrinsics.type_is_complex(A), !ff_intrinsics.type_is_complex(B) { return ff_over_real(ff_real(a), ff_real(b)) }
 ff_less_of_reals :: proc(a: $A, b: $B, inclusive: bool) -> bool where A == FF_Real || ff_intrinsics.type_is_float(A) || B == FF_Real || ff_intrinsics.type_is_float(B) { return ff_order(ff_real(a), ff_real(b)) < int(inclusive) }
 ff_less_of_others :: proc(a: $A, b: $B, inclusive: bool) -> bool where A != FF_Real, !ff_intrinsics.type_is_float(A), B != FF_Real, !ff_intrinsics.type_is_float(B) { return ff_less(a, b, inclusive) }
-ff_same_reals :: proc(a: $A, b: $B) -> bool where A == FF_Real || ff_intrinsics.type_is_float(A) || B == FF_Real || ff_intrinsics.type_is_float(B) { return ff_order(ff_real(a), ff_real(b)) == 0 }
-ff_same_others :: proc(a: $A, b: $B) -> bool where A != FF_Real, !ff_intrinsics.type_is_float(A), B != FF_Real, !ff_intrinsics.type_is_float(B) { return ff_same(a, b) }
+ff_same_reals :: proc(a: $A, b: $B) -> bool where A == FF_Real || ff_intrinsics.type_is_float(A) || B == FF_Real || ff_intrinsics.type_is_float(B), A != FF_Complex, B != FF_Complex, !ff_intrinsics.type_is_complex(A), !ff_intrinsics.type_is_complex(B) { return ff_order(ff_real(a), ff_real(b)) == 0 }
+ff_same_others :: proc(a: $A, b: $B) -> bool where A != FF_Real, !ff_intrinsics.type_is_float(A), B != FF_Real, !ff_intrinsics.type_is_float(B), A != FF_Complex, B != FF_Complex, !ff_intrinsics.type_is_complex(A), !ff_intrinsics.type_is_complex(B) { return ff_same(a, b) }
 
-ff_exact_minus :: proc(a: $T) -> T { when T == FF_Real do return ff_with_other_sign(a); else do return -a }
-ff_exact_abs :: proc(a: $T) -> T { when T == FF_Real do return ff_with_other_sign(a) if ff_order(a, {}) < 0 else a; else do return ff_builtin.abs(a) }
+ff_exact_minus :: proc(a: $T) -> T {
+	when T == FF_Real do return ff_with_other_sign(a)
+	else when T == FF_Complex do return {ff_with_other_sign(a.re), ff_with_other_sign(a.im)}
+	else do return -a
+}
+ff_exact_abs :: proc{ff_abs_of_real, ff_abs_of_complex}
+ff_abs_of_complex :: proc(z: $T) -> FF_Real where T == FF_Complex || ff_intrinsics.type_is_complex(T) { return ff_exact_sqrt(ff_size_squared(ff_complex(z))) }
+ff_abs_of_real :: proc(a: $T) -> T where T != FF_Complex, !ff_intrinsics.type_is_complex(T) { when T == FF_Real do return ff_with_other_sign(a) if ff_order(a, {}) < 0 else a; else do return ff_builtin.abs(a) }
 
 ff_exact_min :: proc{ff_min_same, ff_min_mixed}
 ff_exact_max :: proc{ff_max_same, ff_max_mixed}
@@ -167,7 +209,14 @@ ff_min_mixed :: proc(a: $A, b: $B) -> FF_Real where A != B { return ff_min_same(
 ff_max_mixed :: proc(a: $A, b: $B) -> FF_Real where A != B { return ff_max_same(ff_real(a), ff_real(b)) }
 
 // f64(x + y) is the nearest one to the exact sum.
-ff_rounded :: proc($F: typeid, a: $T) -> F {
+ff_rounded :: proc{ff_rounded_real, ff_rounded_complex}
+ff_rounded_complex :: proc($F: typeid, a: $T) -> F where ff_intrinsics.type_is_complex(F) {
+	z := ff_complex(a)
+	when F == complex32 do return ff_builtin.complex(ff_rounded_real(f16, z.re), ff_rounded_real(f16, z.im))
+	else when F == complex64 do return ff_builtin.complex(ff_rounded_real(f32, z.re), ff_rounded_real(f32, z.im))
+	else do return ff_builtin.complex(ff_rounded_real(f64, z.re), ff_rounded_real(f64, z.im))
+}
+ff_rounded_real :: proc($F: typeid, a: $T) -> F where !ff_intrinsics.type_is_complex(F) {
 	when T != FF_Real do return F(a)
 	else {
 		x := F(ff_about(a))
@@ -176,7 +225,7 @@ ff_rounded :: proc($F: typeid, a: $T) -> F {
 		for other in ([2]F{ff_math.nextafter(x, ff_builtin.max(F)), ff_math.nextafter(x, ff_builtin.min(F))}) {
 			switch ff_order(ff_exact_abs(ff_minus_real(a, ff_real(other))), ff_exact_abs(ff_minus_real(a, ff_real(best)))) {
 			case -1: best = other
-			case 0: when F == f32 { if transmute(u32)other & 1 == 0 do best = other } else { if transmute(u64)other & 1 == 0 do best = other }
+			case 0: if (transmute(u16)f16(other) if F == f16 else u16(transmute(u32)f32(other) & 1) if F == f32 else u16(transmute(u64)f64(other) & 1)) & 1 == 0 do best = other
 			}
 		}
 		return best

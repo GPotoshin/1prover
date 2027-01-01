@@ -2,6 +2,7 @@ package main
 
 import "core:fmt"
 import "core:odin/ast"
+import "core:strings"
 import "z3"
 
 /*
@@ -36,7 +37,6 @@ map_of :: proc(element: ^Type, key: ^Type = nil) -> ^Type {
 can_be_key :: proc(type: ^Type) -> bool { return !has_inside(type, {.Array, .Real, .Pointer, .Slice, .Map, .Union, .Unknown, .Procedure}) }
 
 read_map_type :: proc(type: ^ast.Map_Type) -> ^Type {
-	if verifier.reading > 0 do return nil
 	key := read_type(type.key, type.pos) or_else nil
 	if key == nil || !can_be_key(key) do return nil
 	element := read_element(type.value, type.pos) or_else nil
@@ -60,6 +60,7 @@ is_key :: proc(whole: Value, key: Term) -> Term { return element_at(get_field(wh
 element_of_map :: proc(whole: Value, key: Term) -> Value {
 	belongs := get_field(whole, BELONGS)
 	element := as_int({type = belongs.type.element, ast = element_at(belongs.ast, key)})
+	if element.kind == .Slice do return loaded({type = element.type, ast = if_then_else(is_key(whole, key), element.ast, stored(element.type, zero(element.type)))})
 	return choose(bool_value(is_key(whole, key)), element, zero(element.type)) or_else element
 }
 
@@ -84,7 +85,40 @@ Key_Functions :: struct { sort: ^z3.Sort, count, is_finite, some: ^z3.Func_Decl 
 
 number_of_keys :: proc(whole: Value) -> Term {
 	is_there := get_field(whole if whole.kind == .Record else behind(whole), IS_THERE)
-	functions: ^Key_Functions
+	if n, is_known := count_known_keys(is_there.ast); is_known do return int_const(n)
+	functions := functions_of_keys(is_there)
+	note_finite(functions, is_there.ast)
+	return apply(functions.count, is_there.ast)
+}
+
+// For a map that is written down, like {1 = a, 7 = b}. A loop over it is done round by round then, whatever the order is.
+count_known_keys :: proc(keys: Term) -> (n: i64, is_known: bool) {
+	MOST :: 16
+	seen: [dynamic]Term
+	rest := keys
+	for ; is_operation(rest, z3.OP_STORE); rest = argument(rest, 0) {
+		key, is_new := argument(rest, 1), true
+		for other in seen {
+			same := simplified(equal(key, other))
+			if same != true_formula && same != false_formula do return
+			is_new &&= same == false_formula
+		}
+		if !is_new do continue
+		append(&seen, key)
+		if argument(rest, 2) != true_formula && argument(rest, 2) != false_formula || len(seen) > MOST do return
+		n += i64(argument(rest, 2) == true_formula)
+	}
+	return n, is_operation(rest, z3.OP_CONST_ARRAY) && argument(rest, 0) == false_formula
+}
+
+// What is put into a map or taken out doesn't have to be said again, see the rules.
+note_finite :: proc(functions: ^Key_Functions, keys: Term) {
+	before := keys
+	for is_operation(before, z3.OP_STORE) do before = argument(before, 0)
+	add_once(&verifier.facts_about_keys, apply(functions.is_finite, before))
+}
+
+functions_of_keys :: proc(is_there: Value) -> (functions: ^Key_Functions) {
 	for &known in verifier.key_functions do if known.sort == sort_of(is_there.type) do functions = &known
 	if functions == nil {
 		name, sort := fmt.tprintf("keys%d", len(verifier.key_functions)), sort_of(is_there.type)
@@ -102,27 +136,137 @@ number_of_keys :: proc(whole: Value) -> Term {
 		for is_added in ([2]bool{true, false}) {
 			after := with_element(s, k, true_formula if is_added else false_formula)
 			change := if_then_else(element_at(s, k), int_const(0), int_const(1)) if is_added else if_then_else(element_at(s, k), int_const(-1), int_const(0))
-			add_once(&verifier.facts_about_keys, for_all({s, k}, {pattern(apply(functions.count, after))}, implies(apply(functions.is_finite, s), and(
+			add_once(&verifier.facts_about_keys, for_all({s, k}, {pattern(apply(functions.count, after)), pattern(apply(functions.is_finite, after))}, implies(apply(functions.is_finite, s), and(
 				apply(functions.is_finite, after), equal(apply(functions.count, after), add(count, change))))))
 		}
 	}
-	// What is put into a map or taken out doesn't have to be said again, see the rules.
-	before := is_there.ast
-	for is_operation(before, z3.OP_STORE) do before = argument(before, 0)
-	add_once(&verifier.facts_about_keys, apply(functions.is_finite, before))
-	return apply(functions.count, is_there.ast)
+	return functions
+}
+
+/*
+sum(m) adds up what belongs to the keys of m. Its rules are like those of len(m). A part of a map has no larger sum than the whole, unless
+there is something negative in the rest, and 'some' finds it.
+*/
+Map_Sum :: struct { type: ^Type, sum, some: ^z3.Func_Decl }
+
+sum_of_map :: proc(whole: Value) -> (sum: Value, ok: bool) {
+	whole := whole if whole.kind == .Record else behind(whole)
+	is_there, belongs := get_field(whole, IS_THERE), get_field(whole, BELONGS)
+	if !is_integer_type(belongs.type.element) do return
+	functions := functions_of_keys(is_there)
+	note_finite(functions, is_there.ast)
+	return {type = type_int, ast = apply(function_of_sum(whole, functions).sum, is_there.ast, belongs.ast), unbounded = true}, true
+}
+
+function_of_sum :: proc(whole: Value, functions: ^Key_Functions) -> ^Map_Sum {
+	for &known in verifier.map_sums do if known.type == whole.type do return &known
+	is_there, belongs := get_field(whole, IS_THERE), get_field(whole, BELONGS)
+	keys, values, key := sort_of(is_there.type), sort_of(belongs.type), sort_of(key_of(is_there.type))
+	name := fmt.tprintf("sum%d", len(verifier.map_sums))
+	append(&verifier.map_sums, Map_Sum{whole.type, function(name, {keys, values}, int_sort), function(fmt.tprintf("%s!some", name), {keys, keys, values}, key)})
+	its := &verifier.map_sums[len(verifier.map_sums)-1]
+	s, t, b, k, v := fresh_constant("s", keys), fresh_constant("t", keys), fresh_constant("b", values), fresh_constant("k", key), fresh_constant("v", sort_of(belongs.type.element))
+	number :: proc(type: ^Type, ast: Term) -> Term { return to_zahl(as_int({type = type.element, ast = ast})).ast }
+	of_s, of_t, old, none := apply(its.sum, s, b), apply(its.sum, t, b), number(belongs.type, element_at(b, k)), int_const(0)
+	rule :: proc(functions: ^Key_Functions, variables: []Term, s, left: Term, patterns: []^z3.Pattern, fact: Term) {
+		add_once(&verifier.facts_about_keys, for_all(variables, patterns, implies(apply(functions.is_finite, s), fact)))
+	}
+	rule(functions, {s, b}, s, of_s, {pattern(of_s)}, implies(equal(s, zero(is_there.type).ast), equal(of_s, none)))
+	with, without, other := apply(its.sum, with_element(s, k, true_formula), b), apply(its.sum, with_element(s, k, false_formula), b), apply(its.sum, s, with_element(b, k, v))
+	rule(functions, {s, b, k}, s, with, {pattern(with)}, equal(with, add(of_s, if_then_else(element_at(s, k), none, old))))
+	rule(functions, {s, b, k}, s, without, {pattern(without)}, equal(without, sub(of_s, if_then_else(element_at(s, k), old, none))))
+	rule(functions, {s, b, k, v}, s, other, {pattern(other)}, equal(other, add(of_s, if_then_else(element_at(s, k), sub(number(belongs.type, v), old), none))))
+	some := apply(its.some, s, t, b)
+	is_negative := less(number(belongs.type, element_at(b, some)), none)
+	rule(functions, {s, t, b}, s, of_s, {pattern(of_s, of_t)}, implies(apply(functions.is_finite, t), or(at_most(of_s, of_t), if_then_else(element_at(s, some), not(element_at(t, some)), and(element_at(t, some), is_negative)))))
+	return its
+}
+
+/*
+In a loop over m, seen(m) is the part of it with the keys of the rounds before. So what is said about all of them is said about those first, and in
+the end it is m. SEEN has these sets, one for each round.
+*/
+SEEN :: "#seen "
+
+note_seen :: proc(state: ^State, name: string, is_there, keys: Value, places: Term) {
+	sets := Value{type = unique_type({kind = .Map, element = is_there.type})}
+	sets.ast = fresh_constant("seen", sort_of(sets.type))
+	i, k := fresh_constant("i", int_sort), fresh_constant("k", sort_of(key_of(is_there.type)))
+	set, functions := element_at(sets.ast, i), functions_of_keys(is_there)
+	is_round := and(at_most(int_const(0), i), at_most(i, keys.len))
+	assume(state, for_all({i}, {pattern(set)}, implies(is_round, and(and(apply(functions.is_finite, set), equal(apply(functions.count, set), i)),
+		and(implies(equal(i, int_const(0)), equal(set, zero(is_there.type).ast)), implies(equal(i, keys.len), equal(set, is_there.ast)))))))
+	assume(state, for_all({i, k}, {pattern(element_at(set, k))}, implies(is_round, equal(element_at(set, k), and(element_at(is_there.ast, k), less(element_at(places, k), i))))))
+	append(&state.env, Binding{name = fmt.aprintf("%s%s", SEEN, name), value = sets})
+}
+
+seen_part :: proc(env: []Binding, name: string, whole: Value, more: i64 = 0) -> (part: Value, ok: bool) {
+	#reverse for binding, at in env do if strings.has_prefix(binding.name, SEEN) && binding.name[len(SEEN):] == name {
+		index := lookup_first(env[at:], "#index")
+		if index == nil do return
+		part = whole if whole.kind == .Record else behind(whole)
+		round := add(index.value.ast, int_const(more)) if more != 0 else index.value.ast
+		return with_change(part, {{field = IS_THERE}}, {type = get_field(part, IS_THERE).type, ast = element_at(binding.value.ast, round)}), true
+	}
+	return
+}
+
+// What this round adds. Nothing overflows while the code adds up, because the sum with one more key is a part of the whole sum too, and Z3 has to
+// see that one before the code has it.
+note_next_key :: proc(name: string, state: ^State) {
+	whole, is_known := name_value(state.env[:], name)
+	if !is_known || !is_map(whole) do return
+	before, after := seen_part(state.env[:], name, whole) or_else {}, seen_part(state.env[:], name, whole, 1) or_else {}
+	index, keys := lookup_position(state.env[:], "#index"), lookup_position(state.env[:], "#elements")
+	key := element_at(state.env[keys].value.ast, state.env[index].value.ast)
+	set := get_field(after, IS_THERE).ast
+	assume(state, and(equal(set, with_element(get_field(before, IS_THERE).ast, key, true_formula)), element_at(set, key)))
+	is_summed := false
+	for known in verifier.map_sums do is_summed ||= known.type == after.type
+	if !is_summed do return
+	less, more := sum_of_map(before) or_else {}, sum_of_map(after) or_else {}
+	assume(state, equal(more.ast, add(less.ast, to_zahl(element_of_map(after, key)).ast)))
+}
+
+lookup_first :: proc(env: []Binding, name: string) -> ^Binding {
+	for &binding in env do if binding.name == name do return &binding
+	return nil
+}
+
+// m becomes seen(m), or nothing if it isn't in there
+with_seen :: proc(node: ^Ast_Node, name: string) -> ^Ast_Node {
+	if !mentions(node, name) do return nil
+	name := name
+	return rewritten(node, &name, proc(name: ^string, node: ^Ast_Node) -> bool {
+		if node.type == .Func && (node.text == "old" || node.text == "at") do return true
+		if node.type != .Ident || node.id != .None || node.text != name^ do return false
+		node^ = make_node(.Func, node.line, "seen", new_clone(node^))^
+		return true
+	})
 }
 
 // The map in m[k], also if m is a pointer to it, or nothing if this is something else.
 map_in_code :: proc(expression: ^ast.Expr, state: ^State) -> (whole: Value, is_one: bool, ok: bool) {
 	name := plain_name(expression)
 	if behind, is_behind := strip_parens(expression).derived_expr.(^ast.Deref_Expr); is_behind do name = plain_name(behind.expr)
+	if _, is_field := strip_parens(expression).derived_expr.(^ast.Selector_Expr); is_field {
+		is_one = is_map(value_in_a_hurry(expression, state))
+		if is_one do whole = evaluate(expression, state) or_return
+		return whole, is_one, true
+	}
 	if known := lookup(state.env[:], name); name == "" || known == nil || !is_map(known.value) do return {}, false, true
 	whole = lookup(state.env[:], name).value
 	if is_gone(whole) do return {}, false, unsupported(expression.pos, ABOUT_GONE, name)
 	if whole.kind != .Pointer do return whole, true, true
 	has_to_hold(state, not(is_nil(whole)), expression.pos.line, fmt.tprintf("the pointer '%s' to a map is nil", name))
 	return behind(whole), true, true
+}
+
+// Only to see what it is
+value_in_a_hurry :: proc(expression: ^ast.Expr, state: ^State) -> Value {
+	be_quiet()
+	other := fork(state, true_formula)
+	return evaluate(expression, &other) or_else {}
 }
 
 key_in_code :: proc(expression: ^ast.Expr, type: ^Type, state: ^State) -> (key: Term, ok: bool) {
@@ -140,19 +284,68 @@ make_map :: proc(lit: ^ast.Comp_Lit, type: ^Type, state: ^State) -> (whole: Valu
 		pair := elem.derived_expr.(^ast.Field_Value) or_else nil
 		if pair == nil do return {}, unsupported(elem.pos, "an element of a map without a key")
 		key := key_in_code(pair.field, type, state) or_return
-		whole = with_key(whole, key, evaluate_as(pair.value, state, type.record.fields[BELONGS].type.element, false) or_return)
+		value := evaluate_as(pair.value, state, type.record.fields[BELONGS].type.element, false) or_return
+		must_be_only_one(pair.value, value) or_return
+		whole = with_key(whole, key, value)
 	}
 	return whole, true
 }
 
-// Nobody else may have the map that gets into a variable, or is returned.
-must_be_only_one :: proc(source: ^ast.Expr, value: Value, is_returned := false) -> (ok: bool) {
-	if !is_map(value) || value.kind == .Pointer do return true
-	#partial switch _ in strip_parens(source).derived_expr {
-	case ^ast.Call_Expr, ^ast.Comp_Lit: return true
-	}
-	if is_returned do return unsupported(source.pos, "returning %s, which somebody else has too, and only a new map or a local one", quoted(source))
+has_map :: proc(type: ^Type, outer: ^Enclosing_Type = nil) -> bool {
+	for parent := outer; parent != nil; parent = parent.outer do if parent.type == type do return false
+	here := Enclosing_Type{type, outer}
+	if is_map_type(type) do return type.kind == .Record
+	if type.kind == .Record || type.kind == .Union do for field in type.record.fields do if has_map(field.type, &here) do return true
+	return type.element != nil && type.kind != .Procedure && type.kind != .Pointer && has_map(type.element, &here)
+}
+
+/*
+A MAP HAS ONE OWNER
+
+For Odin a map is a pointer to what is in it, and here it is a value. That is the same as long as nobody else has it, because a second one would see
+every change. So a map, or something with a map in it, only gets into a variable, a field or an element if it is a new one: a literal or the result
+of a call. And what a call gives is new, because nobody can return anything but a new one or a variable of its own.
+
+A copy is fine as long as nobody changes any map. Then it is only there to look at, and can't be returned.
+*/
+must_be_only_one :: proc(source: ^ast.Expr, value: Value, returned_from: ^State = nil) -> (ok: bool) {
+	if value.type == nil || value.kind == .Pointer || !has_map(value.type) || is_new_map(source, returned_from) do return true
+	if returned_from != nil do return unsupported(source.pos, "returning %s, which has a map that somebody else has too, and only a new one or one of its own variables", quoted(source))
 	return unsupported(source.pos, "a copy of a map (a change of one would be a change of the other too)")
+}
+
+is_new_map :: proc(source: ^ast.Expr, returned_from: ^State) -> bool {
+	#partial switch e in without_exit(source).derived_expr {
+	case ^ast.Call_Expr, ^ast.Comp_Lit: return true
+	case ^ast.Ternary_If_Expr: return is_new_map(e.x, returned_from) && is_new_map(e.y, returned_from)
+	case ^ast.Ident:
+		if e.name == "nil" do return true
+		if returned_from == nil do return false
+		at := lookup_position(returned_from.env[:], e.name)
+		if at < len(verifier.theorem.params) do return false
+		_, is_part := returned_from.env[at].value.special.(^Place)
+		return !is_part && !returned_from.env[at].is_copy
+	}
+	if returned_from == nil do return false
+	// A union can have a map in it, and get a number.
+	be_quiet()
+	own := State{path = returned_from.path, env = returned_from.env}
+	value, ok := evaluate(source, &own)
+	return ok && value.type != nil && !has_map(value.type)
+}
+
+changes_a_map :: proc(changes: Changes, env: []Binding) -> bool {
+	for binding in env do if type := binding.value.type; type != nil && (changes.names[binding.name] || changes.elements[binding.name] || changes.through[binding.name]) {
+		if has_map(type_of_record(type.record) if type.kind == .Pointer else type) do return true
+	}
+	return false
+}
+
+// Nobody changes 'name' or any map in the whole procedure. What is declared later has its own ones.
+is_only_looked_at :: proc(name: string, env: []Binding) -> bool {
+	changes: Changes
+	find_changes(&changes, verifier.theorem.lit.body)
+	return !changes.names[name] && !changes.elements[name] && !changes_a_map(changes, env)
 }
 
 print_map :: proc(model: ^z3.Model, whole: Value, depth: int) {

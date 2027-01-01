@@ -113,7 +113,24 @@ ending_of_loop :: proc(loop: Loop, changes: Changes, state: ^State) -> ^Ending {
 		add_measure(ending, node.line, fmt.tprintf("%s gets nearer to the beginning", text_of_node(node)), last(node))
 		return true
 	})
+	// for x != nil do x = x.left: with a 'requires is_tree(root)' no node of the tree is above itself.
+	for set in known_sets(verifier.theorem) do for argument, i in set.children do if argument.type == .Ident || argument.type == .Field do for name in changes.names {
+		variable := lookup(state.env[:], name)
+		if variable == nil || variable.ghost_type != nil || variable.value.type == nil || variable.value.kind != .Pointer do continue
+		measure := copy_node(set)
+		measure.children[i] = make_node(.Ident, line, name)
+		add_measure(ending, line, fmt.tprintf("%s needs fewer steps,", text_of_node(measure)), measure)
+	}
 	return ending
+}
+
+// What is in a recursive set got there in a number of steps, and what it got there by needs fewer of them.
+known_sets :: proc(theorem: ^Theorem) -> []^Ast_Node {
+	sets: [dynamic]^Ast_Node
+	for clause in theorem.spec.clauses do if clause.type == .Requires do for node in conjuncts_of_node(clause.prop) {
+		if node.type == .Func && len(node.meanings) == 1 && node.meanings[0].is_set do append(&sets, node)
+	}
+	return sets[:]
 }
 
 meaning_of_call :: proc(state: ^State, line: int, condition: ^ast.Expr) -> ^Ast_Node {
@@ -233,6 +250,12 @@ ending_of_recursion :: proc(theorem: ^Theorem) -> ^Ending {
 		role := text_of_node(node)
 		add_measure(ending, line, fmt.tprintf("decreases the distance in the requires '%s'", role), difference(node.children[1], first(node)))
 		for x in theorem.params do if mentions(node, x.name) do role = fmt.tprintf("%s, %s", role, role_of(circle, theorem, x))
+		ending.measures[len(ending.measures)-1].role = role
+	}
+	for set in known_sets(theorem) {
+		role := text_of_node(set)
+		add_measure(ending, line, fmt.tprintf("decreases %s", role), set)
+		for x in theorem.params do if mentions(set, x.name) do role = fmt.tprintf("%s, %s", role, role_of(circle, theorem, x))
 		ending.measures[len(ending.measures)-1].role = role
 	}
 	return ending

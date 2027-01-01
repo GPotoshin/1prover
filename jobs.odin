@@ -1,6 +1,7 @@
 package main
 
 import "core:encoding/cbor"
+import "core:c/libc"
 import "core:fmt"
 import "core:os"
 import "core:slice"
@@ -52,6 +53,7 @@ Theorem_Result :: struct {
 	is_wrong, is_blocked, may_not_end, has_floats, is_up_to_callers, was_run: bool,
 	unseen: int,
 	endings: []Way_To_End,
+	assumed: [dynamic]string,
 	uses, together, guesses: []string,
 	how: How,
 	facts: []Fact,
@@ -112,6 +114,7 @@ start_tokens :: proc(count: int) {
 	make_tokens(&tokens, count)
 	make_tokens(&helper_tokens, 1)
 	listen_to_crashes()
+	libc.atexit(proc "c" () { give_all_tokens() }) // Z3 ends the process itself after an error
 }
 
 // A process that crashes does this first, or the others would wait for them forever.
@@ -263,6 +266,7 @@ prove_theorem :: proc(job: Theorem_Job, parent: int) {
 	result.state = theorem.state
 	result.is_wrong = theorem.is_wrong
 	result.may_not_end, result.has_floats, result.is_up_to_callers, result.endings = theorem.may_not_end, theorem.has_floats, theorem.is_up_to_callers, theorem.endings
+	result.assumed = theorem.assumed
 	result.uses, result.together, result.axioms = dependencies(theorem)
 	result.time = work
 	result.how, result.strategies = theorem.how, strategy_counts
@@ -282,6 +286,7 @@ execute_theorem :: proc(job: Theorem_Job) -> bool {
 	for clause in job.without do clause.is_off = true
 	define_procedures()
 	verifier.theorem = theorem
+	if theorem.is_about_definitions do return execute_definitions()
 	return execute_axioms() if theorem.is_about_axioms else execute_lemma() if theorem.lemma != nil else execute_procedure()
 }
 
@@ -329,6 +334,7 @@ finish_theorem :: proc(job: ^Theorem_Job) -> (again: bool) {
 	theorem.schemas, theorem.strategies = result.schemas, result.strategies
 	if len(result.facts) > 0 do theorem.facts = result.facts
 	theorem.is_wrong, theorem.has_floats, theorem.is_up_to_callers, theorem.was_run, theorem.unseen, theorem.endings = result.is_wrong, result.has_floats, result.is_up_to_callers, result.was_run, result.unseen, result.endings
+	theorem.assumed = result.assumed
 	if job.kind == .First_Try && result.state == .Not_Proved {
 		if !theorem.is_discovered || len(theorem.how.steps) > 0 do result.state = .Postponed
 		theorem.state, theorem.time = result.state, theorem.time + result.time

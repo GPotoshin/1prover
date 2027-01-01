@@ -16,7 +16,9 @@ the same claim: `from_iss(w, i, n)` below says "some increasing subsequence of w
 length n".
 */
 
-/* @Verif
+/*
+What the clauses would be about. It isn't for 1prover, because 'exists s: []int' asks for a slice, and a clause can only ask for numbers, structs and maps.
+
 // s is an increasing subsequence of w: dropping from w never goes backwards and values only go up
 iss :: pred(s: []int, w: []int) -> bool {
 	(forall i in 0..<len(s) :: 0 <= s[i] && s[i] < len(w))

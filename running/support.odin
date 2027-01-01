@@ -40,6 +40,7 @@ FF_State :: struct {
 	is_lost: bool, // the clause says something about a[-1], or about all integers
 	is_told: bool,
 	is_in_input: bool,
+	only_pure: bool, // no procedure in the input changes anything
 	broken, round: int, // the first clause that is broken, and in which round of a loop
 	line: int, // of the last call
 	input, detail, result: string,
@@ -182,10 +183,10 @@ ff_float :: proc(size: int) -> (x: f64) {
 			case 2: return transmute(f64)u64(0x7ff8_0000_0000_0000)
 			case 3: return transmute(f64)u64(0x7ff0_0000_0000_0000)
 			case 4: return transmute(f64)u64(0xfff0_0000_0000_0000)
-			case 5: return f64(ff_builtin.max(f32)) if size == 4 else ff_builtin.max(f64)
-			case 6: return f64(ff_builtin.min(f32)) if size == 4 else ff_builtin.min(f64)
-			case 7: return f64(transmute(f32)u32(1)) if size == 4 else transmute(f64)u64(1)
-			case 8: return f64(transmute(f32)u32(1<<23)) if size == 4 else transmute(f64)u64(1<<52)
+			case 5: return f64(ff_builtin.max(f16)) if size == 2 else f64(ff_builtin.max(f32)) if size == 4 else ff_builtin.max(f64)
+			case 6: return f64(ff_builtin.min(f16)) if size == 2 else f64(ff_builtin.min(f32)) if size == 4 else ff_builtin.min(f64)
+			case 7: return f64(transmute(f16)u16(1)) if size == 2 else f64(transmute(f32)u32(1)) if size == 4 else transmute(f64)u64(1)
+			case 8: return f64(transmute(f16)u16(1<<10)) if size == 2 else f64(transmute(f32)u32(1<<23)) if size == 4 else transmute(f64)u64(1<<52)
 			}
 		}
 	}
@@ -312,6 +313,11 @@ ff_fill :: proc(data: rawptr, info: ^ff_runtime.Type_Info, depth: int, natural :
 		for i in 0..=uint(v.upper - v.lower) do if has_all || ff_choose(3) == 2 do n |= 1 << i
 		ff_runtime.mem_copy(data, &n, info.size)
 	case ^ff_runtime.Type_Info_String:
+		if v.is_cstring {
+			TEXTS := [?]cstring{nil, "", "a", "ab", "b a", "Aπ", "0", "abab"}
+			(^cstring)(data)^ = TEXTS[ff_choose(ff_builtin.len(TEXTS))]
+			return
+		}
 		// Include valid multibyte runes and invalid UTF-8 in the input space.
 		switch ff_choose(24) {
 		case 21: (^string)(data)^ = "Aπ🦀"; return
@@ -352,6 +358,15 @@ ff_fill :: proc(data: rawptr, info: ^ff_runtime.Type_Info, depth: int, natural :
 		bytes, _ := ff_runtime.mem_alloc_bytes(ff_builtin.max(v.elem.size, 1), ff_builtin.max(v.elem.align, 1))
 		ff_fill(ff_builtin.raw_data(bytes), v.elem, depth + 1, natural)
 		(^rawptr)(data)^ = ff_builtin.raw_data(bytes)
+	case ^ff_runtime.Type_Info_Procedure: // one of the package, or nil
+		count := 1
+		for i := 0;; i += 1 {
+			id, value, _, is_pure := ff_procedure(i)
+			if id == nil do return
+			if ff.only_pure && !is_pure || !ff_reflect.are_types_identical(ff_builtin.type_info_of(id), info) do continue
+			count += 1
+			if ff_choose(u64(count)) != 0 do (^rawptr)(data)^ = value
+		}
 	case ^ff_runtime.Type_Info_Struct:
 		if is_box {
 			inside := v.types[0].variant.(^ff_runtime.Type_Info_Pointer).elem
@@ -361,6 +376,15 @@ ff_fill :: proc(data: rawptr, info: ^ff_runtime.Type_Info, depth: int, natural :
 			return
 		}
 		for i in 0..<int(v.field_count) do ff_fill(at(data, int(v.offsets[i])), v.types[i], depth, natural || v.tags[i] == "natural")
+	case ^ff_runtime.Type_Info_Matrix: for j in 0..<v.column_count do for i in 0..<v.row_count do ff_fill(at(data, (j * v.elem_stride + i) * v.elem_size), v.elem, depth, natural)
+	case ^ff_runtime.Type_Info_Complex: for i in 0..<2 {
+		switch x := ff_float(info.size / 2); info.size {
+		case 4:  (^[2]f16)(data)[i] = f16(x)
+		case 8:  (^[2]f32)(data)[i] = f32(x)
+		case 16: (^[2]f64)(data)[i] = x
+		}
+	}
+	case ^ff_runtime.Type_Info_Bit_Field: ff_fill(data, v.backing_type, depth)
 	case ^ff_runtime.Type_Info_Union:
 		variant := int(ff_choose(u64(ff_builtin.len(v.variants)) + (0 if v.no_nil else 1)))
 		if depth > 4 && !v.no_nil do variant = ff_builtin.min(variant, 1)
@@ -428,14 +452,17 @@ ff_fp_is_finite :: proc(x: $T) -> bool where ff_intrinsics.type_is_float(T) { re
 ff_fp_is_negative_zero :: proc(x: $T) -> bool where ff_intrinsics.type_is_float(T) { return x == 0 && ff_math.sign_bit(x) }
 
 ff_sum :: proc{ff_sum_same, ff_sum_strings, ff_sum_mixed}
-ff_sum_same :: proc(a, b: $T) -> T where !ff_intrinsics.type_is_string(T) { when T == i128 do return ff_plus(a, b); else do return a + b }
+ff_sum_same :: proc(a, b: $T) -> T where !ff_intrinsics.type_is_string(T) { when T == i128 do return ff_plus(a, b); else when T == FF_Real || T == FF_Complex do return ff_exact_sum(a, b); else do return a + b }
 ff_sum_strings :: proc(a, b: string) -> string { return ff_strings.concatenate({a, b}) }
 ff_sum_mixed :: proc(a: $A, b: $B) -> i128 where A != B, ff_intrinsics.type_is_integer(A), ff_intrinsics.type_is_integer(B) { return ff_plus(i128(a), i128(b)) }
 ff_difference :: proc{ff_difference_same, ff_difference_mixed}
-ff_difference_same :: proc(a, b: $T) -> T where ff_builtin.size_of(T) > 0 { when T == i128 do return ff_minus(a, b); else do return a - b }
+ff_difference_same :: proc(a, b: $T) -> T where ff_builtin.size_of(T) > 0 { when T == i128 do return ff_minus(a, b); else when T == FF_Real || T == FF_Complex do return ff_exact_difference(a, b); else do return a - b }
 ff_difference_mixed :: proc(a: $A, b: $B) -> i128 where A != B, ff_intrinsics.type_is_integer(A), ff_intrinsics.type_is_integer(B) { return ff_minus(i128(a), i128(b)) }
-ff_product :: proc{ff_product_same, ff_product_mixed}
-ff_product_same :: proc(a, b: $T) -> T where ff_builtin.size_of(T) > 0 { when T == i128 do return ff_times(a, b); else do return a * b }
+ff_product :: proc{ff_product_same, ff_product_mixed, ff_product_of_matrices, ff_product_with_column, ff_product_with_row}
+ff_product_of_matrices :: proc(a: matrix[$R, $I]$E, b: matrix[I, $C]E) -> matrix[R, C]E { return a * b }
+ff_product_with_column :: proc(a: matrix[$R, $I]$E, b: [I]E) -> [R]E { return a * b }
+ff_product_with_row :: proc(a: [$I]$E, b: matrix[I, $C]E) -> [C]E { return a * b }
+ff_product_same :: proc(a, b: $T) -> T where !ff_intrinsics.type_is_matrix(T) { when T == i128 do return ff_times(a, b); else when T == FF_Real || T == FF_Complex do return ff_exact_product(a, b); else do return a * b }
 ff_product_mixed :: proc(a: $A, b: $B) -> i128 where A != B, ff_intrinsics.type_is_integer(A), ff_intrinsics.type_is_integer(B) { return ff_times(i128(a), i128(b)) }
 
 ff_count_ones :: proc(a: $T) -> T { return ff_intrinsics.count_ones(a) }
@@ -467,9 +494,17 @@ ff_same_data :: proc(a, b: rawptr, info: ^ff_runtime.Type_Info, depth: int) -> b
 	if depth > 200 do ff_stop("")
 	#partial switch v in ff_runtime.type_info_base(info).variant {
 	case ^ff_runtime.Type_Info_Float:
+		if info.size == 2 do return (^f16)(a)^ == (^f16)(b)^
 		if info.size == 4 do return (^f32)(a)^ == (^f32)(b)^
 		if info.size == 8 do return (^f64)(a)^ == (^f64)(b)^
-	case ^ff_runtime.Type_Info_String: return (^string)(a)^ == (^string)(b)^
+	case ^ff_runtime.Type_Info_String: return (^cstring)(a)^ == (^cstring)(b)^ if v.is_cstring else (^string)(a)^ == (^string)(b)^
+	case ^ff_runtime.Type_Info_Complex:
+		if info.size == 4 do return (^complex32)(a)^ == (^complex32)(b)^
+		if info.size == 8 do return (^complex64)(a)^ == (^complex64)(b)^
+		if info.size == 16 do return (^complex128)(a)^ == (^complex128)(b)^
+	case ^ff_runtime.Type_Info_Matrix:
+		for j in 0..<v.column_count do if !list(at(a, j * v.elem_stride * v.elem_size), at(b, j * v.elem_stride * v.elem_size), v.row_count, v.elem, depth) do return false
+		return true
 	case ^ff_runtime.Type_Info_Array: return list(a, b, v.count, v.elem, depth)
 	case ^ff_runtime.Type_Info_Enumerated_Array: return list(a, b, v.count, v.elem, depth)
 	case ^ff_runtime.Type_Info_Slice:
@@ -478,6 +513,7 @@ ff_same_data :: proc(a, b: rawptr, info: ^ff_runtime.Type_Info, depth: int) -> b
 	case ^ff_runtime.Type_Info_Dynamic_Array:
 		x, y := (^ff_runtime.Raw_Slice)(a)^, (^ff_runtime.Raw_Slice)(b)^
 		return x.len == y.len && list(x.data, y.data, x.len, v.elem, depth)
+	case ^ff_runtime.Type_Info_Procedure: return (^rawptr)(a)^ == (^rawptr)(b)^
 	case ^ff_runtime.Type_Info_Pointer:
 		x, y := (^rawptr)(a)^, (^rawptr)(b)^
 		return x == y || x != nil && y != nil && v.elem != nil && ff_same_data(x, y, v.elem, depth + 1)
@@ -564,7 +600,7 @@ ff_is_flat :: proc(info: ^ff_runtime.Type_Info) -> bool {
 	return false
 }
 
-ff_at :: proc{ff_at_slice, ff_at_dynamic, ff_at_string, ff_at_array, ff_at_map, ff_at_map_exactly, ff_at_pointer, ff_at_pointer_to_map, ff_at_pointer_to_array}
+ff_at :: proc{ff_at_slice, ff_at_dynamic, ff_at_string, ff_at_array, ff_at_matrix, ff_at_map, ff_at_map_exactly, ff_at_pointer, ff_at_pointer_to_map, ff_at_pointer_to_array}
 ff_at_slice :: proc(a: []$E, i: $N) -> (e: E) {
 	if i >= 0 && i128(i) < i128(ff_builtin.len(a)) do return a[int(i)]
 	ff_lose()
@@ -574,16 +610,22 @@ ff_at_dynamic :: proc(a: [dynamic]$E, i: $N) -> E { return ff_at_slice(a[:], i) 
 ff_at_pointer :: proc(a: ^[dynamic]$E, i: $N) -> E { return ff_at_slice(a[:], i) }
 ff_at_string :: proc(a: string, i: $N) -> u8 { return ff_at_slice(transmute([]u8)a, i) }
 ff_at_array :: proc(a: [$M]$E, i: $N) -> E { a := a; return ff_at_slice(a[:], i) }
+ff_at_matrix :: proc(a: matrix[$R, $C]$E, j: $N) -> [R]E { a := a; if i128(j) < 0 || i128(j) >= i128(C) do ff_lose(); return a[int(j)] if i128(j) >= 0 && i128(j) < i128(C) else {} }
 ff_at_pointer_to_array :: proc(a: ^[$M]$E, i: $N) -> E { return ff_at_slice(a[:], i) }
 ff_at_map :: proc(a: map[$K]$V, key: K) -> V where ff_builtin.size_of(K) >= 0 { return a[key] }
 ff_at_map_exactly :: proc(a: map[$K]$V, key: i128) -> V where K != i128, ff_intrinsics.type_is_integer(K) { return a[ff_element(K, key)] }
 ff_at_pointer_to_map :: proc(a: ^map[$K]$V, key: K) -> V { return a[key] }
 
-ff_list :: proc{ff_list_slice, ff_list_dynamic, ff_list_pointer, ff_list_array, ff_list_string}
+ff_list :: proc{ff_list_slice, ff_list_dynamic, ff_list_pointer, ff_list_array, ff_list_string, ff_list_map}
 ff_list_slice :: proc(a: []$E) -> []E { return a }
 ff_list_dynamic :: proc(a: [dynamic]$E) -> []E { return a[:] }
 ff_list_pointer :: proc(a: ^[dynamic]$E) -> []E { return a[:] }
 ff_list_array :: proc(a: [$M]$E) -> []E { copied := ff_runtime.new_clone(a); return copied[:] }
+ff_list_map :: proc(a: map[$K]$V) -> []V { // only for sum(m), where the order is no matter
+	values := ff_runtime.make([dynamic]V)
+	for _, value in a do ff_runtime.append(&values, value)
+	return values[:]
+}
 ff_list_string :: proc(a: string) -> []u8 { return transmute([]u8)a }
 
 ff_part :: proc{ff_part_of_slice, ff_part_of_string, ff_part_of_dynamic}
@@ -758,7 +800,26 @@ ff_keys_of_map :: proc(a: map[$K]$V) -> []K {
 }
 
 // What 'for x in a' can be written as with an index. For a string it can't.
-ff_elements :: proc{ff_list_slice, ff_list_dynamic, ff_list_array, ff_string_elements}
+ff_elements :: proc{ff_list_slice, ff_list_dynamic, ff_list_array, ff_string_elements, ff_entries, ff_entries_behind}
+
+// A map in the order of this loop, which is another one each time.
+FF_Entries :: struct($K, $V: typeid) { keys: []K, whole: map[K]V }
+ff_entries :: proc(a: map[$K]$V) -> FF_Entries(K, V) { return {ff_keys_of_map(a), a} }
+ff_entries_behind :: proc(a: ^map[$K]$V) -> FF_Entries(K, V) { return ff_entries(a^) }
+ff_seen :: proc(a: FF_Entries($K, $V), rounds: int) -> map[K]V {
+	part := ff_runtime.make(map[K]V)
+	for key in a.keys[:rounds] do part[key] = a.whole[key]
+	return part
+}
+
+ff_how_many :: proc{ff_how_many_elements, ff_how_many_entries}
+ff_how_many_elements :: proc(a: $A) -> int where !ff_intrinsics.type_is_struct(A) { return ff_builtin.len(a) }
+ff_how_many_entries :: proc(a: FF_Entries($K, $V)) -> int { return ff_builtin.len(a.keys) }
+
+ff_second :: proc{ff_second_index, ff_second_value}
+ff_second_index :: proc(a: $A, i: int) -> int where !ff_intrinsics.type_is_struct(A) { return i }
+ff_second_value :: proc(a: FF_Entries($K, $V), i: int) -> (value: V) { if i < ff_builtin.len(a.keys) do value = a.whole[a.keys[i]]; return }
+
 ff_string_elements :: proc(a: string) -> string { return a }
 
 // Range loops over strings yield runes and advance the index in bytes.
@@ -769,7 +830,8 @@ ff_advance :: proc(a: $A, i: int) -> int {
 		return i + width
 	} else do return i + 1
 }
-ff_current :: proc{ff_current_element, ff_current_rune}
+ff_current :: proc{ff_current_element, ff_current_rune, ff_current_key}
+ff_current_key :: proc(a: FF_Entries($K, $V), i: int) -> K { return a.keys[i] }
 ff_current_element :: proc(a: []$E, i: int) -> E { return a[i] }
 ff_current_rune :: proc(a: string, i: int) -> rune {
 	c, _ := ff_utf8.decode_rune(a[i:])
@@ -891,6 +953,10 @@ ff_write :: proc(b: ^[dynamic]u8, value: any, depth := 0) {
 		ff_write(b, ff_about(number), depth)
 		return
 	}
+	if z, is_complex := value.(FF_Complex); is_complex {
+		ff_write(b, ff_builtin.complex(ff_about(z.re), ff_about(z.im)), depth)
+		return
+	}
 	list :: proc(b: ^[dynamic]u8, data: rawptr, count: int, element: ^ff_runtime.Type_Info, depth: int) {
 		ff_runtime.append(b, "[")
 		for i in 0..<count {
@@ -919,7 +985,14 @@ ff_write :: proc(b: ^[dynamic]u8, value: any, depth := 0) {
 			}
 			ff_write(b, any{pointer, v.elem.id}, depth + 1)
 		}
-	case ^ff_runtime.Type_Info_Procedure: ff_runtime.append(b, "a procedure")
+	case ^ff_runtime.Type_Info_Procedure:
+		called := "nil" if (^rawptr)(value.data)^ == nil else "a procedure"
+		for i := 0; called == "a procedure"; i += 1 {
+			id, its_value, name, _ := ff_procedure(i)
+			if id == nil do break
+			if its_value == (^rawptr)(value.data)^ do called = name
+		}
+		ff_runtime.append(b, called)
 	case ^ff_runtime.Type_Info_Struct:
 		ff_runtime.append(b, "{")
 		for i in 0..<int(v.field_count) {
@@ -944,7 +1017,7 @@ ff_write :: proc(b: ^[dynamic]u8, value: any, depth := 0) {
 		x := (^ff_runtime.Raw_Slice)(value.data)
 		list(b, x.data, x.len, v.elem, depth)
 	case ^ff_runtime.Type_Info_Array: list(b, value.data, v.count, v.elem, depth)
-	case ^ff_runtime.Type_Info_String: ff_runtime.append(b, ff_fmt.aprintf("%q", value))
+	case ^ff_runtime.Type_Info_String: ff_runtime.append(b, "nil" if v.is_cstring && (^rawptr)(value.data)^ == nil else ff_fmt.aprintf("%q", value))
 	case ^ff_runtime.Type_Info_Enum:
 		ff_runtime.append(b, ".")
 		ff_runtime.append(b, ff_fmt.aprint(value))
@@ -991,10 +1064,19 @@ ff_once :: proc(test: proc() -> bool, watched: int, is_told: bool) -> (next: FF_
 	return .Stopped, {ff.broken, ff.stopped_line, kind}
 }
 
+ff_is_pure :: proc(f: $T) -> bool {
+	for i := 0;; i += 1 {
+		id, value, _, is_pure := ff_procedure(i)
+		if id == nil do return true
+		if value == rawptr(f) do return is_pure
+	}
+}
+
 // FF-ONLY-HERE: the library has the real ones of these.
 FF_CLAUSES :: 1
 ff_tests := []proc() -> bool{}
 ff_letters := []rune{}
+ff_procedure :: proc(i: int) -> (id: typeid, value: rawptr, name: string, is_pure: bool) { return }
 // FF-END
 
 ff_kept :: proc(text: string) -> string { return ff_fmt.aprintf("%s", text, allocator = ff_runtime.heap_allocator()) }

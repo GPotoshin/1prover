@@ -48,3 +48,37 @@ In their order. What was behind them is in [WHAT_DID_NOT_WORK.md](WHAT_DID_NOT_W
 - Two false proofs from the 222 programs: a loop that writes through a pointer from `new`, and one over an array that grows.
 - From the review of the syntax: names that are captured, sums that are exact without a word, positions and hashes in contracts, answers of `-ask` that weren't true, and help that named options twice.
 - Which procedure reaches which took forever for 2,000 procedures, 2 seconds now.
+
+## 1 January
+
+- **A `lemma` written after an `@(verify=…)` contract is dropped without a word.** Two lemmas above
+  the contract prove; the same two below it are not even attempted, and `-log-clauses` doesn't print
+  them either, so the file looks well and nothing happens.
+- From its own source, again: `limits_of` became unprovable when its new `.Length` case read
+  `verifier.is_small` — `'verifier', which isn't a parameter or a local variable, isn't supported`.
+  The same field through a parameter proves, so a global *variable* is the one thing a contract
+  cannot touch, while a global *constant* is fine, even an array: `KIND_NAMES[kind]` reads.
+- A slice of records is refused whole when one field of the element isn't clause-able: `[]Binding`
+  fails through `Value` to `Type.params`, while the same record by value or through a pointer proves
+  as long as only a simple field is read. `lookup_position` would go through if the check looked at
+  the fields it uses instead of every field of the element type.
+- A contract cannot mention its own procedure: *"in its own clauses 'is_same_clause' can only be
+  used with its parameters, as what it returns"*. Symmetry and transitivity therefore are lemmas,
+  and `use` takes an axiom or a lemma, not a contract: *"only an axiom, or a lemma from above, can be
+  used here"*.
+- Five more contracts for `core:`, all proved: `rough_sqrt` in `diff` (invariants
+  `r*r*rest <= n < r*r*(rest + 1)`), `rounded_integer` in `strconv/decimal` (which needed
+  `requires forall k in 0..<a.count :: '0' <= a.digits[k] && a.digits[k] <= '9'`, or the
+  accumulation `n*10 + d` can add 255 and no invariant is kept), and the 128-bit
+  `bitfield_extract_u128`, `bitfield_insert_u128`, `bitfield_insert_i128` in `math/bits`.
+- **`for c in s` has no name for `c`.** A contract on a string loop sees `s` and `old(s)` only, so
+  `strings.contains_rune` and `contains_space` can state "nothing was found in the prefix" but
+  neither return can use it: the `return true` has no index to name and the `return false` has no
+  fact that the string is exhausted.
+- Everything in `1prover_formalisation/` is one package, so a new `.1prover` file changes the
+  theorem list of runs that have nothing to do with it — adding a contract on `goals.odin` made the
+  unrelated `more` check report a nested procedure. The two new files live in `checks/` for that
+  reason, and `check.sh` now runs all 16 checks and counts the failures instead of stopping at the
+  first one. New contracts there: `checks/goals.1prover` (what a check is about, and that being the
+  same check is reflexive, symmetric and transitive) and `checks/messages.1prover` (that the failure
+  range of `Message_Kind` and the names in `KIND_NAMES` agree).

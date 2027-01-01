@@ -112,6 +112,8 @@ foreign z3 {
 	mk_fpa_sub :: proc(ctx: ^Context, rm, a, b: ^Ast) -> ^Ast ---
 	mk_fpa_mul :: proc(ctx: ^Context, rm, a, b: ^Ast) -> ^Ast ---
 	mk_fpa_div :: proc(ctx: ^Context, rm, a, b: ^Ast) -> ^Ast ---
+	mk_fpa_sqrt :: proc(ctx: ^Context, rm, a: ^Ast) -> ^Ast ---
+	mk_fpa_inf :: proc(ctx: ^Context, sort: ^Sort, negative: bool) -> ^Ast ---
 	mk_fpa_to_fp_real :: proc(ctx: ^Context, rm, a: ^Ast, sort: ^Sort) -> ^Ast ---
 	mk_fpa_to_fp_signed :: proc(ctx: ^Context, rm, a: ^Ast, sort: ^Sort) -> ^Ast ---
 	mk_fpa_to_fp_unsigned :: proc(ctx: ^Context, rm, a: ^Ast, sort: ^Sort) -> ^Ast ---
@@ -170,6 +172,7 @@ foreign z3 {
 	mk_bvlshr :: proc(ctx: ^Context, a, b: ^Ast) -> ^Ast ---
 	mk_bvult :: proc(ctx: ^Context, a, b: ^Ast) -> ^Ast ---
 	mk_bvnot :: proc(ctx: ^Context, a: ^Ast) -> ^Ast ---
+	mk_concat :: proc(ctx: ^Context, high, low: ^Ast) -> ^Ast ---
 	mk_extract :: proc(ctx: ^Context, high, low: u32, a: ^Ast) -> ^Ast ---
 	get_bv_sort_size :: proc(ctx: ^Context, t: ^Sort) -> u32 ---
 	mk_sign_ext :: proc(ctx: ^Context, more: u32, a: ^Ast) -> ^Ast ---
@@ -195,6 +198,7 @@ foreign z3 {
 	mk_constructor_list :: proc(ctx: ^Context, num_constructors: u32, constructors: [^]^Constructor) -> ^Constructor_List ---
 	del_constructor_list :: proc(ctx: ^Context, clist: ^Constructor_List) ---
 	mk_datatypes :: proc(ctx: ^Context, num_sorts: u32, sort_names: [^]^Symbol, sorts: [^]^Sort, constructor_lists: [^]^Constructor_List) --- // a nil sort stands for the datatype whose position is in sort_refs
+	mk_tuple_sort :: proc(ctx: ^Context, name: ^Symbol, num_fields: u32, field_names: [^]^Symbol, field_sorts: [^]^Sort, constructor: ^^Func_Decl, getters: [^]^Func_Decl) -> ^Sort ---
 	mk_enumeration_sort :: proc(ctx: ^Context, name: ^Symbol, n: u32, enum_names: [^]^Symbol, enum_consts, enum_testers: [^]^Func_Decl) -> ^Sort ---
 	mk_uninterpreted_sort :: proc(ctx: ^Context, s: ^Symbol) -> ^Sort ---
 	query_constructor :: proc(ctx: ^Context, constr: ^Constructor, num_fields: u32, constructor, tester: ^^Func_Decl, accessors: [^]^Func_Decl) ---
@@ -219,6 +223,7 @@ foreign z3 {
 	substitute_vars :: proc(ctx: ^Context, a: ^Ast, count: u32, to: [^]^Ast) -> ^Ast ---
 	get_quantifier_body :: proc(ctx: ^Context, a: ^Ast) -> ^Ast ---
 	get_error_code :: proc(ctx: ^Context) -> i32 ---
+	set_error_handler :: proc(ctx: ^Context, handler: proc "c" (ctx: ^Context, code: i32)) --- // without one it writes to stdout and exits
 	get_error_msg :: proc(ctx: ^Context, err: i32) -> cstring ---
 	interrupt :: proc(ctx: ^Context) ---
 	solver_interrupt :: proc(ctx: ^Context, s: ^Solver) --- // can be called in a handler of a signal, and does nothing if this solver isn't running

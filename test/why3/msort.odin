@@ -4,9 +4,9 @@ package main
 // https://pauillac.inria.fr/~levy/why3/sorting/msort.html
 
 /* @Verif
-descending_sub :: pred(a, l, u) { forall i in l..<u, j in i..<u :: a[j] <= a[i] }
-same_sub :: pred(a, b, l, u) { forall i in l..<u :: a[i] == b[i] }
-modified_inside :: pred(a, b, l, u) { same_sub(a, b, 0, l) && same_sub(a, b, u, len(a)) }
+descending_sub :: pred(a: []int, l, u: int) { forall i in l..<u, j in i..<u :: a[j] <= a[i] }
+same_sub :: pred(a, b: []int, l, u: int) { forall i in l..<u :: a[i] == b[i] }
+modified_inside :: pred(a, b: []int, l, u: int) { same_sub(a, b, 0, l) && same_sub(a, b, u, len(a)) }
 */
 
 /* @Verif

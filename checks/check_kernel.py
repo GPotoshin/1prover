@@ -47,13 +47,15 @@ def main(binary):
         }.items():
             check(binary, home, PROBES / probe, expected, "-budget:0",
                   message="writing 'c2', which may overlap 'c1'" if probe == "p38" else "")
-        check(binary, home, GUARDS, {
+        guards = check(binary, home, GUARDS, {
             "non_transitive": "not verified", "observe_after": "not verified",
             "length_only": "proved", "aliased": "proved", "promoted": "proved",
             "narrow": "proved", "narrow_wrong": "wrong", "mask_wrong": "wrong",
             "in_range": "proved", "negative_wrong": "wrong", "missing_check": "wrong",
-            "mutable_global": "not verified",
+            "mutable_global": "wrong",
         }, message="writing 'c', which may overlap 'a'")
+        assert any(m["theorem"] == "mutable_global" and "with mutable =" in str(m.get("details"))
+                   for m in guards["messages"])
         # A stopped attempt must fail and must be tried again even with caching on.
         for _ in range(2):
             report = check(binary, home, ROOT / "test/toccata/mergesort_list",
